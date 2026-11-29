@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-alpha.52
-// @description  Guided segment and lane restrictions (Phase 4B: controlled pending WME edits + live-verified special lane types HOV/HOT/EXPRESS/BUS/FAST + motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-alpha.53
+// @description  Guided segment and lane restrictions (Phase 4C: controlled pending WME edits + live-verified TOLL exemption, overnight time ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -18,7 +18,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-alpha.52";
+    const VERSION = "4.0.0-alpha.53";
     const ID = "rm-guided-alpha";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
@@ -366,7 +366,9 @@
         edit_nav_schedule:["Date e orari","Dates & times","Dates et horaires","Fechas y horarios","Daten & Zeiten","Datas e horários"],
         edit_nav_summary:["Riepilogo e applica","Summary & apply","Résumé et appliquer","Resumen y aplicar","Übersicht & anwenden","Resumo e aplicar"],
         scope_whole_segment_warn:["Restrizione su tutto il segmento: può avere un grande impatto sul routing.","Restriction on the entire segment: this can have a major impact on routing.","Restriction sur tout le segment : cela peut avoir un fort impact sur le routage.","Restricción en todo el segmento: puede tener un gran impacto en el enrutamiento.","Beschränkung auf das gesamte Segment: kann großen Einfluss auf das Routing haben.","Restrição em todo o segmento: pode ter um grande impacto no encaminhamento."],
-        lane_hot_toll_note:["«No pedaggio per carpool» (HOT) è spesso usato su strade a pedaggio: il tipo corsia HOT viene applicato subito, mentre l'attivazione automatica di Strada a pedaggio (hasToll) arriverà nella Fase 4C.","“Toll-free carpool” (HOT) is often used on toll roads: the HOT lane type is applied now, while automatic Toll road flag (hasToll) handling will arrive in Phase 4C.","« Péage gratuit pour covoiturage » (HOT) s'utilise souvent sur route à péage : le type de voie HOT est appliqué, la gestion automatique de hasToll arrivera en Phase 4C.","«Sin peaje para vehículos compartidos» (HOT) suele usarse en vías de peaje: el tipo HOT se aplica ahora y la gestión automática de hasToll llegará en la Fase 4C.","„Mautfrei für Fahrgemeinschaften“ (HOT) wird oft auf Mautstraßen genutzt: der Spurtyp HOT wird angewendet, die automatische hasToll-Steuerung folgt in Phase 4C.","«Sem portagem para boleias» (HOT) é usado em estradas com portagem: o tipo HOT já é aplicado; o flag automático hasToll será tratado na Fase 4C."],
+        lane_hot_toll_note:["«No pedaggio per carpool» (HOT) si usa in genere su strade a pedaggio: il tipo corsia HOT viene applicato alla restrizione; se il segmento deve risultare strada a pedaggio per tutti i veicoli, verifica l'opzione «Strada a pedaggio» nel pannello WME.","“Toll-free carpool” (HOT) is typically used on toll roads: the HOT lane type is applied to the restriction; if the segment should also be a toll road for all vehicles, check the “Toll road” option in the WME panel.","« Péage gratuit pour covoiturage » (HOT) s'utilise généralement sur route à péage : le type de voie HOT est appliqué à la restriction ; pour marquer la route à péage pour tous, vérifiez « Route à péage » dans WME.","«Sin peaje para vehículos compartidos» (HOT) suele usarse en vías de peaje: el tipo HOT se aplica a la restricción; si la vía debe ser de peaje para todos, revisa «Vía de peaje» en el panel WME.","„Mautfrei für Fahrgemeinschaften“ (HOT) wird meist auf Mautstraßen genutzt: der Spurtyp HOT wird angewendet; falls die Straße für alle Fahrzeuge mautpflichtig sein soll, prüfe „Mautstraße“ im WME-Panel.","«Sem portagem para boleias» (HOT) é usado normalmente em estradas com portagem: o tipo HOT é aplicado à restrição; se a estrada for com portagem para todos, verifica «Estrada com portagem» no painel WME."],
+        toll_rule_native_note:["Questa restrizione rende il segmento a pedaggio per tutti i veicoli non esentati (solo nella direzione, corsia e fascia oraria scelte), senza attivare l'opzione globale «Strada a pedaggio».","This restriction makes the segment a toll road for all non-exempt vehicles (only in the chosen direction, lane and schedule), without enabling the global “Toll road” option.","Cette restriction rend le segment à péage pour tous les véhicules non exemptés (uniquement dans le sens, la voie et l'horaire choisis), sans activer l'option globale « Route à péage ».","Esta restricción hace que el segmento sea de peaje para los vehículos no exentos (solo en el sentido, carril y horario elegidos), sin activar la opción global «Vía de peaje».","Diese Beschränkung macht das Segment für alle nicht befreiten Fahrzeuge mautpflichtig (nur in gewählter Richtung, Spur und Zeit), ohne die globale Option „Mautstraße“ zu aktivieren.","Esta restrição torna o segmento com portagem para os veículos não isentos (apenas no sentido, via e horário escolhidos), sem ativar a opção global «Estrada com portagem»."],
+        toll_road_all_vehicles_blocked:["Questa strada è già impostata «a pedaggio» per tutti i veicoli: le regole «senza pedaggio» non possono essere aggiunte finché non disattivi «Strada a pedaggio» nel pannello WME.","This road is already set to “toll” for all vehicles: “toll-free” rules cannot be added until you turn off “Toll road” in the WME panel.","Cette route est déjà définie « à péage » pour tous les véhicules : les règles « sans péage » ne peuvent pas être ajoutées tant que « Route à péage » reste activé dans WME.","Esta vía ya está configurada «de peaje» para todos los vehículos: no se pueden añadir reglas «sin peaje» hasta desactivar «Vía de peaje» en el panel WME.","Diese Straße ist bereits für alle Fahrzeuge als „Mautstraße“ eingestellt: „Mautfrei“-Regeln können erst hinzugefügt werden, wenn „Mautstraße“ im WME-Panel deaktiviert wird.","Esta estrada já está definida como «com portagem» para todos os veículos: não é possível adicionar regras «sem portagem» até desativar «Estrada com portagem» no painel WME."],
         motor_preserve_ready:["Conservabile con condizioni motore moto (verifica interna WME attiva)","Preservable with motorcycle engine conditions (internal WME verification active)","Conservable avec conditions moteur moto (vérification interne WME active)","Conservable con condiciones de motor de moto (verificación interna WME activa)","Mit Motorrad-Motorbedingungen erhaltbar (interne WME-Prüfung aktiv)","Conservável com condições de motor de moto (verificação interna WME ativa)"],
         motor_preserve_notice:["Questa operazione applica o conserva le condizioni motore moto tramite modello interno WME, con verifica automatica dopo l'applicazione e annullamento di sicurezza in caso di discrepanza.","This operation applies or preserves motorcycle engine conditions via the internal WME model, with automatic post-apply verification and safety undo on any mismatch.","Cette opération applique ou conserve les conditions moteur moto via le modèle interne WME, avec vérification automatique et annulation de sécurité en cas d'écart.","Esta operación aplica o conserva las condiciones de motor de moto mediante el modelo interno WME, con verificación automática y deshacer de seguridad ante cualquier discrepancia.","Dieser Vorgang wendet Motorrad-Motorbedingungen über das interne WME-Modell an bzw. erhält sie, inklusive automatischer Prüfung und Rückgängigmachen bei Abweichung.","Esta operação aplica ou preserva as condições de motor de moto através do modelo interno WME, com verificação automática e anulação de segurança em caso de discrepância."],
         motor_internal_unavailable:["Modello interno WME non disponibile: impossibile conservare in sicurezza le condizioni motore moto.","Internal WME model unavailable: cannot safely preserve motorcycle engine conditions.","Modèle interne WME indisponible : impossible de conserver sûrement les conditions moteur moto.","Modelo interno WME no disponible: no se pueden conservar con seguridad las condiciones de motor de moto.","Internes WME-Modell nicht verfügbar: Motorrad-Motorbedingungen können nicht sicher erhalten werden.","Modelo interno WME indisponível: impossível preservar com segurança as condições de motor de moto."],
@@ -1712,6 +1714,45 @@
             rollbackVerified:false,writeReady:false,verified:false
         };
     }
+    // Live-verified WME read-only helper: checks internal segment fwdToll/revToll
+    // attributes without modifying WME. Returns null if unavailable.
+    function readNativeSegmentTollFlags(pageWindow,segmentId) {
+        if(segmentId===undefined||segmentId===null)return null;
+        try{
+            const attrs=pageWindow?.W?.model?.segments?.getObjectById?.(segmentId)?.attributes;
+            if(!attrs||typeof attrs!=="object")return null;
+            if(typeof attrs.fwdToll==="boolean"&&typeof attrs.revToll==="boolean"){
+                return {fwdToll:attrs.fwdToll,revToll:attrs.revToll};
+            }
+        }catch(_){}
+        return null;
+    }
+    // Live-verified WME rule (Phase 4C): native WME forbids adding defaultType:"TOLL"
+    // ("toll-free") rules when the segment already has global "Toll road" (fwdToll/revToll)
+    // enabled for all vehicles, whereas adding a TOLL rule on a non-toll road leaves
+    // fwdToll=false and revToll=false (pure public SDK UpdateSegmentsRestrictions).
+    function checkTollRoadCompatibility(segment,isTollSegment=null,roadTollFlags=null,options={}) {
+        if(roadTollFlags&&typeof roadTollFlags==="object"){
+            const fwd=roadTollFlags.fwdToll,rev=roadTollFlags.revToll;
+            if(typeof fwd==="boolean"&&typeof rev==="boolean"){
+                if(fwd||rev){
+                    return {compatible:false,blocker:"toll_road_all_vehicles_blocked",source:"W_MODEL"};
+                }
+                return {compatible:true,blocker:null,source:"W_MODEL"};
+            }
+        }
+        const tollState=inspectSegmentTollState(segment,isTollSegment);
+        if(tollState.status==="NOT_TOLL"){
+            return {compatible:true,blocker:null,source:"SDK"};
+        }
+        if(tollState.status==="TOLL_WITHOUT_TOLL_RESTRICTION"){
+            return {compatible:false,blocker:"toll_road_all_vehicles_blocked",source:"SDK"};
+        }
+        if(tollState.status==="AMBIGUOUS_WITH_TOLL_RESTRICTION"&&options?.editingExistingToll===true){
+            return {compatible:true,blocker:null,source:"SDK_EDIT_EXISTING_TOLL"};
+        }
+        return {compatible:false,blocker:"conversion_toll_state_unknown",source:"UNKNOWN"};
+    }
     // Official SDK Segments.hasPermissions({segmentId}) without a specific
     // SegmentPermission checks only whether the editor has ANY permission.
     // true never proves restriction- or toll-editing rights; false blocks edits.
@@ -2001,9 +2042,8 @@
             LANE_TYPE_TO_SDK[normalized.lane]:undefined;
         if(laneType===undefined||(laneType!==null&&!SDK_LANE_TYPES.includes(laneType)))
             blockers.push("serializer_special_lane");
-        if(normalized.restrictionIntent==="TOLL")blockers.push("serializer_toll_pending");
         if(dateDraft.timeFrames.some(crossesMidnight))
-            blockers.push("serializer_overnight_unverified");
+            warnings.push("schedule_overnight");
         const timeZone=options?.timeZone??null;
         if(timeZone!==null&&!isRecordedTimeZone(timeZone))
             blockers.push("serializer_timezone_invalid");
@@ -2011,6 +2051,17 @@
         let sdkVehicleRules={};
         let ruleCount=0;
         let hasSensitiveValues=false;
+        if(normalized.restrictionIntent==="TOLL"){
+            sdkVehicleRules={
+                FREE:[{
+                    licensePlateRule:null,
+                    minPassengers:0,
+                    subscriptions:[],
+                    vehicleTypes:[...normalized.vehicleTypes]
+                }]
+            };
+            ruleCount=1;
+        }
         if(normalized.restrictionIntent==="ALLOWED"){
             const rows=normalizeVehicleRules(normalized.vehicleTypes,vehicleRules,permits);
             const freeRules=[];
@@ -2153,6 +2204,13 @@
         if(eligibility.hasAnyPermission===false)blockers.push("conversion_no_permission");
         if(eligibility.drivable===false)blockers.push("conversion_non_drivable");
         if(conflictGate.blocked)blockers.push("conversion_conflict_blocked");
+        if(addition.summary.defaultType==="TOLL"){
+            const tollCompat=checkTollRoadCompatibility(
+                segment,options?.isTollSegment??null,options?.roadTollFlags??null,
+                {editingExistingToll:false}
+            );
+            if(!tollCompat.compatible&&tollCompat.blocker)blockers.push(tollCompat.blocker);
+        }
         const rows=segment?.restrictions;
         let retained=null;
         if(!Array.isArray(rows)){
@@ -2241,7 +2299,23 @@
         let vehicleTypes=[];
         const vehicleRules=Object.create(null);
         if(data.defaultType==="TOLL"){
-            blockers.push("serializer_toll_pending");
+            const freeRules=data.vehicleRules?.FREE;
+            if(!Array.isArray(freeRules)||!freeRules.length){
+                blockers.push("edit_preload_vehicle_rules");
+            }else{
+                restrictionType="TOLL";
+                const seen=new Set();
+                for(const rule of freeRules){
+                    if(rule.licensePlateRule!==null||rule.minPassengers!==0||
+                       rule.subscriptions.length>0||
+                       !rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
+                        blockers.push("edit_preload_vehicle_rules");continue;
+                    }
+                    for(const type of rule.vehicleTypes)seen.add(type);
+                }
+                vehicleTypes=VEHICLE_TYPES.filter(type=>seen.has(type));
+                if(!vehicleTypes.length)blockers.push("edit_preload_vehicle_rules");
+            }
         }else if(data.defaultType==="BLOCKED"){
             const freeRules=data.vehicleRules?.FREE;
             if(!freeRules||!freeRules.length){
@@ -2331,17 +2405,13 @@
                         slots:[{fromTime:"08:00",toTime:"18:00"}]
                     };
                 }else if(timedFrames){
-                    if(frames.some(crossesMidnight)){
-                        blockers.push("serializer_overnight_unverified");
-                    }else{
-                        redSchedule={
-                            startDate:first.startDate||"",
-                            endDate:first.endDate||"",
-                            weekdays:[...baseDays],
-                            allDay:false,
-                            slots:frames.map(f=>({fromTime:f.fromTime,toTime:f.toTime}))
-                        };
-                    }
+                    redSchedule={
+                        startDate:first.startDate||"",
+                        endDate:first.endDate||"",
+                        weekdays:[...baseDays],
+                        allDay:false,
+                        slots:frames.map(f=>({fromTime:f.fromTime,toTime:f.toTime}))
+                    };
                 }else{
                     blockers.push("edit_preload_schedule");
                 }
@@ -2423,6 +2493,7 @@
         const targetDesc=Object.getOwnPropertyDescriptor(rows,targetPos);
         const targetRow=targetDesc&&"value" in targetDesc?targetDesc.value:undefined;
         const targetEditable=canDeleteExistingRestrictionInWizard(targetRow);
+        const targetWasToll=Boolean(targetRow&&typeof targetRow==="object"&&targetRow.defaultType==="TOLL");
         if(!targetEditable)blockers.push("edit_target_not_editable");
         const lookupEngine=index=>{
             const map=options?.engineChecks;
@@ -2457,7 +2528,7 @@
             const uniqueBlockers=[...new Set(blockers)];
             const complete=uniqueBlockers.length===0&&combined!==null;
             return {
-                action:"DELETE",mode:"DELETE",targetIndex,
+                action:"DELETE",mode:"DELETE",targetIndex,targetWasToll,
                 status:complete?"CANDIDATE_COMPLETE":"BLOCKED",
                 removed,retained,addition:null,conflictGate:null,eligibility,safe12,
                 candidateRestrictions:complete?combined:null,
@@ -2478,6 +2549,13 @@
         );
         const conflictGate=evaluateConflictGate(conflicts);
         if(conflictGate.blocked)blockers.push("conversion_conflict_blocked");
+        if(addition.summary.defaultType==="TOLL"){
+            const tollCompat=checkTollRoadCompatibility(
+                segment,options?.isTollSegment??null,options?.roadTollFlags??null,
+                {editingExistingToll:targetWasToll}
+            );
+            if(!tollCompat.compatible&&tollCompat.blocker)blockers.push(tollCompat.blocker);
+        }
         let combined=null;
         let internalMotorSpecs=null;
         if(targetEditable&&allRetainedReady&&addition.status==="CANDIDATE_READY"){
@@ -2525,7 +2603,7 @@
         return {
             action:"REPLACE",
             mode:options?.mode==="DELETE_AND_RECREATE"?"DELETE_AND_RECREATE":"EDIT",
-            targetIndex,
+            targetIndex,targetWasToll,
             status:complete?"CANDIDATE_COMPLETE":"BLOCKED",
             removed,retained,addition,conflictGate,eligibility,safe12,
             candidateRestrictions:complete?combined:null,
@@ -2534,9 +2612,10 @@
             blockers:uniqueBlockers,saveAllowed:false,verified:false
         };
     }
-    // Fase 3 / 4A: strict fail-closed gate before allowing a controlled pending
-    // write on a single segment. Only 100%-SDK-covered cases (plus verified
-    // internal motorcycle engine rules in 4A) pass.
+    // Fase 3 / 4A–4C: strict fail-closed gate before allowing a controlled pending
+    // write on a single segment. Allows live-verified SDK cases (incl. 5 special lanes,
+    // TOLL exemptions on non-global-toll roads, overnight frames) + verified internal
+    // motorcycle engine rules.
     function evaluateControlledWriteGate(plan,segment,access,options={}) {
         const eligibility=inspectSegmentEligibility(segment,access);
         const blockers=[];
@@ -2577,20 +2656,31 @@
                     blockers.push("preservation_field_shape");continue;
                 }
                 if(row.laneType!==null&&!SDK_LANE_TYPES.includes(row.laneType))blockers.push("serializer_special_lane");
-                if(row.defaultType==="TOLL")blockers.push("serializer_toll_pending");
-                else if(row.defaultType!=="BLOCKED"&&row.defaultType!=="FREE")
+                if(row.defaultType!=="BLOCKED"&&row.defaultType!=="FREE"&&row.defaultType!=="TOLL")
                     blockers.push("preservation_field_shape");
                 if(!allowedScopes.includes(row.laneScope))blockers.push("conversion_lane");
                 if(!allowedDirs.includes(row.direction))blockers.push("edit_preload_direction");
                 if(!Array.isArray(row.timeFrames)||!row.timeFrames.length){
                     blockers.push("preservation_field_shape");
-                }else if(row.timeFrames.some(crossesMidnight)){
-                    blockers.push("serializer_overnight_unverified");
+                }else{
+                    for(const frame of row.timeFrames){
+                        if(!frame||typeof frame!=="object"||Array.isArray(frame)||
+                           (frame.fromTime===null)!==(frame.toTime===null)||
+                           (frame.fromTime!==null&&frame.fromTime===frame.toTime)){
+                            blockers.push("preservation_field_shape");
+                        }
+                    }
                 }
                 const vr=row.vehicleRules;
                 if(!vr||typeof vr!=="object"||Array.isArray(vr)){
                     blockers.push("preservation_field_shape");
                 }else{
+                    if(row.defaultType==="TOLL"){
+                        const keys=Object.keys(vr);
+                        if(keys.length!==1||keys[0]!=="FREE"||!Array.isArray(vr.FREE)||!vr.FREE.length){
+                            blockers.push("preservation_field_shape");
+                        }
+                    }
                     for(const [group,list] of Object.entries(vr)){
                         if(group!=="FREE"&&group!=="BLOCKED"){
                             blockers.push("preservation_field_shape");continue;
@@ -2605,6 +2695,19 @@
                         }
                     }
                 }
+            }
+            const addingToll=plan.addition?.summary?.defaultType==="TOLL"||
+                (!plan.addition&&plan.action!=="DELETE"&&rows.some(r=>r?.defaultType==="TOLL"))||
+                (Array.isArray(plan.addition?.candidateRestrictions)&&
+                 plan.addition.candidateRestrictions.some(r=>r?.defaultType==="TOLL"));
+            if(addingToll){
+                const roadTollFlags=options?.roadTollFlags??
+                    readNativeSegmentTollFlags(options?.pageWindow,segment?.id);
+                const tollCompat=checkTollRoadCompatibility(
+                    segment,options?.isTollSegment??null,roadTollFlags,
+                    {editingExistingToll:Boolean(plan.targetWasToll)}
+                );
+                if(!tollCompat.compatible&&tollCompat.blocker)blockers.push(tollCompat.blocker);
             }
         }
         const uniqueBlockers=[...new Set(blockers)];
@@ -2726,7 +2829,17 @@
             }
         }
         if(options.plan){
-            const gate=evaluateControlledWriteGate(options.plan,fresh,options.access,{pageWindow});
+            let freshIsToll=typeof options.isTollSegment==="boolean"?options.isTollSegment:null;
+            if(typeof sdk?.DataModel?.Segments?.isTollSegment==="function"){
+                try{
+                    const value=await sdk.DataModel.Segments.isTollSegment({segmentId});
+                    if(typeof value==="boolean")freshIsToll=value;
+                }catch(_){}
+            }
+            const freshRoadToll=options.roadTollFlags??readNativeSegmentTollFlags(pageWindow,segmentId);
+            const gate=evaluateControlledWriteGate(options.plan,fresh,options.access,{
+                pageWindow,isTollSegment:freshIsToll,roadTollFlags:freshRoadToll
+            });
             if(!gate.allowed){
                 return {status:"ABORTED",reason:gate.blockers[0]||"plan_blocked",
                     verified:false,undone:false,mismatches:[]};
@@ -2961,7 +3074,7 @@
             },undefined,forFreshness));
         }catch(_){return null;}
     }
-    async function readContext(sdk) {
+    async function readContext(sdk,pageWindow=null) {
         const sel = await sdk.Editing.getSelection();
         if (!Array.isArray(sel?.ids) || sel.ids.length !== 1 || !String(sel.objectType || "").toLowerCase().includes("segment")) return null;
         const segment = await sdk.DataModel.Segments.getById({segmentId:sel.ids[0]});
@@ -2989,12 +3102,13 @@
                 if(typeof value==="boolean")isRoadTypeDrivable=value;
             }catch(_){}
         }
+        const roadTollFlags=readNativeSegmentTollFlags(pageWindow,segment.id);
         return {segment,country,permits:await readPermits(sdk,country),
-            access:{hasPermissions,isRoadTypeDrivable},isTollSegment};
+            access:{hasPermissions,isRoadTypeDrivable},isTollSegment,roadTollFlags};
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -3363,11 +3477,11 @@
             const l=await sdk.Settings.getLocale();
             const candidate=String(l?.localeCode || "en").toLowerCase().split(/[-_]/)[0];
             lang=LANGS.includes(candidate)?candidate:"en";
-            context=await readContext(sdk);
+            context=await readContext(sdk,page);
             const injected=placeNative();
             const canEditNative=nativeEditActionAvailable();
             const key=JSON.stringify([lang,context?.segment.id,context?.country,context?.access,
-                context?.isTollSegment,availableDirections(context?.segment),
+                context?.isTollSegment,context?.roadTollFlags??null,availableDirections(context?.segment),
                 restrictionSnapshot(context?.segment,true),injected,canEditNative]);
             if (key!==lastKey) { lastKey=key; renderPanel(); }
         } catch (err) {
@@ -3376,10 +3490,10 @@
         }
         finally { refreshing=false; }
     }
-    function renderControlledApplyBox(container,{plan,segment,access,baselineSnapshot,buttonLabelKey,checkFresh}) {
+    function renderControlledApplyBox(container,{plan,segment,access,isTollSegment=null,roadTollFlags=null,baselineSnapshot,buttonLabelKey,checkFresh}) {
         container.replaceChildren();
         container.dataset.guidedApplyBox="true";
-        const gate=evaluateControlledWriteGate(plan,segment,access,{pageWindow:page});
+        const gate=evaluateControlledWriteGate(plan,segment,access,{pageWindow:page,isTollSegment,roadTollFlags});
         const heading=node("h4",tr("write_box_title"));
         heading.style.cssText="margin:0 0 8px;";
         container.append(heading);
@@ -3420,7 +3534,7 @@
             statusBox.replaceChildren(node("p",tr("write_applying")));
             const outcome=await executeControlledSegmentWrite(
                 sdk,page,segment.id,plan.candidateRestrictions,baselineSnapshot,
-                {plan,access,checkFresh,internalMotorSpecs:plan.internalMotorSpecs}
+                {plan,access,isTollSegment,roadTollFlags,checkFresh,internalMotorSpecs:plan.internalMotorSpecs}
             );
             if(outcome.status==="APPLIED_PENDING"){
                 applied=true;
@@ -3470,7 +3584,7 @@
     }
     async function openDeletePreview(targetIndex) {
         let current;
-        try { current=await readContext(sdk); } catch (_) {return;}
+        try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current) return;
         if (dialog?.open) dialog.close();
         dialog?.remove();
@@ -3483,7 +3597,7 @@
         const baselineSnapshot=restrictionSnapshot(current.segment,true);
         const checkDeleteContext=async()=>{
             let fresh;
-            try{fresh=await readContext(sdk);}catch(_){}
+            try{fresh=await readContext(sdk,page);}catch(_){}
             if(!fresh||fresh.segment.id!==current.segment.id||
                JSON.stringify(fresh.access)!==JSON.stringify(current.access)||
                restrictionSnapshot(fresh.segment,true)!==baselineSnapshot){
@@ -3537,8 +3651,9 @@
                     plan.safe12.restrictions+" / "+plan.safe12.timeFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")"));
             }
             renderControlledApplyBox(applyBox,{
-                plan,segment:current.segment,access:current.access,baselineSnapshot,
-                buttonLabelKey:"write_apply_delete_btn",checkFresh:checkDeleteContext
+                plan,segment:current.segment,access:current.access,
+                isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                baselineSnapshot,buttonLabelKey:"write_apply_delete_btn",checkFresh:checkDeleteContext
             });
         };
         const removing=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
@@ -3574,7 +3689,7 @@
         const actionMode=opts.mode==="EDIT"||opts.mode==="DELETE_AND_RECREATE"?opts.mode:"CREATE";
         const targetIndex=actionMode!=="CREATE"&&Number.isSafeInteger(opts.targetIndex)?opts.targetIndex:null;
         let current;
-        try { current=await readContext(sdk); } catch (_) {return;}
+        try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current || !availableDirections(current.segment).length) return;
         if (dialog?.open) dialog.close();
         dialog?.remove();
@@ -3714,7 +3829,7 @@
             const heading=node("summary",tr("before_after_title"));
             heading.style.cssText="font-weight:600;cursor:pointer;";
             details.append(heading,node("h4",tr("before_after_before")));
-            if(conversion.plannedHasToll===true){
+            if(draft.restrictionType==="TOLL"){
                 details.append(node("p",tr("inspection_toll_state")+": "+tr(tollStateLabel(conversion.tollState))));
             }
             const planBox=node("div");
@@ -3730,22 +3845,25 @@
                         buildExistingActionPlan(
                             "REPLACE",targetIndex,current.segment,
                             {draft,schedule:redSchedule,vehicleRules,permits:current.permits,motorDraft},
-                            {mode:actionMode,access:current.access,engineChecks,
-                                preserveMotorsWithInternal:true,
+                            {mode:actionMode,access:current.access,
+                                isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                                engineChecks,preserveMotorsWithInternal:true,
                                 allowInternalMotorCreation:true,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
                             draft,current.segment,redSchedule,vehicleRules,current.permits,motorDraft,
-                            {access:current.access,engineChecks,
-                                preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+                            {access:current.access,
+                                isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                                engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));
                     if(step6ApplyBox){
                         renderControlledApplyBox(step6ApplyBox,{
-                            plan:null,segment:current.segment,access:current.access,baselineSnapshot,
-                            buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
+                            plan:null,segment:current.segment,access:current.access,
+                            isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                            baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
                         });
                     }
                     return;
@@ -3787,8 +3905,9 @@
                 }
                 if(step6ApplyBox){
                     renderControlledApplyBox(step6ApplyBox,{
-                        plan,segment:current.segment,access:current.access,baselineSnapshot,
-                        buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
+                        plan,segment:current.segment,access:current.access,
+                        isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                        baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
                     });
                 }
             };
@@ -3821,7 +3940,7 @@
             }
             for(const frame of preview.after.additions)additions.append(node("li",formatScheduleFrame(frame)));
             details.append(additions,node("p",tr("calendar_draft_zone")+" · "+tr("calendar_zone_unset")));
-            if(conversion.plannedHasToll===true)details.append(node("p",tr("toll_both_directions")));
+            if(draft.restrictionType==="TOLL")details.append(node("p",tr("toll_rule_native_note")));
             renderPlanStatus();
             details.append(planBox);
             return details;
@@ -3953,12 +4072,13 @@
         }
         async function checkDraftContext(){
             let fresh;
-            try {fresh=await readContext(sdk);} catch (_) {}
+            try {fresh=await readContext(sdk,page);} catch (_) {}
             if (!fresh || fresh.segment.id!==current.segment.id ||
                 JSON.stringify(fresh.country)!==JSON.stringify(current.country) ||
                 JSON.stringify(fresh.permits)!==JSON.stringify(current.permits) ||
                 JSON.stringify(fresh.access)!==JSON.stringify(current.access) ||
                 fresh.isTollSegment!==current.isTollSegment ||
+                JSON.stringify(fresh.roadTollFlags??null)!==JSON.stringify(current.roadTollFlags??null) ||
                 !availableDirections(fresh.segment).includes(draft.direction))
                 return {reason:"changed"};
             // A comparable SDK projection can detect changes even when
@@ -3983,6 +4103,14 @@
             }catch(_){
                 return evaluateConflictGate(null);
             }
+        }
+        function currentTollRoadCompat(){
+            const editingExistingToll=targetIndex!==null&&
+                current.segment?.restrictions?.[targetIndex-1]?.defaultType==="TOLL";
+            return checkTollRoadCompatibility(
+                current.segment,current.isTollSegment,current.roadTollFlags,
+                {editingExistingToll}
+            );
         }
         async function advance() {
             // Guard progress here as well as in the button state: no implicit scope.
@@ -4125,6 +4253,16 @@
                         redSchedule.slots=[{fromTime:"08:00",toTime:"18:00"}];
                         for(const key of Object.keys(vehicleRules))delete vehicleRules[key];
                     }),node("p",tr("pending")));
+                if(draft.restrictionType==="TOLL"){
+                    const tollCompat=currentTollRoadCompat();
+                    if(!tollCompat.compatible&&tollCompat.blocker){
+                        const warn=node("p",tr(tollCompat.blocker));
+                        warn.setAttribute("role","alert");
+                        warn.dataset.guidedTollRoadWarn="true";
+                        warn.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                        dialog.append(warn);
+                    }
+                }
             }
             if(step===4) {
                 dialog.append(node("h3",tr(draft.restrictionType==="BLOCKED"?"blocked_vehicle_step":
@@ -4154,9 +4292,18 @@
                 }
                 dialog.append(all);
                 if(draft.restrictionType==="TOLL"){
-                    dialog.append(node("p",tr("toll_auto_flag")));
-                    dialog.append(node("p",tr("toll_both_directions")));
-                    dialog.append(node("p",tr("toll_activation_pending")));
+                    const tollNote=node("p",tr("toll_rule_native_note"));
+                    tollNote.dataset.guidedTollNativeNote="true";
+                    tollNote.style.cssText="margin-top:10px;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    dialog.append(tollNote);
+                    const tollCompat=currentTollRoadCompat();
+                    if(!tollCompat.compatible&&tollCompat.blocker){
+                        const warn=node("p",tr(tollCompat.blocker));
+                        warn.setAttribute("role","alert");
+                        warn.dataset.guidedTollRoadWarn="true";
+                        warn.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                        dialog.append(warn);
+                    }
                 }
                 if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED") && !draft.vehicleTypes.length) {
                     const warning=node("p",tr(draft.restrictionType==="ALLOWED"?"allowed_required":"select_vehicle"));
@@ -4533,7 +4680,9 @@
                     renderScheduleSummary(schedule,"red_schedule_intro");
                 }else if(draft.restrictionType==="TOLL"){
                     const checked=normalizeDraft(draft,current.segment);
-                    const flag=normalizeTollActivationDraft(checked,[current.segment.id]);
+                    const tollNote=node("p",tr("toll_rule_native_note"));
+                    tollNote.dataset.guidedTollNativeNote="true";
+                    tollNote.style.cssText="padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
                     dialog.append(
                         node("h3",tr("summary")),
                         node("p",tr(checked.direction)+" · "+tr(checked.scope)+" · "+tr(checked.lane)),
@@ -4543,11 +4692,7 @@
                             checked.vehicleTypes.map(type=>
                                 vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", ")),
                         node("p",tr("toll_nonexempt")),
-                        node("h4",tr("toll_auto_flag")),
-                        node("p",tr("toll_activation_pending")),
-                        node("p",tr("toll_both_directions")),
-                        node("p","hasToll: "+String(flag.hasToll)+
-                            " · "+tr("toll_activation_pending"))
+                        tollNote
                     );
                     renderScheduleSummary(schedule,"toll_schedule_intro");
                     dialog.append(node("p",tr("vehicles_unknown")));

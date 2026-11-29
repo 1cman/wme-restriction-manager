@@ -327,10 +327,10 @@ assert.ok(src.includes('if(step===4&&intent==="TOLL")return 7;'),
  'Toll must bypass advanced pass and occupancy screens');
 assert.ok(src.includes('if(step===7&&intent==="TOLL")return 4;'),
  'Toll back navigation goes directly to selected vehicle types');
-assert.ok(src.includes('normalizeTollActivationDraft(checked,[current.segment.id])'),
- 'The automatic toll flag draft must target the selected segment');
-assert.ok(src.includes('node("h4",tr("toll_auto_flag"))'),
- 'Toll summary must preview the automatic flag');
+assert.ok(src.includes('tr("toll_rule_native_note")'),
+ 'Toll summary and Step 4 must explain live-verified native TOLL behavior');
+assert.ok(src.includes('checkTollRoadCompatibility('),
+ 'Wizard and write gate must enforce WME mutual exclusion between global Toll road and TOLL-free rules');
 assert.ok(src.includes('const scheduleTitle=draft.restrictionType==="ALLOWED"?"green_schedule"') &&
  src.includes('draft.restrictionType==="TOLL"?"toll_schedule":"red_schedule"'),
  'Scheduling must display green, blue or red localized headings');
@@ -1899,7 +1899,7 @@ assert.ok(tollUnknownReview.blockers.includes('conversion_toll_state_unknown'));
 assert.ok(!src.includes('node("p",tr("inspection_permissions")+": "+tr(permissionLabel(eligibility)))') &&
  src.includes('if(eligibility.hasAnyPermission===false)blockers.push("conversion_no_permission");'),
  'Permissions and drivability are enforced directly by the write gate instead of cluttering the sidebar');
-assert.ok(src.includes('if(conversion.plannedHasToll===true){') &&
+assert.ok(src.includes('if(draft.restrictionType==="TOLL"){') &&
  src.includes('details.append(node("p",tr("inspection_toll_state")+": "+tr(tollStateLabel(conversion.tollState))));'),
  'Before/After preview must show baseline SDK toll state for blue toll drafts');
 assert.ok(src.includes('JSON.stringify(fresh.access)!==JSON.stringify(current.access)') &&
@@ -2232,20 +2232,25 @@ const f1GreenOcc5=a.serializeDraftForSdk(
 );
 assert.equal(f1GreenOcc5.status,'BLOCKED');
 assert.ok(f1GreenOcc5.blockers.includes('serializer_occupancy_out_of_range'));
-// Overnight, blue TOLL, and special lanes must block in Fase 1 serializer.
+// Overnight, blue TOLL, and 5 verified special lanes are live-verified in Phases 4B/4C.
 const f1Night=a.serializeDraftForSdk(
  {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},
  f1Segment,{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'22:00',toTime:'06:00'}]},
  {},f1Permits,{enabled:false,conditions:[]}
 );
-assert.equal(f1Night.status,'BLOCKED');
-assert.ok(f1Night.blockers.includes('serializer_overnight_unverified'));
+assert.equal(f1Night.status,'CANDIDATE_READY');
+assert.equal(f1Night.candidateRestrictions[0].timeFrames[0].fromTime,'22:00');
+assert.equal(f1Night.candidateRestrictions[0].timeFrames[0].toTime,'06:00');
+assert.ok(f1Night.warnings.includes('schedule_overnight'));
 const f1Toll=a.serializeDraftForSdk(
  {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'TOLL',vehicleTypes:['EV']},
  f1Segment,{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[]},{},f1Permits,{enabled:false,conditions:[]}
 );
-assert.equal(f1Toll.status,'BLOCKED');
-assert.ok(f1Toll.blockers.includes('serializer_toll_pending'));
+assert.equal(f1Toll.status,'CANDIDATE_READY');
+assert.equal(f1Toll.candidateRestrictions[0].defaultType,'TOLL');
+assert.deepEqual(f1Toll.candidateRestrictions[0].vehicleRules,{
+ FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['EV']}]
+});
 const f1SpecialLane=a.serializeDraftForSdk(
  {direction:'FWD',scope:'left',lane:'hov',restrictionType:'BLOCKED',vehicleTypes:[]},
  f1Segment,{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[]},{},f1Permits,{enabled:false,conditions:[]}
@@ -2405,7 +2410,15 @@ assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PRIVATE'],subscriptions:['missing-pass']})]}
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_unknown_permit'));
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({defaultType:'TOLL'}),f2SegTwoWay,f2Permits).blockers.includes('serializer_toll_pending'));
+const f2PreToll=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+ defaultType:'TOLL',vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['EV','TAXI']})]}
+}),f2SegTwoWay,f2Permits);
+assert.equal(f2PreToll.editableInWizard,true);
+assert.equal(f2PreToll.preloaded.draft.restrictionType,'TOLL');
+assert.deepEqual(f2PreToll.preloaded.draft.vehicleTypes,['EV','TAXI']);
+assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+ defaultType:'TOLL',vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['EV'],minPassengers:2})]}
+}),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_vehicle_rules'));
 assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'HOV'}),f2SegTwoWay,f2Permits).preloaded.draft.lane,'hov');
 assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'UNKNOWN_LANE'}),f2SegTwoWay,f2Permits).editableInWizard,false);
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
@@ -2414,9 +2427,12 @@ assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  timeFrames:[makeLiveSdkFrame({dayAlternation:'EVEN_DAYS'})]
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_schedule'));
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+const f2PreNight=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  timeFrames:[makeLiveSdkFrame({fromTime:'22:00',toTime:'06:00'})]
-}),f2SegTwoWay,f2Permits).blockers.includes('serializer_overnight_unverified'));
+}),f2SegTwoWay,f2Permits);
+assert.equal(f2PreNight.editableInWizard,true);
+assert.equal(f2PreNight.preloaded.redSchedule.allDay,false);
+assert.deepEqual(f2PreNight.preloaded.redSchedule.slots,[{fromTime:'22:00',toTime:'06:00'}]);
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({direction:'REV'}),f2SegOneWay,f2Permits).blockers.includes('edit_preload_direction'));
 // buildExistingActionPlan — DELETE single restriction, DELETE keeping clean sibling, DELETE blocked by locked/moto sibling or locked target.
 const f2DelOnly=a.buildExistingActionPlan('DELETE',1,{...f2SegTwoWay,restrictions:[f2RedAllRes]},null,{access:{hasPermissions:true,isRoadTypeDrivable:true}});
@@ -2785,10 +2801,12 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal(a.evaluateControlledWriteGate(f3VerifiedSpecialLane,{...f2SegTwoWay,restrictions:[]},f3AccessOk).allowed,true);
  const f3TamperedSpecialLane={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],laneType:'UNKNOWN_LANE'}]};
  assert.ok(a.evaluateControlledWriteGate(f3TamperedSpecialLane,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('serializer_special_lane'));
- const f3TamperedToll={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],defaultType:'TOLL'}]};
- assert.ok(a.evaluateControlledWriteGate(f3TamperedToll,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('serializer_toll_pending'));
- const f3TamperedNight={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],timeFrames:[{...f3PlanCreate.candidateRestrictions[0].timeFrames[0],fromTime:'22:00',toTime:'06:00'}]}]};
- assert.ok(a.evaluateControlledWriteGate(f3TamperedNight,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('serializer_overnight_unverified'));
+ const f3TamperedTollEmpty={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],defaultType:'TOLL',vehicleRules:{}}]};
+ assert.ok(a.evaluateControlledWriteGate(f3TamperedTollEmpty,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('preservation_field_shape'));
+ const f3ValidNight={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],timeFrames:[{...f3PlanCreate.candidateRestrictions[0].timeFrames[0],fromTime:'22:00',toTime:'06:00'}]}]};
+ assert.equal(a.evaluateControlledWriteGate(f3ValidNight,{...f2SegTwoWay,restrictions:[]},f3AccessOk).allowed,true);
+ const f3BadSameTime={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],timeFrames:[{...f3PlanCreate.candidateRestrictions[0].timeFrames[0],fromTime:'22:00',toTime:'22:00'}]}]};
+ assert.ok(a.evaluateControlledWriteGate(f3BadSameTime,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('preservation_field_shape'));
  // verifyAppliedSegmentRestrictions: tolerates WME canonical normalizations (empty rule groups,
  // description '' vs null, repeatYearly false vs null, auto-populated timeZone, reordered arrays)
  // while catching any genuine mismatch.
@@ -3713,6 +3731,260 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.ok(leDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
  assert.equal(vmUpdates[1].restrictions[0].laneType,'HOV','Guided Edit must update laneType BUS -> HOV cleanly');
  assert.equal(warnings.length,0,'No warnings allowed during Alpha 52 Phase 4B special lane flows');
+
+ // === Alpha 53 (Phase 4C): Live-verified blue TOLL exemptions (pure public SDK, mutually exclusive with global Toll road) + overnight 22:00-06:00 timeFrames ===
+ const p4cSegEmpty={id:953,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,restrictions:[]};
+ const p4cAccess={hasPermissions:true,isRoadTypeDrivable:true};
+ // 1. readNativeSegmentTollFlags & checkTollRoadCompatibility across all W_MODEL and SDK scenarios.
+ assert.deepEqual(a.readNativeSegmentTollFlags({W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})}}}},953),{fwdToll:false,revToll:false});
+ assert.deepEqual(a.readNativeSegmentTollFlags({W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:true,revToll:false}})}}}},953),{fwdToll:true,revToll:false});
+ assert.equal(a.readNativeSegmentTollFlags(null,953),null);
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,false,{fwdToll:false,revToll:false}).compatible,true);
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,true,{fwdToll:false,revToll:false}).compatible,true);
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,false,{fwdToll:true,revToll:false}).blocker,'toll_road_all_vehicles_blocked');
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,false,{fwdToll:false,revToll:true}).blocker,'toll_road_all_vehicles_blocked');
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,false,null).compatible,true);
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,true,null).blocker,'toll_road_all_vehicles_blocked');
+ assert.equal(a.checkTollRoadCompatibility(p4cSegEmpty,null,null).blocker,'conversion_toll_state_unknown');
+ const p4cExistingToll=makeLiveSdkRestriction({
+  defaultType:'TOLL',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,
+  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['EV']})]},
+  timeFrames:[makeLiveSdkFrame({fromTime:'22:00',toTime:'06:00',weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY']})]
+ });
+ const p4cSegWithToll={...p4cSegEmpty,restrictions:[p4cExistingToll]};
+ assert.equal(a.checkTollRoadCompatibility(p4cSegWithToll,true,null,{editingExistingToll:true}).compatible,true);
+ assert.equal(a.checkTollRoadCompatibility(p4cSegWithToll,true,null,{editingExistingToll:false}).blocker,'conversion_toll_state_unknown');
+ assert.equal(a.checkTollRoadCompatibility(p4cSegWithToll,true,{fwdToll:false,revToll:false},{editingExistingToll:false}).compatible,true);
+ // 2. Combined TOLL + overnight 22:00-06:00 plan, gate, and conflict screening.
+ const p4cTollNightDraft={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'TOLL',vehicleTypes:['EV']};
+ const p4cNightSched={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'22:00',toTime:'06:00'}]};
+ const p4cPlanOk=a.buildStructuredBeforeAfterPlan(
+  p4cTollNightDraft,p4cSegEmpty,p4cNightSched,{},f2Permits,{enabled:false,conditions:[]},
+  {access:p4cAccess,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+ );
+ assert.equal(p4cPlanOk.status,'CANDIDATE_COMPLETE');
+ assert.equal(p4cPlanOk.candidateRestrictions[0].defaultType,'TOLL');
+ assert.deepEqual(p4cPlanOk.candidateRestrictions[0].vehicleRules,{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['EV']}]});
+ assert.equal(p4cPlanOk.candidateRestrictions[0].timeFrames[0].fromTime,'22:00');
+ assert.equal(p4cPlanOk.candidateRestrictions[0].timeFrames[0].toTime,'06:00');
+ assert.equal(a.evaluateControlledWriteGate(p4cPlanOk,p4cSegEmpty,p4cAccess,{isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}).allowed,true);
+ // Global "Strada a pedaggio" blocks adding TOLL rule.
+ const p4cPlanGlobalTollBlocked=a.buildStructuredBeforeAfterPlan(
+  p4cTollNightDraft,p4cSegEmpty,p4cNightSched,{},f2Permits,{enabled:false,conditions:[]},
+  {access:p4cAccess,isTollSegment:true,roadTollFlags:{fwdToll:true,revToll:true}}
+ );
+ assert.equal(p4cPlanGlobalTollBlocked.status,'BLOCKED');
+ assert.ok(p4cPlanGlobalTollBlocked.blockers.includes('toll_road_all_vehicles_blocked'));
+ assert.ok(a.evaluateControlledWriteGate(p4cPlanOk,p4cSegEmpty,p4cAccess,{isTollSegment:true,roadTollFlags:{fwdToll:true,revToll:true}}).blockers.includes('toll_road_all_vehicles_blocked'));
+ // Guided Edit & Delete of existing TOLL + overnight restriction.
+ const p4cEditTollPlan=a.buildExistingActionPlan(
+  'REPLACE',1,p4cSegWithToll,
+  {draft:{direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'TOLL',vehicleTypes:['EV','TAXI']},schedule:p4cNightSched,vehicleRules:{},permits:f2Permits,motorDraft:{enabled:false,conditions:[]}},
+  {mode:'EDIT',access:p4cAccess,isTollSegment:true,roadTollFlags:{fwdToll:false,revToll:false}}
+ );
+ assert.equal(p4cEditTollPlan.status,'CANDIDATE_COMPLETE');
+ assert.equal(p4cEditTollPlan.targetWasToll,true);
+ assert.equal(a.evaluateControlledWriteGate(p4cEditTollPlan,p4cSegWithToll,p4cAccess,{isTollSegment:true}).allowed,true);
+ const p4cDelTollPlan=a.buildExistingActionPlan('DELETE',1,p4cSegWithToll,null,{access:p4cAccess});
+ assert.equal(p4cDelTollPlan.status,'CANDIDATE_COMPLETE');
+ assert.equal(a.evaluateControlledWriteGate(p4cDelTollPlan,p4cSegWithToll,p4cAccess,{isTollSegment:true}).allowed,true);
+ // Overnight conflict screening: opposite direction allowed, same direction + same lane fails closed.
+ const p4cNightOpposite=a.buildStructuredBeforeAfterPlan(
+  {direction:'REV',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},
+  p4cSegWithToll,p4cNightSched,{},f2Permits,{enabled:false,conditions:[]},
+  {access:p4cAccess,isTollSegment:true,roadTollFlags:{fwdToll:false,revToll:false}}
+ );
+ assert.equal(p4cNightOpposite.status,'CANDIDATE_COMPLETE');
+ const p4cNightSameDirBlocked=a.buildStructuredBeforeAfterPlan(
+  {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},
+  p4cSegWithToll,{startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[{fromTime:'10:00',toTime:'12:00'}]},{},f2Permits,{enabled:false,conditions:[]},
+  {access:p4cAccess}
+ );
+ assert.equal(p4cNightSameDirBlocked.status,'BLOCKED');
+ assert.ok(p4cNightSameDirBlocked.blockers.includes('conversion_conflict_blocked'));
+ // 3. Async executeControlledSegmentWrite for TOLL + overnight (verifies no hasToll mutation, pre-write toll-toggle abort, and undo rollback on overnight mismatch).
+ {
+  let segState=JSON.parse(JSON.stringify(p4cSegEmpty));
+  let isTollState=false;
+  let roadTollState={fwdToll:false,revToll:false};
+  const updates=[];
+  const history=[];
+  const p4cPage={W:{model:{
+   segments:{getObjectById:id=>id===953?{attributes:roadTollState}:null},
+   actionManager:{getActions:()=>history}
+  }}};
+  const p4cSdk={
+   DataModel:{Segments:{
+    getById:async()=>JSON.parse(JSON.stringify(segState)),
+    isTollSegment:async()=>isTollState,
+    updateSegment:async payload=>{
+     updates.push(JSON.parse(JSON.stringify(payload)));
+     assert.equal('hasToll' in payload,false,'TOLL restriction write must NOT mutate global hasToll');
+     history.push({constructor:{name:'UpdateSegmentsRestrictions'},subActions:[{object:{getID:()=>953}}]});
+     segState={...segState,restrictions:payload.restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+    }
+   }},
+   Editing:{undo:async()=>{history.pop();segState=JSON.parse(JSON.stringify(p4cSegEmpty));}}
+  };
+  const baseSnap=a.restrictionSnapshot(segState,true);
+  const resOk=await a.executeControlledSegmentWrite(p4cSdk,p4cPage,953,p4cPlanOk.candidateRestrictions,baseSnap,{
+   plan:p4cPlanOk,access:p4cAccess,isTollSegment:false,roadTollFlags:roadTollState
+  });
+  assert.equal(resOk.status,'APPLIED_PENDING');
+  assert.equal(resOk.verified,true);
+  assert.equal(updates.length,1);
+  assert.equal(updates[0].restrictions[0].defaultType,'TOLL');
+  assert.equal(updates[0].restrictions[0].timeFrames[0].fromTime,'22:00');
+  assert.equal(updates[0].restrictions[0].timeFrames[0].toTime,'06:00');
+  // Abort if editor enabled global Strada a pedaggio right before clicking Apply.
+  segState=JSON.parse(JSON.stringify(p4cSegEmpty));
+  isTollState=true;
+  roadTollState={fwdToll:true,revToll:true};
+  const resAborted=await a.executeControlledSegmentWrite(p4cSdk,p4cPage,953,p4cPlanOk.candidateRestrictions,baseSnap,{
+   plan:p4cPlanOk,access:p4cAccess,isTollSegment:false
+  });
+  assert.equal(resAborted.status,'ABORTED');
+  assert.equal(resAborted.reason,'toll_road_all_vehicles_blocked');
+  assert.equal(updates.length,1,'Aborted write must never call updateSegment');
+  // Rollback via undo() if WME alters overnight toTime unexpectedly.
+  isTollState=false;
+  roadTollState={fwdToll:false,revToll:false};
+  const p4cMismatchSdk={
+   ...p4cSdk,
+   DataModel:{Segments:{
+    ...p4cSdk.DataModel.Segments,
+    updateSegment:async payload=>{
+     history.push({constructor:{name:'UpdateSegmentsRestrictions'},subActions:[{object:{getID:()=>953}}]});
+     const corrupted=JSON.parse(JSON.stringify(payload.restrictions));
+     corrupted[0].timeFrames[0].toTime='23:59';
+     segState={...segState,restrictions:corrupted.map(r=>({...r,editable:true,isExpired:false}))};
+    }
+   }}
+  };
+  const resRolled=await a.executeControlledSegmentWrite(p4cMismatchSdk,p4cPage,953,p4cPlanOk.candidateRestrictions,baseSnap,{
+   plan:p4cPlanOk,access:p4cAccess,isTollSegment:false,roadTollFlags:roadTollState
+  });
+  assert.equal(resRolled.status,'ROLLED_BACK');
+  assert.equal(resRolled.undone,true);
+  assert.ok(resRolled.mismatches.some(m=>m.includes(':toTime')));
+ }
+ // 4. Fake-DOM end-to-end: create TOLL + overnight 22:00-06:00, Guided Edit it, and verify global Toll road warning + block.
+ {
+  let vmIsToll=false;
+  let vmRoadToll={fwdToll:false,revToll:false};
+  const origIsToll=fakeSdk.DataModel.Segments.isTollSegment;
+  vmUpdates.length=0;
+  fakeWin.W={model:{
+   segments:{getObjectById:id=>id===activeSeg.id?{attributes:vmRoadToll}:null},
+   actionManager:{getActions:()=>[]}
+  }};
+  fakeSdk.DataModel.Segments.isTollSegment=async()=>vmIsToll;
+  fakeSdk.DataModel.Segments.updateSegment=async payload=>{
+   vmUpdates.push(JSON.parse(JSON.stringify(payload)));
+   assert.equal('hasToll' in payload,false);
+   activeSeg={...activeSeg,restrictions:payload.restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+   vmIsToll=activeSeg.restrictions.some(r=>r.defaultType==='TOLL');
+   if(payload.restrictions.length)nativeAnchor.textContent='Modifica restrizioni';
+  };
+  activeSeg={id:9531,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  nativeAnchor.textContent='Aggiungi restrizioni';
+  await refreshCb();
+  // Create blue TOLL + overnight 22:00-06:00.
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  // Step 0 -> Step 1 (segment) -> Step 2 (none) -> Step 3 (TOLL) -> Step 4 (EV) -> Step 7 (22:00-06:00) -> Step 6.
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  const kindToll=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='TOLL');
+  kindToll.checked=true;for(const fn of (kindToll.listeners.change||[]))fn({});
+  assert.equal(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollRoadWarn==='true'),false,'Non-toll segment must not warn on Step 3 TOLL');
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollNativeNote==='true'),'Step 4 TOLL must show live-verified toll_rule_native_note');
+  const evBox=dlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='EV');
+  evBox.checked=true;for(const fn of (evBox.listeners.change||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  // Step 7: uncheck allDay (the last checkbox before time inputs) and set 22:00 - 06:00.
+  const step7Checks=dlg.querySelectorAll('input').filter(i=>i.type==='checkbox');
+  const allDayBox=step7Checks[step7Checks.length-1];
+  allDayBox.checked=false;for(const fn of (allDayBox.listeners.change||[]))fn({});
+  const timeInputs=dlg.querySelectorAll('input').filter(i=>i.type==='time');
+  assert.equal(timeInputs.length,2);
+  timeInputs[0].value='22:00';for(const fn of (timeInputs[0].listeners.input||[]))fn({});
+  timeInputs[1].value='06:00';for(const fn of (timeInputs[1].listeners.input||[]))fn({});
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.textContent===a.labels.schedule_overnight[0]),'Step 7 must show overnight next-day notice');
+  nextBtn().click();await new Promise(r=>setTimeout(r,30));
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollNativeNote==='true'),'Step 6 TOLL summary must show toll_rule_native_note');
+  const c1=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  const b1=dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+  assert.ok(c1&&b1,'Step 6 must enable controlled Apply for TOLL + overnight on non-toll segment');
+  c1.checked=true;for(const fn of (c1.listeners.change||[]))fn({});
+  b1.click();await new Promise(r=>setTimeout(r,30));
+  assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,1);
+  assert.equal(vmUpdates[0].restrictions[0].defaultType,'TOLL');
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].fromTime,'22:00');
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].toTime,'06:00');
+  dlg.close();await refreshCb();
+  // Guided Edit on the created TOLL + overnight restriction: add TAXI and change end time to 05:30.
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const edDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='4').click();
+  await new Promise(r=>setTimeout(r,20));
+  const taxiBox=edDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='TAXI');
+  taxiBox.checked=true;for(const fn of (taxiBox.listeners.change||[]))fn({});
+  edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+  await new Promise(r=>setTimeout(r,20));
+  const edTimes=edDlg.querySelectorAll('input').filter(i=>i.type==='time');
+  assert.equal(edTimes[0].value,'22:00');
+  assert.equal(edTimes[1].value,'06:00');
+  edTimes[1].value='05:30';for(const fn of (edTimes[1].listeners.input||[]))fn({});
+  edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+  await new Promise(r=>setTimeout(r,30));
+  const c2=edDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  const b2=edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+  c2.checked=true;for(const fn of (c2.listeners.change||[]))fn({});
+  b2.click();await new Promise(r=>setTimeout(r,30));
+  assert.ok(edDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,2);
+  assert.deepEqual(vmUpdates[1].restrictions[0].vehicleRules.FREE[0].vehicleTypes,['EV','TAXI']);
+  assert.equal(vmUpdates[1].restrictions[0].timeFrames[0].toTime,'05:30');
+  edDlg.close();
+  // Simulate global Strada a pedaggio ON (fwdToll:true, revToll:true, 0 restrictions): wizard warns at Step 3 & Step 4 and blocks Apply at Step 6.
+  activeSeg={id:9532,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  vmIsToll=true;
+  vmRoadToll={fwdToll:true,revToll:true};
+  nativeAnchor.textContent='Aggiungi restrizioni';
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const blkDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const blkNext=()=>blkDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  const blkSeg=blkDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  blkSeg.checked=true;for(const fn of (blkSeg.listeners.change||[]))fn({});
+  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  const blkToll=blkDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='TOLL');
+  blkToll.checked=true;for(const fn of (blkToll.listeners.change||[]))fn({});
+  assert.ok(blkDlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollRoadWarn==='true'),'Global toll road must show warning at Step 3');
+  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  assert.ok(blkDlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollRoadWarn==='true'),'Global toll road must show warning at Step 4');
+  const blkEv=blkDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='EV');
+  blkEv.checked=true;for(const fn of (blkEv.listeners.change||[]))fn({});
+  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  blkNext().click();await new Promise(r=>setTimeout(r,30));
+  assert.equal(blkDlg.querySelectorAll('button').some(b=>b.dataset?.guidedApplyBtn==='true'),false,'Global toll road must block Apply button for TOLL exemption');
+  assert.ok(blkDlg.querySelectorAll('li').some(li=>li.textContent===a.labels.toll_road_all_vehicles_blocked[0]),'Step 6 must explain road-level toll incompatibility');
+  blkDlg.close();
+  fakeSdk.DataModel.Segments.isTollSegment=origIsToll;
+  assert.equal(warnings.length,0,'No warnings allowed during Alpha 53 Phase 4C TOLL and overnight flows');
+ }
 
  const mockPermits=[{id:'pass1',name:'Local Pass'},{id:'pass2',name:'Area Pass'}];
  let requestedCountryId=null;
