@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-alpha.50
-// @description  Guided segment and lane restrictions (Phase 4A: controlled pending WME edits + guided editing & safe internal preservation of existing motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-alpha.51
+// @description  Guided segment and lane restrictions (Phase 4A-bis: controlled pending WME edits + creating/editing/preserving motorcycle engine rules via verified WME internal enums, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -18,7 +18,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-alpha.50";
+    const VERSION = "4.0.0-alpha.51";
     const ID = "rm-guided-alpha";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
@@ -41,9 +41,14 @@
     const RESTRICTION_TYPES = ["BLOCKED", "ALLOWED", "TOLL"];
     const WEEKDAYS = ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"];
     const MAX_DRAFT_TIME_FRAMES = 12; // Stable 3.2 SAFE12 guardrail, for read-only draft only.
-    // Draft UI identifiers, not verified native SDK enum values.
+    // Wizard UI identifiers mapped to live-verified WME internal engineCapacities enums
+    // observed directly in WME (GAS/ELECTRIC; ANY/LESS_THAN/LESS_THAN_OR_EQUAL; vehicleType MOTORCYCLE).
     const MOTOR_ENGINE_TYPES = ["FUEL","ELECTRIC"];
     const MOTOR_COMPARATORS = ["ALL","LT","LTE"];
+    const WME_MOTOR_ENGINE_TO_INTERNAL = Object.freeze({FUEL:"GAS",ELECTRIC:"ELECTRIC"});
+    const WME_MOTOR_ENGINE_FROM_INTERNAL = Object.freeze({GAS:"FUEL",ELECTRIC:"ELECTRIC"});
+    const WME_MOTOR_OP_TO_INTERNAL = Object.freeze({ALL:"ANY",LT:"LESS_THAN",LTE:"LESS_THAN_OR_EQUAL"});
+    const WME_MOTOR_OP_FROM_INTERNAL = Object.freeze({ANY:"ALL",LESS_THAN:"LT",LESS_THAN_OR_EQUAL:"LTE"});
     // BLOCKED without selected types = all blocked. With selected types, default
     // changes to FREE, with explicit BLOCKED rules for the targeted types.
     const DEFAULT_TYPES = Object.freeze({BLOCKED:"BLOCKED",ALLOWED:"BLOCKED",TOLL:"TOLL"});
@@ -349,7 +354,7 @@
         edit_nav_schedule:["Date e orari","Dates & times","Dates et horaires","Fechas y horarios","Daten & Zeiten","Datas e horários"],
         edit_nav_summary:["Riepilogo e applica","Summary & apply","Résumé et appliquer","Resumen y aplicar","Übersicht & anwenden","Resumo e aplicar"],
         motor_preserve_ready:["Conservabile con condizioni motore moto (verifica interna WME attiva)","Preservable with motorcycle engine conditions (internal WME verification active)","Conservable avec conditions moteur moto (vérification interne WME active)","Conservable con condiciones de motor de moto (verificación interna WME activa)","Mit Motorrad-Motorbedingungen erhaltbar (interne WME-Prüfung aktiv)","Conservável com condições de motor de moto (verificação interna WME ativa)"],
-        motor_preserve_notice:["Questa operazione conserva anche le condizioni motore moto tramite modello interno WME, con verifica automatica dopo l'applicazione e annullamento di sicurezza in caso di discrepanza.","This operation also preserves motorcycle engine conditions via the internal WME model, with automatic post-apply verification and safety undo on any mismatch.","Cette opération conserve aussi les conditions moteur moto via le modèle interne WME, avec vérification automatique et annulation de sécurité en cas d'écart.","Esta operación conserva también las condiciones de motor de moto mediante el modelo interno WME, con verificación automática y deshacer de seguridad ante cualquier discrepancia.","Dieser Vorgang erhält auch Motorrad-Motorbedingungen über das interne WME-Modell, inklusive automatischer Prüfung und Rückgängigmachen bei Abweichung.","Esta operação preserva também as condições de motor de moto através do modelo interno WME, com verificação automática e anulação de segurança em caso de discrepância."],
+        motor_preserve_notice:["Questa operazione applica o conserva le condizioni motore moto tramite modello interno WME, con verifica automatica dopo l'applicazione e annullamento di sicurezza in caso di discrepanza.","This operation applies or preserves motorcycle engine conditions via the internal WME model, with automatic post-apply verification and safety undo on any mismatch.","Cette opération applique ou conserve les conditions moteur moto via le modèle interne WME, avec vérification automatique et annulation de sécurité en cas d'écart.","Esta operación aplica o conserva las condiciones de motor de moto mediante el modelo interno WME, con verificación automática y deshacer de seguridad ante cualquier discrepancia.","Dieser Vorgang wendet Motorrad-Motorbedingungen über das interne WME-Modell an bzw. erhält sie, inklusive automatischer Prüfung und Rückgängigmachen bei Abweichung.","Esta operação aplica ou preserva as condições de motor de moto através do modelo interno WME, com verificação automática e anulação de segurança em caso de discrepância."],
         motor_internal_unavailable:["Modello interno WME non disponibile: impossibile conservare in sicurezza le condizioni motore moto.","Internal WME model unavailable: cannot safely preserve motorcycle engine conditions.","Modèle interne WME indisponible : impossible de conserver sûrement les conditions moteur moto.","Modelo interno WME no disponible: no se pueden conservar con seguridad las condiciones de motor de moto.","Internes WME-Modell nicht verfügbar: Motorrad-Motorbedingungen können nicht sicher erhalten werden.","Modelo interno WME indisponível: impossível preservar com segurança as condições de motor de moto."],
         motor_preserved_auto:["conservate automaticamente","preserved automatically","conservées automatiquement","conservadas automáticamente","automatisch erhalten","preservadas automaticamente"],
         motor_edit_preserve_note:["Questa restrizione contiene già condizioni motore moto: modificando direzione, corsia, date o orari verranno conservate automaticamente. Per cambiare le soglie cc/kW usa il pannello nativo WME.","This restriction already includes motorcycle engine conditions: editing direction, lane, dates or times will preserve them automatically. To change the cc/kW limits themselves, use the native WME panel.","Cette restriction contient déjà des conditions moteur moto : modifier le sens, la voie, les dates ou les horaires les conservera automatiquement. Pour changer les seuils cm³/kW, utilisez le panneau natif WME.","Esta restricción ya incluye condiciones de motor de moto: al cambiar dirección, carril, fechas u horarios se conservarán automáticamente. Para modificar los límites cc/kW usa el panel nativo de WME.","Diese Beschränkung enthält bereits Motorrad-Motorbedingungen: beim Ändern von Richtung, Spur, Daten oder Zeiten bleiben sie automatisch erhalten. Zum Ändern der cm³/kW-Grenzen das native WME-Panel nutzen.","Esta restrição já inclui condições de motor de moto: alterar sentido, via, datas ou horários preserva-as automaticamente. Para mudar os limites cc/kW usa o painel nativo do WME."],
@@ -400,7 +405,7 @@
         permit_note:["La presenza nell'elenco non prova che il pass sia utilizzabile nella restrizione.","Listing does not prove the permit can be used here.","La liste ne garantit pas l'admissibilité.","La lista no garantiza compatibilidad.","Listeneintrag garantiert keine Verwendbarkeit.","A lista não garante elegibilidade."],
         plate_note:["Regole sulle targhe: non selezionabili in questa Alpha; verificare disponibilità per Paese e opzioni native.","License plate rules: unavailable in this Alpha pending country and native WME verification.","Plaques : indisponibles avant vérification par pays dans WME.","Matrículas: no disponibles hasta verificar el país en WME.","Kennzeichenregeln: bis zur Prüfung des Landes in WME nicht verfügbar.","Regras de matrícula: indisponíveis até verificação por país no WME."],
         no_condition:["Nessuna","None","Aucune","Ninguna","Keine","Nenhuma"],
-        motorcycle_step:["Condizioni sperimentali per motociclette","Experimental motorcycle engine conditions","Conditions moteur expérimentales pour motos","Condiciones experimentales para motocicletas","Experimentelle Motorrad-Motorbedingungen","Condições experimentais de motor para motos"],
+        motorcycle_step:["Condizioni motore per motociclette","Motorcycle engine conditions","Conditions moteur pour motos","Condiciones de motor para motocicletas","Motorrad-Motorbedingungen","Condições de motor para motociclos"],
         motor_select_fuel:["Carburante","Fuel powered","À carburant","Combustible","Verbrennungsmotor","Combustível"],
         motor_select_electric:["Completamente elettrico","Fully electric","Entièrement électrique","Completamente eléctrico","Rein elektrisch","Completamente elétrico"],
         motor_limit_cc:["Cilindrata (cc)","Displacement (cc)","Cylindrée (cm³)","Cilindrada (cc)","Hubraum (cm³)","Cilindrada (cc)"],
@@ -410,9 +415,9 @@
         motor_compare_lte:["Minore o uguale a (≤)","Less than or equal to (≤)","Inférieur ou égal à (≤)","Menor o igual que (≤)","Kleiner oder gleich (≤)","Menor ou igual a (≤)"],
         motor_select_required:["Seleziona almeno una tipologia di motore.","Select at least one engine type.","Sélectionnez au moins un type de moteur.","Selecciona al menos un tipo de motor.","Wähle mindestens einen Motortyp.","Selecione pelo menos um tipo de motor."],
         motor_threshold_required:["Inserisci un valore numerico positivo per la soglia selezionata.","Enter a positive number for the selected threshold.","Saisissez un nombre positif.","Introduce un número positivo.","Einen positiven Wert eingeben.","Introduza um número positivo."],
-        motor_experimental_note:["Questi tipi di motore e confronti riproducono l'interfaccia nativa come bozza. Codici interni e valori supportati da verificare prima di un'applicazione reale.","These engine types and comparisons are a draft of the native UI; SDK codes and supported combinations are unverified.","Types et comparateurs provisoires : vérifier les codes SDK.","Tipos y comparadores provisionales: verificar los códigos SDK.","Entwurf der nativen UI; SDK-Codes noch zu prüfen.","Tipos e comparações provisórios; códigos SDK por verificar."],
-        motorcycle_intro:["Facoltativo, solo per le motociclette a cui vietare il transito. Senza condizioni motore, tutte le motociclette selezionate saranno vietate. Questa Alpha non crea ancora regole reali; la stabile 3.2.0 conserva le condizioni motore esistenti.","Optional, for prohibited motorcycles only. Without engine conditions, all selected motorcycles are blocked. Alpha is read-only; stable 3.2.0 preserves existing motor rules.","Facultatif, motos interdites uniquement. Sans condition moteur, toutes sont interdites. Alpha en lecture seule.","Opcional, solo motos prohibidas. Sin condiciones de motor, se prohíben todas. Alpha de solo lectura.","Optional nur für gesperrte Motorräder. Ohne Motorbedingung sind alle gesperrt. Alpha schreibgeschützt.","Opcional, apenas para motos proibidas. Sem condições do motor, todas ficam proibidas. Alpha de leitura."],
-        motorcycle_enable:["Limita il divieto in base al motore (sperimentale)","Limit the prohibition by engine (experimental)","Limiter l'interdiction selon le moteur (expérimental)","Limitar la prohibición por motor (experimental)","Verbot nach Motor einschränken (experimentell)","Limitar a proibição pelo motor (experimental)"],
+        motor_experimental_note:["Le condizioni motore moto vengono applicate tramite modello interno WME con verifica automatica dopo l'applicazione e annullamento di sicurezza in caso di discrepanza.","Motorcycle engine conditions are applied via the internal WME model with automatic post-apply verification and safety undo on any mismatch.","Les conditions moteur moto sont appliquées via le modèle interne WME avec vérification automatique et annulation de sécurité en cas d'écart.","Las condiciones de motor de moto se aplican mediante el modelo interno WME con verificación automática y deshacer de seguridad ante cualquier discrepancia.","Motorrad-Motorbedingungen werden über das interne WME-Modell mit automatischer Prüfung und Rückgängigmachen bei Abweichung angewendet.","As condições de motor de moto são aplicadas através do modelo interno WME com verificação automática e anulação de segurança em caso de discrepância."],
+        motorcycle_intro:["Facoltativo, solo per le motociclette a cui vietare il transito. Senza condizioni motore, tutte le motociclette selezionate saranno vietate.","Optional, for prohibited motorcycles only. Without engine conditions, all selected motorcycles are blocked.","Facultatif, motos interdites uniquement. Sans condition moteur, toutes les motos sélectionnées sont interdites.","Opcional, solo para motocicletas prohibidas. Sin condiciones de motor, se prohíben todas las motocicletas seleccionadas.","Optional, nur für gesperrte Motorräder. Ohne Motorbedingungen werden alle gewählten Motorräder gesperrt.","Opcional, apenas para motociclos proibidos. Sem condições do motor, todos os motociclos selecionados ficam proibidos."],
+        motorcycle_enable:["Limita il divieto in base al motore","Limit the prohibition by engine","Limiter l'interdiction selon le moteur","Limitar la prohibición por motor","Verbot nach Motor einschränken","Limitar a proibição pelo motor"],
         red_schedule:["Date e fasce orarie del divieto","Restriction dates and time ranges","Dates et plages horaires de l'interdiction","Fechas y horarios de la prohibición","Daten und Zeitfenster des Verbots","Datas e horários da proibição"],
         red_schedule_intro:["Imposta date, giorni della settimana e fasce orarie del divieto.","Set the dates, weekdays and time ranges for the prohibition.","Définissez les dates, les jours de la semaine et les plages horaires de l’interdiction.","Indica las fechas, los días de la semana y las franjas horarias de la prohibición.","Lege Daten, Wochentage und Zeitfenster für das Verbot fest.","Define as datas, os dias da semana e os horários da proibição."],
         schedule_start:["Data di inizio (facoltativa)","Start date (optional)","Date de début (facultative)","Fecha de inicio (opcional)","Startdatum (optional)","Data de início (opcional)"],
@@ -849,7 +854,7 @@
             const value=data.capacityThreshold;
             const threshold=typeof value==="string"&&value.trim()?Number(value):value;
             if(threshold!=null&&!Number.isFinite(threshold))throw Error("Invalid engine threshold");
-            return JSON.stringify({vehicleType,engineType,operator,capacityThreshold:threshold});
+            return JSON.stringify({vehicleType,engineType,operator,capacityThreshold:threshold??null});
         };
         const comparison=(profiles,record)=>{
             if(!profiles||!record)return {status:"UNAVAILABLE"};
@@ -911,6 +916,74 @@
         return review.rows.filter(row=>row.status==="MATCH"&&row.count>0)
             .map(({index,count})=>({index,count}));
     }
+    function motorStampFromCapacities(capacities) {
+        if(!Array.isArray(capacities))return null;
+        try{
+            const items=[];
+            for(const d of capacities){
+                if(!d||typeof d!=="object")return null;
+                const thr=d.capacityThreshold;
+                const num=typeof thr==="string"&&thr.trim()?Number(thr):thr;
+                items.push(JSON.stringify({
+                    vehicleType:d.vehicleType??null,
+                    engineType:d.engineType??null,
+                    operator:d.operator??null,
+                    capacityThreshold:num??null
+                }));
+            }
+            return JSON.stringify(items.sort());
+        }catch(_){return null;}
+    }
+    // Fase 4A-bis: serialize validated wizard motorcycle conditions into the exact
+    // WME internal engineCapacities format verified live (GAS/ELECTRIC, ANY/LESS_THAN/LESS_THAN_OR_EQUAL).
+    function serializeMotorDraftForInternal(motorDraft,hasMotorcycle) {
+        const motor=normalizeMotorDraft(motorDraft,hasMotorcycle);
+        if(motor.mode!=="MATCHING_ENGINES")return null;
+        const engineCapacities=motor.conditions.map(c=>{
+            const engineType=WME_MOTOR_ENGINE_TO_INTERNAL[c.engineType];
+            const operator=WME_MOTOR_OP_TO_INTERNAL[c.operator];
+            if(!engineType||!operator)throw Error("Unverified motorcycle engine enum");
+            const item={engineType,operator,vehicleType:"MOTORCYCLE"};
+            if(c.operator!=="ALL")item.capacityThreshold=c.capacityThreshold;
+            return item;
+        });
+        const motorStamp=motorStampFromCapacities(engineCapacities);
+        if(!motorStamp||motorStamp==="[]")throw Error("Invalid motorcycle engine stamp");
+        return {mode:"CREATE",engineCapacities,motorStamp,count:engineCapacities.length};
+    }
+    // Fase 4A-bis: decode live-verified internal WME engineCapacities back into
+    // editable Step 5 motorDraft state. Returns decodable:false on any unknown enum
+    // so Guided Edit falls back safely to verbatim rawJson preservation.
+    function decodeInternalEngineCapacitiesToMotorDraft(rawJson) {
+        if(!rawJson||typeof rawJson!=="object"||Array.isArray(rawJson))
+            return {decodable:false,motorDraft:null};
+        const rules=rawJson.driveProfiles??rawJson.vehicleRules;
+        const blocked=Array.isArray(rules?.BLOCKED)?rules.BLOCKED:null;
+        if(!blocked)return {decodable:false,motorDraft:null};
+        const allItems=[];
+        for(const profile of blocked){
+            const caps=profile?.engineCapacities;
+            if(Array.isArray(caps))allItems.push(...caps);
+        }
+        if(!allItems.length)return {decodable:false,motorDraft:null};
+        const conditions=[];
+        for(const item of allItems){
+            if(!item||typeof item!=="object"||Array.isArray(item))return {decodable:false,motorDraft:null};
+            if(item.vehicleType!=="MOTORCYCLE")return {decodable:false,motorDraft:null};
+            const engineType=WME_MOTOR_ENGINE_FROM_INTERNAL[item.engineType];
+            const operator=WME_MOTOR_OP_FROM_INTERNAL[item.operator];
+            if(!engineType||!operator)return {decodable:false,motorDraft:null};
+            const rawThr=item.capacityThreshold;
+            const threshold=rawThr===undefined||rawThr===null?null:
+                (typeof rawThr==="string"&&rawThr.trim()?Number(rawThr):rawThr);
+            if(operator==="ALL"&&threshold!==null)return {decodable:false,motorDraft:null};
+            conditions.push({engineType,operator,capacityThreshold:operator==="ALL"?null:threshold});
+        }
+        try{
+            const normalized=normalizeMotorDraft({enabled:true,conditions},true);
+            return {decodable:true,motorDraft:{enabled:true,conditions:normalized.conditions}};
+        }catch(_){return {decodable:false,motorDraft:null};}
+    }
     // Fase 4A: canonical internal motorcycle-engine stamp matching stable 3.2.0
     // (never displayed or logged; used solely for before/after equality checks).
     function extractNormalizedMotorStamp(restriction) {
@@ -924,17 +997,10 @@
                 for(const item of caps){
                     const d=item?.attributes??item;
                     if(!d||typeof d!=="object")return null;
-                    const thr=d.capacityThreshold;
-                    const num=typeof thr==="string"&&thr.trim()?Number(thr):thr;
-                    items.push(JSON.stringify({
-                        vehicleType:d.vehicleType??null,
-                        engineType:d.engineType??null,
-                        operator:d.operator??null,
-                        capacityThreshold:num??null
-                    }));
+                    items.push(d);
                 }
             }
-            return JSON.stringify(items.sort());
+            return motorStampFromCapacities(items);
         }catch(_){return null;}
     }
     // Fase 4A: capture uniquely paired internal raw JSON + motor stamp for
@@ -1947,20 +2013,49 @@
             }
             sdkVehicleRules={FREE:freeRules};
             ruleCount=freeRules.length;
-        }else if(normalized.restrictionIntent==="BLOCKED"){
+        }
+        let internalMotorSpec=null;
+        if(normalized.restrictionIntent==="BLOCKED"){
             const motor=normalizeMotorDraft(motorDraft,
                 normalized.vehicleTypes.includes("MOTORCYCLE"));
-            if(motor.mode==="MATCHING_ENGINES")blockers.push("serializer_engine_gap");
+            if(motor.mode==="MATCHING_ENGINES"){
+                if(options?.allowInternalMotorCreation){
+                    internalMotorSpec=serializeMotorDraftForInternal(motorDraft,true);
+                }else{
+                    blockers.push("serializer_engine_gap");
+                }
+            }
             if(normalized.vehicleTypes.length){
-                sdkVehicleRules={
-                    BLOCKED:[{
+                if(internalMotorSpec){
+                    const others=normalized.vehicleTypes.filter(t=>t!=="MOTORCYCLE");
+                    const blockedList=[];
+                    if(others.length){
+                        blockedList.push({
+                            licensePlateRule:null,
+                            minPassengers:0,
+                            subscriptions:[],
+                            vehicleTypes:others
+                        });
+                    }
+                    blockedList.push({
                         licensePlateRule:null,
                         minPassengers:0,
                         subscriptions:[],
-                        vehicleTypes:[...normalized.vehicleTypes]
-                    }]
-                };
-                ruleCount=1;
+                        vehicleTypes:["MOTORCYCLE"]
+                    });
+                    sdkVehicleRules={BLOCKED:blockedList};
+                    ruleCount=blockedList.length;
+                }else{
+                    sdkVehicleRules={
+                        BLOCKED:[{
+                            licensePlateRule:null,
+                            minPassengers:0,
+                            subscriptions:[],
+                            vehicleTypes:[...normalized.vehicleTypes]
+                        }]
+                    };
+                    ruleCount=1;
+                }
             }
         }
         const uniqueBlockers=[...new Set(blockers)];
@@ -1983,6 +2078,7 @@
                 warnings:uniqueWarnings,
                 timeZoneMode:timeZone===null?"UNSET_NULL":"EXPLICIT",
                 candidateRestrictions:null,
+                internalMotorSpec:null,
                 summary,
                 saveAllowed:false,verified:false
             };
@@ -2022,6 +2118,7 @@
             warnings:uniqueWarnings,
             timeZoneMode:timeZone===null?"UNSET_NULL":"EXPLICIT",
             candidateRestrictions,
+            internalMotorSpec:internalMotorSpec?JSON.parse(JSON.stringify(internalMotorSpec)):null,
             summary,
             saveAllowed:false,verified:false
         };
@@ -2065,9 +2162,11 @@
             retained.every(row=>row.status==="CANDIDATE_READY");
         const combined=allRetainedReady&&addition.status==="CANDIDATE_READY"?
             [...retained.map(row=>row.candidateData),...addition.candidateRestrictions]:null;
+        const cloneAddSpec=()=>addition.internalMotorSpec?
+            JSON.parse(JSON.stringify(addition.internalMotorSpec)):null;
         const internalMotorSpecs=combined?[
             ...retained.map(row=>row.internalMotorSpec??null),
-            ...addition.candidateRestrictions.map(()=>null)
+            ...addition.candidateRestrictions.map(()=>cloneAddSpec())
         ]:null;
         const safe12=combined?countSafe12Operation([combined]):null;
         if(combined&&(!safe12||safe12.overLimit))
@@ -2244,18 +2343,25 @@
                 preloaded:null,saveAllowed:false,verified:false
             };
         }
-        const preservedMotorSpec=roundTrip.requiresInternalMotorPreservation&&roundTrip.internalMotorSpec?{
+        const rawPreservedSpec=roundTrip.requiresInternalMotorPreservation&&roundTrip.internalMotorSpec?{
             rawJson:JSON.parse(JSON.stringify(roundTrip.internalMotorSpec.rawJson)),
             motorStamp:roundTrip.internalMotorSpec.motorStamp,
             count:roundTrip.internalMotorSpec.count
         }:null;
+        const decodedMotors=rawPreservedSpec&&options?.decodeMotorsForEdit?
+            decodeInternalEngineCapacitiesToMotorDraft(rawPreservedSpec.rawJson):
+            {decodable:false,motorDraft:null};
+        const preloadedMotorDraft=decodedMotors.decodable&&decodedMotors.motorDraft?
+            {enabled:true,conditions:decodedMotors.motorDraft.conditions.map(c=>({...c}))}:
+            {enabled:false,conditions:[]};
+        const preservedMotorSpec=decodedMotors.decodable?null:rawPreservedSpec;
         return {
             editableInWizard:true,
             blockers:[],
             preloaded:{
                 draft:{direction:data.direction,scope,lane:"lane_none",restrictionType,vehicleTypes},
                 vehicleRules,
-                motorDraft:{enabled:false,conditions:[]},
+                motorDraft:preloadedMotorDraft,
                 redSchedule,
                 recordedTimeZone,
                 preservedMotorSpec,
@@ -2370,11 +2476,16 @@
                     row.vehicleRules.BLOCKED.some(r=>Array.isArray(r.vehicleTypes)&&r.vehicleTypes.includes("MOTORCYCLE"))
                 )
             );
-            const cloneReplSpec=()=>validReplSpec?{
-                rawJson:JSON.parse(JSON.stringify(rawReplSpec.rawJson)),
-                motorStamp:rawReplSpec.motorStamp,
-                count:rawReplSpec.count
-            }:null;
+            const cloneAddedMotorSpec=()=>{
+                if(addition.internalMotorSpec){
+                    return JSON.parse(JSON.stringify(addition.internalMotorSpec));
+                }
+                return validReplSpec?{
+                    rawJson:JSON.parse(JSON.stringify(rawReplSpec.rawJson)),
+                    motorStamp:rawReplSpec.motorStamp,
+                    count:rawReplSpec.count
+                }:null;
+            };
             combined=[
                 ...beforeRows.map(row=>row.candidateData),
                 ...addition.candidateRestrictions,
@@ -2382,7 +2493,7 @@
             ];
             internalMotorSpecs=[
                 ...beforeRows.map(row=>row.internalMotorSpec??null),
-                ...addition.candidateRestrictions.map(()=>cloneReplSpec()),
+                ...addition.candidateRestrictions.map(()=>cloneAddedMotorSpec()),
                 ...afterRows.map(row=>row.internalMotorSpec??null)
             ];
         }
@@ -2405,7 +2516,7 @@
     }
     // Fase 3 / 4A: strict fail-closed gate before allowing a controlled pending
     // write on a single segment. Only 100%-SDK-covered cases (plus verified
-    // internal preservation of existing motorcycle engine rules in 4A) pass.
+    // internal motorcycle engine rules in 4A) pass.
     function evaluateControlledWriteGate(plan,segment,access,options={}) {
         const eligibility=inspectSegmentEligibility(segment,access);
         const blockers=[];
@@ -2420,7 +2531,7 @@
         }
         if(Array.isArray(plan.blockers))blockers.push(...plan.blockers);
         if(plan.conflictGate?.blocked)blockers.push("conversion_conflict_blocked");
-        if(plan.status!=="CANDIDATE_COMPLETE"||!Array.isArray(plan.candidateRestrictions)){
+        if((plan.status!=="CANDIDATE_COMPLETE"||!Array.isArray(plan.candidateRestrictions))&&!blockers.length){
             blockers.push("preservation_unknown");
         }
         const usesInternalMotors=Boolean(plan.usesInternalMotorPreservation);
@@ -2687,13 +2798,48 @@
                             throw Error("SegmentRestriction.with unavailable");
                         }
                         const sdkGenerated=restriction.toJSON?.()||{};
-                        const patchedJson={
-                            ...JSON.parse(JSON.stringify(spec.rawJson)),
-                            direction:sdkGenerated.direction??cleanPayload[i].direction,
-                            timeFrames:sdkGenerated.timeFrames??JSON.parse(JSON.stringify(cleanPayload[i].timeFrames))
-                        };
-                        if("disposition" in sdkGenerated)patchedJson.disposition=sdkGenerated.disposition;
-                        if("laneScope" in sdkGenerated)patchedJson.laneScope=sdkGenerated.laneScope;
+                        let patchedJson;
+                        if(spec.rawJson&&typeof spec.rawJson==="object"&&!Array.isArray(spec.rawJson)){
+                            patchedJson={
+                                ...JSON.parse(JSON.stringify(spec.rawJson)),
+                                direction:sdkGenerated.direction??cleanPayload[i].direction,
+                                timeFrames:sdkGenerated.timeFrames??JSON.parse(JSON.stringify(cleanPayload[i].timeFrames))
+                            };
+                            if("disposition" in sdkGenerated)patchedJson.disposition=sdkGenerated.disposition;
+                            if("laneScope" in sdkGenerated)patchedJson.laneScope=sdkGenerated.laneScope;
+                        }else if(Array.isArray(spec.engineCapacities)&&spec.engineCapacities.length){
+                            patchedJson=JSON.parse(JSON.stringify(sdkGenerated));
+                            const containerKey=patchedJson.driveProfiles?"driveProfiles":
+                                (patchedJson.vehicleRules?"vehicleRules":null);
+                            const blockedProfiles=containerKey&&Array.isArray(patchedJson[containerKey]?.BLOCKED)?
+                                patchedJson[containerKey].BLOCKED:null;
+                            if(!blockedProfiles||!blockedProfiles.length){
+                                throw Error("Missing BLOCKED drive profile for motorcycle engine conditions");
+                            }
+                            const cleanBlocked=cleanPayload[i]?.vehicleRules?.BLOCKED||[];
+                            const motoPayloadIdx=cleanBlocked.findIndex(r=>
+                                Array.isArray(r.vehicleTypes)&&r.vehicleTypes.includes("MOTORCYCLE"));
+                            let targetProfileIdx=-1;
+                            if(blockedProfiles.length===1){
+                                targetProfileIdx=0;
+                            }else{
+                                targetProfileIdx=blockedProfiles.findIndex(p=>
+                                    Array.isArray(p?.vehicleTypes)&&
+                                    (p.vehicleTypes.includes(1024)||p.vehicleTypes.includes("MOTORCYCLE")));
+                                if(targetProfileIdx<0&&motoPayloadIdx>=0&&motoPayloadIdx<blockedProfiles.length){
+                                    targetProfileIdx=motoPayloadIdx;
+                                }
+                            }
+                            if(targetProfileIdx<0){
+                                throw Error("Missing MOTORCYCLE drive profile for engine conditions");
+                            }
+                            blockedProfiles[targetProfileIdx]={
+                                ...blockedProfiles[targetProfileIdx],
+                                engineCapacities:JSON.parse(JSON.stringify(spec.engineCapacities))
+                            };
+                        }else{
+                            throw Error("Invalid internal motor specification");
+                        }
                         const next=restriction.with(patchedJson);
                         if(extractNormalizedMotorStamp(next)!==spec.motorStamp){
                             throw Error("Motor preservation verification failed");
@@ -2827,7 +2973,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -3441,7 +3587,8 @@
                 const targetMotorChecks=autoEngineChecksForSegment(current.segment);
                 const pre=preloadExistingRestrictionToWizard(
                     targetRow,current.segment,current.permits,
-                    {engineCheck:targetMotorChecks?.get(targetIndex)??null,preserveMotorsWithInternal:true}
+                    {engineCheck:targetMotorChecks?.get(targetIndex)??null,
+                        preserveMotorsWithInternal:true,decodeMotorsForEdit:true}
                 );
                 if(!pre.editableInWizard||!pre.preloaded){
                     dialog.replaceChildren(
@@ -3456,7 +3603,7 @@
                     vehicleRules[k]={...v,permitIds:[...v.permitIds]};
                 }
                 motorDraft.enabled=pre.preloaded.motorDraft.enabled;
-                motorDraft.conditions=[...pre.preloaded.motorDraft.conditions];
+                motorDraft.conditions=pre.preloaded.motorDraft.conditions.map(c=>({...c}));
                 redSchedule.startDate=pre.preloaded.redSchedule.startDate;
                 redSchedule.endDate=pre.preloaded.redSchedule.endDate;
                 redSchedule.weekdays=[...pre.preloaded.redSchedule.weekdays];
@@ -3561,11 +3708,13 @@
                             {draft,schedule:redSchedule,vehicleRules,permits:current.permits,motorDraft},
                             {mode:actionMode,access:current.access,engineChecks,
                                 preserveMotorsWithInternal:true,
+                                allowInternalMotorCreation:true,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
                             draft,current.segment,redSchedule,vehicleRules,current.permits,motorDraft,
-                            {access:current.access,engineChecks,preserveMotorsWithInternal:true}
+                            {access:current.access,engineChecks,
+                                preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));

@@ -3282,6 +3282,271 @@ assert.equal(a.labels.launch_existing.length,6);
   'Live-simulated Guided Edit must keep the 125cc motorcycle engine condition intact in W.model');
  assert.equal(warnings.length,0,'No warnings allowed during Alpha 50 motorcycle guided edit flow');
 
+ // Alpha 51 (Fase 4A-bis): creating & editing motorcycle engine rules from scratch
+ // using live-verified WME internal enums (GAS/ELECTRIC, ANY/LESS_THAN/LESS_THAN_OR_EQUAL,
+ // numeric vehicleTypes [1024]), plus clean non-redundant gate blockers.
+ const a51Spec1=a.serializeMotorDraftForInternal({
+  enabled:true,
+  conditions:[
+   {engineType:'FUEL',operator:'LT',capacityThreshold:125},
+   {engineType:'ELECTRIC',operator:'LTE',capacityThreshold:11}
+  ]
+ },true);
+ assert.deepEqual(a51Spec1.engineCapacities,[
+  {engineType:'GAS',operator:'LESS_THAN',vehicleType:'MOTORCYCLE',capacityThreshold:125},
+  {engineType:'ELECTRIC',operator:'LESS_THAN_OR_EQUAL',vehicleType:'MOTORCYCLE',capacityThreshold:11}
+ ]);
+ const a51SpecAny=a.serializeMotorDraftForInternal({
+  enabled:true,
+  conditions:[
+   {engineType:'FUEL',operator:'ALL',capacityThreshold:null},
+   {engineType:'ELECTRIC',operator:'ALL',capacityThreshold:null}
+  ]
+ },true);
+ assert.deepEqual(a51SpecAny.engineCapacities,[
+  {engineType:'GAS',operator:'ANY',vehicleType:'MOTORCYCLE'},
+  {engineType:'ELECTRIC',operator:'ANY',vehicleType:'MOTORCYCLE'}
+ ]);
+ assert.equal('capacityThreshold' in a51SpecAny.engineCapacities[0],false,
+  'ANY operator must omit capacityThreshold just like native WME');
+ const a51SpecCustom=a.serializeMotorDraftForInternal({
+  enabled:true,
+  conditions:[
+   {engineType:'FUEL',operator:'LTE',capacityThreshold:120},
+   {engineType:'ELECTRIC',operator:'LTE',capacityThreshold:6}
+  ]
+ },true);
+ assert.deepEqual(a51SpecCustom.engineCapacities,[
+  {engineType:'GAS',operator:'LESS_THAN_OR_EQUAL',vehicleType:'MOTORCYCLE',capacityThreshold:120},
+  {engineType:'ELECTRIC',operator:'LESS_THAN_OR_EQUAL',vehicleType:'MOTORCYCLE',capacityThreshold:6}
+ ]);
+ // Decode live-verified internal JSONs back into Step 5 motorDraft (and reject unknown enums safely).
+ assert.deepEqual(
+  a.decodeInternalEngineCapacitiesToMotorDraft({driveProfiles:{BLOCKED:[{vehicleTypes:[1024],engineCapacities:a51Spec1.engineCapacities}]}}),
+  {decodable:true,motorDraft:{enabled:true,conditions:[
+   {engineType:'FUEL',operator:'LT',capacityThreshold:125},
+   {engineType:'ELECTRIC',operator:'LTE',capacityThreshold:11}
+  ]}}
+ );
+ assert.deepEqual(
+  a.decodeInternalEngineCapacitiesToMotorDraft({driveProfiles:{BLOCKED:[{vehicleTypes:[1024],engineCapacities:a51SpecAny.engineCapacities}]}}),
+  {decodable:true,motorDraft:{enabled:true,conditions:[
+   {engineType:'FUEL',operator:'ALL',capacityThreshold:null},
+   {engineType:'ELECTRIC',operator:'ALL',capacityThreshold:null}
+  ]}}
+ );
+ assert.equal(
+  a.decodeInternalEngineCapacitiesToMotorDraft({driveProfiles:{BLOCKED:[{vehicleTypes:[1024],engineCapacities:[{engineType:'HYDROGEN',operator:'ANY',vehicleType:'MOTORCYCLE'}]}]}}).decodable,
+  false
+ );
+ // Gate blocker clarity fix: blocked plan with specific reason must NOT add redundant preservation_unknown.
+ const a51BlockedPurePlan=a.buildStructuredBeforeAfterPlan(
+  {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['MOTORCYCLE']},
+  {...f2SegTwoWay,restrictions:[]},
+  {startDate:'',endDate:'',weekdays:[...a.WEEKDAYS],allDay:true,slots:[]},
+  {},f2Permits,{enabled:true,conditions:[{engineType:'FUEL',operator:'LT',capacityThreshold:125}]},
+  {access:f3AccessOk}
+ );
+ assert.equal(a51BlockedPurePlan.status,'BLOCKED');
+ const a51BlockedGate=a.evaluateControlledWriteGate(a51BlockedPurePlan,{...f2SegTwoWay,restrictions:[]},f3AccessOk);
+ assert.deepEqual(a51BlockedGate.blockers,['serializer_engine_gap'],
+  'Blocked gate must report only the real blocker without redundant preservation_unknown');
+ // Simulate realistic WME internal SegmentRestriction with numeric vehicleTypes ([1] PRIVATE, [1024] MOTORCYCLE).
+ const sdkTypeToWmeBit={PRIVATE:1,EV:16,MOTORCYCLE:1024,TAXI:2};
+ const makeRealWmeInternalRow=(direction,laneScope,timeFrames,profiles)=>{
+  const rawJson={
+   defaultType:'FREE',description:null,direction,laneScope,laneType:null,
+   timeFrames:JSON.parse(JSON.stringify(timeFrames)),
+   driveProfiles:{BLOCKED:profiles.map(p=>({
+    vehicleTypes:[...p.vehicleTypes],subscriptions:[],numPassengers:0,licensePlateNumber:'',
+    ...(Array.isArray(p.engineCapacities)&&p.engineCapacities.length?{engineCapacities:JSON.parse(JSON.stringify(p.engineCapacities))}:{})
+   }))}
+  };
+  return {
+   getDriveProfileList(group){
+    if(group!=='BLOCKED')return {getDriveProfiles:()=>[]};
+    return {getDriveProfiles:()=>rawJson.driveProfiles.BLOCKED.map(p=>({
+     // Mirror Backbone attribute shape where ANY may carry capacityThreshold: null while toJSON() omits it.
+     getEngineCapacities:()=>(p.engineCapacities||[]).map(c=>({attributes:{capacityThreshold:null,...c}}))
+    }))};
+   },
+   toJSON(){return JSON.parse(JSON.stringify(rawJson));},
+   with(patch){
+    const nextProfiles=(patch.driveProfiles?.BLOCKED||[]).map(p=>({
+     vehicleTypes:[...(p.vehicleTypes||[])],
+     engineCapacities:p.engineCapacities?JSON.parse(JSON.stringify(p.engineCapacities)):[]
+    }));
+    return makeRealWmeInternalRow(
+     patch.direction??direction,
+     patch.laneScope??laneScope,
+     patch.timeFrames??timeFrames,
+     nextProfiles
+    );
+   }
+  };
+ };
+ // Verify readEnginePreservation matches ANY when direct attributes have capacityThreshold:null and toJSON() omits it!
+ const a51AnyRow=makeRealWmeInternalRow('FWD','WHOLE_SEGMENT',a50BaseFrames,[{vehicleTypes:[1024],engineCapacities:a51SpecAny.engineCapacities}]);
+ const a51AnyPage={W:{model:{segments:{getObjectById:id=>id===969?{attributes:{restrictions:[a51AnyRow]}}:null}}}};
+ const a51AnyReview=a.inspectInternalEnginePreservation(a51AnyPage,{id:969,restrictions:[a50SdkRow]});
+ assert.equal(a51AnyReview.rows[0].status,'MATCH','ANY engine rules must match even when toJSON omits capacityThreshold');
+ assert.equal(a51AnyReview.rows[0].count,2);
+ // End-to-end async write creating a NEW mixed restriction (PRIVATE + MOTORCYCLE with GAS <= 120 & ELECTRIC <= 6).
+ let a51Raw=[];
+ let a51Seg={id:970,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ const a51Actions=[];
+ const a51Mgr={
+  getActions:()=>a51Actions,
+  add(action){
+   a51Actions.push(action);
+   const target=action.subActions.find(s=>s.object.getID()===970);
+   if(target)a51Raw=target.newAttributes.restrictions;
+  }
+ };
+ const a51Page={W:{model:{actionManager:a51Mgr,segments:{getObjectById:id=>id===970?{attributes:{restrictions:a51Raw}}:null}}}};
+ const a51CreatePlan=a.buildStructuredBeforeAfterPlan(
+  {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['PRIVATE','MOTORCYCLE']},
+  a51Seg,
+  {startDate:'',endDate:'',weekdays:[...a.WEEKDAYS],allDay:true,slots:[]},
+  {},f2Permits,{enabled:true,conditions:[
+   {engineType:'FUEL',operator:'LTE',capacityThreshold:120},
+   {engineType:'ELECTRIC',operator:'LTE',capacityThreshold:6}
+  ]},
+  {access:f3AccessOk,preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+ );
+ assert.equal(a51CreatePlan.status,'CANDIDATE_COMPLETE');
+ assert.equal(a51CreatePlan.usesInternalMotorPreservation,true);
+ assert.equal(a51CreatePlan.candidateRestrictions[0].vehicleRules.BLOCKED.length,2,
+  'Mixed PRIVATE + MOTORCYCLE with engine filter splits into separate BLOCKED profiles so engineCapacities targets MOTORCYCLE only');
+ const a51BaseSnap=a.restrictionSnapshot(a51Seg,true);
+ const a51Sdk={
+  Editing:{undo:async()=>{throw Error('Undo must not run on successful Alpha 51 create');}},
+  DataModel:{Segments:{
+   getById:async()=>a51Seg,
+   updateSegment:async({restrictions})=>{
+    const stripped=restrictions.map(r=>makeRealWmeInternalRow(
+     r.direction,r.laneScope,r.timeFrames,
+     (r.vehicleRules?.BLOCKED||[]).map(rule=>({
+      vehicleTypes:rule.vehicleTypes.map(t=>sdkTypeToWmeBit[t]||t),engineCapacities:[]
+     }))
+    ));
+    const action=new UpdateSegmentsRestrictions(970);
+    action.subActions[0].newAttributes={restrictions:stripped};
+    a51Mgr.add(action);
+    a51Seg={...a51Seg,restrictions:restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+   }
+  }}
+ };
+ const a51WriteRes=await a.executeControlledSegmentWrite(
+  a51Sdk,a51Page,970,a51CreatePlan.candidateRestrictions,a51BaseSnap,
+  {plan:a51CreatePlan,access:f3AccessOk,internalMotorSpecs:a51CreatePlan.internalMotorSpecs}
+ );
+ assert.equal(a51WriteRes.status,'APPLIED_PENDING');
+ assert.equal(a51WriteRes.verified,true);
+ assert.equal(a51WriteRes.preservedInternalMotors,true);
+ assert.equal(a51Raw.length,1);
+ const a51JsonProfiles=a51Raw[0].toJSON().driveProfiles.BLOCKED;
+ assert.equal(a51JsonProfiles[0].engineCapacities,undefined,'PRIVATE profile must NOT receive motorcycle engineCapacities');
+ assert.deepEqual(a51JsonProfiles[1].engineCapacities,a51SpecCustom.engineCapacities,
+  'MOTORCYCLE [1024] profile must receive exact live-verified GAS <= 120 & ELECTRIC <= 6 engineCapacities');
+ assert.equal(a.extractNormalizedMotorStamp(a51Raw[0]),a51SpecCustom.motorStamp);
+ // Fake-DOM end-to-end test: CREATE from scratch + GUIDED EDIT modifying threshold directly (125 -> 150) on real WME enums!
+ let vmRealRaw=[];
+ const vmRealActions=[];
+ const vmRealMgr={
+  getActions:()=>vmRealActions,
+  add(action){
+   vmRealActions.push(action);
+   const target=action.subActions.find(s=>String(s.object.getID())===String(activeSeg.id));
+   if(target)vmRealRaw=target.newAttributes.restrictions;
+  }
+ };
+ fakeWin.W={model:{
+  actionManager:vmRealMgr,
+  segments:{getObjectById:id=>String(id)===String(activeSeg.id)?{attributes:{restrictions:vmRealRaw}}:null}
+ }};
+ vmUpdates.length=0;
+ fakeSdk.DataModel.Segments.updateSegment=async({segmentId,restrictions})=>{
+  vmUpdates.push({segmentId,restrictions});
+  const stripped=restrictions.map(r=>makeRealWmeInternalRow(
+   r.direction,r.laneScope,r.timeFrames,
+   (r.vehicleRules?.BLOCKED||[]).map(rule=>({
+    vehicleTypes:rule.vehicleTypes.map(t=>sdkTypeToWmeBit[t]||t),engineCapacities:[]
+   }))
+  ));
+  const action=new UpdateSegmentsRestrictions(segmentId);
+  action.subActions[0].newAttributes={restrictions:stripped};
+  vmRealMgr.add(action);
+  activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+ };
+ // Flow 1: Create new motorcycle restriction with GAS < 125 from scratch on empty segment 107.
+ activeSeg={id:107,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ nativeAnchor.textContent='Aggiungi restrizioni';
+ await refreshCb();
+ rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+ await new Promise(r=>setTimeout(r,20));
+ const cDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+ const clickNext=async()=>{cDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();await new Promise(r=>setTimeout(r,20));};
+ // Step 0 -> Step 1
+ await clickNext();
+ const scopeSeg=cDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+ scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
+ // Step 1 -> Step 2 -> Step 3 -> Step 4
+ await clickNext();await clickNext();await clickNext();
+ const motoChk=cDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='MOTORCYCLE');
+ motoChk.checked=true;for(const fn of (motoChk.listeners.change||[]))fn({});
+ // Step 4 -> Step 5 (Motorcycle engine conditions)
+ await clickNext();
+ const enableMotor=cDlg.querySelectorAll('input').find(i=>i.type==='checkbox');
+ enableMotor.checked=true;for(const fn of (enableMotor.listeners.change||[]))fn({});
+ const fuelChk=cDlg.querySelectorAll('input').filter(i=>i.type==='checkbox')[1];
+ fuelChk.checked=true;for(const fn of (fuelChk.listeners.change||[]))fn({});
+ const fuelSel=cDlg.querySelectorAll('select')[0];
+ fuelSel.value='LT';for(const fn of (fuelSel.listeners.change||[]))fn({});
+ const fuelNum=cDlg.querySelectorAll('input').find(i=>i.type==='number');
+ fuelNum.value='125';for(const fn of (fuelNum.listeners.input||[]))fn({});
+ // Step 5 -> Step 7 -> Step 6
+ await clickNext();await clickNext();
+ const cConfirm=cDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+ const cApply=cDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+ assert.ok(cConfirm&&cApply,'Creating a new motorcycle engine restriction must reach the green controlled apply box');
+ cConfirm.checked=true;for(const fn of (cConfirm.listeners.change||[]))fn({});
+ cApply.click();await new Promise(r=>setTimeout(r,30));
+ assert.ok(cDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'),
+  'New motorcycle engine restriction must apply and verify cleanly');
+ assert.deepEqual(vmRealRaw[0].toJSON().driveProfiles.BLOCKED[0].engineCapacities,[
+  {engineType:'GAS',operator:'LESS_THAN',vehicleType:'MOTORCYCLE',capacityThreshold:125}
+ ]);
+ // Flow 2: Now click Guided Edit on that newly created real WME restriction and directly edit 125 -> <= 150!
+ await refreshCb();
+ rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
+ await new Promise(r=>setTimeout(r,20));
+ const eDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+ eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='5').click();
+ await new Promise(r=>setTimeout(r,20));
+ const eCheckboxes=eDlg.querySelectorAll('input').filter(i=>i.type==='checkbox');
+ assert.equal(eCheckboxes[0].checked,true,'Guided Edit must pre-enable motorcycle engine checkbox for live-verified GAS rules');
+ assert.equal(eCheckboxes[1].checked,true,'Guided Edit must pre-check Fuel for GAS rules');
+ const eSel=eDlg.querySelectorAll('select')[0];
+ assert.equal(eSel.children.find(o=>o.selected)?.value,'LT','Guided Edit must pre-select LT for LESS_THAN');
+ const eNum=eDlg.querySelectorAll('input').find(i=>i.type==='number');
+ assert.equal(eNum.value,'125','Guided Edit must pre-fill 125 threshold');
+ // Change comparator to LTE and threshold to 150, then jump to Summary & apply!
+ eSel.value='LTE';for(const fn of (eSel.listeners.change||[]))fn({});
+ const eNum2=eDlg.querySelectorAll('input').find(i=>i.type==='number');
+ eNum2.value='150';for(const fn of (eNum2.listeners.input||[]))fn({});
+ eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+ await new Promise(r=>setTimeout(r,30));
+ const eConfirm=eDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+ const eApply=eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+ eConfirm.checked=true;for(const fn of (eConfirm.listeners.change||[]))fn({});
+ eApply.click();await new Promise(r=>setTimeout(r,30));
+ assert.ok(eDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+ assert.deepEqual(vmRealRaw[0].toJSON().driveProfiles.BLOCKED[0].engineCapacities,[
+  {engineType:'GAS',operator:'LESS_THAN_OR_EQUAL',vehicleType:'MOTORCYCLE',capacityThreshold:150}
+ ]);
+ assert.equal(warnings.length,0,'No warnings allowed during Alpha 51 create/edit motorcycle engine flows');
+
  const mockPermits=[{id:'pass1',name:'Local Pass'},{id:'pass2',name:'Area Pass'}];
  let requestedCountryId=null;
  const countrySdk={DataModel:{Countries:{getById:async ({countryId})=>{
