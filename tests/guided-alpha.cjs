@@ -905,8 +905,8 @@ const existingLaneRows=[
 const leftReport=a.inspectLaneDraft({scope:'left',lane:'hov'},existingLaneRows);
 assert.equal(leftReport.laneScopeCandidate,'LEFT_LANE');
 assert.equal(leftReport.observedScope,true);
-assert.equal(leftReport.laneTypeStatus,'UNMAPPED');
-assert.equal(leftReport.sdkLaneType,null,'Do not invent SDK values for special lane types');
+assert.equal(leftReport.laneTypeStatus,'MAPPED');
+assert.equal(leftReport.sdkLaneType,'HOV','Live-verified HOV lane type maps directly to SDK HOV');
 assert.deepEqual(leftReport.observedLaneTypes,['BUS','EXPRESS','HOV']);
 assert.equal(leftReport.verified,false,'Existing values are not proof of new restriction eligibility');
 assert.equal(a.inspectLaneDraft({scope:'right',lane:'lane_none'},existingLaneRows).observedScope,true,
@@ -922,8 +922,8 @@ for(const badScope of [null,'unknown','LEFT_LANE']){
 for(const badType of [null,'HOV','bus','invented']){
  assert.throws(()=>a.inspectLaneDraft({scope:'segment',lane:badType},[]),/Invalid special lane type/);
 }
-assert.ok(src.includes('tr("lane_special_pending")') && !src.includes('const laneBox=node("section");'),
- 'Step 2 warns cleanly on special lanes without the redundant technical lane boxes');
+assert.ok(src.includes('tr("lane_hot_toll_note")') && !src.includes('const laneBox=node("section");'),
+ 'Step 2 shows clean HOT toll note without obsolete unverified-lane or technical boxes');
 assertSingleGatedWriteEntry();
 // Alpha 17: WME changes the native panel action when restrictions exist.
 const nativeActions={
@@ -2145,8 +2145,9 @@ assert.ok(rtMotoGap.blockers.includes('serializer_engine_gap'));
 const rtMotoDiff=a.serializeExistingRestrictionForSdk(motoExisting,{engineCheck:{status:'DIFFERENT',count:0}});
 assert.equal(rtMotoDiff.status,'BLOCKED');
 assert.ok(rtMotoDiff.blockers.includes('native_engine_review'));
-// Special lane types, extra unknown fields, invalid occupancy, empty frames/types, bad dates/zones fail closed.
-assert.ok(a.serializeExistingRestrictionForSdk(makeLiveSdkRestriction({laneType:'HOV'})).blockers.includes('serializer_special_lane'));
+// Verified special lane types round-trip cleanly; unknown lane types, extra unknown fields, invalid occupancy, empty frames/types, bad dates/zones fail closed.
+assert.equal(a.serializeExistingRestrictionForSdk(makeLiveSdkRestriction({laneType:'HOV'})).candidateData.laneType,'HOV');
+assert.equal(a.serializeExistingRestrictionForSdk(makeLiveSdkRestriction({laneType:'UNKNOWN_LANE'})).status,'BLOCKED');
 assert.equal(a.serializeExistingRestrictionForSdk(makeLiveSdkRestriction({unexpectedField:1})).status,'BLOCKED');
 assert.equal(a.serializeExistingRestrictionForSdk(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({minPassengers:5})]}
@@ -2249,8 +2250,8 @@ const f1SpecialLane=a.serializeDraftForSdk(
  {direction:'FWD',scope:'left',lane:'hov',restrictionType:'BLOCKED',vehicleTypes:[]},
  f1Segment,{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[]},{},f1Permits,{enabled:false,conditions:[]}
 );
-assert.equal(f1SpecialLane.status,'BLOCKED');
-assert.ok(f1SpecialLane.blockers.includes('serializer_special_lane'));
+assert.equal(f1SpecialLane.status,'CANDIDATE_READY');
+assert.equal(f1SpecialLane.candidateRestrictions[0].laneType,'HOV');
 // Structured Before/After plan combines existing round-trip, new draft, conflict gate, eligibility and SAFE12.
 const f1TwoWaySeg={id:45,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,restrictions:[makeLiveSdkRestriction({direction:'FWD'})]};
 const f1PlanSeparate=a.buildStructuredBeforeAfterPlan(
@@ -2405,7 +2406,8 @@ assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PRIVATE'],subscriptions:['missing-pass']})]}
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_unknown_permit'));
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({defaultType:'TOLL'}),f2SegTwoWay,f2Permits).blockers.includes('serializer_toll_pending'));
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'HOV'}),f2SegTwoWay,f2Permits).blockers.includes('serializer_special_lane'));
+assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'HOV'}),f2SegTwoWay,f2Permits).preloaded.draft.lane,'hov');
+assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'UNKNOWN_LANE'}),f2SegTwoWay,f2Permits).editableInWizard,false);
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  timeFrames:[makeLiveSdkFrame({repeatYearly:true})]
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_schedule'));
@@ -2779,7 +2781,9 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal(a.evaluateControlledWriteGate(f2DelBlockedByLockedSibling,{...f2SegTwoWay,restrictions:[f2RedAllRes,makeLiveSdkRestriction({editable:false,direction:'REV'})]},f3AccessOk).allowed,false);
  assert.equal(a.evaluateControlledWriteGate(f2EditOk,f2TwoSeg,f3AccessOk).allowed,true);
  assert.equal(a.evaluateControlledWriteGate(f2EditConflictsSibling,f2TwoSeg,f3AccessOk).allowed,false);
- const f3TamperedSpecialLane={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],laneType:'HOV'}]};
+ const f3VerifiedSpecialLane={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],laneType:'HOV'}]};
+ assert.equal(a.evaluateControlledWriteGate(f3VerifiedSpecialLane,{...f2SegTwoWay,restrictions:[]},f3AccessOk).allowed,true);
+ const f3TamperedSpecialLane={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],laneType:'UNKNOWN_LANE'}]};
  assert.ok(a.evaluateControlledWriteGate(f3TamperedSpecialLane,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('serializer_special_lane'));
  const f3TamperedToll={...f3PlanCreate,candidateRestrictions:[{...f3PlanCreate.candidateRestrictions[0],defaultType:'TOLL'}]};
  assert.ok(a.evaluateControlledWriteGate(f3TamperedToll,{...f2SegTwoWay,restrictions:[]},f3AccessOk).blockers.includes('serializer_toll_pending'));
@@ -3546,6 +3550,169 @@ assert.equal(a.labels.launch_existing.length,6);
   {engineType:'GAS',operator:'LESS_THAN_OR_EQUAL',vehicleType:'MOTORCYCLE',capacityThreshold:150}
  ]);
  assert.equal(warnings.length,0,'No warnings allowed during Alpha 51 create/edit motorcycle engine flows');
+
+ // Alpha 52 (Fase 4B): live-verified special lane types (HOV=1, HOT=2, EXPRESS=3, BUS=4, FAST=5)
+ // across creation, round-trip retention, Guided Edit preload & quick-nav, rollback on mismatch,
+ // and combined special lane + motorcycle engine condition preservation.
+ assert.deepEqual(a.LANE_TYPE_TO_SDK,{
+  lane_none:null,express:'EXPRESS',fast:'FAST',
+  hov:'HOV',public_transport:'BUS',carpool_toll_free:'HOT'
+ });
+ assert.deepEqual(a.LANE_TYPE_FROM_SDK,{
+  EXPRESS:'express',FAST:'fast',HOV:'hov',
+  BUS:'public_transport',HOT:'carpool_toll_free'
+ });
+ for(const [uiLane,sdkLane] of [
+  ['hov','HOV'],['carpool_toll_free','HOT'],['express','EXPRESS'],
+  ['public_transport','BUS'],['fast','FAST'],['lane_none',null]
+ ]){
+  for(const scope of ['segment','left','center','right']){
+   const ser=a.serializeDraftForSdk(
+    {direction:'FWD',scope,lane:uiLane,restrictionType:'BLOCKED',vehicleTypes:[]},
+    f2SegTwoWay,{startDate:'',endDate:'',weekdays:[...a.WEEKDAYS],allDay:true,slots:[]},
+    {},f2Permits,{enabled:false,conditions:[]}
+   );
+   assert.equal(ser.status,'CANDIDATE_READY',`Draft must serialize cleanly for ${scope}+${uiLane}`);
+   assert.equal(ser.candidateRestrictions[0].laneType,sdkLane);
+   assert.equal(ser.summary.laneType,sdkLane);
+  }
+  const existingRow=makeLiveSdkRestriction({direction:'FWD',laneScope:'RIGHT_LANE',laneType:sdkLane});
+  const rt=a.serializeExistingRestrictionForSdk(existingRow);
+  assert.equal(rt.status,'CANDIDATE_READY');
+  assert.equal(rt.candidateData.laneType,sdkLane);
+  const pre=a.preloadExistingRestrictionToWizard(existingRow,f2SegTwoWay,f2Permits);
+  assert.equal(pre.editableInWizard,true);
+  assert.equal(pre.preloaded.draft.lane,uiLane);
+ }
+ // Conflict check must NOT treat different laneType labels on the same physical lane as SEPARATE.
+ const a52Conflict=a.previewRestrictionConflicts(
+  {direction:'FWD',scope:'right',lane:'hov',restrictionType:'BLOCKED',vehicleTypes:[]},
+  {...f2SegTwoWay,restrictions:[makeLiveSdkRestriction({direction:'FWD',laneScope:'RIGHT_LANE',laneType:'BUS'})]},
+  {startDate:'',endDate:'',weekdays:[...a.WEEKDAYS],allDay:true,slots:[]}
+ );
+ assert.notEqual(a52Conflict.status,'SEPARATE','Different laneType on the same physical lane must still flag overlap/conflict');
+ assert.equal(a.evaluateConflictGate(a52Conflict).blocked,true);
+ // Async write test: public SDK write of laneType:'BUS' + rollback if WME drops laneType to null.
+ let a52Seg={id:980,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ const a52PlanBus=a.buildStructuredBeforeAfterPlan(
+  {direction:'FWD',scope:'right',lane:'public_transport',restrictionType:'ALLOWED',vehicleTypes:['TAXI']},
+  a52Seg,{startDate:'',endDate:'',weekdays:[...a.WEEKDAYS],allDay:true,slots:[]},
+  {TAXI:{requiresPass:false,requiresOccupancy:false,permitIds:[],minPassengers:null}},
+  f2Permits,{enabled:false,conditions:[]},{access:f3AccessOk}
+ );
+ assert.equal(a52PlanBus.status,'CANDIDATE_COMPLETE');
+ assert.equal(a52PlanBus.candidateRestrictions[0].laneScope,'RIGHT_LANE');
+ assert.equal(a52PlanBus.candidateRestrictions[0].laneType,'BUS');
+ let a52SentPayload=null;
+ const a52SdkOk={
+  Editing:{undo:async()=>{throw Error('Undo must not run on successful Phase 4B write');}},
+  DataModel:{Segments:{
+   getById:async()=>a52Seg,
+   updateSegment:async({restrictions})=>{
+    a52SentPayload=JSON.parse(JSON.stringify(restrictions));
+    a52Seg={...a52Seg,restrictions:restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+   }
+  }}
+ };
+ const a52WriteOk=await a.executeControlledSegmentWrite(
+  a52SdkOk,{},980,a52PlanBus.candidateRestrictions,a.restrictionSnapshot(a52Seg,true),
+  {plan:a52PlanBus,access:f3AccessOk}
+ );
+ assert.equal(a52WriteOk.status,'APPLIED_PENDING');
+ assert.equal(a52SentPayload[0].laneType,'BUS','cleanPayload must send verified SDK laneType to updateSegment');
+ // Rollback check: if WME strips laneType back to null, executeControlledSegmentWrite rolls back via undo.
+ let a52BadSeg={id:981,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ const a52BadBase=a.restrictionSnapshot(a52BadSeg,true);
+ let a52UndoCount=0;
+ const a52SdkBad={
+  Editing:{undo:async()=>{a52UndoCount++;a52BadSeg={...a52BadSeg,restrictions:[]};}},
+  DataModel:{Segments:{
+   getById:async()=>a52BadSeg,
+   updateSegment:async({restrictions})=>{
+    a52BadSeg={...a52BadSeg,restrictions:restrictions.map(r=>({...r,laneType:null,editable:true,isExpired:false}))};
+   }
+  }}
+ };
+ const a52Rollback=await a.executeControlledSegmentWrite(
+  a52SdkBad,{},981,a52PlanBus.candidateRestrictions,a52BadBase,
+  {plan:a52PlanBus,access:f3AccessOk}
+ );
+ assert.equal(a52Rollback.status,'ROLLED_BACK');
+ assert.equal(a52UndoCount,1);
+ assert.ok(a52Rollback.mismatches.includes('row[1]:laneType'));
+ // Fake-DOM end-to-end test: Step 1 whole-segment warning, Step 2 HOT note, create RIGHT_LANE+BUS,
+ // card displays localized "Mezzi pubblici (BUS)", then Guided Edit jumps via "Tipo corsia" to HOV!
+ vmUpdates.length=0;
+ fakeSdk.DataModel.Segments.updateSegment=async({segmentId,restrictions})=>{
+  vmUpdates.push({segmentId,restrictions});
+  activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true,isExpired:false}))};
+  if(restrictions.length)nativeAnchor.textContent='Modifica restrizioni';
+ };
+ activeSeg={id:109,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ nativeAnchor.textContent='Aggiungi restrizioni';
+ await refreshCb();
+ rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+ await new Promise(r=>setTimeout(r,20));
+ const lDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+ const lNext=async()=>{lDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();await new Promise(r=>setTimeout(r,20));};
+ // Step 0 -> Step 1: check whole-segment warning appears on 'segment' and disappears on 'right'.
+ await lNext();
+ const lSegRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+ lSegRadio.checked=true;for(const fn of (lSegRadio.listeners.change||[]))fn({});
+ assert.ok(lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedWholeSegmentWarn==='true'),
+  'Step 1 must display native-style whole-segment routing warning when Entire segment is selected');
+ const lRightRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='right');
+ lRightRadio.checked=true;for(const fn of (lRightRadio.listeners.change||[]))fn({});
+ assert.ok(!lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedWholeSegmentWarn==='true'));
+ // Step 1 -> Step 2: check HOT note appears on carpool_toll_free, then pick public_transport (BUS).
+ await lNext();
+ const lHotRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='carpool_toll_free');
+ lHotRadio.checked=true;for(const fn of (lHotRadio.listeners.change||[]))fn({});
+ assert.ok(lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedHotTollNote==='true'),
+  'Step 2 must show informational HOT toll note when carpool_toll_free is selected');
+ const lBusRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='public_transport');
+ lBusRadio.checked=true;for(const fn of (lBusRadio.listeners.change||[]))fn({});
+ assert.ok(!lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedHotTollNote==='true'));
+ // Step 2 -> Step 3 (ALLOWED) -> Step 4 (TAXI) -> Step 5 -> Step 7 -> Step 6 -> Apply!
+ await lNext();
+ const lAllowed=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
+ lAllowed.checked=true;for(const fn of (lAllowed.listeners.change||[]))fn({});
+ await lNext();
+ const lTaxi=lDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='TAXI');
+ lTaxi.checked=true;for(const fn of (lTaxi.listeners.change||[]))fn({});
+ await lNext();await lNext();await lNext();
+ const lConfirm=lDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+ const lApply=lDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+ assert.ok(lConfirm&&lApply,'Special lane BUS draft must reach green apply box');
+ lConfirm.checked=true;for(const fn of (lConfirm.listeners.change||[]))fn({});
+ lApply.click();await new Promise(r=>setTimeout(r,30));
+ assert.ok(lDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+ assert.equal(vmUpdates[0].restrictions[0].laneScope,'RIGHT_LANE');
+ assert.equal(vmUpdates[0].restrictions[0].laneType,'BUS');
+ // Refresh sidebar: verify card displays "Mezzi pubblici (BUS)" and click Guided Edit -> jump via Step 2 ("Tipo corsia") -> switch to HOV!
+ await refreshCb();
+ assert.ok(rootEl.textContent.includes('Mezzi pubblici (BUS)'),
+  'Existing restriction card must show localized lane type name + SDK code');
+ rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
+ await new Promise(r=>setTimeout(r,20));
+ const leDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+ const jumpLaneType=leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='2');
+ assert.ok(jumpLaneType&&jumpLaneType.textContent===a.labels.edit_nav_lane_type[0],
+  'Guided Edit quick-nav must include direct jump to Step 2 (Lane type)');
+ jumpLaneType.click();await new Promise(r=>setTimeout(r,20));
+ const leHov=leDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='hov');
+ assert.ok(leDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='public_transport').checked,
+  'Guided Edit Step 2 must pre-select existing BUS lane type');
+ leHov.checked=true;for(const fn of (leHov.listeners.change||[]))fn({});
+ leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+ await new Promise(r=>setTimeout(r,30));
+ const leConfirm=leDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+ const leApply=leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+ leConfirm.checked=true;for(const fn of (leConfirm.listeners.change||[]))fn({});
+ leApply.click();await new Promise(r=>setTimeout(r,30));
+ assert.ok(leDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+ assert.equal(vmUpdates[1].restrictions[0].laneType,'HOV','Guided Edit must update laneType BUS -> HOV cleanly');
+ assert.equal(warnings.length,0,'No warnings allowed during Alpha 52 Phase 4B special lane flows');
 
  const mockPermits=[{id:'pass1',name:'Local Pass'},{id:'pass2',name:'Area Pass'}];
  let requestedCountryId=null;

@@ -763,6 +763,31 @@ For an associated restriction, the diagnostic compares engine conditions from th
 
 **Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha tests (`tests/guided-alpha.cjs`, including all 6 live-verified combinations in `serializeMotorDraftForInternal` / `decodeInternalEngineCapacitiesToMotorDraft`, `ANY` `readEnginePreservation` matching, clean non-redundant gate blockers, mixed `PRIVATE + MOTORCYCLE` `[1]`/`[1024]` async write, and fake-DOM end-to-end CREATE from scratch + GUIDED EDIT `125 -> ≤ 150`) pass cleanly. In WME Standard and Beta: (1) on an empty segment, create a brand-new motorcycle prohibition with engine limits (e.g. Carburante `< 125 cc` and/or Elettrico `≤ 11 kW`, plus a test with `Tutti`), apply pending, inspect native **Modifica restrizioni** in WME to verify every engine type/operator/threshold matches 100%; (2) click **Modifica guidata** on that restriction, jump to **Condizioni**, confirm existing limits are pre-filled and change e.g. `< 125 cc` to `≤ 150 cc`, apply pending, inspect native WME panel; (3) press **Ctrl+Z** in WME to undo without saving.
 
+## Alpha 52 — Fase 4B: Live-verified special lane types (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`) via public SDK (2026-11-29)
+
+**Live evidence from Alpha 51 and native WME lane inspection.** The maintainer confirmed `4.0.0-alpha.51` works cleanly in WME (*"Funziona tutto, possiamo passare alla fase 4B"*) and verified all 5 special lane types and scope rules live in native WME on a test segment:
+1. **Whole segment (`WHOLE_SEGMENT` / `disposition: 1`)** allows selecting a special lane type too; native WME displays *"Restrizione su tutto il segmento. Avrà un grande impatto sul routing."*
+2. **Exact live-verified 1-to-1 mappings** (matching `INTERNAL_LANE_TYPES = [null, "HOV", "HOT", "EXPRESS", "BUS", "FAST"]`):
+   - `HOV` (`hov`) → `laneType: 1` (`"HOV"`) on `LEFT_LANE` (`disposition: 2`)
+   - `No pedaggio per carpool` (`carpool_toll_free`) → `laneType: 2` (`"HOT"`) on `RIGHT_LANE` (`disposition: 4`; native WME also offers the road-level `Strada a pedaggio` toggle in the restriction dialog)
+   - `Express` (`express`) → `laneType: 3` (`"EXPRESS"`) on `RIGHT_LANE` (`disposition: 4`)
+   - `Mezzi pubblici` (`public_transport`) → `laneType: 4` (`"BUS"`) on `RIGHT_LANE` (`disposition: 4`) and `WHOLE_SEGMENT` (`disposition: 1`)
+   - `Fast` (`fast`) → `laneType: 5` (`"FAST"`) on `MIDDLE_LANE` (`disposition: 3`)
+
+**Implemented in Alpha 52 (Fase 4B):**
+- **Live-verified SDK laneType maps:** added `LANE_TYPE_TO_SDK`, `LANE_TYPE_FROM_SDK`, and `SDK_LANE_TYPES` (`["HOV","HOT","EXPRESS","BUS","FAST"]`) and updated `inspectLaneDraft` to emit the mapped `sdkLaneType` and `laneTypeStatus: "MAPPED"`.
+- **Full public-SDK create, retain, preload & write pipeline:**
+  - `serializeExistingRestrictionForSdk`, `serializeDraftForSdk`, `preloadExistingRestrictionToWizard`, and `evaluateControlledWriteGate` now accept `null` and all 5 verified `SDK_LANE_TYPES` (while still failing closed with `serializer_special_lane` on any unrecognized `laneType`).
+  - `executeControlledSegmentWrite` sends `laneType: row.laneType ?? null` in `cleanPayload` directly via public `sdk.DataModel.Segments.updateSegment`, propagates `sdkGenerated.laneType` in `restriction.with()` for combined special-lane + motorcycle-engine rules, verifies post-write `laneType` in `verifyAppliedSegmentRestrictions`, and rolls back automatically via `sdk.Editing.undo()` if WME strips or alters `laneType`.
+  - Conflict detection (`previewRestrictionConflicts`) intentionally continues to treat two rules on the same physical lane/segment with different `laneType` values as overlapping/conflicting (never `SEPARATE`).
+- **UI & 6-language enhancements:**
+  - Added **«Tipo corsia»** (`edit_nav_lane_type`) to the Guided Edit quick-navigation bar (direct jump to Step 2) across all 6 languages (`it/en/fr/es/de/pt`).
+  - Added a native-style routing impact warning (`scope_whole_segment_warn`) on Step 1 when **Intero Segmento** is selected.
+  - Replaced the obsolete Step 2 amber *"unverified lane"* block warning with a concise informational note (`lane_hot_toll_note`) only when **No pedaggio per carpool (HOT)** is chosen (explaining that automatic `hasToll` flag handling arrives in Fase 4C).
+  - Updated existing restriction cards (`renderExistingRestrictionList`) to display localized lane-type labels with SDK codes (e.g. `Mezzi pubblici (BUS)`).
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha tests (`tests/guided-alpha.cjs`, including all 6 languages on the 3 new label keys, round-trip/draft/preload coverage for all 5 lane types across all 4 scopes, conflict blocking for distinct `laneType` on the same physical lane, async write + rollback on `laneType` mismatch, and fake-DOM end-to-end CREATE `RIGHT_LANE + BUS` → GUIDED EDIT via **Tipo corsia** shortcut to `HOV`) pass cleanly. In WME Standard and Beta: (1) create a new restriction with a special lane type (e.g. **Corsia destra** + **Mezzi pubblici** allowing **Taxi**, plus a test with **HOV** / **Express** / **Fast** / **No pedaggio per carpool**), apply pending, and inspect native **Modifica restrizioni** in WME to verify scope + lane type match 100%; (2) verify the sidebar card shows the localized lane type (e.g. `Mezzi pubblici (BUS)`), click **Modifica guidata**, click **Tipo corsia** in the blue quick-nav bar, change to another lane type (e.g. **HOV** or **Nessuno**), apply pending and verify in native WME; (3) press **Ctrl+Z** without saving.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

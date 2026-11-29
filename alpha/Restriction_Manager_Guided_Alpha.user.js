@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-alpha.51
-// @description  Guided segment and lane restrictions (Phase 4A-bis: controlled pending WME edits + creating/editing/preserving motorcycle engine rules via verified WME internal enums, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-alpha.52
+// @description  Guided segment and lane restrictions (Phase 4B: controlled pending WME edits + live-verified special lane types HOV/HOT/EXPRESS/BUS/FAST + motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -18,16 +18,27 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-alpha.51";
+    const VERSION = "4.0.0-alpha.52";
     const ID = "rm-guided-alpha";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
-    // Published SDK scope names. The wizard mapping is still a design proposal.
+    // Published SDK scope names (live-verified: WHOLE_SEGMENT=1, LEFT_LANE=2, MIDDLE_LANE=3, RIGHT_LANE=4).
     const LANE_SCOPE_CANDIDATES = Object.freeze({
         segment:"WHOLE_SEGMENT",left:"LEFT_LANE",
         center:"MIDDLE_LANE",right:"RIGHT_LANE"
     });
+    // Live-verified 1-to-1 mapping between Step 2 UI labels and public SDK RestrictionSegmentLaneType
+    // (confirmed live in WME: HOV=1, HOT=2, EXPRESS=3, BUS=4, FAST=5).
+    const LANE_TYPE_TO_SDK = Object.freeze({
+        lane_none:null,express:"EXPRESS",fast:"FAST",
+        hov:"HOV",public_transport:"BUS",carpool_toll_free:"HOT"
+    });
+    const LANE_TYPE_FROM_SDK = Object.freeze({
+        EXPRESS:"express",FAST:"fast",HOV:"hov",
+        BUS:"public_transport",HOT:"carpool_toll_free"
+    });
+    const SDK_LANE_TYPES = Object.freeze(["HOV","HOT","EXPRESS","BUS","FAST"]);
     // Array indexes mirror the internal codes observed in the WME v2.382-8
     // Standard and Beta SDK readers. Used only to compare existing rows.
     const INTERNAL_LANE_SCOPES = Object.freeze(["NONE","WHOLE_SEGMENT","LEFT_LANE","MIDDLE_LANE","RIGHT_LANE"]);
@@ -348,11 +359,14 @@
         edit_nav_hint:["Scegli cosa modificare direttamente o procedi con Avanti:","Jump directly to what you want to edit, or continue with Next:","Accédez directement à ce que vous voulez modifier ou cliquez sur Suivant :","Ve directamente a lo que quieras editar o continúa con Siguiente:","Springe direkt zu dem, was du ändern möchtest, oder klicke auf Weiter:","Salta diretamente para o que queres editar ou continua com Seguinte:"],
         edit_nav_direction:["Direzione","Direction","Direction","Dirección","Richtung","Direção"],
         edit_nav_scope:["Corsia","Lane scope","Voie","Carril","Fahrstreifen","Via"],
+        edit_nav_lane_type:["Tipo corsia","Lane type","Type de voie","Tipo de carril","Spurtyp","Tipo de via"],
         edit_nav_kind:["Tipo","Type","Type","Tipo","Typ","Tipo"],
         edit_nav_vehicles:["Veicoli","Vehicles","Véhicules","Vehículos","Fahrzeuge","Veículos"],
         edit_nav_conditions:["Condizioni","Conditions","Conditions","Condiciones","Bedingungen","Condições"],
         edit_nav_schedule:["Date e orari","Dates & times","Dates et horaires","Fechas y horarios","Daten & Zeiten","Datas e horários"],
         edit_nav_summary:["Riepilogo e applica","Summary & apply","Résumé et appliquer","Resumen y aplicar","Übersicht & anwenden","Resumo e aplicar"],
+        scope_whole_segment_warn:["Restrizione su tutto il segmento: può avere un grande impatto sul routing.","Restriction on the entire segment: this can have a major impact on routing.","Restriction sur tout le segment : cela peut avoir un fort impact sur le routage.","Restricción en todo el segmento: puede tener un gran impacto en el enrutamiento.","Beschränkung auf das gesamte Segment: kann großen Einfluss auf das Routing haben.","Restrição em todo o segmento: pode ter um grande impacto no encaminhamento."],
+        lane_hot_toll_note:["«No pedaggio per carpool» (HOT) è spesso usato su strade a pedaggio: il tipo corsia HOT viene applicato subito, mentre l'attivazione automatica di Strada a pedaggio (hasToll) arriverà nella Fase 4C.","“Toll-free carpool” (HOT) is often used on toll roads: the HOT lane type is applied now, while automatic Toll road flag (hasToll) handling will arrive in Phase 4C.","« Péage gratuit pour covoiturage » (HOT) s'utilise souvent sur route à péage : le type de voie HOT est appliqué, la gestion automatique de hasToll arrivera en Phase 4C.","«Sin peaje para vehículos compartidos» (HOT) suele usarse en vías de peaje: el tipo HOT se aplica ahora y la gestión automática de hasToll llegará en la Fase 4C.","„Mautfrei für Fahrgemeinschaften“ (HOT) wird oft auf Mautstraßen genutzt: der Spurtyp HOT wird angewendet, die automatische hasToll-Steuerung folgt in Phase 4C.","«Sem portagem para boleias» (HOT) é usado em estradas com portagem: o tipo HOT já é aplicado; o flag automático hasToll será tratado na Fase 4C."],
         motor_preserve_ready:["Conservabile con condizioni motore moto (verifica interna WME attiva)","Preservable with motorcycle engine conditions (internal WME verification active)","Conservable avec conditions moteur moto (vérification interne WME active)","Conservable con condiciones de motor de moto (verificación interna WME activa)","Mit Motorrad-Motorbedingungen erhaltbar (interne WME-Prüfung aktiv)","Conservável com condições de motor de moto (verificação interna WME ativa)"],
         motor_preserve_notice:["Questa operazione applica o conserva le condizioni motore moto tramite modello interno WME, con verifica automatica dopo l'applicazione e annullamento di sicurezza in caso di discrepanza.","This operation applies or preserves motorcycle engine conditions via the internal WME model, with automatic post-apply verification and safety undo on any mismatch.","Cette opération applique ou conserve les conditions moteur moto via le modèle interne WME, avec vérification automatique et annulation de sécurité en cas d'écart.","Esta operación aplica o conserva las condiciones de motor de moto mediante el modelo interno WME, con verificación automática y deshacer de seguridad ante cualquier discrepancia.","Dieser Vorgang wendet Motorrad-Motorbedingungen über das interne WME-Modell an bzw. erhält sie, inklusive automatischer Prüfung und Rückgängigmachen bei Abweichung.","Esta operação aplica ou preserva as condições de motor de moto através do modelo interno WME, com verificação automática e anulação de segurança em caso de discrepância."],
         motor_internal_unavailable:["Modello interno WME non disponibile: impossibile conservare in sicurezza le condizioni motore moto.","Internal WME model unavailable: cannot safely preserve motorcycle engine conditions.","Modèle interne WME indisponible : impossible de conserver sûrement les conditions moteur moto.","Modelo interno WME no disponible: no se pueden conservar con seguridad las condiciones de motor de moto.","Internes WME-Modell nicht verfügbar: Motorrad-Motorbedingungen können nicht sicher erhalten werden.","Modelo interno WME indisponível: impossível preservar com segurança as condições de motor de moto."],
@@ -524,13 +538,14 @@
         const observedLaneTypes=[...new Set(rows
             .map(r=>r?.laneType)
             .filter(value=>typeof value==="string"&&value.trim()))].sort();
+        const sdkLaneType=LANE_TYPE_TO_SDK[draft.lane]??null;
         return {
             designScope:draft.scope,
             laneScopeCandidate:candidate,
             observedScope,readAvailable,
             designLaneType:draft.lane,
-            sdkLaneType:null,
-            laneTypeStatus:draft.lane==="lane_none"?"NONE_REQUESTED":"UNMAPPED",
+            sdkLaneType,
+            laneTypeStatus:draft.lane==="lane_none"?"NONE_REQUESTED":(sdkLaneType?"MAPPED":"UNMAPPED"),
             observedLaneTypes,
             verified:false
         };
@@ -1883,7 +1898,7 @@
             addIssue(issue.field,issue.reason);
         }
         if(verifiedPositiveEngines&&!canPreserveMotors)addIssue("vehicleRules","serializer_engine_gap");
-        if(copied.laneType!==null&&!failedFields.has("laneType"))
+        if(copied.laneType!==null&&!SDK_LANE_TYPES.includes(copied.laneType)&&!failedFields.has("laneType"))
             addIssue("laneType","serializer_special_lane");
         if(copied.isExpired!==undefined&&typeof copied.isExpired!=="boolean")
             addIssue("isExpired","preservation_field_shape");
@@ -1956,7 +1971,7 @@
             description:copied.description,
             direction:copied.direction,
             laneScope:copied.laneScope,
-            laneType:null,
+            laneType:copied.laneType??null,
             timeFrames,
             vehicleRules
         };
@@ -1982,7 +1997,10 @@
         const warnings=[];
         const laneScope=LANE_SCOPE_CANDIDATES[normalized.scope]??null;
         if(!laneScope)blockers.push("conversion_lane");
-        if(normalized.lane!=="lane_none")blockers.push("serializer_special_lane");
+        const laneType=Object.prototype.hasOwnProperty.call(LANE_TYPE_TO_SDK,normalized.lane)?
+            LANE_TYPE_TO_SDK[normalized.lane]:undefined;
+        if(laneType===undefined||(laneType!==null&&!SDK_LANE_TYPES.includes(laneType)))
+            blockers.push("serializer_special_lane");
         if(normalized.restrictionIntent==="TOLL")blockers.push("serializer_toll_pending");
         if(dateDraft.timeFrames.some(crossesMidnight))
             blockers.push("serializer_overnight_unverified");
@@ -2067,7 +2085,7 @@
             overrideType:ruleCount?normalized.overrideType:null,
             direction:normalized.direction,
             laneScope,
-            laneType:null,
+            laneType:laneType??null,
             ruleCount,
             hasSensitiveValues
         };
@@ -2099,7 +2117,7 @@
             description:null,
             direction:normalized.direction,
             laneScope,
-            laneType:null,
+            laneType:laneType??null,
             timeFrames:[{
                 dayAlternation:null,
                 endDate:frame.endDate,
@@ -2335,6 +2353,8 @@
            (restrictionType!=="BLOCKED"||!vehicleTypes.includes("MOTORCYCLE"))){
             blockers.push("serializer_engine_gap");
         }
+        const lane=data.laneType===null?"lane_none":(LANE_TYPE_FROM_SDK[data.laneType]??null);
+        if(!lane)blockers.push("serializer_special_lane");
         const uniqueBlockers=[...new Set(blockers)];
         if(uniqueBlockers.length||!redSchedule||!restrictionType){
             return {
@@ -2359,7 +2379,7 @@
             editableInWizard:true,
             blockers:[],
             preloaded:{
-                draft:{direction:data.direction,scope,lane:"lane_none",restrictionType,vehicleTypes},
+                draft:{direction:data.direction,scope,lane,restrictionType,vehicleTypes},
                 vehicleRules,
                 motorDraft:preloadedMotorDraft,
                 redSchedule,
@@ -2556,7 +2576,7 @@
                 if(!row||typeof row!=="object"||Array.isArray(row)){
                     blockers.push("preservation_field_shape");continue;
                 }
-                if(row.laneType!==null)blockers.push("serializer_special_lane");
+                if(row.laneType!==null&&!SDK_LANE_TYPES.includes(row.laneType))blockers.push("serializer_special_lane");
                 if(row.defaultType==="TOLL")blockers.push("serializer_toll_pending");
                 else if(row.defaultType!=="BLOCKED"&&row.defaultType!=="FREE")
                     blockers.push("preservation_field_shape");
@@ -2717,7 +2737,7 @@
             description:row.description??null,
             direction:row.direction,
             laneScope:row.laneScope,
-            laneType:null,
+            laneType:row.laneType??null,
             timeFrames:(row.timeFrames||[]).map(f=>({
                 dayAlternation:f.dayAlternation??null,
                 endDate:f.endDate??null,
@@ -2807,6 +2827,7 @@
                             };
                             if("disposition" in sdkGenerated)patchedJson.disposition=sdkGenerated.disposition;
                             if("laneScope" in sdkGenerated)patchedJson.laneScope=sdkGenerated.laneScope;
+                            if("laneType" in sdkGenerated)patchedJson.laneType=sdkGenerated.laneType;
                         }else if(Array.isArray(spec.engineCapacities)&&spec.engineCapacities.length){
                             patchedJson=JSON.parse(JSON.stringify(sdkGenerated));
                             const containerKey=patchedJson.driveProfiles?"driveProfiles":
@@ -2973,7 +2994,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,inspectSegmentEligibility,inspectExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -3090,7 +3111,10 @@
             field("existing_kind",entry.defaultType);
             field("existing_direction",entry.direction);
             field("existing_scope",entry.laneScope);
-            if(entry.laneType)field("existing_lane",entry.laneType);
+            if(entry.laneType){
+                const uiKey=LANE_TYPE_FROM_SDK[entry.laneType];
+                field("existing_lane",uiKey?tr(uiKey)+" ("+entry.laneType+")":entry.laneType);
+            }
             field("existing_editability",entry.editable===null?null:
                 tr(entry.editable?"existing_yes":"existing_no"));
             if(entry.expired===true)
@@ -4035,6 +4059,7 @@
                     const items=[
                         [0,"edit_nav_direction"],
                         [1,"edit_nav_scope"],
+                        [2,"edit_nav_lane_type"],
                         [3,"edit_nav_kind"],
                         [4,"edit_nav_vehicles"],
                         ...(hasStep5?[[5,"edit_nav_conditions"]]:[]),
@@ -4073,15 +4098,20 @@
                     warning.setAttribute("role","alert");
                     warning.style.cssText="color:#c62828;font-weight:600;margin:10px 0;";
                     dialog.append(warning);
+                }else if(draft.scope==="segment"){
+                    const segWarn=node("p",tr("scope_whole_segment_warn"));
+                    segWarn.dataset.guidedWholeSegmentWarn="true";
+                    segWarn.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                    dialog.append(segWarn);
                 }
-                dialog.append(node("p",tr("pending")));
             }
             if(step===2) {
                 dialog.append(node("h3",tr("lane")),options(LANES,draft.lane,v=>draft.lane=v));
-                if(draft.lane!=="lane_none"){
-                    const warn=node("p",tr("lane_special_pending"));
-                    warn.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
-                    dialog.append(warn);
+                if(draft.lane==="carpool_toll_free"){
+                    const hotNote=node("p",tr("lane_hot_toll_note"));
+                    hotNote.dataset.guidedHotTollNote="true";
+                    hotNote.style.cssText="margin-top:10px;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    dialog.append(hotNote);
                 }
             }
             if(step===3) {
