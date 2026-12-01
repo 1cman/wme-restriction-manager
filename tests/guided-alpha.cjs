@@ -17,8 +17,8 @@ function assertSingleGatedWriteEntry(){
  assert.equal((body.match(/\bupdateSegment\s*\(/g)||[]).length,1,
   'The sole updateSegment call must live inside executeControlledSegmentWrite');
  assert.ok(!/\bEditing\s*\.\s*save\s*\(/.test(src),'WME Save must remain strictly manual');
- assert.ok(!/\b(savePreset|localStorage|GM_xmlhttpRequest|fetch)\s*\(/.test(src),
-  'Phase 3 Alpha must not persist presets or make network requests');
+ assert.ok(!/\b(GM_xmlhttpRequest|fetch)\s*\(/.test(src),
+  'Phase 5C Beta must not make network requests');
 }
 assertSingleGatedWriteEntry();
 assert.deepEqual(a.normalizeAdvanced({minPassengers:null,permitIds:[]},null),{minPassengers:null,permitIds:[],verified:false});
@@ -4578,6 +4578,208 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(vmUpdates[0].restrictions[1].timeFrames[0].fromTime,'17:00');
   assert.equal(vmUpdates[0].restrictions[1].timeFrames[0].toTime,'20:00');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5B split schedule flow');
+ }
+
+ // Phase 5C (4.0.0-beta.3): local rtmgr: presets 100% compatible with stable v3.2.0 (FORMAT=5).
+ {
+  assert.equal(a.PRESET_STORAGE_PREFIX,'rtmgr:');
+  assert.equal(a.PRESET_FORMAT_VERSION,5);
+  assert.equal(a.shouldInvertPresetDirection('A_TO_B','B_TO_A'),true);
+  assert.equal(a.shouldInvertPresetDirection('B_TO_A','A_TO_B'),true);
+  assert.equal(a.shouldInvertPresetDirection('TWO_WAY','A_TO_B'),false);
+  assert.equal(a.invertRestrictionDirection('FWD'),'REV');
+  assert.equal(a.invertRestrictionDirection('REV'),'FWD');
+  assert.equal(a.invertRestrictionDirection('BOTH'),'BOTH');
+
+  const mkMemStorage=()=>{
+   const map=new Map();
+   return {
+    get length(){return map.size;},
+    key:i=>[...map.keys()][i]??null,
+    getItem:k=>map.has(k)?map.get(k):null,
+    setItem:(k,v)=>map.set(k,String(v)),
+    removeItem:k=>map.delete(k)
+   };
+  };
+  const store=mkMemStorage();
+  const sampleRule={
+   defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'12:00',weekdays:['MONDAY','TUESDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],
+   vehicleRules:{}
+  };
+  // 1) Normalize v3.2.0 FORMAT=5 preset (preserving calendarId) & legacy array preset.
+  const v32Preset={
+   formatVersion:5,legacy:false,sourceDirection:'A_TO_B',sourceDirectionLabel:'A→B',
+   motorcycleDataCaptured:true,restrictions:[sampleRule],rawRestrictions:[{direction:'FWD'}],
+   motorcycleConditions:[[]],calendarId:'cal-123'
+  };
+  const norm32=a.normalizeStoredPreset(v32Preset);
+  assert.equal(norm32.formatVersion,5);
+  assert.equal(norm32.sourceDirection,'A_TO_B');
+  assert.equal(norm32.calendarId,'cal-123');
+  assert.equal(norm32.restrictions.length,1);
+  const normLegacy=a.normalizeStoredPreset([sampleRule]);
+  assert.equal(normLegacy.legacy,true);
+  assert.equal(normLegacy.sourceDirection,'UNKNOWN');
+  assert.throws(()=>a.normalizeStoredPreset({restrictions:[]}),/preset_corrupt_error/);
+
+  // 2) Storage CRUD with rtmgr: prefix.
+  assert.equal(a.isValidPresetName(''),false);
+  assert.equal(a.isValidPresetName('*Clipboard*'),false);
+  assert.equal(a.isValidPresetName('ZTL Mattina'),true);
+  a.writeLocalPreset(store,'ZTL Mattina',v32Preset);
+  assert.deepEqual(a.listLocalPresets(store),['ZTL Mattina']);
+  assert.equal(a.readLocalPreset(store,'ZTL Mattina').calendarId,'cal-123');
+  a.renameLocalPreset(store,'ZTL Mattina','ZTL Centro');
+  assert.deepEqual(a.listLocalPresets(store),['ZTL Centro']);
+  a.deleteLocalPreset(store,'ZTL Centro');
+  assert.deepEqual(a.listLocalPresets(store),[]);
+
+  // 3) buildPresetFromSegment & buildPresetApplyPlan (auto-invert A_TO_B -> B_TO_A, conflict block, SAFE12 block).
+  const oneWayA={id:801,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[sampleRule]};
+  const oneWayB={id:802,isAtoB:false,isBtoA:true,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const oneWayB2={id:803,isAtoB:false,isBtoA:true,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const builtFromSeg=a.buildPresetFromSegment(oneWayA,null,{preserveCalendarId:'cal-keep'});
+  assert.equal(builtFromSeg.formatVersion,5);
+  assert.equal(builtFromSeg.sourceDirection,'A_TO_B');
+  assert.equal(builtFromSeg.calendarId,'cal-keep');
+  const mkE=seg=>({segment:seg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}});
+  const invPlan=a.buildPresetApplyPlan(builtFromSeg,[mkE(oneWayB),mkE(oneWayB2)]);
+  assert.equal(invPlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(invPlan.anyInverted,true);
+  assert.equal(invPlan.segmentPlans[0].plan.candidateRestrictions[0].direction,'REV');
+  assert.equal(invPlan.segmentPlans[1].plan.candidateRestrictions[0].direction,'REV');
+  assert.deepEqual(invPlan.safe12,{restrictions:2,timeFrames:2,overLimit:false});
+  // Conflict with existing rule on same direction & overlapping time -> blocked!
+  const conflictPlan=a.buildPresetApplyPlan(builtFromSeg,[mkE(oneWayA)]);
+  assert.equal(conflictPlan.status,'BLOCKED');
+  assert.ok(conflictPlan.blockers.includes('preset_conflict_blocked'));
+  // Non-overlapping existing rule on same segment -> preserved + added!
+  const nonOverlapSeg={...oneWayA,id:804,restrictions:[{
+   ...sampleRule,timeFrames:[{startDate:null,endDate:null,fromTime:'14:00',toTime:'18:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}]
+  }]};
+  const okMergePlan=a.buildPresetApplyPlan(builtFromSeg,[mkE(nonOverlapSeg)]);
+  assert.equal(okMergePlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(okMergePlan.segmentPlans[0].plan.candidateRestrictions.length,2);
+
+  // 4) Fake-DOM end-to-end test: save preset from segment -> select 2 segments -> open Preview & Apply -> APPLIED_PENDING -> rename & delete.
+  const mkEl=(tag,doc)=>{
+   const el={
+    tagName:String(tag||'div').toUpperCase(),id:'',textContent:'',value:'',type:'',checked:false,disabled:false,hidden:false,
+    open:false,style:{cssText:''},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===doc.body)return true;p=p.parentElement;}return false;},
+    get innerText(){return this.textContent;},
+    get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+    append(...items){for(const it of items){if(typeof it==='string')continue;it.parentElement=this;this.children.push(it);}},
+    replaceChildren(...items){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...items);},
+    remove(){if(!this.parentElement)return;const i=this.parentElement.children.indexOf(this);if(i>=0)this.parentElement.children.splice(i,1);this.parentElement=null;},
+    insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+    addEventListener(ev,fn){(this.listeners[ev]||=[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({stopPropagation(){},preventDefault(){}});},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+    getClientRects(){return [{width:10,height:10}];},
+    closest(){return null;},
+    showModal(){this.open=true;},close(){this.open=false;},focus(){},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,body:null,
+   createElement(t){return mkEl(t,this);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.body.querySelector('#'+id);},
+   querySelectorAll(s){return this.body.querySelectorAll(s);}
+  };
+  fakeDoc.body=mkEl('body',fakeDoc);
+  const tabPane=mkEl('div',fakeDoc);const tabLabel=mkEl('span',fakeDoc);
+  fakeDoc.body.append(tabPane,tabLabel);
+  const segDb=new Map([
+   [801,JSON.parse(JSON.stringify(oneWayA))],
+   [802,JSON.parse(JSON.stringify(oneWayB))],
+   [803,JSON.parse(JSON.stringify(oneWayB2))]
+  ]);
+  let selIds=[801];
+  const vmUpdates=[];
+  const vmStorage=mkMemStorage();
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabPane,tabLabel})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{getSelection:async()=>({objectType:'segment',ids:selIds}),undo:async()=>{}},
+   DataModel:{
+    Segments:{
+     getById:async({segmentId})=>segDb.has(segmentId)?JSON.parse(JSON.stringify(segDb.get(segmentId))):null,
+     getAddress:async()=>({country:{id:1,name:'Italy'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      vmUpdates.push({segmentId,restrictions:JSON.parse(JSON.stringify(restrictions))});
+      segDb.get(segmentId).restrictions=JSON.parse(JSON.stringify(restrictions)).map(r=>({...r,editable:true}));
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  let refreshCb=null;
+  const warnings=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{
+    getWmeSdk:()=>fakeSdk,
+    localStorage:vmStorage,
+    confirm:()=>true,
+    prompt:()=>'Test_5C_Renamed',
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,
+   setInterval:fn=>{refreshCb=fn;return 1;},
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+  // Save preset from segment 801.
+  const nameIn=rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedPresetNameInput==='true');
+  nameIn.value='Test_5C';
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetSaveBtn==='true').click();
+  assert.deepEqual(a.listLocalPresets(vmStorage),['Test_5C']);
+  // Switch selection to [802, 803] (opposite one-way B_TO_A) and open Preview & Apply.
+  selIds=[802,803];
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(dlg&&dlg.open&&dlg.dataset?.guidedPresetPreview==='true','Preset apply preview modal must open');
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedPresetInverted==='true'),'Modal must inform editor of automatic direction inversion');
+  const cb=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  const ap=dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+  cb.checked=true;for(const fn of (cb.listeners.change||[]))fn({});
+  ap.click();await new Promise(r=>setTimeout(r,40));
+  assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,2);
+  assert.equal(vmUpdates[0].restrictions[0].direction,'REV');
+  assert.equal(vmUpdates[1].restrictions[0].direction,'REV');
+  dlg.close();
+  // Rename and then delete preset.
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetRenameBtn==='true').click();
+  assert.deepEqual(a.listLocalPresets(vmStorage),['Test_5C_Renamed']);
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetDeleteBtn==='true').click();
+  assert.deepEqual(a.listLocalPresets(vmStorage),[]);
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 5C preset flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 1° dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** `4.0.0-beta.2` (**Fase 5B** implementata e testata in CI, in attesa di collaudo live; **Fase 5A** `4.0.0-beta.1` confermata live)
+> **Versione attiva su branch sviluppo:** `4.0.0-beta.3` (**Fase 5C** implementata e testata in CI, in attesa di collaudo live; **Fasi 5A–5B** `4.0.0-beta.1–2` confermate live)
 > **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.

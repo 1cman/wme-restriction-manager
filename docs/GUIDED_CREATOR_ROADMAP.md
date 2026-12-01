@@ -844,7 +844,24 @@ For an associated restriction, the diagnostic compares engine conditions from th
   - When `direction === "BOTH"`, Step 7 shows an opt-in checkbox **«Imposta orari diversi per A→B e B→A»** (`data-guided-split-toggle="true"`), two focus-safe schedule cards (`A→B (FWD)` and `B→A (REV)`), a **«Copia orari A→B in B→A»** shortcut, per-direction conflict feedback, and a live global SAFE12 counter.
   - Step 6 displays both directional schedules in the summary and Before/After additions list, reusing the exact same gated single/batch pending write pipeline (`executeControlledSegmentWrite` / `executeControlledBatchWrite`, manual WME Save, zero `localStorage`/network, stable `3.2.0` untouched).
 
-**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 6 new 6-language keys, `normalizeDirectionalSchedules` pass/overflow, `serializeDraftForSdk` `BOTH_SPLIT`, opposite-direction no-false-conflict vs same-direction block, `REPLACE` `BOTH -> FWD+REV`, multi-segment SAFE12 pass/block, and fake-DOM end-to-end split apply `07:00–10:00` / `17:00–20:00`) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 6 new 6-language keys, `normalizeDirectionalSchedules` pass/overflow, `serializeDraftForSdk` `BOTH_SPLIT`, opposite-direction no-false-conflict vs same-direction block, `REPLACE` `BOTH -> FWD+REV`, multi-segment SAFE12 pass/block, and fake-DOM end-to-end split apply `07:00–10:00` / `17:00–20:00`) pass cleanly.
+
+**Live confirmation (2026-12-01):** Confirmed live by the maintainer in WME (*"funziona tutto come previsto. Procediamo con la fase 5C"*), closing **Phase 5B**.
+
+## Beta 3 (`4.0.0-beta.3`) — Fase 5C: Local presets (`rtmgr:`, `FORMAT = 5`) 100% compatible with v3.2.0 (2026-12-01)
+
+**Design choices confirmed by the maintainer before coding:**
+1. **Shared `rtmgr:` storage (`FORMAT = 5`):** reads and writes the exact `3.2.0` preset format (preserving any linked `calendarId` intact for Phase 5D), so existing `3.2.0` presets appear immediately and newly saved presets remain readable in `3.2.0`.
+2. **Non-destructive fail-closed apply:** applying a preset preserves all existing restrictions on target segments and strictly blocks on any conflict/overlap, missing permission, non-drivable road, incompatible global *Strada a pedaggio* (`TOLL`), or global **SAFE12** overflow (`> 12`).
+
+**Implemented in `4.0.0-beta.3` (Fase 5C):**
+- **Pure preset engine & storage adapters:** `segmentSourceDirection`, `invertRestrictionDirection`, `shouldInvertPresetDirection`, `normalizeStoredPreset` (supporting both `FORMAT = 5` and legacy array presets), `isValidPresetName`, `listLocalPresets`, `readLocalPreset`, `writeLocalPreset`, `deleteLocalPreset`, `renameLocalPreset`, `buildPresetFromSegment`, `buildPresetFromCandidateRestrictions`, `presetRowsConflictWithExisting`, and `buildPresetApplyPlan`.
+- **Controlled UI & 6 languages (`it/en/fr/es/de/pt`):**
+  - Sidebar **Local presets (v3.2 compatible)** section (always accessible) with preset dropdown (showing count, `two-way`, `📅`, `🏍` badges), name field, **Preview and apply** (`1..12` segments), **Save from segment** (1 segment with `>= 1` restriction, explicit overwrite confirmation), **Rename**, and **Delete** (explicit confirmation).
+  - Modal **Preset apply preview** (`openPresetApplyPreview`) showing automatic `A→B ↔ B→A` inversion notice, `calendarId` Phase 5D notice, per-segment Before/After status, global SAFE12 total, and controlled Apply box reusing `executeControlledSegmentWrite` / `executeControlledBatchWrite` (single `updateSegment` call site, manual WME Save, zero network calls).
+  - Step 6 optional collapsible **Save this draft as a local preset** box when the wizard plan is `CANDIDATE_COMPLETE`.
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 27 new 6-language keys, `FORMAT = 5` & legacy normalization, storage CRUD, auto-inversion `A_TO_B -> B_TO_A`, conflict blocking, non-overlapping merge, and fake-DOM end-to-end save → 2-segment apply → rename → delete) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing
 

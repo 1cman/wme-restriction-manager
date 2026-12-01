@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.2
-// @description  Guided segment and lane restrictions (Phase 5B: multi-segment + global SAFE12 + separate A->B and B->A schedules, TOLL exemptions, overnight ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.3
+// @description  Guided segment and lane restrictions (Phase 5C: local rtmgr: presets 100% compatible with v3.2.0, multi-segment + global SAFE12, separate A->B and B->A schedules, TOLL exemptions, overnight ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -18,8 +18,11 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.2";
+    const VERSION = "4.0.0-beta.3";
     const ID = "rm-guided-alpha";
+    const PRESET_STORAGE_PREFIX = "rtmgr:";
+    const PRESET_FORMAT_VERSION = 5;
+    const PRESET_DIR = Object.freeze({ A_TO_B:"A_TO_B", B_TO_A:"B_TO_A", TWO_WAY:"TWO_WAY", UNKNOWN:"UNKNOWN" });
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
@@ -485,7 +488,34 @@
         schedule_split_copy:["Copia orari A→B in B→A","Copy A→B schedule to B→A","Copier les horaires A→B vers B→A","Copiar horarios A→B a B→A","A→B-Zeitplan nach B→A kopieren","Copiar horários A→B para B→A"],
         schedule_split_fwd:["Calendario A→B (FWD)","A→B schedule (FWD)","Calendrier A→B (FWD)","Calendario A→B (FWD)","Zeitplan A→B (FWD)","Calendário A→B (FWD)"],
         schedule_split_rev:["Calendario B→A (REV)","B→A schedule (REV)","Calendrier B→A (REV)","Calendario B→A (REV)","Zeitplan B→A (REV)","Calendário B→A (REV)"],
-        schedule_split_summary_badge:["Orari separati per direzione (A→B e B→A)","Separate schedules by direction (A→B and B→A)","Horaires distincts par sens (A→B et B→A)","Horarios separados por dirección (A→B y B→A)","Getrennte Zeiten pro Richtung (A→B und B→A)","Horários separados por sentido (A→B e B→A)"]
+        schedule_split_summary_badge:["Orari separati per direzione (A→B e B→A)","Separate schedules by direction (A→B and B→A)","Horaires distincts par sens (A→B et B→A)","Horarios separados por dirección (A→B y B→A)","Getrennte Zeiten pro Richtung (A→B und B→A)","Horários separados por sentido (A→B e B→A)"],
+        preset_section_title:["Preset locali (compatibili v3.2)","Local presets (v3.2 compatible)","Préréglages locaux (compatibles v3.2)","Preajustes locales (compatibles v3.2)","Lokale Vorlagen (v3.2-kompatibel)","Predefinições locais (compatíveis v3.2)"],
+        preset_select_placeholder:["-- Seleziona un preset --","-- Select a preset --","-- Sélectionnez un préréglage --","-- Selecciona un preajuste --","-- Vorlage auswählen --","-- Seleciona uma predefinição --"],
+        preset_name_placeholder:["Nome del preset...","Preset name...","Nom du préréglage...","Nombre del preajuste...","Name der Vorlage...","Nome da predefinição..."],
+        preset_none_saved:["Nessun preset locale salvato.","No local presets saved.","Aucun préréglage local enregistré.","No hay preajustes locales guardados.","Keine lokalen Vorlagen gespeichert.","Nenhuma predefinição local guardada."],
+        preset_save_segment_btn:["Salva dal segmento","Save from segment","Enregistrer du segment","Guardar del segmento","Vom Segment speichern","Guardar do segmento"],
+        preset_save_draft_title:["Salva questa bozza come preset locale","Save this draft as a local preset","Enregistrer ce brouillon en préréglage local","Guardar este borrador como preajuste local","Diesen Entwurf als lokale Vorlage speichern","Guardar este rascunho como predefinição local"],
+        preset_save_draft_btn:["Salva preset","Save preset","Enregistrer préréglage","Guardar preajuste","Vorlage speichern","Guardar predefinição"],
+        preset_preview_apply_btn:["Anteprima e applica","Preview and apply","Aperçu et appliquer","Vista previa y aplicar","Vorschau und anwenden","Pré-visualizar e aplicar"],
+        preset_rename_btn:["Rinomina","Rename","Renommer","Renombrar","Umbenennen","Renomear"],
+        preset_delete_btn:["Elimina","Delete","Supprimer","Eliminar","Löschen","Eliminar"],
+        preset_saved_ok:["Preset salvato localmente.","Preset saved locally.","Préréglage enregistré localement.","Preajuste guardado localmente.","Vorlage lokal gespeichert.","Predefinição guardada localmente."],
+        preset_deleted_ok:["Preset eliminato.","Preset deleted.","Préréglage supprimé.","Preajuste eliminado.","Vorlage gelöscht.","Predefinição eliminada."],
+        preset_renamed_ok:["Preset rinominato.","Preset renamed.","Préréglage renommé.","Preajuste renombrado.","Vorlage umbenannt.","Predefinição renomeada."],
+        preset_invalid_name:["Inserisci un nome preset valido.","Enter a valid preset name.","Saisissez un nom de préréglage valide.","Introduce un nombre de preajuste válido.","Einen gültigen Vorlagennamen eingeben.","Introduz um nome de predefinição válido."],
+        preset_confirm_overwrite:["Esiste già un preset con questo nome. Sovrascriverlo?","A preset with this name already exists. Overwrite it?","Un préréglage porte déjà ce nom. L’écraser ?","Ya existe un preajuste con este nombre. ¿Sobrescribirlo?","Eine Vorlage mit diesem Namen existiert bereits. Überschreiben?","Já existe uma predefinição com este nome. Substituir?"],
+        preset_confirm_delete:["Eliminare definitivamente questo preset locale?","Permanently delete this local preset?","Supprimer définitivement ce préréglage local ?","¿Eliminar definitivamente este preajuste local?","Diese lokale Vorlage endgültig löschen?","Eliminar definitivamente esta predefinição local?"],
+        preset_rename_prompt:["Nuovo nome per il preset:","New name for the preset:","Nouveau nom pour le préréglage :","Nuevo nombre para el preajuste:","Neuer Name für die Vorlage:","Novo nome para a predefinição:"],
+        preset_preview_title:["Anteprima applicazione preset","Preset apply preview","Aperçu d’application du préréglage","Vista previa de aplicación del preajuste","Vorschau Vorlagenanwendung","Pré-visualização da predefinição"],
+        preset_inverted_note:["Direzione invertita automaticamente (A→B ↔ B→A) per adattarsi al senso unico del segmento.","Direction automatically inverted (A→B ↔ B→A) to match the segment one-way direction.","Sens inversé automatiquement (A→B ↔ B→A) pour correspondre au sens unique du segment.","Dirección invertida automáticamente (A→B ↔ B→A) para adaptarse al sentido único del segmento.","Richtung automatisch umgekehrt (A→B ↔ B→A) für die Einbahnrichtung des Segments.","Sentido invertido automaticamente (A→B ↔ B→A) para corresponder ao sentido único do segmento."],
+        preset_calendar_pending_note:["Questo preset ha un calendario avanzato collegato (v3.2): il collegamento viene conservato intatto, ma l’espansione automatica dei calendari arriverà nella Fase 5D.","This preset links to an advanced calendar (v3.2): the link is preserved intact, while automatic calendar expansion arrives in Phase 5D.","Ce préréglage est lié à un calendrier avancé (v3.2) : le lien est conservé, l’expansion automatique arrivera en Phase 5D.","Este preajuste tiene un calendario avanzado vinculado (v3.2): el vínculo se conserva intacto; la expansión llegará en Fase 5D.","Diese Vorlage verknüpft einen erweiterten Kalender (v3.2): die Verknüpfung bleibt erhalten, die Erweiterung folgt in Phase 5D.","Esta predefinição está ligada a um calendário avançado (v3.2): a ligação é preservada; a expansão chega na Fase 5D."],
+        preset_moto_missing_data:["Preset moto salvato senza i dati completi delle condizioni motore: risalvalo dalla restrizione originale.","Motorcycle preset was saved without complete engine data: re-save it from the original restriction.","Préréglage moto enregistré sans données moteur complètes : réenregistrez-le depuis la règle d’origine.","Preajuste de moto guardado sin datos completos del motor: vuelve a guardarlo desde la restricción original.","Motorrad-Vorlage ohne vollständige Motordaten gespeichert: bitte aus der Originalbeschränkung neu speichern.","Predefinição de motociclo guardada sem dados completos do motor: volta a guardar a partir da restrição original."],
+        preset_direction_unavailable:["La direzione di una restrizione del preset non è compatibile con il senso di marcia del segmento selezionato.","A restriction direction in this preset is not compatible with the selected segment’s travel direction.","Le sens d’une restriction de ce préréglage est incompatible avec le segment sélectionné.","La dirección de una restricción de este preajuste no es compatible con el segmento seleccionado.","Eine Beschränkungsrichtung dieser Vorlage ist nicht mit dem gewählten Segment kompatibel.","O sentido de uma restrição desta predefinição não é compatível com o segmento selecionado."],
+        preset_conflict_blocked:["Applicazione del preset bloccata: una o più restrizioni del preset risultano in conflitto o sovrapposte a restrizioni già presenti.","Preset apply blocked: one or more preset restrictions conflict with or overlap existing restrictions.","Application du préréglage bloquée : conflit ou chevauchement avec des restrictions existantes.","Aplicación del preajuste bloqueada: conflicto o solapamiento con restricciones existentes.","Vorlagenanwendung blockiert: Konflikt oder Überlappung mit bestehenden Beschränkungen.","Aplicação da predefinição bloqueada: conflito ou sobreposição com restrições existentes."],
+        preset_empty_segment:["Seleziona un solo segmento con almeno una restrizione per salvare un preset.","Select a single segment with at least one restriction to save a preset.","Sélectionnez un seul segment avec au moins une restriction pour enregistrer un préréglage.","Selecciona un solo segmento con al menos una restricción para guardar un preajuste.","Wähle ein einzelnes Segment mit mindestens einer Beschränkung zum Speichern.","Seleciona um único segmento com pelo menos uma restrição para guardar uma predefinição."],
+        preset_two_way_badge:["doppio senso","two-way","double sens","doble sentido","beide Richtungen","dois sentidos"],
+        preset_corrupt_error:["Preset non leggibile o formato non supportato.","Preset is unreadable or uses an unsupported format.","Préréglage illisible ou format non pris en charge.","Preajuste ilegible o formato no compatible.","Vorlage unlesbar oder nicht unterstütztes Format.","Predefinição ilegível ou formato não suportado."],
+        preset_storage_unavailable:["Archivio locale del browser (localStorage) non disponibile.","Browser local storage (localStorage) is unavailable.","Stockage local du navigateur (localStorage) indisponible.","Almacenamiento local del navegador (localStorage) no disponible.","Lokaler Browserspeicher (localStorage) nicht verfügbar.","Armazenamento local do navegador (localStorage) indisponível."]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -3642,9 +3672,522 @@
             multiCountryMismatch
         };
     }
+    // Phase 5C: Local presets (rtmgr:, FORMAT=5) 100% compatible with stable v3.2.0.
+    // All storage writes happen ONLY on explicit user gestures; never auto-save.
+    function segmentSourceDirection(segment) {
+        if (segment?.isTwoWay === true) return PRESET_DIR.TWO_WAY;
+        if (segment?.isAtoB === true && segment?.isBtoA !== true) return PRESET_DIR.A_TO_B;
+        if (segment?.isBtoA === true && segment?.isAtoB !== true) return PRESET_DIR.B_TO_A;
+        return PRESET_DIR.UNKNOWN;
+    }
+    function invertRestrictionDirection(direction) {
+        return direction === "FWD" ? "REV" : direction === "REV" ? "FWD" : direction;
+    }
+    function shouldInvertPresetDirection(originalDir, targetDir) {
+        return (originalDir === PRESET_DIR.A_TO_B && targetDir === PRESET_DIR.B_TO_A) ||
+            (originalDir === PRESET_DIR.B_TO_A && targetDir === PRESET_DIR.A_TO_B);
+    }
+    function restrictionHasMotorcycle(restriction) {
+        const rules = restriction?.vehicleRules || restriction?.driveProfiles || {};
+        return Object.values(rules).some(group =>
+            Array.isArray(group) && group.some(rule =>
+                Array.isArray(rule?.vehicleTypes) && rule.vehicleTypes.includes("MOTORCYCLE")));
+    }
+    function normalizePresetMotorItem(item) {
+        const rawThreshold = item?.capacityThreshold;
+        const threshold = rawThreshold === undefined || rawThreshold === null || Number.isNaN(Number(rawThreshold)) ?
+            null : Number(rawThreshold);
+        return {
+            vehicleType: item?.vehicleType ?? "MOTORCYCLE",
+            engineType: item?.engineType ?? null,
+            operator: item?.operator ?? null,
+            capacityThreshold: threshold
+        };
+    }
+    function presetMotorConditionsFromRawJson(raw) {
+        if (!raw || typeof raw !== "object") return [];
+        const profiles = raw.driveProfiles ?? raw.vehicleRules ?? {};
+        const blocked = Array.isArray(profiles.BLOCKED) ? profiles.BLOCKED : [];
+        return blocked.flatMap(p => (Array.isArray(p?.engineCapacities) ? p.engineCapacities : []).map(normalizePresetMotorItem))
+            .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    }
+    function normalizePresetRestrictionData(source) {
+        if (!source || typeof source !== "object" || Array.isArray(source)) {
+            throw Error("preset_corrupt_error");
+        }
+        const direction = source.direction;
+        const defaultType = source.defaultType;
+        const laneScope = source.laneScope ?? source.disposition;
+        if (!["FWD", "REV", "BOTH"].includes(direction)) throw Error("preset_corrupt_error");
+        if (!["BLOCKED", "FREE", "TOLL"].includes(defaultType)) throw Error("preset_corrupt_error");
+        if (!Object.values(LANE_SCOPE_CANDIDATES).includes(laneScope)) throw Error("preset_corrupt_error");
+        const laneType = source.laneType ?? null;
+        if (laneType !== null && !SDK_LANE_TYPES.includes(laneType)) throw Error("serializer_special_lane");
+        const sourceRules = source.vehicleRules ?? source.driveProfiles ?? {};
+        if (!sourceRules || typeof sourceRules !== "object" || Array.isArray(sourceRules)) {
+            throw Error("preset_corrupt_error");
+        }
+        const vehicleRules = {};
+        for (const [group, list] of Object.entries(sourceRules)) {
+            if (!["FREE", "BLOCKED"].includes(group) || !Array.isArray(list)) {
+                throw Error("preset_corrupt_error");
+            }
+            if (!list.length) continue;
+            vehicleRules[group] = list.map(rule => {
+                if (!rule || typeof rule !== "object" || Array.isArray(rule)) throw Error("preset_corrupt_error");
+                const minPassengers = rule.minPassengers ?? rule.numPassengers ?? 0;
+                if (!SDK_MIN_PASSENGERS.includes(minPassengers)) throw Error("serializer_occupancy_out_of_range");
+                const subscriptions = Array.isArray(rule.subscriptions) ?
+                    rule.subscriptions.filter(s => typeof s === "string" && s.trim()) : [];
+                const vehicleTypes = Array.isArray(rule.vehicleTypes) ?
+                    rule.vehicleTypes.filter(t => typeof t === "string" && t.trim()) : [];
+                if (!vehicleTypes.length) throw Error("preset_corrupt_error");
+                const plate = rule.licensePlateRule ?? rule.licensePlateNumber ?? null;
+                return {
+                    licensePlateRule: plate === "" ? null : plate,
+                    minPassengers,
+                    subscriptions: [...subscriptions],
+                    vehicleTypes: [...vehicleTypes]
+                };
+            });
+        }
+        if (!Array.isArray(source.timeFrames) || !source.timeFrames.length) {
+            throw Error("preset_corrupt_error");
+        }
+        const timeFrames = source.timeFrames.map(f => {
+            if (!f || typeof f !== "object" || Array.isArray(f)) throw Error("preset_corrupt_error");
+            const startDate = f.startDate ?? null;
+            const endDate = f.endDate ?? null;
+            if ((startDate && !isScheduleDate(startDate)) || (endDate && !isScheduleDate(endDate)) ||
+                (startDate && endDate && startDate > endDate)) throw Error("preset_corrupt_error");
+            const fromTime = f.fromTime ?? null;
+            const toTime = f.toTime ?? null;
+            if ((fromTime === null) !== (toTime === null)) throw Error("preset_corrupt_error");
+            if (fromTime !== null && (!isScheduleTime(fromTime) || !isScheduleTime(toTime) || fromTime === toTime)) {
+                throw Error("preset_corrupt_error");
+            }
+            const weekdays = Array.isArray(f.weekdays) ? [...f.weekdays] : null;
+            if (weekdays && (!weekdays.length || weekdays.some(d => !WEEKDAYS.includes(d)))) {
+                throw Error("preset_corrupt_error");
+            }
+            return {
+                dayAlternation: f.dayAlternation ?? f.daysOfMonth ?? null,
+                endDate,
+                fromTime,
+                repeatYearly: f.repeatYearly ?? null,
+                startDate,
+                timeZone: f.timeZone ?? null,
+                toTime,
+                weekdays
+            };
+        });
+        return {
+            defaultType,
+            description: source.description ?? null,
+            direction,
+            laneScope,
+            laneType,
+            timeFrames,
+            vehicleRules
+        };
+    }
+    function normalizeStoredPreset(value) {
+        const isOldArray = Array.isArray(value);
+        if (!isOldArray && (!value || typeof value !== "object" || !Array.isArray(value.restrictions))) {
+            throw Error("preset_corrupt_error");
+        }
+        const rs = isOldArray ? value : value.restrictions;
+        if (!rs.length) throw Error("preset_corrupt_error");
+        const restrictions = rs.map(normalizePresetRestrictionData);
+        const budget = countSafe12Operation([restrictions]);
+        if (!budget || budget.overLimit) throw Error("conversion_overbudget");
+        const source = isOldArray ? PRESET_DIR.UNKNOWN : value.sourceDirection;
+        const hasDirection = !isOldArray && Object.values(PRESET_DIR).includes(source) && !value.legacy;
+        const raw = !isOldArray && Array.isArray(value.rawRestrictions) && value.rawRestrictions.length === restrictions.length ?
+            JSON.parse(JSON.stringify(value.rawRestrictions)) : null;
+        const captured = !isOldArray && value.motorcycleDataCaptured === true && raw !== null;
+        let engines = captured ? raw.map(presetMotorConditionsFromRawJson) :
+            (!isOldArray && Array.isArray(value.motorcycleConditions) && value.motorcycleConditions.length === restrictions.length ?
+                value.motorcycleConditions.map(list => (Array.isArray(list) ? list.map(normalizePresetMotorItem) : [])) :
+                restrictions.map(() => []));
+        if (captured && Array.isArray(value.motorcycleConditions) && value.motorcycleConditions.length === restrictions.length) {
+            for (let i = 0; i < engines.length; i++) {
+                const supplied = (Array.isArray(value.motorcycleConditions[i]) ? value.motorcycleConditions[i] : [])
+                    .map(normalizePresetMotorItem)
+                    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+                if (JSON.stringify(supplied) !== JSON.stringify(engines[i])) {
+                    throw Error("preset_moto_missing_data");
+                }
+            }
+        }
+        const hasMotorcycle = restrictions.some(restrictionHasMotorcycle);
+        return {
+            formatVersion: PRESET_FORMAT_VERSION,
+            sourceDirection: hasDirection ? source : PRESET_DIR.UNKNOWN,
+            sourceDirectionLabel: !isOldArray && typeof value.sourceDirectionLabel === "string" ? value.sourceDirectionLabel : "",
+            legacy: !hasDirection,
+            restrictions,
+            rawRestrictions: raw,
+            motorcycleDataCaptured: captured,
+            motorcycleConditions: engines,
+            calendarId: !isOldArray && typeof value.calendarId === "string" && value.calendarId.trim() ? value.calendarId : null,
+            hasMotorcycle
+        };
+    }
+    function isValidPresetName(name) {
+        if (typeof name !== "string") return false;
+        const trimmed = name.trim();
+        return trimmed.length > 0 && trimmed !== "*Clipboard*";
+    }
+    function listLocalPresets(storage) {
+        if (!storage || typeof storage.length !== "number" || typeof storage.key !== "function") {
+            if (storage && typeof storage === "object") {
+                return Object.keys(storage)
+                    .filter(k => k.startsWith(PRESET_STORAGE_PREFIX))
+                    .map(k => k.slice(PRESET_STORAGE_PREFIX.length))
+                    .sort((a, b) => a.localeCompare(b));
+            }
+            return [];
+        }
+        const out = [];
+        for (let i = 0; i < storage.length; i++) {
+            const k = storage.key(i);
+            if (typeof k === "string" && k.startsWith(PRESET_STORAGE_PREFIX)) {
+                out.push(k.slice(PRESET_STORAGE_PREFIX.length));
+            }
+        }
+        return out.sort((a, b) => a.localeCompare(b));
+    }
+    function readLocalPreset(storage, name) {
+        if (!storage || typeof storage.getItem !== "function" || !isValidPresetName(name)) return null;
+        try {
+            const raw = storage.getItem(PRESET_STORAGE_PREFIX + name.trim());
+            return raw === null ? null : JSON.parse(raw);
+        } catch (_) {
+            return null;
+        }
+    }
+    function writeLocalPreset(storage, name, presetData) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        if (!isValidPresetName(name)) throw Error("preset_invalid_name");
+        const cleanName = name.trim();
+        normalizeStoredPreset(presetData); // Validate before persisting.
+        storage.setItem(PRESET_STORAGE_PREFIX + cleanName, JSON.stringify(presetData));
+        return cleanName;
+    }
+    function deleteLocalPreset(storage, name) {
+        if (!storage || typeof storage.removeItem !== "function") throw Error("preset_storage_unavailable");
+        if (!isValidPresetName(name)) throw Error("preset_invalid_name");
+        storage.removeItem(PRESET_STORAGE_PREFIX + name.trim());
+    }
+    function renameLocalPreset(storage, oldName, newName) {
+        if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function" ||
+            typeof storage.removeItem !== "function") throw Error("preset_storage_unavailable");
+        if (!isValidPresetName(oldName) || !isValidPresetName(newName)) throw Error("preset_invalid_name");
+        const from = oldName.trim(), to = newName.trim();
+        const existing = readLocalPreset(storage, from);
+        if (!existing) throw Error("preset_corrupt_error");
+        normalizeStoredPreset(existing);
+        if (from === to) return to;
+        storage.setItem(PRESET_STORAGE_PREFIX + to, JSON.stringify(existing));
+        storage.removeItem(PRESET_STORAGE_PREFIX + from);
+        return to;
+    }
+    function buildPresetFromSegment(segment, pageWindow = null, options = {}) {
+        const rows = segment?.restrictions;
+        if (!Array.isArray(rows) || !rows.length) throw Error("preset_empty_segment");
+        const engineChecks = options?.engineChecks ?? (pageWindow ? captureInternalMotorPreservation(pageWindow, segment) : null);
+        const restrictions = [];
+        const rawRestrictions = [];
+        const motorcycleConditions = [];
+        let allRawCaptured = true;
+        const internalRows = pageWindow ? internalSegmentRestrictions(pageWindow, segment.id) : null;
+        for (let i = 0; i < rows.length; i++) {
+            const desc = Object.getOwnPropertyDescriptor(rows, i);
+            const native = desc && "value" in desc ? desc.value : undefined;
+            const check = engineChecks?.get ? engineChecks.get(i + 1) : (engineChecks?.[i + 1] ?? null);
+            const rt = serializeExistingRestrictionForSdk(native, {
+                engineCheck: check,
+                preserveMotorsWithInternal: true
+            });
+            if (rt.status !== "CANDIDATE_READY" || !rt.candidateData) {
+                throw Error(rt.blockers[0] || "preservation_unknown");
+            }
+            restrictions.push(rt.candidateData);
+            let rawJson = rt.internalMotorSpec?.rawJson ? JSON.parse(JSON.stringify(rt.internalMotorSpec.rawJson)) : null;
+            if (!rawJson && Array.isArray(internalRows) && internalRows.length === rows.length &&
+                typeof internalRows[i]?.toJSON === "function") {
+                try { rawJson = JSON.parse(JSON.stringify(internalRows[i].toJSON())); } catch (_) { rawJson = null; }
+            }
+            if (rawJson) {
+                rawRestrictions.push(rawJson);
+                motorcycleConditions.push(presetMotorConditionsFromRawJson(rawJson));
+            } else {
+                allRawCaptured = false;
+                rawRestrictions.push(null);
+                motorcycleConditions.push([]);
+            }
+        }
+        const hasMoto = restrictions.some(restrictionHasMotorcycle);
+        if (hasMoto && !allRawCaptured) {
+            throw Error("preset_moto_missing_data");
+        }
+        const budget = countSafe12Operation([restrictions]);
+        if (!budget || budget.overLimit) throw Error("conversion_overbudget");
+        const srcDir = segmentSourceDirection(segment);
+        const dirLabels = { A_TO_B:"A→B", B_TO_A:"B→A", TWO_WAY:"doppio senso", UNKNOWN:"direzione sconosciuta" };
+        return {
+            formatVersion: PRESET_FORMAT_VERSION,
+            legacy: false,
+            sourceDirection: srcDir,
+            sourceDirectionLabel: dirLabels[srcDir] || dirLabels.UNKNOWN,
+            motorcycleDataCaptured: allRawCaptured,
+            restrictions,
+            rawRestrictions: allRawCaptured ? rawRestrictions : null,
+            motorcycleConditions,
+            calendarId: typeof options?.preserveCalendarId === "string" ? options.preserveCalendarId : null
+        };
+    }
+    function buildPresetFromCandidateRestrictions(candidateRestrictions, internalMotorSpecs, sourceSegment, options = {}) {
+        if (!Array.isArray(candidateRestrictions) || !candidateRestrictions.length) {
+            throw Error("preset_corrupt_error");
+        }
+        const restrictions = candidateRestrictions.map(normalizePresetRestrictionData);
+        const budget = countSafe12Operation([restrictions]);
+        if (!budget || budget.overLimit) throw Error("conversion_overbudget");
+        const specs = Array.isArray(internalMotorSpecs) && internalMotorSpecs.length === restrictions.length ?
+            internalMotorSpecs : restrictions.map(() => null);
+        const motorcycleConditions = specs.map(spec => {
+            if (!spec) return [];
+            if (Array.isArray(spec.engineCapacities)) return spec.engineCapacities.map(normalizePresetMotorItem);
+            if (spec.rawJson) return presetMotorConditionsFromRawJson(spec.rawJson);
+            return [];
+        });
+        const hasMoto = restrictions.some(restrictionHasMotorcycle);
+        const allRaw = specs.every(spec => !spec || (spec.rawJson && typeof spec.rawJson === "object"));
+        const rawRestrictions = specs.some(s => s?.rawJson) && allRaw ?
+            specs.map(s => (s?.rawJson ? JSON.parse(JSON.stringify(s.rawJson)) : null)) : null;
+        const srcDir = segmentSourceDirection(sourceSegment);
+        const dirLabels = { A_TO_B:"A→B", B_TO_A:"B→A", TWO_WAY:"doppio senso", UNKNOWN:"direzione sconosciuta" };
+        return {
+            formatVersion: PRESET_FORMAT_VERSION,
+            legacy: false,
+            sourceDirection: srcDir,
+            sourceDirectionLabel: dirLabels[srcDir] || dirLabels.UNKNOWN,
+            motorcycleDataCaptured: Boolean(!hasMoto || rawRestrictions || motorcycleConditions.every(m => !m.length) || motorcycleConditions.some(m => m.length)),
+            restrictions,
+            rawRestrictions,
+            motorcycleConditions,
+            calendarId: typeof options?.preserveCalendarId === "string" ? options.preserveCalendarId : null
+        };
+    }
+    function presetRowsConflictWithExisting(segment, proposedRows) {
+        const listed = listExistingRestrictions(segment);
+        if (!listed.available) return { blocked:true, reason:"conflict_gate_unknown" };
+        if (!listed.entries.length) return { blocked:false, reason:null };
+        const dirSet = v => v === "BOTH" ? ["FWD", "REV"] : (v === "FWD" || v === "REV" ? [v] : null);
+        const framesOverlap = (a, b) => {
+            if (a.reviewRequired || crossesMidnight(a) || crossesMidnight(b)) return true;
+            if ((a.endDate && b.startDate && a.endDate < b.startDate) ||
+                (b.endDate && a.startDate && b.endDate < a.startDate)) return false;
+            const aDays = Array.isArray(a.weekdays) ? a.weekdays : null;
+            const bDays = Array.isArray(b.weekdays) ? b.weekdays : null;
+            if (!aDays || !bDays) return true;
+            if (!aDays.some(d => bDays.includes(d))) return false;
+            if (a.fromTime === null || b.fromTime === null) return true;
+            if (a.fromTime === b.toTime || b.fromTime === a.toTime) return true;
+            return a.fromTime < b.toTime && b.fromTime < a.toTime;
+        };
+        for (const entry of listed.entries) {
+            const leftDir = dirSet(entry.direction);
+            if (!leftDir || !entry.laneScope || !entry.framesKnown || !entry.frames.length) {
+                return { blocked:true, reason:"preset_conflict_blocked" };
+            }
+            for (const prop of proposedRows) {
+                const rightDir = dirSet(prop.direction);
+                if (!rightDir) return { blocked:true, reason:"preset_conflict_blocked" };
+                if (!leftDir.some(d => rightDir.includes(d))) continue;
+                if (entry.laneScope !== "WHOLE_SEGMENT" && prop.laneScope !== "WHOLE_SEGMENT" &&
+                    entry.laneScope !== prop.laneScope) continue;
+                for (const ef of entry.frames) {
+                    for (const pf of prop.timeFrames) {
+                        if (framesOverlap(ef, pf)) return { blocked:true, reason:"preset_conflict_blocked" };
+                    }
+                }
+            }
+        }
+        return { blocked:false, reason:null };
+    }
+    // Phase 5C: build a controlled single- or multi-segment Before/After plan for applying
+    // a local rtmgr: preset without overwriting existing restrictions (fail-closed on conflicts,
+    // missing permissions, incompatible TOLL road flag, or global SAFE12 overflow).
+    function buildPresetApplyPlan(rawPreset, segmentEntries, options = {}) {
+        if (!Array.isArray(segmentEntries) || !segmentEntries.length) {
+            return {
+                status:"BLOCKED",preset:null,segmentPlans:[],safe12:null,
+                anyInverted:false,usesInternalMotorPreservation:false,
+                blockers:["preservation_unknown"],saveAllowed:false,verified:false
+            };
+        }
+        let preset;
+        try { preset = normalizeStoredPreset(rawPreset); } catch (err) {
+            return {
+                status:"BLOCKED",preset:null,segmentPlans:[],safe12:null,
+                anyInverted:false,usesInternalMotorPreservation:false,
+                blockers:[err?.message || "preset_corrupt_error"],saveAllowed:false,verified:false
+            };
+        }
+        const lookupChecks = segmentId => {
+            const map = options?.engineChecksBySegment;
+            if (!map || segmentId === undefined || segmentId === null) return null;
+            if (typeof map.get === "function") return map.get(segmentId) ?? map.get(String(segmentId)) ?? null;
+            return map[segmentId] ?? map[String(segmentId)] ?? null;
+        };
+        const globalBlockers = [];
+        const hasPresetMotoConds = preset.motorcycleConditions.some(list => Array.isArray(list) && list.length > 0);
+        if (preset.hasMotorcycle && !preset.motorcycleDataCaptured && !hasPresetMotoConds) {
+            globalBlockers.push("preset_moto_missing_data");
+        }
+        const segmentPlans = [];
+        let anyInverted = false;
+        for (const entry of segmentEntries) {
+            const seg = entry?.segment;
+            const segBlockers = [...globalBlockers];
+            const eligibility = inspectSegmentEligibility(seg, entry?.access);
+            if (eligibility.hasAnyPermission === false) segBlockers.push("conversion_no_permission");
+            if (eligibility.drivable === false) segBlockers.push("conversion_non_drivable");
+            const targetDir = segmentSourceDirection(seg);
+            const invert = shouldInvertPresetDirection(preset.sourceDirection, targetDir);
+            if (invert) anyInverted = true;
+            const allowedDirs = availableDirections(seg);
+            const proposedRows = preset.restrictions.map(r => {
+                const clone = JSON.parse(JSON.stringify(r));
+                if (invert) clone.direction = invertRestrictionDirection(clone.direction);
+                return clone;
+            });
+            if (proposedRows.some(r => !allowedDirs.includes(r.direction))) {
+                segBlockers.push("preset_direction_unavailable");
+            }
+            const proposedMotorSpecs = proposedRows.map((row, idx) => {
+                const conds = preset.motorcycleConditions[idx] || [];
+                const rawJson = preset.rawRestrictions?.[idx] ? JSON.parse(JSON.stringify(preset.rawRestrictions[idx])) : null;
+                if (rawJson && invert) rawJson.direction = row.direction;
+                if (conds.length) {
+                    const capacities = conds.map(c => {
+                        const out = {
+                            vehicleType: c.vehicleType || "MOTORCYCLE",
+                            engineType: c.engineType,
+                            operator: c.operator
+                        };
+                        if (c.operator !== "ANY" && c.capacityThreshold !== null) {
+                            out.capacityThreshold = c.capacityThreshold;
+                        }
+                        return out;
+                    });
+                    const stamp = motorStampFromCapacities(capacities);
+                    if (rawJson) return { rawJson, motorStamp: stamp, count: conds.length };
+                    return { engineCapacities: capacities, motorStamp: stamp, count: conds.length };
+                }
+                return null;
+            });
+            const conflict = presetRowsConflictWithExisting(seg, proposedRows);
+            if (conflict.blocked) segBlockers.push(conflict.reason || "preset_conflict_blocked");
+            if (proposedRows.some(r => r.defaultType === "TOLL")) {
+                const tollCompat = checkTollRoadCompatibility(
+                    seg, entry?.isTollSegment ?? null, entry?.roadTollFlags ?? null,
+                    { editingExistingToll:false }
+                );
+                if (!tollCompat.compatible && tollCompat.blocker) segBlockers.push(tollCompat.blocker);
+            }
+            const rows = seg?.restrictions;
+            let retained = null;
+            if (!Array.isArray(rows)) {
+                segBlockers.push("preservation_unknown");
+            } else {
+                const segEngineChecks = entry?.engineChecks ?? lookupChecks(seg?.id);
+                retained = [];
+                for (let idx = 0; idx < rows.length; idx++) {
+                    const desc = Object.getOwnPropertyDescriptor(rows, idx);
+                    const native = desc && "value" in desc ? desc.value : undefined;
+                    const check = segEngineChecks?.get ? segEngineChecks.get(idx + 1) : (segEngineChecks?.[idx + 1] ?? null);
+                    const rt = serializeExistingRestrictionForSdk(native, {
+                        engineCheck: check,
+                        preserveMotorsWithInternal: true
+                    });
+                    retained.push({ index: idx + 1, action: "RETAIN", ...rt });
+                    if (rt.status !== "CANDIDATE_READY") segBlockers.push(...rt.blockers);
+                }
+            }
+            const allRetainedReady = Array.isArray(retained) && retained.every(r => r.status === "CANDIDATE_READY");
+            const combined = allRetainedReady ? [...retained.map(r => r.candidateData), ...proposedRows] : null;
+            const internalMotorSpecs = combined ? [
+                ...retained.map(r => r.internalMotorSpec ?? null),
+                ...proposedMotorSpecs
+            ] : null;
+            const segSafe12 = combined ? countSafe12Operation([combined]) : null;
+            if (combined && (!segSafe12 || segSafe12.overLimit)) {
+                segBlockers.push(segSafe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+            const uniqSegBlockers = [...new Set(segBlockers)];
+            const segComplete = uniqSegBlockers.length === 0 && combined !== null;
+            segmentPlans.push({
+                segmentId: seg?.id ?? null,
+                segment: seg,
+                invert,
+                plan: {
+                    status: segComplete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+                    retained,
+                    addition: {
+                        status: "CANDIDATE_READY",
+                        candidateRestrictions: proposedRows,
+                        summary: {
+                            restrictionCount: proposedRows.length,
+                            defaultType: proposedRows.some(r => r.defaultType === "TOLL") ? "TOLL" : proposedRows[0]?.defaultType
+                        },
+                        blockers: [],
+                        warnings: []
+                    },
+                    conflictGate: { blocked: conflict.blocked, reason: conflict.reason },
+                    eligibility,
+                    safe12: segSafe12,
+                    candidateRestrictions: segComplete ? combined : null,
+                    internalMotorSpecs: segComplete ? internalMotorSpecs : null,
+                    usesInternalMotorPreservation: Boolean(segComplete && internalMotorSpecs?.some(Boolean)),
+                    blockers: uniqSegBlockers,
+                    saveAllowed: false,
+                    verified: false
+                }
+            });
+        }
+        const allBlockers = segmentPlans.flatMap(sp => sp.plan.blockers);
+        const allCandidates = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
+        let safe12 = null;
+        if (allCandidates) {
+            const nonEmpty = segmentPlans.map(sp => sp.plan.candidateRestrictions).filter(arr => arr.length > 0);
+            safe12 = nonEmpty.length ? countSafe12Operation(nonEmpty) : { restrictions:0, timeFrames:0, overLimit:false };
+            if (!safe12 || safe12.overLimit) {
+                allBlockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+        }
+        const uniqueBlockers = [...new Set(allBlockers)];
+        const complete = uniqueBlockers.length === 0 && allCandidates &&
+            segmentPlans.every(sp => sp.plan.status === "CANDIDATE_COMPLETE") &&
+            Boolean(safe12 && !safe12.overLimit);
+        return {
+            status: complete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+            preset,
+            segmentPlans,
+            safe12,
+            anyInverted,
+            usesInternalMotorPreservation: Boolean(complete && segmentPlans.some(sp => sp.plan.usesInternalMotorPreservation)),
+            blockers: uniqueBlockers,
+            saveAllowed: false,
+            verified: false
+        };
+    }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -4063,11 +4606,344 @@
         }
         return wrap;
     }
+    function getPresetStorage() {
+        try { return page?.localStorage ?? (typeof localStorage !== "undefined" ? localStorage : null); }
+        catch (_) { return null; }
+    }
+    let selectedPresetName = "";
+    let presetStatusMessage = "";
+    let presetStatusIsError = false;
+    function renderSaveDraftPresetBox(container, candidateRestrictions, internalMotorSpecs, sourceSegment) {
+        if (!Array.isArray(candidateRestrictions) || !candidateRestrictions.length) return;
+        const details = node("details");
+        details.dataset.guidedSaveDraftPreset = "true";
+        details.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+        const sum = node("summary", tr("preset_save_draft_title"));
+        sum.style.cssText = "font-weight:600;cursor:pointer;font-size:12px;color:#1e3a8a;";
+        details.append(sum);
+        const row = node("div");
+        row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;";
+        const nameInput = node("input");
+        nameInput.type = "text";
+        nameInput.placeholder = tr("preset_name_placeholder");
+        nameInput.dataset.guidedDraftPresetName = "true";
+        nameInput.style.cssText = "flex:1;min-width:140px;padding:6px 8px;border:1px solid #9ca3af;border-radius:6px;";
+        const status = node("p");
+        status.setAttribute("role", "status");
+        status.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;";
+        const saveBtn = button(tr("preset_save_draft_btn"), () => {
+            const storage = getPresetStorage();
+            if (!storage) {
+                status.style.color = "#991b1b";
+                status.textContent = tr("preset_storage_unavailable");
+                return;
+            }
+            const name = nameInput.value.trim();
+            if (!isValidPresetName(name)) {
+                status.style.color = "#991b1b";
+                status.textContent = tr("preset_invalid_name");
+                return;
+            }
+            const existing = readLocalPreset(storage, name);
+            if (existing !== null) {
+                const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+                if (typeof ask === "function" && !ask(tr("preset_confirm_overwrite"))) return;
+            }
+            try {
+                const preserveCalendarId = existing && typeof existing.calendarId === "string" ? existing.calendarId : null;
+                const built = buildPresetFromCandidateRestrictions(
+                    candidateRestrictions, internalMotorSpecs, sourceSegment, { preserveCalendarId }
+                );
+                writeLocalPreset(storage, name, built);
+                selectedPresetName = name;
+                status.style.color = "#166534";
+                status.textContent = tr("preset_saved_ok");
+                renderPanel();
+            } catch (err) {
+                status.style.color = "#991b1b";
+                status.textContent = tr(err?.message || "preset_corrupt_error");
+            }
+        });
+        saveBtn.dataset.guidedDraftPresetSave = "true";
+        saveBtn.style.cssText = "padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        row.append(nameInput, saveBtn);
+        details.append(row, status);
+        container.append(details);
+    }
+    async function openPresetApplyPreview(presetName) {
+        const storage = getPresetStorage();
+        const rawPreset = readLocalPreset(storage, presetName);
+        if (!rawPreset) return;
+        let current;
+        try { current = await readContext(sdk, page); } catch (_) { return; }
+        if (!current || current.overSafe12Selection) return;
+        const segmentEntries = current.isMultiSegment ? current.segments : [{
+            segment: current.segment, access: current.access,
+            isTollSegment: current.isTollSegment, roadTollFlags: current.roadTollFlags
+        }];
+        const engineChecksBySegment = new Map();
+        for (const entry of segmentEntries) {
+            const checks = autoEngineChecksForSegment(entry.segment);
+            if (checks) engineChecksBySegment.set(entry.segment.id, checks);
+        }
+        const plan = buildPresetApplyPlan(rawPreset, segmentEntries, { engineChecksBySegment });
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog = node("dialog"); dialog.id = ID + "-dialog";
+        dialog.dataset.guidedPresetPreview = "true";
+        dialog.style.cssText = "width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        for (const eventType of ["keydown", "keyup", "keypress"]) {
+            dialog.addEventListener(eventType, event => event.stopPropagation());
+        }
+        document.body.append(dialog);
+        const baselineSnapshots = segmentEntries.map(e => restrictionSnapshot(e.segment, true));
+        const baselineMultiSnap = multiRestrictionSnapshot(segmentEntries.map(e => e.segment), true);
+        const checkPresetFresh = async () => {
+            let fresh;
+            try { fresh = await readContext(sdk, page); } catch (_) {}
+            if (!fresh || fresh.overSafe12Selection) return { reason: "changed" };
+            if (JSON.stringify(fresh.selectedIds) !== JSON.stringify(current.selectedIds)) return { reason: "changed" };
+            const freshSegs = fresh.isMultiSegment ? fresh.segments.map(e => e.segment) : [fresh.segment];
+            if (multiRestrictionSnapshot(freshSegs, true) !== baselineMultiSnap) return { reason: "inspection_changed" };
+            return { fresh };
+        };
+        dialog.append(
+            node("h2", tr("preset_preview_title") + ": " + presetName),
+            node("p", tr("multi_selected") + ": " + segmentEntries.length)
+        );
+        if (plan.anyInverted) {
+            const invNote = node("p", tr("preset_inverted_note"));
+            invNote.dataset.guidedPresetInverted = "true";
+            invNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+            dialog.append(invNote);
+        }
+        if (plan.preset?.calendarId) {
+            const calNote = node("p", tr("preset_calendar_pending_note"));
+            calNote.dataset.guidedPresetCalendarNote = "true";
+            calNote.style.cssText = "margin:6px 0;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+            dialog.append(calNote);
+        }
+        const planBox = node("div");
+        planBox.dataset.guidedPlanStatus = "true";
+        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;";
+        planBox.append(node("h5", tr("plan_title")));
+        const summaryLine = node("p", tr(plan.status === "CANDIDATE_COMPLETE" ? "plan_complete" : "plan_blocked"));
+        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "#17603c" : "#991b1b") + ";";
+        planBox.append(summaryLine);
+        if (plan.safe12) {
+            const budgetLine = node("p", tr("budget_total") + ": " +
+                plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
+            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "#991b1b" : "#166534") + ";";
+            planBox.append(budgetLine);
+        }
+        const segList = node("ul");
+        segList.style.cssText = "padding-left:18px;margin:6px 0;font-size:12px;";
+        for (const sp of plan.segmentPlans) {
+            const ok = sp.plan.status === "CANDIDATE_COMPLETE";
+            const retainedCount = Array.isArray(sp.plan.retained) ? sp.plan.retained.length : 0;
+            const addedCount = Array.isArray(sp.plan.addition?.candidateRestrictions) ? sp.plan.addition.candidateRestrictions.length : 0;
+            const detail = ok ?
+                tr("multi_segment_ready") + " (+" + addedCount + ", " + tr("before_after_retained") + ": " + retainedCount + ")" :
+                tr("multi_segment_blocked") + ": " + sp.plan.blockers.map(tr).join("; ");
+            const li = node("li", tr("multi_segment_label") + " #" + sp.segmentId + " · " + detail);
+            li.style.color = ok ? "#166534" : "#991b1b";
+            segList.append(li);
+        }
+        planBox.append(segList);
+        dialog.append(planBox);
+        const applyBox = node("section");
+        if (segmentEntries.length === 1) {
+            const sp = plan.segmentPlans[0];
+            renderControlledApplyBox(applyBox, {
+                plan: sp?.plan ?? null,
+                segment: segmentEntries[0].segment,
+                access: segmentEntries[0].access,
+                isTollSegment: segmentEntries[0].isTollSegment,
+                roadTollFlags: segmentEntries[0].roadTollFlags,
+                baselineSnapshot: baselineSnapshots[0],
+                buttonLabelKey: "write_apply_btn",
+                checkFresh: checkPresetFresh
+            });
+        } else {
+            renderControlledBatchApplyBox(applyBox, {
+                batchPlan: plan,
+                segmentEntries,
+                baselineSnapshots,
+                checkFresh: checkPresetFresh
+            });
+        }
+        dialog.append(applyBox);
+        const footer = node("div");
+        footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+        footer.append(button(tr("close"), () => dialog.close()));
+        dialog.append(footer);
+        dialog.showModal();
+    }
+    function renderPresetSection() {
+        const storage = getPresetStorage();
+        const wrap = node("section");
+        wrap.dataset.guidedPresetSection = "true";
+        wrap.style.cssText = "margin-top:12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+        const title = node("h4", tr("preset_section_title"));
+        title.style.cssText = "margin:0 0 8px;";
+        wrap.append(title);
+        if (!storage) {
+            wrap.append(node("p", tr("preset_storage_unavailable")));
+            return wrap;
+        }
+        const names = listLocalPresets(storage);
+        if (selectedPresetName && !names.includes(selectedPresetName)) selectedPresetName = "";
+        const select = node("select");
+        select.dataset.guidedPresetSelect = "true";
+        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:6px;";
+        const placeholder = node("option", names.length ? tr("preset_select_placeholder") : tr("preset_none_saved"));
+        placeholder.value = "";
+        select.append(placeholder);
+        for (const name of names) {
+            let label = name;
+            try {
+                const parsed = normalizeStoredPreset(readLocalPreset(storage, name));
+                label += " (" + parsed.restrictions.length + ")";
+                if (parsed.sourceDirection === PRESET_DIR.TWO_WAY) label += " · " + tr("preset_two_way_badge");
+                if (parsed.calendarId) label += " 📅";
+                if (parsed.motorcycleConditions.some(r => r.length)) label += " 🏍";
+            } catch (_) {
+                label += " ⚠";
+            }
+            const opt = node("option", label);
+            opt.value = name;
+            opt.selected = name === selectedPresetName;
+            select.append(opt);
+        }
+        const nameInput = node("input");
+        nameInput.type = "text";
+        nameInput.value = selectedPresetName;
+        nameInput.placeholder = tr("preset_name_placeholder");
+        nameInput.dataset.guidedPresetNameInput = "true";
+        nameInput.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:8px;";
+        select.addEventListener("change", () => {
+            selectedPresetName = select.value;
+            nameInput.value = select.value;
+            presetStatusMessage = "";
+            renderPanel();
+        });
+        const btns = node("div");
+        btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const canApply = Boolean(selectedPresetName && context && !context.overSafe12Selection);
+        const applyBtn = button(tr("preset_preview_apply_btn"), () => {
+            if (selectedPresetName) openPresetApplyPreview(selectedPresetName);
+        });
+        applyBtn.dataset.guidedPresetApplyBtn = "true";
+        applyBtn.disabled = !canApply;
+        applyBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const canSaveFromSegment = Boolean(context && !context.overSafe12Selection && !context.isMultiSegment &&
+            Array.isArray(context.segment?.restrictions) && context.segment.restrictions.length > 0);
+        const saveBtn = button(tr("preset_save_segment_btn"), () => {
+            if (!canSaveFromSegment) {
+                presetStatusMessage = tr("preset_empty_segment");
+                presetStatusIsError = true;
+                renderPanel();
+                return;
+            }
+            const name = nameInput.value.trim();
+            if (!isValidPresetName(name)) {
+                presetStatusMessage = tr("preset_invalid_name");
+                presetStatusIsError = true;
+                renderPanel();
+                return;
+            }
+            const existing = readLocalPreset(storage, name);
+            if (existing !== null) {
+                const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+                if (typeof ask === "function" && !ask(tr("preset_confirm_overwrite"))) return;
+            }
+            try {
+                const preserveCalendarId = existing && typeof existing.calendarId === "string" ? existing.calendarId : null;
+                const built = buildPresetFromSegment(context.segment, page, { preserveCalendarId });
+                writeLocalPreset(storage, name, built);
+                selectedPresetName = name;
+                presetStatusMessage = tr("preset_saved_ok");
+                presetStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                presetStatusMessage = tr(err?.message || "preset_corrupt_error");
+                presetStatusIsError = true;
+                renderPanel();
+            }
+        });
+        saveBtn.dataset.guidedPresetSaveBtn = "true";
+        saveBtn.disabled = !canSaveFromSegment;
+        saveBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const renameBtn = button(tr("preset_rename_btn"), () => {
+            if (!selectedPresetName) return;
+            const askPrompt = page?.prompt ?? (typeof prompt === "function" ? prompt : null);
+            const nextName = typeof askPrompt === "function" ? askPrompt(tr("preset_rename_prompt"), selectedPresetName) : nameInput.value;
+            if (nextName === null || nextName === undefined) return;
+            const trimmed = String(nextName).trim();
+            if (!isValidPresetName(trimmed)) {
+                presetStatusMessage = tr("preset_invalid_name");
+                presetStatusIsError = true;
+                renderPanel();
+                return;
+            }
+            if (trimmed !== selectedPresetName && readLocalPreset(storage, trimmed) !== null) {
+                const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+                if (typeof ask === "function" && !ask(tr("preset_confirm_overwrite"))) return;
+            }
+            try {
+                selectedPresetName = renameLocalPreset(storage, selectedPresetName, trimmed);
+                presetStatusMessage = tr("preset_renamed_ok");
+                presetStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                presetStatusMessage = tr(err?.message || "preset_corrupt_error");
+                presetStatusIsError = true;
+                renderPanel();
+            }
+        });
+        renameBtn.dataset.guidedPresetRenameBtn = "true";
+        renameBtn.disabled = !selectedPresetName;
+        renameBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const delBtn = button(tr("preset_delete_btn"), () => {
+            if (!selectedPresetName) return;
+            const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+            if (typeof ask === "function" && !ask(tr("preset_confirm_delete"))) return;
+            try {
+                deleteLocalPreset(storage, selectedPresetName);
+                selectedPresetName = "";
+                presetStatusMessage = tr("preset_deleted_ok");
+                presetStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                presetStatusMessage = tr(err?.message || "preset_corrupt_error");
+                presetStatusIsError = true;
+                renderPanel();
+            }
+        });
+        delBtn.dataset.guidedPresetDeleteBtn = "true";
+        delBtn.disabled = !selectedPresetName;
+        delBtn.style.cssText = "padding:6px 9px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:12px;font-weight:600;";
+
+        btns.append(applyBtn, saveBtn, renameBtn, delBtn);
+        wrap.append(select, nameInput, btns);
+        if (presetStatusMessage) {
+            const msg = node("p", presetStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedPresetStatus = "true";
+            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
+                (presetStatusIsError ? "#991b1b" : "#166534") + ";";
+            wrap.append(msg);
+        }
+        return wrap;
+    }
     function renderPanel() {
         const root = pane.querySelector("#"+ID+"-root");
         if (!root) return;
         root.replaceChildren(node("h3","Restriction Manager "+VERSION),node("p",tr("test")));
-        if (!context) { root.append(node("p",tr("select"))); return; }
+        if (!context) { root.append(node("p",tr("select")),renderPresetSection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
@@ -4077,7 +4953,7 @@
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
             );
-            root.append(box);
+            root.append(box,renderPresetSection());
             return;
         }
         if (context.isMultiSegment) {
@@ -4107,6 +4983,7 @@
             launch.disabled=!commonDirs.length;
             root.append(launch);
             root.append(renderMultiExistingSummary(segs,false));
+            root.append(renderPresetSection());
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
@@ -4117,6 +4994,7 @@
         launch.disabled=!availableDirections(context.segment).length;
         root.append(launch);
         root.append(renderExistingRestrictionList(context.segment,true));
+        root.append(renderPresetSection());
     }
     let lastKey="";
     async function refresh() {
@@ -4683,6 +5561,11 @@
                     renderControlledBatchApplyBox(step6ApplyBox,{
                         batchPlan,segmentEntries:current.segments,baselineSnapshots,checkFresh:checkDraftContext
                     });
+                    if(batchPlan.status==="CANDIDATE_COMPLETE"){
+                        const addRows=batchPlan.segmentPlans[0]?.plan?.addition?.candidateRestrictions;
+                        const addSpecs=addRows?addRows.map(()=>batchPlan.segmentPlans[0]?.plan?.addition?.internalMotorSpec??null):null;
+                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,current.segment);
+                    }
                 }
                 details.append(planBox);
                 return details;
@@ -4777,6 +5660,11 @@
                         isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                         baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
                     });
+                    if(plan.status==="CANDIDATE_COMPLETE"&&Array.isArray(plan.addition?.candidateRestrictions)){
+                        const addRows=plan.addition.candidateRestrictions;
+                        const addSpecs=addRows.map(()=>plan.addition.internalMotorSpec??null);
+                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,current.segment);
+                    }
                 }
             };
             if(preview.before===null)details.append(node("p",tr("existing_unknown")));
