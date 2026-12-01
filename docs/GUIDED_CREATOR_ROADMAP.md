@@ -813,6 +813,8 @@ For an associated restriction, the diagnostic compares engine conditions from th
 
 **Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha tests (`tests/guided-alpha.cjs`, including all 6 languages on the new label keys, all `W_MODEL` and SDK `checkTollRoadCompatibility` cases, combined `TOLL` + overnight `22:00–06:00` create/edit/delete/conflict/write/abort/rollback tests asserting `'hasToll' in payload === false`, and fake-DOM end-to-end CREATE + GUIDED EDIT + global-toll-road block) pass cleanly. In WME Standard and Beta: (1) on a non-toll segment, create a blue **Transito esente da pedaggio** restriction (e.g. `Veicoli elettrici`, `A→B`) with an overnight slot (e.g. `Lunedì`, `22:00–06:00`), apply pending, inspect native **Modifica restrizioni** in WME to verify blue *senza pedaggio* + `22:00–06:00` + *Strada a pedaggio* NOT turned on; (2) click **Modifica guidata** on it, add `Taxi` and change `06:00` to `05:30`, apply pending and verify; (3) test on a segment where *Strada a pedaggio* IS checked: confirm Step 3/4 warn and Step 6 blocks Apply cleanly; (4) press **Ctrl+Z** without saving.
 
+**Live confirmation (2026-12-01):** Confirmed live by the maintainer in WME (*"ok funziona tutto come previsto"*). This officially completes all of **Phase 4** (`4A`, `4A-bis`, `4B`, `4C`). A concise Italian handoff summary for starting **Phase 5 (`4.0.0-beta.1+`)** in a fresh session has been added in `STATO_PROGETTO.md` at the repository root.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
