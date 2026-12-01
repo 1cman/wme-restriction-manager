@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.1
-// @description  Guided segment and lane restrictions (Phase 5A: controlled pending WME edits on single or multiple segments with global SAFE12 cap, TOLL exemptions, overnight time ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.2
+// @description  Guided segment and lane restrictions (Phase 5B: multi-segment + global SAFE12 + separate A->B and B->A schedules, TOLL exemptions, overnight ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -18,7 +18,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.1";
+    const VERSION = "4.0.0-beta.2";
     const ID = "rm-guided-alpha";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
@@ -479,7 +479,13 @@
         multi_write_rolled_back_all:["Errore o verifica fallita su un segmento del gruppo: tutte le modifiche appena eseguite sono state annullate automaticamente. Nessun segmento è stato modificato.","Error or verification failure on a segment in the group: all newly applied edits were rolled back automatically. No segment was modified.","Erreur ou vérification échouée sur un segment du groupe : toutes les modifications viennent d’être annulées automatiquement. Aucun segment modifié.","Error o fallo de verificación en un segmento del grupo: todos los cambios recién aplicados se revirtieron automáticamente. Ningún segmento fue modificado.","Fehler oder Prüfungsabweichung bei einem Segment: alle soeben ausgeführten Änderungen wurden automatisch rückgängig gemacht. Kein Segment wurde verändert.","Erro ou falha de verificação num segmento do grupo: todas as alterações recém-aplicadas foram revertidas automaticamente. Nenhum segmento foi modificado."],
         multi_write_partial_manual_undo:["Errore durante l’applicazione o il ripristino automatico del gruppo: controlla le modifiche in sospeso in WME e usa Annulla (Ctrl+Z) se necessario.","Error during group apply or automatic rollback: inspect pending edits in WME and use Undo (Ctrl+Z) if needed.","Erreur lors de l’application ou du retour arrière automatique du groupe : vérifiez les modifications en attente dans WME et utilisez Annuler (Ctrl+Z) si besoin.","Error durante la aplicación o la reversión automática del grupo: revisa los cambios pendientes en WME y usa Deshacer (Ctrl+Z) si es necesario.","Fehler beim Anwenden oder automatischen Rückgängigmachen der Gruppe: prüfe ausstehende Änderungen in WME und nutze bei Bedarf Rückgängig (Strg+Z).","Erro durante a aplicação ou reversão automática do grupo: verifica as alterações pendentes no WME e usa Anular (Ctrl+Z) se necessário."],
         multi_segment_ready:["Pronto","Ready","Prêt","Listo","Bereit","Pronto"],
-        multi_segment_blocked:["Bloccato","Blocked","Bloqué","Bloqueado","Blockiert","Bloqueado"]
+        multi_segment_blocked:["Bloccato","Blocked","Bloqué","Bloqueado","Blockiert","Bloqueado"],
+        schedule_split_toggle:["Imposta orari diversi per A→B e B→A","Set different schedules for A→B and B→A","Définir des horaires différents pour A→B et B→A","Configurar horarios diferentes para A→B y B→A","Unterschiedliche Zeiten für A→B und B→A festlegen","Definir horários diferentes para A→B e B→A"],
+        schedule_split_intro:["Crea automaticamente restrizioni separate per A→B e B→A con i rispettivi calendari, nel limite SAFE12.","Automatically creates separate A→B and B→A restrictions with their own schedules, within the SAFE12 limit.","Crée automatiquement des restrictions distinctes A→B et B→A avec leurs calendriers, dans la limite SAFE12.","Crea automáticamente restricciones separadas para A→B y B→A con sus calendarios, dentro del límite SAFE12.","Erstellt automatisch getrennte A→B- und B→A-Beschränkungen mit eigenen Zeitplänen im SAFE12-Limit.","Cria automaticamente restrições separadas para A→B e B→A com os respetivos calendários, dentro do limite SAFE12."],
+        schedule_split_copy:["Copia orari A→B in B→A","Copy A→B schedule to B→A","Copier les horaires A→B vers B→A","Copiar horarios A→B a B→A","A→B-Zeitplan nach B→A kopieren","Copiar horários A→B para B→A"],
+        schedule_split_fwd:["Calendario A→B (FWD)","A→B schedule (FWD)","Calendrier A→B (FWD)","Calendario A→B (FWD)","Zeitplan A→B (FWD)","Calendário A→B (FWD)"],
+        schedule_split_rev:["Calendario B→A (REV)","B→A schedule (REV)","Calendrier B→A (REV)","Calendario B→A (REV)","Zeitplan B→A (REV)","Calendário B→A (REV)"],
+        schedule_split_summary_badge:["Orari separati per direzione (A→B e B→A)","Separate schedules by direction (A→B and B→A)","Horaires distincts par sens (A→B et B→A)","Horarios separados por dirección (A→B y B→A)","Getrennte Zeiten pro Richtung (A→B und B→A)","Horários separados por sentido (A→B e B→A)"]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -771,6 +777,22 @@
                 timeZone:null,verified:false};
         });
         return {timeFrames:frames,verified:false};
+    }
+    // Phase 5B (Issue #3): normalize either a single shared schedule or separate
+    // A->B (FWD) and B->A (REV) schedules when draft.direction === "BOTH".
+    function normalizeDirectionalSchedules(draft,schedule,directionalSchedules=null) {
+        if(!directionalSchedules?.enabled || draft?.direction!=="BOTH"){
+            return [{direction:draft?.direction,schedule:normalizeRedSchedule(schedule)}];
+        }
+        const fwd=normalizeRedSchedule(directionalSchedules.fwd);
+        const rev=normalizeRedSchedule(directionalSchedules.rev);
+        if(fwd.timeFrames.length+rev.timeFrames.length>MAX_DRAFT_TIME_FRAMES){
+            throw Error("SAFE12 draft limit");
+        }
+        return [
+            {direction:"FWD",schedule:fwd},
+            {direction:"REV",schedule:rev}
+        ];
     }
     function internalSegmentRestrictions(page,segmentId) {
         return page?.W?.model?.segments?.getObjectById?.(segmentId)?.attributes?.restrictions;
@@ -1514,6 +1536,24 @@
         };
     }
     function previewRestrictionConflicts(draft,segment,schedule,proposal={}) {
+        if(proposal?.directionalSchedules?.enabled && draft?.direction==="BOTH"){
+            const parts=normalizeDirectionalSchedules(draft,schedule,proposal.directionalSchedules);
+            const subProposal={...proposal,directionalSchedules:null};
+            const fwdReport=previewRestrictionConflicts({...draft,direction:"FWD"},segment,proposal.directionalSchedules.fwd,subProposal);
+            const revReport=previewRestrictionConflicts({...draft,direction:"REV"},segment,proposal.directionalSchedules.rev,subProposal);
+            const rank={POTENTIAL_CONFLICT:4,OVERLAP_REVIEW:3,UNKNOWN:2,SEPARATE:1,NONE:0};
+            const combinedStatus=rank[fwdReport.status]>=rank[revReport.status]?fwdReport.status:revReport.status;
+            const byIndex=new Map();
+            for(const [dirTag,rep] of [["FWD",fwdReport],["REV",revReport]]){
+                for(const item of (rep.items||[])){
+                    const tagged={...item,directionCheck:dirTag};
+                    const prev=byIndex.get(item.index);
+                    if(!prev||rank[tagged.status]>rank[prev.status])byIndex.set(item.index,tagged);
+                }
+            }
+            const items=[...byIndex.values()].sort((a,b)=>a.index-b.index);
+            return {status:combinedStatus,items,directional:{FWD:fwdReport,REV:revReport},verified:false,saveAllowed:false};
+        }
         const listed=listExistingRestrictions(segment);
         if(!listed.available)return {status:"UNKNOWN",items:[],verified:false,saveAllowed:false};
         const normalized=normalizeDraft(draft,segment);
@@ -2065,7 +2105,9 @@
     // Never invokes updateSegment or mutates WME state.
     function serializeDraftForSdk(draft,segment,schedule,vehicleRules,permits,motorDraft,options={}) {
         const normalized=normalizeDraft(draft,segment);
-        const dateDraft=normalizeRedSchedule(schedule);
+        const splitActive=Boolean(options?.directionalSchedules?.enabled && normalized.direction==="BOTH");
+        const directionalEntries=normalizeDirectionalSchedules(draft,schedule,splitActive?options.directionalSchedules:null);
+        const allFrames=directionalEntries.flatMap(entry=>entry.schedule.timeFrames);
         const blockers=[];
         const warnings=[];
         const laneScope=LANE_SCOPE_CANDIDATES[normalized.scope]??null;
@@ -2074,7 +2116,7 @@
             LANE_TYPE_TO_SDK[normalized.lane]:undefined;
         if(laneType===undefined||(laneType!==null&&!SDK_LANE_TYPES.includes(laneType)))
             blockers.push("serializer_special_lane");
-        if(dateDraft.timeFrames.some(crossesMidnight))
+        if(allFrames.some(crossesMidnight))
             warnings.push("schedule_overnight");
         const timeZone=options?.timeZone??null;
         if(timeZone!==null&&!isRecordedTimeZone(timeZone))
@@ -2162,11 +2204,11 @@
         const uniqueBlockers=[...new Set(blockers)];
         const uniqueWarnings=[...new Set(warnings)];
         const summary={
-            restrictionCount:dateDraft.timeFrames.length,
-            frameCount:dateDraft.timeFrames.length,
+            restrictionCount:allFrames.length,
+            frameCount:allFrames.length,
             defaultType:normalized.defaultType,
             overrideType:ruleCount?normalized.overrideType:null,
-            direction:normalized.direction,
+            direction:splitActive?"BOTH_SPLIT":normalized.direction,
             laneScope,
             laneType:laneType??null,
             ruleCount,
@@ -2195,24 +2237,26 @@
                 }))
             ])
         );
-        const candidateRestrictions=dateDraft.timeFrames.map(frame=>({
-            defaultType:normalized.defaultType,
-            description:null,
-            direction:normalized.direction,
-            laneScope,
-            laneType:laneType??null,
-            timeFrames:[{
-                dayAlternation:null,
-                endDate:frame.endDate,
-                fromTime:frame.fromTime,
-                repeatYearly:null,
-                startDate:frame.startDate,
-                timeZone,
-                toTime:frame.toTime,
-                weekdays:[...frame.weekdays]
-            }],
-            vehicleRules:cloneVehicleRules()
-        }));
+        const candidateRestrictions=directionalEntries.flatMap(entry=>
+            entry.schedule.timeFrames.map(frame=>({
+                defaultType:normalized.defaultType,
+                description:null,
+                direction:entry.direction,
+                laneScope,
+                laneType:laneType??null,
+                timeFrames:[{
+                    dayAlternation:null,
+                    endDate:frame.endDate,
+                    fromTime:frame.fromTime,
+                    repeatYearly:null,
+                    startDate:frame.startDate,
+                    timeZone,
+                    toTime:frame.toTime,
+                    weekdays:[...frame.weekdays]
+                }],
+                vehicleRules:cloneVehicleRules()
+            }))
+        );
         return {
             status:"CANDIDATE_READY",
             blockers:[],
@@ -2229,7 +2273,9 @@
     // and combined SAFE12 count. Always keeps saveAllowed:false, verified:false.
     function buildStructuredBeforeAfterPlan(draft,segment,schedule,vehicleRules,permits,motorDraft,options={}) {
         const addition=serializeDraftForSdk(draft,segment,schedule,vehicleRules,permits,motorDraft,options);
-        const conflicts=previewRestrictionConflicts(draft,segment,schedule,{vehicleRules,motorDraft});
+        const conflicts=previewRestrictionConflicts(draft,segment,schedule,{
+            vehicleRules,motorDraft,directionalSchedules:options?.directionalSchedules??null
+        });
         const conflictGate=evaluateConflictGate(conflicts);
         const eligibility=inspectSegmentEligibility(segment,options?.access);
         const blockers=[...addition.blockers];
@@ -2577,7 +2623,9 @@
         );
         blockers.push(...addition.blockers);
         const conflicts=previewRestrictionConflicts(
-            draft,remainingSegment,schedule,{vehicleRules,motorDraft}
+            draft,remainingSegment,schedule,{
+                vehicleRules,motorDraft,directionalSchedules:options?.directionalSchedules??null
+            }
         );
         const conflictGate=evaluateConflictGate(conflicts);
         if(conflictGate.blocked)blockers.push("conversion_conflict_blocked");
@@ -3596,7 +3644,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -4425,6 +4473,20 @@
             startDate:"",endDate:"",weekdays:[...WEEKDAYS],allDay:true,
             slots:[{fromTime:"08:00",toTime:"18:00"}]
         };
+        const cloneSchedule=src=>({
+            startDate:src.startDate||"",
+            endDate:src.endDate||"",
+            weekdays:[...src.weekdays],
+            allDay:Boolean(src.allDay),
+            slots:src.slots.map(s=>({fromTime:s.fromTime,toTime:s.toTime}))
+        });
+        const directionalSchedules={
+            enabled:false,
+            fwd:cloneSchedule(redSchedule),
+            rev:cloneSchedule(redSchedule)
+        };
+        const activeDirectionalSchedules=()=>
+            draft.direction==="BOTH"&&directionalSchedules.enabled?directionalSchedules:null;
         let preservedMotorSpec=null;
         let preservedVehicleTypes=[];
         if(targetIndex!==null){
@@ -4463,6 +4525,8 @@
                 redSchedule.weekdays=[...pre.preloaded.redSchedule.weekdays];
                 redSchedule.allDay=pre.preloaded.redSchedule.allDay;
                 redSchedule.slots=pre.preloaded.redSchedule.slots.map(s=>({...s}));
+                directionalSchedules.fwd=cloneSchedule(redSchedule);
+                directionalSchedules.rev=cloneSchedule(redSchedule);
                 preservedMotorSpec=pre.preloaded.preservedMotorSpec||null;
                 preservedVehicleTypes=Array.isArray(pre.preloaded.preservedVehicleTypes)?
                     [...pre.preloaded.preservedVehicleTypes]:[];
@@ -4518,7 +4582,10 @@
             }catch(_){return false;}
         }
         function isScheduleValid(){
-            try {normalizeRedSchedule(redSchedule);return true;}catch(_){return false;}
+            try {
+                normalizeDirectionalSchedules(draft,redSchedule,activeDirectionalSchedules());
+                return true;
+            }catch(_){return false;}
         }
         function formatScheduleFrame(frame){
             const dates=(frame.startDate||tr("no_condition"))+" → "+
@@ -4531,11 +4598,27 @@
         }
         function renderScheduleSummary(schedule,intro){
             dialog.append(node("h4",tr("schedule_summary")));
-            for(const frame of schedule.timeFrames)dialog.append(node("p",formatScheduleFrame(frame)));
+            const split=activeDirectionalSchedules();
+            if(split){
+                const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
+                const badge=node("p",tr("schedule_split_summary_badge"));
+                badge.dataset.guidedSplitSummary="true";
+                badge.style.cssText="font-weight:600;color:#1e3a8a;";
+                dialog.append(badge);
+                for(const entry of entries){
+                    const sub=node("p",tr(entry.direction==="FWD"?"schedule_split_fwd":"schedule_split_rev"));
+                    sub.style.cssText="font-weight:700;margin:6px 0 2px;";
+                    dialog.append(sub);
+                    for(const frame of entry.schedule.timeFrames)dialog.append(node("p",formatScheduleFrame(frame)));
+                }
+            }else{
+                for(const frame of schedule.timeFrames)dialog.append(node("p",formatScheduleFrame(frame)));
+            }
             dialog.append(node("p",tr(intro)));
         }
         let step6ApplyBox=null;
         function renderBeforeAfterPreview(schedule,conversion){
+            const split=activeDirectionalSchedules();
             if(isMulti){
                 const details=node("details");
                 details.open=true;
@@ -4558,7 +4641,8 @@
                 try{
                     batchPlan=buildMultiSegmentBeforeAfterPlan(
                         draft,current.segments,redSchedule,vehicleRules,current.permits,motorDraft,
-                        {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+                        {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
+                            directionalSchedules:split}
                     );
                 }catch(_){batchPlan=null;}
                 if(!batchPlan){
@@ -4631,13 +4715,15 @@
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,
                                 allowInternalMotorCreation:true,
+                                directionalSchedules:split,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
                             draft,current.segment,redSchedule,vehicleRules,current.permits,motorDraft,
                             {access:current.access,
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
-                                engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+                                engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
+                                directionalSchedules:split}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));
@@ -4720,7 +4806,15 @@
                     vehicleLabels[row.vehicleType]?.[LANGS.indexOf(lang)]||row.vehicleType);
                 details.append(node("p",tr("conversion_overrides")+" · "+conversion.overrideType+" · "+types.join(", ")));
             }
-            for(const frame of preview.after.additions)additions.append(node("li",formatScheduleFrame(frame)));
+            if(split){
+                for(const entry of normalizeDirectionalSchedules(draft,redSchedule,split)){
+                    for(const frame of entry.schedule.timeFrames){
+                        additions.append(node("li",tr(entry.direction)+" · "+formatScheduleFrame(frame)));
+                    }
+                }
+            }else{
+                for(const frame of preview.after.additions)additions.append(node("li",formatScheduleFrame(frame)));
+            }
             details.append(additions,node("p",tr("calendar_draft_zone")+" · "+tr("calendar_zone_unset")));
             if(draft.restrictionType==="TOLL")details.append(node("p",tr("toll_rule_native_note")));
             renderPlanStatus();
@@ -4902,16 +4996,17 @@
         }
         function currentConflictGate(targetCtxOrSeg=null){
             try{
+                const split=activeDirectionalSchedules();
                 if(isMulti){
                     const segs=Array.isArray(targetCtxOrSeg)?targetCtxOrSeg:
                         (Array.isArray(targetCtxOrSeg?.segments)?targetCtxOrSeg.segments.map(e=>e.segment):currentSegments());
                     return evaluateMultiConflictGate(previewMultiSegmentConflicts(
-                        draft,segs,redSchedule,{vehicleRules,motorDraft}
+                        draft,segs,redSchedule,{vehicleRules,motorDraft,directionalSchedules:split}
                     ));
                 }
                 const targetSegment=targetCtxOrSeg&&"restrictions" in targetCtxOrSeg?targetCtxOrSeg:current.segment;
                 return evaluateConflictGate(previewRestrictionConflicts(
-                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules,motorDraft}
+                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules,motorDraft,directionalSchedules:split}
                 ));
             }catch(_){
                 return evaluateConflictGate(null);
@@ -4944,7 +5039,7 @@
                 }catch(_){return;}
             }
             if(step===7){
-                try{normalizeRedSchedule(redSchedule);}catch(_){return;}
+                try{normalizeDirectionalSchedules(draft,redSchedule,activeDirectionalSchedules());}catch(_){return;}
                 if(currentConflictGate().blocked)return;
             }
             const activeDialog=dialog,activeStep=step,activeControl=dialog.querySelector('[data-guided-next="true"]');
@@ -5039,12 +5134,16 @@
                 dialog.append(banner);
             }
             if(step===0) {
+                const setDirection=v=>{
+                    draft.direction=v;
+                    if(v!=="BOTH")directionalSchedules.enabled=false;
+                };
                 if(isMulti){
                     const segs=currentSegments();
                     const multiAlert=renderMultiExistingAlert(segs);
                     if(multiAlert)dialog.append(multiAlert);
                     dialog.append(node("h3",tr("direction")),
-                        options(currentDirs(current),draft.direction,v=>draft.direction=v));
+                        options(currentDirs(current),draft.direction,setDirection));
                     dialog.append(renderMultiExistingSummary(segs,false));
                 }else{
                     if(targetIndex===null){
@@ -5053,7 +5152,7 @@
                         dialog.append(renderExistingRestrictionList(current.segment,true));
                     }
                     dialog.append(node("h3",tr("direction")),
-                        options(availableDirections(current.segment),draft.direction,v=>draft.direction=v));
+                        options(availableDirections(current.segment),draft.direction,setDirection));
                     if(targetIndex!==null){
                         dialog.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));
                     }
@@ -5091,6 +5190,9 @@
                         redSchedule.startDate="";redSchedule.endDate="";
                         redSchedule.weekdays=[...WEEKDAYS];redSchedule.allDay=true;
                         redSchedule.slots=[{fromTime:"08:00",toTime:"18:00"}];
+                        directionalSchedules.enabled=false;
+                        directionalSchedules.fwd=cloneSchedule(redSchedule);
+                        directionalSchedules.rev=cloneSchedule(redSchedule);
                         for(const key of Object.keys(vehicleRules))delete vehicleRules[key];
                     }),node("p",tr("pending")));
                 if(draft.restrictionType==="TOLL"){
@@ -5339,12 +5441,17 @@
                 feedback.dataset.guidedScheduleFeedback="true";
                 const renderScheduleFeedback=()=>{
                     feedback.replaceChildren();
-                    if(!redSchedule.allDay&&redSchedule.slots.some(crossesMidnight))
-                        feedback.append(node("p",tr("schedule_overnight")));
+                    const split=activeDirectionalSchedules();
+                    const hasOvernight=split?
+                        ((!split.fwd.allDay&&split.fwd.slots.some(crossesMidnight))||
+                         (!split.rev.allDay&&split.rev.slots.some(crossesMidnight))):
+                        (!redSchedule.allDay&&redSchedule.slots.some(crossesMidnight));
+                    if(hasOvernight)feedback.append(node("p",tr("schedule_overnight")));
                     if(isScheduleValid()){
+                        const conflictProposal={vehicleRules,motorDraft,directionalSchedules:split};
                         if(isMulti){
                             const segs=currentSegments();
-                            feedback.append(renderMultiConflictPreflight(draft,segs,redSchedule,{vehicleRules,motorDraft}));
+                            feedback.append(renderMultiConflictPreflight(draft,segs,redSchedule,conflictProposal));
                             const gate=currentConflictGate();
                             if(gate.blocked){
                                 const blockBox=node("div");
@@ -5355,9 +5462,10 @@
                                 feedback.append(blockBox);
                             }
                             try{
-                                const sched=normalizeRedSchedule(redSchedule);
+                                const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
+                                const proposedFrames=entries.flatMap(e=>e.schedule.timeFrames);
                                 const budget=estimateGuidedOperationBudget(
-                                    segs.map(seg=>({existingRestrictions:seg?.restrictions,proposedTimeFrames:sched.timeFrames}))
+                                    segs.map(seg=>({existingRestrictions:seg?.restrictions,proposedTimeFrames:proposedFrames}))
                                 );
                                 const bLine=node("p",tr("multi_safe12_live")+": "+
                                     (budget.status==="UNKNOWN"?tr("unknown"):
@@ -5375,7 +5483,7 @@
                                 }
                             }catch(_){}
                         }else{
-                            feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,{vehicleRules,motorDraft}));
+                            feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal));
                             const gate=currentConflictGate();
                             if(gate.blocked){
                                 const blockBox=node("div");
@@ -5394,6 +5502,22 @@
                                 }
                                 feedback.append(blockBox);
                             }
+                            if(split){
+                                try{
+                                    const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
+                                    const proposedFrames=entries.flatMap(e=>e.schedule.timeFrames);
+                                    const baseSeg=remainingSegmentFor(current.segment);
+                                    const budget=estimateGuidedOperationBudget([{existingRestrictions:baseSeg?.restrictions,proposedTimeFrames:proposedFrames}]);
+                                    const bLine=node("p",tr("budget_total")+": "+
+                                        (budget.status==="UNKNOWN"?tr("unknown"):
+                                            budget.projectedRestrictions+" / "+budget.projectedFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")"));
+                                    bLine.dataset.guidedSplitSafe12Live="true";
+                                    bLine.style.cssText="margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;"+
+                                        (budget.status==="OVER"?"border:1px solid #dc2626;background:#fef2f2;color:#991b1b;":
+                                            "border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;");
+                                    feedback.append(bLine);
+                                }catch(_){}
+                            }
                         }
                     }else{
                         const error=node("p",tr("schedule_invalid"));
@@ -5403,73 +5527,130 @@
                     }
                     refreshNext();
                 };
-                const dates=node("div");
-                dates.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;";
-                for(const field of ["startDate","endDate"]){
-                    const label=node("label",tr(field==="startDate"?"schedule_start":"schedule_end"));
-                    label.style.cssText="display:block;font-weight:600;";
-                    const input=node("input");input.type="date";input.value=redSchedule[field];
-                    input.style.cssText="display:block;box-sizing:border-box;width:100%;"+
-                        "padding:7px;border:1px solid #9ca3af;border-radius:6px;";
-                    const updateDate=()=>{redSchedule[field]=input.value;renderScheduleFeedback();};
-                    input.addEventListener("input",updateDate);
-                    input.addEventListener("change",updateDate);
-                    label.append(input);dates.append(label);
-                }
-                dialog.append(dates,node("h4",tr("schedule_days")));
-                const days=node("div");
-                days.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
-                for(const day of WEEKDAYS){
-                    const label=node("label"),input=node("input");
-                    label.style.cssText="display:flex;gap:4px;align-items:center;"+
-                        "padding:5px;border:1px solid #cbd5e1;border-radius:6px;";
-                    input.type="checkbox";input.checked=redSchedule.weekdays.includes(day);
-                    input.addEventListener("change",()=>{
-                        redSchedule.weekdays=input.checked?[...redSchedule.weekdays,day]:
-                            redSchedule.weekdays.filter(value=>value!==day);
-                        redSchedule.weekdays=WEEKDAYS.filter(value=>redSchedule.weekdays.includes(value));
-                        renderScheduleFeedback();
-                    });
-                    label.append(input,document.createTextNode(tr(day)));days.append(label);
-                }
-                dialog.append(days);
-                const label=node("label"),allDay=node("input");
-                label.style.cssText="display:flex;align-items:center;gap:8px;margin:12px 0;";
-                allDay.type="checkbox";allDay.checked=redSchedule.allDay;
-                allDay.addEventListener("change",()=>{redSchedule.allDay=allDay.checked;render();});
-                label.append(allDay,document.createTextNode(tr("schedule_all_day")));dialog.append(label);
-                if(!redSchedule.allDay){
-                    for(const [index,slot] of redSchedule.slots.entries()){
-                        const row=node("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;"+
-                            "align-items:end;margin:8px 0;";
-                        for(const prop of ["fromTime","toTime"]){
-                            const field=node("label",tr(prop==="fromTime"?"schedule_from":"schedule_to"));
-                            field.style.cssText="display:block;font-weight:600;";
-                            const input=node("input");input.type="time";input.value=slot[prop];
-                            input.style.cssText="display:block;padding:7px;"+
-                                "border:1px solid #9ca3af;border-radius:6px;";
-                            const updateTime=()=>{
-                                redSchedule.slots[index][prop]=input.value;
-                                renderScheduleFeedback();
-                            };
-                            input.addEventListener("input",updateTime);
-                            input.addEventListener("change",updateTime);
-                            field.append(input);row.append(field);
-                        }
-                        if(redSchedule.slots.length>1)
-                            row.append(button(tr("schedule_remove_slot"),()=>{
-                                redSchedule.slots.splice(index,1);render();
-                            }));
-                        dialog.append(row);
+                const renderScheduleEditor=(container,targetSchedule,dirTag=null)=>{
+                    const dates=node("div");
+                    dates.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;";
+                    for(const field of ["startDate","endDate"]){
+                        const label=node("label",tr(field==="startDate"?"schedule_start":"schedule_end"));
+                        label.style.cssText="display:block;font-weight:600;";
+                        const input=node("input");input.type="date";input.value=targetSchedule[field];
+                        if(dirTag)input.dataset.guidedSplitDir=dirTag;
+                        input.style.cssText="display:block;box-sizing:border-box;width:100%;"+
+                            "padding:7px;border:1px solid #9ca3af;border-radius:6px;";
+                        const updateDate=()=>{targetSchedule[field]=input.value;renderScheduleFeedback();};
+                        input.addEventListener("input",updateDate);
+                        input.addEventListener("change",updateDate);
+                        label.append(input);dates.append(label);
                     }
-                    const add=button(tr("schedule_add_slot"),()=>{
-                        if(redSchedule.slots.length<MAX_DRAFT_TIME_FRAMES){
-                            redSchedule.slots.push({fromTime:"08:00",toTime:"18:00"});
-                            render();
+                    container.append(dates,node("h4",tr("schedule_days")));
+                    const days=node("div");
+                    days.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
+                    for(const day of WEEKDAYS){
+                        const label=node("label"),input=node("input");
+                        label.style.cssText="display:flex;gap:4px;align-items:center;"+
+                            "padding:5px;border:1px solid #cbd5e1;border-radius:6px;";
+                        input.type="checkbox";input.checked=targetSchedule.weekdays.includes(day);
+                        if(dirTag)input.dataset.guidedSplitDir=dirTag;
+                        input.addEventListener("change",()=>{
+                            targetSchedule.weekdays=input.checked?[...targetSchedule.weekdays,day]:
+                                targetSchedule.weekdays.filter(value=>value!==day);
+                            targetSchedule.weekdays=WEEKDAYS.filter(value=>targetSchedule.weekdays.includes(value));
+                            renderScheduleFeedback();
+                        });
+                        label.append(input,document.createTextNode(tr(day)));days.append(label);
+                    }
+                    container.append(days);
+                    const label=node("label"),allDay=node("input");
+                    label.style.cssText="display:flex;align-items:center;gap:8px;margin:12px 0;";
+                    allDay.type="checkbox";allDay.checked=targetSchedule.allDay;
+                    if(dirTag){allDay.dataset.guidedSplitDir=dirTag;allDay.dataset.guidedSplitAllDay=dirTag;}
+                    allDay.addEventListener("change",()=>{targetSchedule.allDay=allDay.checked;render();});
+                    label.append(allDay,document.createTextNode(tr("schedule_all_day")));container.append(label);
+                    if(!targetSchedule.allDay){
+                        for(const [index,slot] of targetSchedule.slots.entries()){
+                            const row=node("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;"+
+                                "align-items:end;margin:8px 0;";
+                            for(const prop of ["fromTime","toTime"]){
+                                const field=node("label",tr(prop==="fromTime"?"schedule_from":"schedule_to"));
+                                field.style.cssText="display:block;font-weight:600;";
+                                const input=node("input");input.type="time";input.value=slot[prop];
+                                if(dirTag){input.dataset.guidedSplitDir=dirTag;input.dataset.guidedSplitProp=prop;}
+                                input.style.cssText="display:block;padding:7px;"+
+                                    "border:1px solid #9ca3af;border-radius:6px;";
+                                const updateTime=()=>{
+                                    targetSchedule.slots[index][prop]=input.value;
+                                    renderScheduleFeedback();
+                                };
+                                input.addEventListener("input",updateTime);
+                                input.addEventListener("change",updateTime);
+                                field.append(input);row.append(field);
+                            }
+                            if(targetSchedule.slots.length>1)
+                                row.append(button(tr("schedule_remove_slot"),()=>{
+                                    targetSchedule.slots.splice(index,1);render();
+                                }));
+                            container.append(row);
                         }
+                        const add=button(tr("schedule_add_slot"),()=>{
+                            if(targetSchedule.slots.length<MAX_DRAFT_TIME_FRAMES){
+                                targetSchedule.slots.push({fromTime:"08:00",toTime:"18:00"});
+                                render();
+                            }
+                        });
+                        add.disabled=targetSchedule.slots.length>=MAX_DRAFT_TIME_FRAMES;
+                        container.append(add);
+                    }
+                };
+                if(draft.direction==="BOTH"){
+                    const splitWrap=node("div");
+                    splitWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
+                    const splitLabel=node("label"),splitToggle=node("input");
+                    splitLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:700;color:#1e3a8a;cursor:pointer;";
+                    splitToggle.type="checkbox";
+                    splitToggle.checked=directionalSchedules.enabled;
+                    splitToggle.dataset.guidedSplitToggle="true";
+                    splitToggle.addEventListener("change",()=>{
+                        directionalSchedules.enabled=splitToggle.checked;
+                        if(splitToggle.checked){
+                            directionalSchedules.fwd=cloneSchedule(redSchedule);
+                            directionalSchedules.rev=cloneSchedule(redSchedule);
+                        }
+                        render();
                     });
-                    add.disabled=redSchedule.slots.length>=MAX_DRAFT_TIME_FRAMES;
-                    dialog.append(add);
+                    splitLabel.append(splitToggle,document.createTextNode(tr("schedule_split_toggle")));
+                    const splitHint=node("p",tr("schedule_split_intro"));
+                    splitHint.style.cssText="margin:5px 0 0;font-size:12px;color:#1e40af;";
+                    splitWrap.append(splitLabel,splitHint);
+                    dialog.append(splitWrap);
+                }
+                if(activeDirectionalSchedules()){
+                    const fwdCard=node("section");
+                    fwdCard.dataset.guidedSplitCard="FWD";
+                    fwdCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                    const fwdHead=node("h4",tr("schedule_split_fwd"));
+                    fwdHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                    fwdCard.append(fwdHead);
+                    renderScheduleEditor(fwdCard,directionalSchedules.fwd,"FWD");
+                    dialog.append(fwdCard);
+
+                    const copyBtn=button(tr("schedule_split_copy"),()=>{
+                        directionalSchedules.rev=cloneSchedule(directionalSchedules.fwd);
+                        render();
+                    });
+                    copyBtn.dataset.guidedSplitCopy="true";
+                    copyBtn.style.cssText="margin:4px 0 8px;padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+                    dialog.append(copyBtn);
+
+                    const revCard=node("section");
+                    revCard.dataset.guidedSplitCard="REV";
+                    revCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                    const revHead=node("h4",tr("schedule_split_rev"));
+                    revHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                    revCard.append(revHead);
+                    renderScheduleEditor(revCard,directionalSchedules.rev,"REV");
+                    dialog.append(revCard);
+                }else{
+                    renderScheduleEditor(dialog,redSchedule,null);
                 }
                 dialog.append(feedback);
                 renderScheduleFeedback();

@@ -1451,7 +1451,7 @@ assert.ok(src.includes('dialog.append(renderExistingRestrictionList(current.segm
 assert.ok(src.includes('else details.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));') &&
  src.includes('dialog.append(renderBeforeAfterPreview(schedule,conversion));'),
  'Existing restrictions remain accessible in the final review');
-assert.ok(src.includes('feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,{vehicleRules,motorDraft}));'),
+assert.ok(src.includes('feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal));'),
  'Conflict review must be visible on Step 7 before reaching the final summary');
 assert.ok(src.includes('nativeRestrictionAction(') &&
  src.includes('anchor.click();') &&
@@ -2012,10 +2012,10 @@ assert.ok(src.includes('for(const eventType of ["keydown","keyup","keypress"]){'
  'Modal wizard must stop keyboard events from bubbling to WME map panning/shortcuts');
 assert.ok(src.includes('const renderScheduleFeedback=()=>{') &&
  src.includes('const updateTime=()=>{') &&
- src.includes('redSchedule.slots[index][prop]=input.value;') &&
+ src.includes('targetSchedule.slots[index][prop]=input.value;') &&
  src.includes('renderScheduleFeedback();') &&
- !src.includes('redSchedule.slots[index][prop]=input.value;render();') &&
- !src.includes('redSchedule[field]=input.value;render();'),
+ !src.includes('targetSchedule.slots[index][prop]=input.value;render();') &&
+ !src.includes('targetSchedule[field]=input.value;render();'),
  'Typing in schedule date/time inputs must update feedback in-place without destroying the focused input');
 assert.ok(src.includes('if(step===7)next.disabled=!isScheduleValid()||currentConflictGate().blocked;'),
  'refreshNext must keep step 7 Next button state synced without full dialog re-render');
@@ -2507,7 +2507,7 @@ assert.ok(src.includes('async function openDeletePreview(targetIndex)') &&
  src.includes('actionsBox.dataset.guidedExistingActions="true";') &&
  src.includes('banner.dataset.guidedActionBanner=actionMode;') &&
  src.includes('const remainingSegmentFor=seg=>{') &&
- src.includes('renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,{vehicleRules,motorDraft})'),
+ src.includes('renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal)'),
  'Fase 2 UI must expose guided edit/delete/recreate preview controls and exclude only targetIndex from conflict screening');
 // Alpha 46: dynamic launch button label (Create vs Edit) + runtime DOM regression checks.
 assert.equal(a.launchButtonLabelKey(null),'launch');
@@ -4364,6 +4364,220 @@ assert.equal(a.labels.launch_existing.length,6);
   await refreshCb();
   assert.ok(rootEl.querySelectorAll('div').some(d=>d.dataset?.guidedOverSafe12==='true'),'Sidebar must warn immediately when >12 segments are selected');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5A multi-segment flows');
+ }
+
+ // Phase 5B (4.0.0-beta.2, Issue #3): separate A->B (FWD) and B->A (REV) schedules.
+ {
+  const twoWaySeg={id:701,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  const twoWaySeg2={id:702,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  const bothDraft={direction:'BOTH',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]};
+  const morningSched={startDate:'',endDate:'',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'07:00',toTime:'10:00'}]};
+  const eveningSched={startDate:'',endDate:'',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'17:00',toTime:'20:00'}]};
+  const splitSpec={enabled:true,fwd:morningSched,rev:eveningSched};
+
+  // 1) normalizeDirectionalSchedules: valid split, non-BOTH fallback, and >12 SAFE12 overflow.
+  const normSplit=a.normalizeDirectionalSchedules(bothDraft,morningSched,splitSpec);
+  assert.equal(normSplit.length,2);
+  assert.equal(normSplit[0].direction,'FWD');
+  assert.equal(normSplit[0].schedule.timeFrames[0].fromTime,'07:00');
+  assert.equal(normSplit[1].direction,'REV');
+  assert.equal(normSplit[1].schedule.timeFrames[0].fromTime,'17:00');
+  const normSingle=a.normalizeDirectionalSchedules({...bothDraft,direction:'FWD'},morningSched,splitSpec);
+  assert.equal(normSingle.length,1);
+  assert.equal(normSingle[0].direction,'FWD');
+  const sevenSlots={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:Array.from({length:7},(_,i)=>({
+   fromTime:String(8+i).padStart(2,'0')+':00',toTime:String(9+i).padStart(2,'0')+':00'
+  }))};
+  assert.throws(()=>a.normalizeDirectionalSchedules(bothDraft,morningSched,{enabled:true,fwd:sevenSlots,rev:sevenSlots}),/SAFE12/);
+
+  // 2) serializeDraftForSdk emits FWD + REV rows with BOTH_SPLIT summary.
+  const serSplit=a.serializeDraftForSdk(bothDraft,twoWaySeg,morningSched,{},[],{enabled:false,conditions:[]},{directionalSchedules:splitSpec});
+  assert.equal(serSplit.status,'CANDIDATE_READY');
+  assert.equal(serSplit.summary.direction,'BOTH_SPLIT');
+  assert.equal(serSplit.summary.restrictionCount,2);
+  assert.equal(serSplit.candidateRestrictions.length,2);
+  assert.equal(serSplit.candidateRestrictions[0].direction,'FWD');
+  assert.equal(serSplit.candidateRestrictions[0].timeFrames[0].fromTime,'07:00');
+  assert.equal(serSplit.candidateRestrictions[1].direction,'REV');
+  assert.equal(serSplit.candidateRestrictions[1].timeFrames[0].fromTime,'17:00');
+
+  // 3) Per-direction conflict screening: no false conflict on opposite direction, strict block on same-direction overlap.
+  const existingFwdEvening={
+   defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   timeFrames:[{startDate:null,endDate:null,fromTime:'17:00',toTime:'20:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],
+   vehicleRules:{}
+  };
+  const segWithFwdEvening={...twoWaySeg,restrictions:[existingFwdEvening]};
+  // Proposed: FWD 07:00-10:00 (separate in time from FWD 17:00-20:00), REV 17:00-20:00 (separate in direction from FWD).
+  const noFalseConflict=a.previewRestrictionConflicts(bothDraft,segWithFwdEvening,morningSched,{directionalSchedules:splitSpec});
+  assert.equal(noFalseConflict.status,'SEPARATE');
+  assert.equal(a.evaluateConflictGate(noFalseConflict).blocked,false);
+  // Proposed with FWD overlapping 18:00-19:00 -> blocked!
+  const fwdOverlap={enabled:true,fwd:{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'18:00',toTime:'19:00'}]},rev:morningSched};
+  const realConflict=a.previewRestrictionConflicts(bothDraft,segWithFwdEvening,morningSched,{directionalSchedules:fwdOverlap});
+  assert.equal(a.evaluateConflictGate(realConflict).blocked,true);
+
+  // 4) REPLACE (Guided Edit) from a single existing BOTH rule into separate FWD + REV rules.
+  const existingBoth={
+   defaultType:'BLOCKED',description:null,direction:'BOTH',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'18:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],
+   vehicleRules:{}
+  };
+  const segWithBoth={...twoWaySeg,restrictions:[existingBoth]};
+  const editSplitPlan=a.buildExistingActionPlan(
+   'REPLACE',1,segWithBoth,
+   {draft:bothDraft,schedule:morningSched,vehicleRules:{},permits:[],motorDraft:{enabled:false,conditions:[]}},
+   {mode:'EDIT',access:{hasPermissions:true,isRoadTypeDrivable:true},preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:splitSpec}
+  );
+  assert.equal(editSplitPlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(editSplitPlan.candidateRestrictions.length,2);
+  assert.deepEqual(editSplitPlan.candidateRestrictions.map(r=>r.direction),['FWD','REV']);
+
+  // 5) Multi-segment + split schedules: 2 segments * (1 FWD + 1 REV) = 4/12 OK; 2 segments * (4 FWD + 3 REV) = 14 > 12 blocked.
+  const mkE=seg=>({segment:seg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}});
+  const multiSplitOk=a.buildMultiSegmentBeforeAfterPlan(
+   bothDraft,[mkE(twoWaySeg),mkE(twoWaySeg2)],morningSched,{},[],{enabled:false,conditions:[]},
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:splitSpec}
+  );
+  assert.equal(multiSplitOk.status,'CANDIDATE_COMPLETE');
+  assert.deepEqual(multiSplitOk.safe12,{restrictions:4,timeFrames:4,overLimit:false});
+  const fourS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
+   {fromTime:'08:00',toTime:'09:00'},{fromTime:'09:30',toTime:'10:30'},
+   {fromTime:'11:00',toTime:'12:00'},{fromTime:'12:30',toTime:'13:30'}
+  ]};
+  const threeS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
+   {fromTime:'14:00',toTime:'15:00'},{fromTime:'15:30',toTime:'16:30'},{fromTime:'17:00',toTime:'18:00'}
+  ]};
+  const multiSplitOver=a.buildMultiSegmentBeforeAfterPlan(
+   bothDraft,[mkE(twoWaySeg),mkE(twoWaySeg2)],morningSched,{},[],{enabled:false,conditions:[]},
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:{enabled:true,fwd:fourS,rev:threeS}}
+  );
+  assert.equal(multiSplitOver.status,'BLOCKED');
+  assert.ok(multiSplitOver.blockers.includes('conversion_overbudget'));
+  assert.equal(multiSplitOver.safe12.restrictions,14);
+
+  // 6) Fake-DOM end-to-end test: toggle split A->B / B->A on Step 7, set 07:00-10:00 and 17:00-20:00, apply pending.
+  const mkEl=(tag,doc)=>{
+   const el={
+    tagName:String(tag||'div').toUpperCase(),id:'',textContent:'',value:'',type:'',checked:false,disabled:false,hidden:false,
+    open:false,style:{cssText:''},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===doc.body)return true;p=p.parentElement;}return false;},
+    get innerText(){return this.textContent;},
+    get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+    append(...items){for(const it of items){if(typeof it==='string')continue;it.parentElement=this;this.children.push(it);}},
+    replaceChildren(...items){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...items);},
+    remove(){if(!this.parentElement)return;const i=this.parentElement.children.indexOf(this);if(i>=0)this.parentElement.children.splice(i,1);this.parentElement=null;},
+    insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+    addEventListener(ev,fn){(this.listeners[ev]||=[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({stopPropagation(){},preventDefault(){}});},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+    getClientRects(){return [{width:10,height:10}];},
+    closest(){return null;},
+    showModal(){this.open=true;},close(){this.open=false;},focus(){},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s.startsWith('[data-guided-next="true"]'))return c.dataset?.guidedNext==='true';
+       if(s.startsWith('[data-guided-edit-step="6"]'))return c.dataset?.guidedEditStep==='6';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,body:null,
+   createElement(t){return mkEl(t,this);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.body.querySelector('#'+id);},
+   querySelectorAll(s){return this.body.querySelectorAll(s);}
+  };
+  fakeDoc.body=mkEl('body',fakeDoc);
+  const tabPane=mkEl('div',fakeDoc);const tabLabel=mkEl('span',fakeDoc);
+  fakeDoc.body.append(tabPane,tabLabel);
+  let activeSeg={id:750,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  const vmUpdates=[];
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabPane,tabLabel})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{getSelection:async()=>({objectType:'segment',ids:[750]}),undo:async()=>{}},
+   DataModel:{
+    Segments:{
+     getById:async()=>JSON.parse(JSON.stringify(activeSeg)),
+     getAddress:async()=>({country:{id:1,name:'Italy'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      vmUpdates.push({segmentId,restrictions:JSON.parse(JSON.stringify(restrictions))});
+      activeSeg.restrictions=JSON.parse(JSON.stringify(restrictions)).map(r=>({...r,editable:true}));
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  const warnings=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{getWmeSdk:()=>fakeSdk,W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}},
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,30));
+  const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  // Step 0 (BOTH default) -> Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 7
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  // Step 7: enable split toggle, uncheck allDay on both FWD & REV, set 07:00-10:00 and 17:00-20:00.
+  const splitCb=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitToggle==='true');
+  assert.ok(splitCb,'Step 7 must render split A->B / B->A checkbox when direction is BOTH');
+  splitCb.checked=true;for(const fn of (splitCb.listeners.change||[]))fn({});
+  const fwdAllDay=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitAllDay==='FWD');
+  fwdAllDay.checked=false;for(const fn of (fwdAllDay.listeners.change||[]))fn({});
+  const revAllDay=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitAllDay==='REV');
+  revAllDay.checked=false;for(const fn of (revAllDay.listeners.change||[]))fn({});
+  const fwdFrom=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitDir==='FWD'&&i.dataset?.guidedSplitProp==='fromTime');
+  const fwdTo=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitDir==='FWD'&&i.dataset?.guidedSplitProp==='toTime');
+  const revFrom=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitDir==='REV'&&i.dataset?.guidedSplitProp==='fromTime');
+  const revTo=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitDir==='REV'&&i.dataset?.guidedSplitProp==='toTime');
+  fwdFrom.value='07:00';for(const fn of (fwdFrom.listeners.input||[]))fn({});
+  fwdTo.value='10:00';for(const fn of (fwdTo.listeners.input||[]))fn({});
+  revFrom.value='17:00';for(const fn of (revFrom.listeners.input||[]))fn({});
+  revTo.value='20:00';for(const fn of (revTo.listeners.input||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,30));
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedSplitSummary==='true'),'Step 6 must display split directional schedule summary');
+  const confirmCb=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  const applyBtn=dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+  confirmCb.checked=true;for(const fn of (confirmCb.listeners.change||[]))fn({});
+  applyBtn.click();await new Promise(r=>setTimeout(r,40));
+  assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,1);
+  assert.equal(vmUpdates[0].restrictions.length,2);
+  assert.equal(vmUpdates[0].restrictions[0].direction,'FWD');
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].fromTime,'07:00');
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].toTime,'10:00');
+  assert.equal(vmUpdates[0].restrictions[1].direction,'REV');
+  assert.equal(vmUpdates[0].restrictions[1].timeFrames[0].fromTime,'17:00');
+  assert.equal(vmUpdates[0].restrictions[1].timeFrames[0].toTime,'20:00');
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 5B split schedule flow');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
