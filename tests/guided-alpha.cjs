@@ -1985,7 +1985,7 @@ assert.ok(src.includes('const existingAlert=renderExistingAlert(context.segment)
  src.includes('const existingAlert=renderExistingAlert(current.segment);'),
  'Existing restrictions must trigger an immediate warning in both sidebar and wizard step 0');
 assert.ok(src.includes('if(currentConflictGate().blocked)return;') &&
- src.includes('if(step===7&&currentConflictGate(fresh.segment).blocked){current=fresh;render();return;}') &&
+ src.includes('if(step===7&&currentConflictGate(isMulti?fresh:fresh.segment).blocked){current=fresh;render();return;}') &&
  src.includes('(step===7&&currentConflictGate().blocked)'),
  'Conflicting, overlapping or unverifiable additional restrictions must be blocked at step 7');
 assert.ok(src.includes('button(tr("edit_or_delete_native"),openNativeEditRestrictions)'),
@@ -4032,7 +4032,338 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal((await a.readContext(sdk)).country,null);
  sdk.Editing.getSelection=async()=>({objectType:'venue',ids:[1]});
  assert.equal(await a.readContext(sdk),null);
- sdk.Editing.getSelection=async()=>({objectType:'segment',ids:[1,2]});
- assert.equal(await a.readContext(sdk),null);
+ // Phase 5A: 2..12 segments return multi-segment context; >12 returns overSafe12Selection fast-fail.
+ const segA={id:101,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+ const segB={id:102,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+ const segMap=new Map([[101,segA],[102,segB]]);
+ const multiSdk={
+  Editing:{getSelection:async()=>({objectType:'segment',ids:[101,102]})},
+  DataModel:{
+   Segments:{
+    getById:async({segmentId})=>segMap.get(segmentId)||null,
+    getAddress:async()=>({country:{id:1,name:'Italy'}}),
+    hasPermissions:async()=>true,
+    isTollSegment:async()=>false,
+    isRoadTypeDrivable:async()=>true
+   },
+   Countries:countrySdk.DataModel.Countries
+  }
+ };
+ const multiCtx=await a.readContext(multiSdk);
+ assert.equal(multiCtx.isMultiSegment,true);
+ assert.equal(multiCtx.overSafe12Selection,false);
+ assert.equal(multiCtx.selectedCount,2);
+ assert.deepEqual(multiCtx.selectedIds,[101,102]);
+ assert.equal(multiCtx.multiCountryMismatch,false);
+ assert.equal(multiCtx.country.name,'Italy');
+ assert.deepEqual(multiCtx.permits,mockPermits);
+ assert.equal(multiCtx.segments.length,2);
+ // Different countries in multi-selection -> multiCountryMismatch:true and permits:null.
+ multiSdk.DataModel.Segments.getAddress=async({segmentId})=>({country:{id:segmentId===101?1:2,name:segmentId===101?'Italy':'France'}});
+ const mixedCountryCtx=await a.readContext(multiSdk);
+ assert.equal(mixedCountryCtx.multiCountryMismatch,true);
+ assert.equal(mixedCountryCtx.country,null);
+ assert.equal(mixedCountryCtx.permits,null);
+ // >12 segments -> fast overSafe12Selection without calling getById.
+ let getByIdCalls=0;
+ multiSdk.DataModel.Segments.getById=async()=>{getByIdCalls++;return segA;};
+ multiSdk.Editing.getSelection=async()=>({objectType:'segment',ids:[1,2,3,4,5,6,7,8,9,10,11,12,13]});
+ const overCtx=await a.readContext(multiSdk);
+ assert.equal(overCtx.overSafe12Selection,true);
+ assert.equal(overCtx.selectedCount,13);
+ assert.equal(getByIdCalls,0,'Over-SAFE12 selection must fail fast without querying 13+ segments');
+
+ // Phase 5A pure helpers: common directions, existing notice, conflicts, toll compatibility.
+ assert.deepEqual(a.availableDirectionsForSegments([segA,segB]),['FWD']);
+ assert.deepEqual(a.availableDirectionsForSegments([segB,{id:103,isAtoB:false,isBtoA:true,isTwoWay:false}]),[]);
+ assert.deepEqual(a.availableDirectionsForSegments([segA,{id:104,isTwoWay:true}]),['FWD','REV','BOTH']);
+ const existingRuleFwd={
+  defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+  timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'12:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],
+  vehicleRules:{}
+ };
+ const segWithRule={...segA,id:201,restrictions:[existingRuleFwd]};
+ const segClean={...segA,id:202,restrictions:[]};
+ const segClean2={...segA,id:203,restrictions:[]};
+ const mNotice=a.inspectMultiExistingRestrictionNotice([segWithRule,segClean]);
+ assert.equal(mNotice.present,true);
+ assert.equal(mNotice.unknown,false);
+ assert.equal(mNotice.totalCount,1);
+ assert.deepEqual(mNotice.affectedSegments,[{id:201,count:1,unknown:false}]);
+ const p5Draft={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]};
+ const p5SchedConflict={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'09:00',toTime:'11:00'}]};
+ const p5SchedSeparate={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[{fromTime:'14:00',toTime:'16:00'}]};
+ const mConfBlocked=a.evaluateMultiConflictGate(a.previewMultiSegmentConflicts(p5Draft,[segWithRule,segClean],p5SchedConflict));
+ assert.equal(mConfBlocked.blocked,true);
+ assert.deepEqual(mConfBlocked.blockingSegmentIds,[201]);
+ const mConfOk=a.evaluateMultiConflictGate(a.previewMultiSegmentConflicts(p5Draft,[segWithRule,segClean],p5SchedSeparate));
+ assert.equal(mConfOk.blocked,false);
+ assert.deepEqual(mConfOk.blockingSegmentIds,[]);
+ const mTollBad=a.checkMultiTollRoadCompatibility([
+  {segment:segClean,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}},
+  {segment:segClean2,isTollSegment:true,roadTollFlags:{fwdToll:true,revToll:false}}
+ ]);
+ assert.equal(mTollBad.compatible,false);
+ assert.equal(mTollBad.blocker,'toll_road_all_vehicles_blocked');
+ assert.deepEqual(mTollBad.incompatibleSegments,[{segmentId:203,blocker:'toll_road_all_vehicles_blocked'}]);
+
+ // Phase 5A: buildMultiSegmentBeforeAfterPlan & evaluateControlledBatchWriteGate (within vs over SAFE12).
+ const mkEntry=seg=>({segment:seg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}});
+ const twoSlots={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[{fromTime:'08:00',toTime:'10:00'},{fromTime:'14:00',toTime:'16:00'}]};
+ const batchOk=a.buildMultiSegmentBeforeAfterPlan(
+  p5Draft,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)],
+  twoSlots,{},[],{enabled:false,conditions:[]},
+  {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+ );
+ // 1 existing retained + (3 segments * 2 new slots) = 7 restrictions / 7 frames <= 12.
+ assert.equal(batchOk.status,'CANDIDATE_COMPLETE');
+ assert.deepEqual(batchOk.safe12,{restrictions:7,timeFrames:7,overLimit:false});
+ const gateOk=a.evaluateControlledBatchWriteGate(batchOk,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]);
+ assert.equal(gateOk.allowed,true);
+ assert.equal(gateOk.totalRestrictions,7);
+ assert.equal(gateOk.totalFrames,7);
+ // 3 segments * 4 slots = 12 + 1 existing = 13 > 12 -> global SAFE12 block!
+ const fourSlots={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[
+  {fromTime:'08:00',toTime:'09:00'},{fromTime:'10:00',toTime:'11:00'},
+  {fromTime:'12:00',toTime:'13:00'},{fromTime:'14:00',toTime:'15:00'}
+ ]};
+ const batchOver=a.buildMultiSegmentBeforeAfterPlan(
+  p5Draft,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)],
+  fourSlots,{},[],{enabled:false,conditions:[]},
+  {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+ );
+ assert.equal(batchOver.status,'BLOCKED');
+ assert.ok(batchOver.blockers.includes('conversion_overbudget'));
+ assert.equal(batchOver.safe12.restrictions,13);
+ assert.equal(a.evaluateControlledBatchWriteGate(batchOver,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]).allowed,false);
+ // 1 segment missing permissions blocks the entire group (all-or-nothing).
+ const noPermEntries=[mkEntry(segClean),{...mkEntry(segClean2),access:{hasPermissions:false,isRoadTypeDrivable:true}}];
+ const batchNoPerm=a.buildMultiSegmentBeforeAfterPlan(
+  p5Draft,noPermEntries,p5SchedSeparate,{},[],{enabled:false,conditions:[]},
+  {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+ );
+ assert.equal(batchNoPerm.status,'BLOCKED');
+ assert.ok(batchNoPerm.blockers.includes('conversion_no_permission'));
+ assert.equal(a.evaluateControlledBatchWriteGate(batchNoPerm,noPermEntries).allowed,false);
+
+ // Phase 5A async executeControlledBatchWrite: APPLIED_PENDING, ABORTED, ROLLED_BACK_ALL (inverse undo), PARTIAL_MANUAL_UNDO.
+ {
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  const mkBatchHarness=(failOnId=null,corruptForeignUndo=false)=>{
+   const store=new Map([
+    [301,{id:301,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}],
+    [302,{id:302,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}],
+    [303,{id:303,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}]
+   ]);
+   const actions=[];
+   class UpdateSegmentsRestrictions {
+    constructor(segId,prevRestrictions){
+     this.subActions=[{object:{getID:()=>segId}}];
+     this._segId=segId;
+     this._prev=prevRestrictions;
+    }
+   }
+   const pageWin={W:{model:{actionManager:{getActions:()=>actions,add:act=>{actions.push(act);}}}}};
+   let undoCalls=0;
+   const batchSdk={
+    DataModel:{Segments:{
+     getById:async({segmentId})=>store.has(segmentId)?clone(store.get(segmentId)):null,
+     isTollSegment:async()=>false,
+     updateSegment:async({segmentId,restrictions})=>{
+      const cur=store.get(segmentId);
+      const prev=clone(cur.restrictions);
+      actions.push(new UpdateSegmentsRestrictions(segmentId,prev));
+      if(segmentId===failOnId){
+       // Simulate WME dropping restrictions so post-write verification fails & triggers rollback!
+       cur.restrictions=[];
+       if(corruptForeignUndo){
+        actions.push({constructor:{name:'OtherUserEdit'},subActions:[]});
+       }
+      }else{
+       cur.restrictions=clone(restrictions).map(r=>({...r,editable:true}));
+      }
+     }
+    }},
+    Editing:{undo:async()=>{
+     undoCalls++;
+     const last=actions.pop();
+     if(last&&last._segId&&store.has(last._segId)){
+      store.get(last._segId).restrictions=clone(last._prev);
+     }
+    }}
+   };
+   const entries=[301,302,303].map(id=>mkEntry(clone(store.get(id))));
+   const plan=a.buildMultiSegmentBeforeAfterPlan(
+    p5Draft,entries,p5SchedSeparate,{},[],{enabled:false,conditions:[]},
+    {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+   );
+   const tasks=entries.map((entry,idx)=>({
+    segmentId:entry.segment.id,
+    expectedRestrictions:plan.segmentPlans[idx].plan.candidateRestrictions,
+    baselineSnapshot:a.restrictionSnapshot(entry.segment,true),
+    plan:plan.segmentPlans[idx].plan,
+    access:entry.access,
+    isTollSegment:false,
+    roadTollFlags:{fwdToll:false,revToll:false},
+    internalMotorSpecs:plan.segmentPlans[idx].plan.internalMotorSpecs
+   }));
+   return {store,actions,pageWin,batchSdk,plan,tasks,getUndoCalls:()=>undoCalls};
+  };
+  // 1) Happy path: APPLIED_PENDING on all 3 segments.
+  const hOk=mkBatchHarness();
+  const rOk=await a.executeControlledBatchWrite(hOk.batchSdk,hOk.pageWin,hOk.tasks,{batchPlan:hOk.plan});
+  assert.equal(rOk.status,'APPLIED_PENDING');
+  assert.equal(rOk.verified,true);
+  assert.equal(rOk.appliedCount,3);
+  assert.deepEqual(rOk.appliedSegmentIds,[301,302,303]);
+  assert.equal(rOk.totalRestrictions,3);
+  assert.equal(hOk.store.get(301).restrictions.length,1);
+  assert.equal(hOk.store.get(302).restrictions.length,1);
+  assert.equal(hOk.store.get(303).restrictions.length,1);
+  // 2) Stale segment before write -> ABORTED with 0 writes.
+  const hStale=mkBatchHarness();
+  hStale.store.get(302).restrictions=[existingRuleFwd];
+  const rStale=await a.executeControlledBatchWrite(hStale.batchSdk,hStale.pageWin,hStale.tasks,{batchPlan:hStale.plan});
+  assert.equal(rStale.status,'ABORTED');
+  assert.equal(rStale.reason,'inspection_changed');
+  assert.equal(rStale.failedSegmentId,302);
+  assert.equal(hStale.actions.length,0);
+  // 3) Failure on 3rd segment -> inverse surgical rollback of segment 303, 302, and 301!
+  const hFail=mkBatchHarness(303,false);
+  const rFail=await a.executeControlledBatchWrite(hFail.batchSdk,hFail.pageWin,hFail.tasks,{batchPlan:hFail.plan});
+  assert.equal(rFail.status,'ROLLED_BACK_ALL');
+  assert.equal(rFail.appliedCount,0);
+  assert.equal(rFail.rolledBackCount,2);
+  assert.equal(rFail.failedSegmentId,303);
+  assert.equal(hFail.getUndoCalls(),3,'Undo must roll back failing segment 303 plus applied segments 302 and 301');
+  assert.equal(hFail.store.get(301).restrictions.length,0);
+  assert.equal(hFail.store.get(302).restrictions.length,0);
+  assert.equal(hFail.store.get(303).restrictions.length,0);
+  // 4) Foreign action on stack during failure -> PARTIAL_MANUAL_UNDO (never undo foreign action).
+  const hForeign=mkBatchHarness(303,true);
+  const rForeign=await a.executeControlledBatchWrite(hForeign.batchSdk,hForeign.pageWin,hForeign.tasks,{batchPlan:hForeign.plan});
+  assert.equal(rForeign.status,'PARTIAL_MANUAL_UNDO');
+  assert.equal(hForeign.getUndoCalls(),0,'Must never call undo when top action is foreign');
+ }
+
+ // Phase 5A fake-DOM end-to-end test: multi-segment selection (3 segments) -> wizard -> APPLIED_PENDING + >12 SAFE12 block.
+ {
+  const mkEl=(tag,doc)=>{
+   const el={
+    tagName:String(tag||'div').toUpperCase(),id:'',textContent:'',value:'',type:'',checked:false,disabled:false,hidden:false,
+    open:false,style:{cssText:''},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===doc.body)return true;p=p.parentElement;}return false;},
+    get innerText(){return this.textContent;},
+    get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+    append(...items){for(const it of items){if(typeof it==='string')continue;it.parentElement=this;this.children.push(it);}},
+    replaceChildren(...items){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...items);},
+    remove(){if(!this.parentElement)return;const i=this.parentElement.children.indexOf(this);if(i>=0)this.parentElement.children.splice(i,1);this.parentElement=null;},
+    insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+    addEventListener(ev,fn){(this.listeners[ev]||=[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({stopPropagation(){},preventDefault(){}});},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+    getClientRects(){return [{width:10,height:10}];},
+    closest(){return null;},
+    showModal(){this.open=true;},close(){this.open=false;},focus(){},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s.startsWith('[data-guided-next="true"]'))return c.dataset?.guidedNext==='true';
+       if(s.startsWith('[data-guided-edit-step="6"]'))return c.dataset?.guidedEditStep==='6';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,body:null,
+   createElement(t){return mkEl(t,this);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.body.querySelector('#'+id);},
+   querySelectorAll(s){return this.body.querySelectorAll(s);}
+  };
+  fakeDoc.body=mkEl('body',fakeDoc);
+  const tabPane=mkEl('div',fakeDoc);const tabLabel=mkEl('span',fakeDoc);
+  fakeDoc.body.append(tabPane,tabLabel);
+  const segStore=new Map([
+   [501,{id:501,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}],
+   [502,{id:502,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}],
+   [503,{id:503,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}]
+  ]);
+  let selIds=[501,502,503];
+  const vmUpdates=[];
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabPane,tabLabel})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{getSelection:async()=>({objectType:'segment',ids:selIds}),undo:async()=>{}},
+   DataModel:{
+    Segments:{
+     getById:async({segmentId})=>segStore.has(segmentId)?JSON.parse(JSON.stringify(segStore.get(segmentId))):null,
+     getAddress:async()=>({country:{id:1,name:'Italy'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      vmUpdates.push({segmentId,restrictions:JSON.parse(JSON.stringify(restrictions))});
+      segStore.get(segmentId).restrictions=JSON.parse(JSON.stringify(restrictions)).map(r=>({...r,editable:true}));
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  let refreshCb=null;
+  const warnings=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{getWmeSdk:()=>fakeSdk,W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}},
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,
+   setInterval:fn=>{refreshCb=fn;return 1;},
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+  const launchBtn=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true');
+  assert.ok(launchBtn&&!launchBtn.disabled,'Multi-segment launch button must be enabled for 3 compatible segments');
+  launchBtn.click();await new Promise(r=>setTimeout(r,30));
+  const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(dlg&&dlg.open,'Multi-segment wizard dialog must open');
+  assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedMultiBanner==='true'),'Wizard must show multi-segment banner');
+  const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  // Step 0 -> 1 -> 2 -> 3 -> 4 -> 7 -> 6
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedMultiSafe12Live==='true'),'Step 7 must show live global SAFE12 estimate');
+  nextBtn().click();await new Promise(r=>setTimeout(r,30));
+  assert.ok(dlg.querySelectorAll('section').some(s=>s.dataset?.guidedBatchApplyBox==='true'),'Step 6 must render batch apply box');
+  const confirmCb=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  const applyBtn=dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+  assert.ok(confirmCb&&applyBtn,'Step 6 must expose confirmation checkbox and batch apply button');
+  confirmCb.checked=true;for(const fn of (confirmCb.listeners.change||[]))fn({});
+  applyBtn.click();await new Promise(r=>setTimeout(r,40));
+  assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,3,'Batch apply must update all 3 selected segments');
+  assert.deepEqual(vmUpdates.map(u=>u.segmentId),[501,502,503]);
+  dlg.close();
+  // Select 13 segments -> sidebar shows overSafe12 alert without launching.
+  selIds=[1,2,3,4,5,6,7,8,9,10,11,12,13];
+  await refreshCb();
+  assert.ok(rootEl.querySelectorAll('div').some(d=>d.dataset?.guidedOverSafe12==='true'),'Sidebar must warn immediately when >12 segments are selected');
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 5A multi-segment flows');
+ }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
