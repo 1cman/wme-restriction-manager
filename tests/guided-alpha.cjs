@@ -17,8 +17,18 @@ function assertSingleGatedWriteEntry(){
  assert.equal((body.match(/\bupdateSegment\s*\(/g)||[]).length,1,
   'The sole updateSegment call must live inside executeControlledSegmentWrite');
  assert.ok(!/\bEditing\s*\.\s*save\s*\(/.test(src),'WME Save must remain strictly manual');
- assert.ok(!/\b(GM_xmlhttpRequest|fetch)\s*\(/.test(src),
-  'Phase 5C Beta must not make network requests');
+ assert.ok(!/\bfetch\s*\(/.test(src),'Beta must not call window.fetch');
+ assert.ok(/\/\/\s*@grant\s+GM_xmlhttpRequest\b/.test(src),'Phase 5D must declare @grant GM_xmlhttpRequest');
+ assert.ok(/\/\/\s*@connect\s+nagerholidays\.com\b/.test(src),'Phase 5D must restrict @connect to nagerholidays.com');
+ const bodyAfterHeader=src.slice(src.indexOf('// ==/UserScript==')).replace(/^\s*cal_network_denied:.*$/m,'');
+ const gmRefs=bodyAfterHeader.match(/\bGM_xmlhttpRequest\b/g)||[];
+ const fetchFnStart=src.indexOf('function fetchPublicHolidays(');
+ const fetchFnEnd=src.indexOf('async function buildHolidaySnapshotFromApi(',fetchFnStart);
+ assert.ok(fetchFnStart>0&&fetchFnEnd>fetchFnStart,'fetchPublicHolidays must exist');
+ const fetchBody=src.slice(fetchFnStart,fetchFnEnd);
+ assert.equal(gmRefs.length,(fetchBody.match(/\bGM_xmlhttpRequest\b/g)||[]).length,
+  'GM_xmlhttpRequest may only be referenced inside fetchPublicHolidays');
+ assert.ok(fetchBody.includes('HOLIDAY_API'),'fetchPublicHolidays must target hard-coded HOLIDAY_API');
 }
 assertSingleGatedWriteEntry();
 assert.deepEqual(a.normalizeAdvanced({minPassengers:null,permitIds:[]},null),{minPassengers:null,permitIds:[],verified:false});
@@ -4780,6 +4790,450 @@ assert.equal(a.labels.launch_existing.length,6);
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetDeleteBtn==='true').click();
   assert.deepEqual(a.listLocalPresets(vmStorage),[]);
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5C preset flows');
+ }
+
+ // Phase 5D (4.0.0-beta.4): Advanced calendars (rmcal:), Nager.Holidays, expiry/renewal,
+ // linked preset expansion, safe "Apply calendar only", and Step 7 saved-calendar flow.
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.4');
+  // 1. Calendar math & Italian holidays (including Oct 4 from 2026)
+  assert.equal(a.calGregorianEaster(2026),'2026-04-05');
+  assert.ok(!a.calItalianHolidays(2025).includes('2025-10-04'),'Oct 4 San Francesco starts in 2026');
+  assert.ok(a.calItalianHolidays(2026).includes('2026-10-04'),'Oct 4 San Francesco must be included from 2026');
+  assert.equal(a.calNthWeekdayDate(2026,5,'SUNDAY',2),'2026-05-10');
+  assert.equal(a.calMonthlyRuleDate({kind:'monthly_nth_weekday',ordinal:1,weekday:'MONDAY'},'2026-06'),'2026-06-01');
+  assert.equal(a.calMonthlyRuleDate({kind:'monthly_day',dayOfMonth:31},'2026-02'),null,'Months without day 31 are skipped like v3.2.0');
+  assert.equal(a.calMonthlyRuleDate({kind:'monthly_day',dayOfMonth:31},'2026-01'),'2026-01-31');
+
+  // 2. normalizeStoredCalendar & expandCalendarFrames with exclusions, local holidays, and holidaySnapshot
+  const rangedCal=a.normalizeStoredCalendar({
+   name:'ZTL Feriale IT',
+   timeZone:'Europe/Rome',
+   startDate:'2026-05-01',
+   endDate:'2026-05-31',
+   repeatYearly:false,
+   slots:[{weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'],allDay:false,fromTime:'08:00',toTime:'18:00'}],
+   holidaySelectionEnabled:true,
+   holidayCountry:'IT',
+   holidayRegion:'',
+   holidaySnapshot:{
+    country:'IT',region:'',firstYear:2026,lastYear:2026,
+    dates:['2026-05-01'],fetchedAt:'2026-01-01T00:00:00Z',
+    periodStart:'2026-05-01',periodEnd:'2026-05-31'
+   },
+   localAnnualHolidays:[{name:'Santo Patrono',month:5,day:15}],
+   excludedRanges:[{startDate:'2026-05-20',endDate:'2026-05-21',label:'Lavori'}],
+   specialRules:[]
+  });
+  const rangedFrames=a.expandCalendarFrames(rangedCal);
+  assert.equal(rangedFrames.length,3,'May 1 (Fri), May 15 (Fri), and May 20-21 (Wed-Thu) must split May into 3 weekday frames');
+  assert.equal(rangedFrames[0].startDate,'2026-05-02');
+  assert.equal(rangedFrames[0].endDate,'2026-05-14');
+  assert.equal(rangedFrames[1].startDate,'2026-05-16');
+  assert.equal(rangedFrames[1].endDate,'2026-05-19');
+  assert.equal(rangedFrames[2].startDate,'2026-05-22');
+  assert.equal(rangedFrames[2].endDate,'2026-05-31');
+
+  // 3. Legacy IT compatibility (v3.2.0 excludeNationalHolidays without holidaySnapshot)
+  const legacyItCal=a.normalizeStoredCalendar({
+   name:'Legacy IT',
+   timeZone:'Europe/Rome',
+   startDate:'2026-04-20',
+   endDate:'2026-05-05',
+   slots:[{weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'],allDay:true}],
+   holidayCountry:'IT',
+   excludeNationalHolidays:true,
+   specialRules:[]
+  });
+  assert.ok(legacyItCal.holidaySnapshot.dates.includes('2026-05-01'));
+  assert.ok(a.expandCalendarFrames(legacyItCal).length>=2);
+
+  // 4. Special recurrences (monthly_nth_weekday, monthly_day, nth_weekday, easter) + SAFE12 >12 guard
+  const monthlyCal=a.normalizeStoredCalendar({
+   name:'Pulizia Mensile',
+   timeZone:'Europe/Rome',
+   slots:[],
+   specialRules:[{kind:'monthly_nth_weekday',ordinal:1,weekday:'MONDAY',allDay:false,fromTime:'06:00',toTime:'09:00'}],
+   monthlyWindowStart:'2026-01',
+   monthlyWindowMonths:4
+  });
+  const monthlyFrames=a.expandCalendarFrames(monthlyCal);
+  assert.equal(monthlyFrames.length,4);
+  assert.equal(monthlyFrames[0].startDate,'2026-01-05');
+  assert.equal(monthlyFrames[3].startDate,'2026-04-06');
+
+  const easterCal=a.normalizeStoredCalendar({
+   name:'Pasquetta',
+   timeZone:'Europe/Rome',
+   slots:[],
+   specialRules:[{kind:'easter',offsetDays:1,allDay:true}],
+   specialStartYear:2026,
+   specialEndYear:2027
+  });
+  const easterFrames=a.expandCalendarFrames(easterCal);
+  assert.equal(easterFrames.length,2);
+  assert.equal(easterFrames[0].startDate,'2026-04-06');
+
+  assert.throws(()=>a.expandCalendarFrames({
+   name:'Too Many Frames',
+   timeZone:'Europe/Rome',
+   slots:[],
+   specialRules:[
+    {kind:'monthly_day',dayOfMonth:1,allDay:true},
+    {kind:'monthly_day',dayOfMonth:15,allDay:true}
+   ],
+   monthlyWindowStart:'2026-01',
+   monthlyWindowMonths:7
+  }),/conversion_overbudget/,'14 generated frames must be rejected by SAFE12');
+
+  // 5. Expiry alerts & assisted monthly renewal
+  const alerts=a.collectCalendarExpiryAlerts([monthlyCal],'2026-03-25');
+  assert.equal(alerts.length,1,'Calendar expiring 2026-04-06 must alert on 2026-03-25');
+  assert.equal(alerts[0].expired,false);
+  assert.equal(alerts[0].monthly,true);
+  assert.equal(alerts[0].date,'2026-04-06');
+  const renewed=a.buildRenewedMonthlyCalendar(monthlyCal,'2026-03-25');
+  assert.equal(renewed.monthlyWindowStart,'2026-05');
+  assert.equal(renewed.monthlyWindowMonths,4);
+
+  // 6. Nager.Holidays API mock (fetchPublicHolidays + buildHolidaySnapshotFromApi)
+  await assert.rejects(()=>a.fetchPublicHolidays('IT',2026,null),/cal_network_denied/);
+  const requestedUrls=[];
+  const mockGm=opts=>{
+   requestedUrls.push(opts.url);
+   opts.onload({
+    status:200,
+    responseText:JSON.stringify([
+     {date:'2026-01-01',global:true,counties:null},
+     {date:'2026-05-01',global:true,counties:null},
+     {date:'2026-06-24',global:false,counties:['IT-52']}
+    ])
+   });
+  };
+  const snapIT=await a.buildHolidaySnapshotFromApi('it','','2026-01-01','2026-12-31',(cc,y)=>a.fetchPublicHolidays(cc,y,mockGm));
+  assert.deepEqual(requestedUrls,['https://nagerholidays.com/api/v4/Holidays/IT/2026']);
+  assert.ok(snapIT.dates.includes('2026-01-01'));
+  assert.ok(snapIT.dates.includes('2026-10-04'),'IT national snapshot must supplement Oct 4 from 2026');
+  assert.ok(!snapIT.dates.includes('2026-06-24'),'Regional holiday excluded when no region is set');
+  await assert.rejects(
+   ()=>a.fetchPublicHolidays('IT',2026,opts=>opts.onload({status:500,responseText:'err'})),
+   /cal_network_error/
+  );
+
+  // 7. Storage CRUD (rmcal:) + automatic unlinking of presets referencing deleted calendar
+  const calMap=new Map();
+  const calStorage={
+   get length(){return calMap.size;},
+   key:i=>Array.from(calMap.keys())[i]??null,
+   getItem:k=>calMap.has(k)?calMap.get(k):null,
+   setItem:(k,v)=>calMap.set(k,String(v)),
+   removeItem:k=>calMap.delete(k)
+  };
+  const savedCal=a.writeLocalCalendar(calStorage,rangedCal);
+  assert.ok(/^cal-/.test(savedCal.id));
+  assert.equal(a.listLocalCalendars(calStorage).length,1);
+  assert.equal(a.readLocalCalendar(calStorage,savedCal.id).name,'ZTL Feriale IT');
+
+  const mkRule=(dir,fromTime,toTime,editable=true,weekdays=['MONDAY'])=>({
+   defaultType:'FREE',description:null,direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,editable,
+   vehicleRules:{BLOCKED:[{vehicleTypes:['TAXI'],minPassengers:0,licensePlateRule:null,subscriptions:[]}]},
+   timeFrames:[{weekdays,fromTime,toTime,startDate:null,endDate:null,repeatYearly:false,dayAlternation:null,timeZone:null}]
+  });
+  const mkLockedRule=(dir)=>({
+   defaultType:'BLOCKED',description:'Locked',direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,editable:false,
+   vehicleRules:{},
+   timeFrames:[{weekdays:['SUNDAY'],fromTime:null,toTime:null,startDate:null,endDate:null,repeatYearly:false,dayAlternation:null,timeZone:null}]
+  });
+  const srcSeg={
+   id:901,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','08:00','10:00',true,['MONDAY'])]
+  };
+  const linkedPreset=a.buildPresetFromSegment(srcSeg,null,{preserveCalendarId:savedCal.id});
+  a.writeLocalPreset(calStorage,'PresetConCal',linkedPreset);
+  assert.equal(a.readLocalPreset(calStorage,'PresetConCal').calendarId,savedCal.id);
+
+  // 8. buildPresetApplyPlan with linked calendar expands calendar frames onto preset template
+  const dstSeg={id:902,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const presetCalPlan=a.buildPresetApplyPlan(
+   linkedPreset,
+   [{segment:dstSeg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}],
+   {calendar:savedCal}
+  );
+  assert.equal(presetCalPlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(presetCalPlan.segmentPlans[0].plan.addition.candidateRestrictions.length,3,
+   'Linked calendar must expand its 3 frames into 3 restrictions matching v3.2.0');
+
+  // 9. buildCalendarOnlyApplyPlan (fail-closed on editable:false, 2 editable segments, empty segment block, SAFE12 global block)
+  const segEditableAndLocked={
+   id:910,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','08:00','10:00',true,['MONDAY']),mkLockedRule('REV')]
+  };
+  const lockedCalOnly=a.buildCalendarOnlyApplyPlan(savedCal,[
+   {segment:segEditableAndLocked,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+  ]);
+  assert.equal(lockedCalOnly.status,'BLOCKED','Segment with editable:false must be blocked fail-closed');
+  assert.ok(lockedCalOnly.blockers.includes('preservation_field_permission'));
+
+  const segEditable1={
+   id:910,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','08:00','10:00',true,['MONDAY'])]
+  };
+  const segEditable2={
+   id:911,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','09:00','12:00',true,['TUESDAY'])]
+  };
+  const calOnlyPlan=a.buildCalendarOnlyApplyPlan(savedCal,[
+   {segment:segEditable1,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}},
+   {segment:segEditable2,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+  ]);
+  assert.equal(calOnlyPlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(calOnlyPlan.segmentPlans[0].plan.addition.candidateRestrictions.length,3,'editable:true restriction expands to 3 calendar frames');
+  assert.equal(calOnlyPlan.segmentPlans[1].plan.addition.candidateRestrictions.length,3);
+  assert.equal(calOnlyPlan.safe12.timeFrames,6,'3 + 3 = 6 total frames');
+
+  const emptyCalOnly=a.buildCalendarOnlyApplyPlan(savedCal,[
+   {segment:dstSeg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+  ]);
+  assert.equal(emptyCalOnly.status,'BLOCKED');
+  assert.ok(emptyCalOnly.blockers.includes('cal_empty_segment_error'));
+
+  // Global SAFE12 block: 4 frames x 4 segments = 16 > 12
+  const fourSegEntries=[1,2,3,4].map(n=>({
+   segment:{...segEditable2,id:920+n},
+   access:{hasPermissions:true,isRoadTypeDrivable:true},
+   isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}
+  }));
+  const overSafe12CalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,fourSegEntries);
+  assert.equal(overSafe12CalOnly.status,'BLOCKED');
+  assert.ok(overSafe12CalOnly.safe12.overLimit,'16 total frames must exceed SAFE12');
+
+  // 10. serializeDraftForSdk & previewRestrictionConflicts with savedCalendarFrames
+  const draftWithCal=a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['TAXI']},
+   dstSeg,
+   {startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[{fromTime:'08:00',toTime:'18:00'}]},
+   {},{},{enabled:false,conditions:[]},
+   {savedCalendarFrames:rangedFrames}
+  );
+  assert.equal(draftWithCal.status,'CANDIDATE_READY');
+  assert.equal(draftWithCal.candidateRestrictions.length,3);
+  const conflictWithCal=a.previewRestrictionConflicts(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['TAXI']},
+   dstSeg,
+   {startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[{fromTime:'08:00',toTime:'18:00'}]},
+   {savedCalendarFrames:rangedFrames}
+  );
+  assert.equal(conflictWithCal.status,'NONE');
+
+  // Deleting calendar unlinks referencing presets
+  a.deleteLocalCalendar(calStorage,savedCal.id);
+  assert.equal(a.listLocalCalendars(calStorage).length,0);
+  assert.equal(a.readLocalPreset(calStorage,'PresetConCal').calendarId,null,'Deleting calendar must unlink preset calendarId');
+
+  // 11. Fake-DOM end-to-end test: create calendar -> link to preset -> apply preset -> apply calendar only -> Step 7 saved calendar -> delete calendar
+  const vmStoreMap=new Map();
+  const vmStorage={
+   get length(){return vmStoreMap.size;},
+   key:i=>Array.from(vmStoreMap.keys())[i]??null,
+   getItem:k=>vmStoreMap.has(k)?vmStoreMap.get(k):null,
+   setItem:(k,v)=>vmStoreMap.set(k,String(v)),
+   removeItem:k=>vmStoreMap.delete(k)
+  };
+  const mkEl=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc.body)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},
+    getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},
+    getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},
+    close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,body:null,
+   createElement(t){return mkEl(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.body.querySelector('#'+id);},
+   querySelectorAll(s){return this.body.querySelectorAll(s);}
+  };
+  fakeDoc.body=mkEl('body');
+  const paneEl=fakeDoc.createElement('div');
+  fakeDoc.body.append(paneEl);
+  const seg1={
+   id:951,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','08:00','10:00',true,['MONDAY'])]
+  };
+  const seg2={
+   id:952,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   restrictions:[]
+  };
+  const seg3={
+   id:953,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,
+   restrictions:[mkRule('FWD','07:00','09:00',true,['WEDNESDAY'])]
+  };
+  const segsById=new Map([[951,seg1],[952,seg2],[953,seg3]]);
+  let selIds=[951];
+  const vmUpdates=[];
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc.createElement('span'),tabPane:paneEl})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{
+    getSelection:async()=>({objectType:'segment',ids:[...selIds]}),
+    undo:async()=>{}
+   },
+   DataModel:{
+    Segments:{
+     getById:async({segmentId})=>segsById.get(segmentId)||null,
+     getAddress:async()=>({country:{id:1,name:'Italy',abbr:'IT'}}),
+     hasPermissions:async()=>true,
+     isTollSegment:async()=>false,
+     isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      vmUpdates.push({segmentId,restrictions});
+      const target=segsById.get(segmentId);
+      if(target)target.restrictions=restrictions.map(r=>({
+       ...r,editable:r.editable===false?false:true
+      }));
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  let refreshCb=null;
+  const warnings=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{
+    getWmeSdk:()=>fakeSdk,
+    localStorage:vmStorage,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,
+   setInterval:fn=>{refreshCb=fn;return 1;},
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+
+  // Create calendar via editor modal
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true').click();
+  const edDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(edDlg&&edDlg.open&&edDlg.dataset?.guidedCalendarEditor==='true','Calendar editor dialog must open');
+  const calNameIn=edDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
+  calNameIn.value='Cal_5D_Test';
+  for(const fn of (calNameIn.listeners.input||[]))fn({});
+  const calSaveBtn=edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true');
+  assert.equal(calSaveBtn.disabled,false,'Valid calendar must enable Save button');
+  calSaveBtn.click();
+  const calsAfterSave=a.listLocalCalendars(vmStorage);
+  assert.equal(calsAfterSave.length,1);
+  assert.equal(calsAfterSave[0].name,'Cal_5D_Test');
+
+  // Save preset from seg1 and link calendar to it
+  const pNameIn=rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedPresetNameInput==='true');
+  pNameIn.value='Preset_5D';
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetSaveBtn==='true').click();
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarLinkBtn==='true').click();
+  assert.equal(a.readLocalPreset(vmStorage,'Preset_5D').calendarId,calsAfterSave[0].id);
+
+  // Switch to seg2 (empty) and apply preset with linked calendar
+  selIds=[952];
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  const pDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(pDlg.querySelectorAll('p').some(p=>p.dataset?.guidedPresetCalendarNote==='true'),'Preset preview must show linked calendar notice');
+  const pCb=pDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  pCb.checked=true;for(const fn of (pCb.listeners.change||[]))fn({});
+  pDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.ok(pDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,1);
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].fromTime,'08:00');
+  assert.equal(vmUpdates[0].restrictions[0].timeFrames[0].toTime,'18:00');
+  pDlg.close();
+
+  // Switch to [951, 953] and run "Apply calendar only"
+  selIds=[951,953];
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  const cDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(cDlg&&cDlg.open&&cDlg.dataset?.guidedCalendarApplyPreview==='true','Calendar-only preview must open');
+  const cCb=cDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cCb.checked=true;for(const fn of (cCb.listeners.change||[]))fn({});
+  cDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.ok(cDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,3,'Calendar-only batch must update both seg 951 and seg 953');
+  assert.equal(vmUpdates[2].restrictions.length,1,'Seg 953 must have its editable restriction updated');
+  assert.equal(vmUpdates[2].restrictions[0].timeFrames[0].toTime,'18:00');
+  cDlg.close();
+
+  // Wizard Step 7 saved calendar flow on fresh empty seg 954
+  const seg4={id:954,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  segsById.set(954,seg4);
+  selIds=[954];
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const wDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const wNext=()=>wDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 0 -> 1
+  const wSeg=wDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  wSeg.checked=true;for(const fn of (wSeg.listeners.change||[]))fn({});
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 1 -> 2
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 2 -> 3
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 3 -> 4 (BLOCKED)
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 4 -> 7
+  const step7Sel=wDlg.querySelectorAll('select').find(s=>s.dataset?.guidedStep7Calendar==='true');
+  assert.ok(step7Sel,'Step 7 must show saved calendar selector');
+  step7Sel.value=calsAfterSave[0].id;
+  for(const fn of (step7Sel.listeners.change||[]))fn({});
+  wNext().click();await new Promise(r=>setTimeout(r,30)); // step 7 -> 6
+  assert.ok(wDlg.querySelectorAll('p').some(p=>p.dataset?.guidedSavedCalSummary==='true'),'Step 6 must display saved calendar summary');
+  const wCb=wDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  wCb.checked=true;for(const fn of (wCb.listeners.change||[]))fn({});
+  wDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.ok(wDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
+  assert.equal(vmUpdates.length,4);
+  assert.equal(vmUpdates[3].restrictions[0].timeFrames[0].toTime,'18:00');
+  wDlg.close();
+
+  // Delete calendar from sidebar and verify preset is unlinked
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarDeleteBtn==='true').click();
+  assert.equal(a.listLocalCalendars(vmStorage).length,0);
+  assert.equal(a.readLocalPreset(vmStorage,'Preset_5D').calendarId,null);
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 5D calendar flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.3
-// @description  Guided segment and lane restrictions (Phase 5C: local rtmgr: presets 100% compatible with v3.2.0, multi-segment + global SAFE12, separate A->B and B->A schedules, TOLL exemptions, overnight ranges, special lanes HOV/HOT/EXPRESS/BUS/FAST and motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.4
+// @description  Guided segment and lane restrictions (Phase 5D: advanced rmcal: calendars with Nager.Holidays, exclusions, monthly recurrences & renewal, local rtmgr: presets, multi-segment + global SAFE12, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -11,18 +11,29 @@
 // @exclude      https://beta.waze.com/editor/sdk/*
 // @exclude      https://www.waze.com/*/editor/sdk/*
 // @exclude      https://beta.waze.com/*/editor/sdk/*
+// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
+// @connect      nagerholidays.com
 // @run-at       document-idle
 // @license      MIT
 // ==/UserScript==
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.3";
+    const VERSION = "4.0.0-beta.4";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
     const PRESET_DIR = Object.freeze({ A_TO_B:"A_TO_B", B_TO_A:"B_TO_A", TWO_WAY:"TWO_WAY", UNKNOWN:"UNKNOWN" });
+    const CAL_STORAGE_PREFIX = "rmcal:";
+    const HOLIDAY_API = "https://nagerholidays.com/api/v4/Holidays";
+    const MAX_SPECIAL_YEARS = 5;
+    const MAX_EXCLUSION_DAYS = 1830;
+    const MAX_CUSTOM_EXCLUSIONS = 25;
+    const MAX_LOCAL_ANNUAL_HOLIDAYS = 25;
+    const MAX_SPECIAL_OCCURRENCES = 12;
+    const MAX_MONTHLY_MONTHS = 12;
+    const EXPIRY_WARNING_DAYS = 30;
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
@@ -515,7 +526,63 @@
         preset_empty_segment:["Seleziona un solo segmento con almeno una restrizione per salvare un preset.","Select a single segment with at least one restriction to save a preset.","Sélectionnez un seul segment avec au moins une restriction pour enregistrer un préréglage.","Selecciona un solo segmento con al menos una restricción para guardar un preajuste.","Wähle ein einzelnes Segment mit mindestens einer Beschränkung zum Speichern.","Seleciona um único segmento com pelo menos uma restrição para guardar uma predefinição."],
         preset_two_way_badge:["doppio senso","two-way","double sens","doble sentido","beide Richtungen","dois sentidos"],
         preset_corrupt_error:["Preset non leggibile o formato non supportato.","Preset is unreadable or uses an unsupported format.","Préréglage illisible ou format non pris en charge.","Preajuste ilegible o formato no compatible.","Vorlage unlesbar oder nicht unterstütztes Format.","Predefinição ilegível ou formato não suportado."],
-        preset_storage_unavailable:["Archivio locale del browser (localStorage) non disponibile.","Browser local storage (localStorage) is unavailable.","Stockage local du navigateur (localStorage) indisponible.","Almacenamiento local del navegador (localStorage) no disponible.","Lokaler Browserspeicher (localStorage) nicht verfügbar.","Armazenamento local do navegador (localStorage) indisponível."]
+        preset_storage_unavailable:["Archivio locale del browser (localStorage) non disponibile.","Browser local storage (localStorage) is unavailable.","Stockage local du navigateur (localStorage) indisponible.","Almacenamiento local del navegador (localStorage) no disponible.","Lokaler Browserspeicher (localStorage) nicht verfügbar.","Armazenamento local do navegador (localStorage) indisponível."],
+        cal_section_title:["Calendari avanzati (compatibili v3.2)","Advanced calendars (v3.2 compatible)","Calendriers avancés (compatibles v3.2)","Calendarios avanzados (compatibles v3.2)","Erweiterte Kalender (v3.2-kompatibel)","Calendários avançados (compatíveis v3.2)"],
+        cal_select_placeholder:["-- Seleziona un calendario --","-- Select a calendar --","-- Sélectionnez un calendrier --","-- Selecciona un calendario --","-- Kalender auswählen --","-- Seleciona um calendário --"],
+        cal_none_saved:["Nessun calendario avanzato salvato.","No advanced calendars saved.","Aucun calendrier avancé enregistré.","No hay calendarios avanzados guardados.","Keine erweiterten Kalender gespeichert.","Nenhum calendário avançado guardado."],
+        cal_new_btn:["Nuovo calendario","New calendar","Nouveau calendrier","Nuevo calendario","Neuer Kalender","Novo calendário"],
+        cal_edit_btn:["Modifica","Edit","Modifier","Editar","Bearbeiten","Editar"],
+        cal_apply_only_btn:["Applica solo calendario","Apply calendar only","Appliquer calendrier seul","Aplicar solo calendario","Nur Kalender anwenden","Aplicar só calendário"],
+        cal_link_preset_btn:["Collega al preset","Link to preset","Lier au préréglage","Vincular al preajuste","Mit Vorlage verknüpfen","Ligar à predefinição"],
+        cal_unlink_preset_btn:["Scollega dal preset","Unlink from preset","Délier du préréglage","Desvincular del preajuste","Von Vorlage trennen","Desligar da predefinição"],
+        cal_delete_btn:["Elimina","Delete","Supprimer","Eliminar","Löschen","Eliminar"],
+        cal_renew_btn:["Rinnova","Renew","Renouveler","Renovar","Verlängern","Renovar"],
+        cal_editor_title:["Editor calendario avanzato","Advanced calendar editor","Éditeur de calendrier avancé","Editor de calendario avanzado","Erweiterter Kalender-Editor","Editor de calendário avançado"],
+        cal_name_label:["Nome del calendario","Calendar name","Nom du calendrier","Nombre del calendario","Kalendername","Nome do calendário"],
+        cal_timezone_label:["Fuso orario (IANA, es. Europe/Rome)","Time zone (IANA, e.g. Europe/Rome)","Fuseau horaire (IANA, ex. Europe/Rome)","Zona horaria (IANA, ej. Europe/Rome)","Zeitzone (IANA, z. B. Europe/Rome)","Fuso horário (IANA, ex. Europe/Rome)"],
+        cal_ranged_label:["Limita a un intervallo di date preciso","Limit to an exact date range","Limiter à une période précise","Limitar a un intervalo de fechas","Auf einen genauen Zeitraum begrenzen","Limitar a um intervalo de datas"],
+        cal_repeat_yearly_label:["Ripeti ogni anno","Repeat yearly","Répéter chaque année","Repetir cada año","Jährlich wiederholen","Repetir todos os anos"],
+        cal_slots_title:["Fasce settimanali","Weekly time slots","Plages hebdomadaires","Franjas semanales","Wöchentliche Zeitfenster","Horários semanais"],
+        cal_holidays_title:["Escludi festività pubbliche (Nager.Holidays)","Exclude public holidays (Nager.Holidays)","Exclure les jours fériés (Nager.Holidays)","Excluir festivos públicos (Nager.Holidays)","Gesetzliche Feiertage ausschließen (Nager.Holidays)","Excluir feriados públicos (Nager.Holidays)"],
+        cal_holiday_country:["Paese ISO (2 lettere, es. IT)","Country ISO (2 letters, e.g. IT)","Pays ISO (2 lettres, ex. FR)","País ISO (2 letras, ej. ES)","Land ISO (2 Buchstaben, z. B. DE)","País ISO (2 letras, ex. PT)"],
+        cal_holiday_region:["Regione ISO opzionale (es. IT-25)","Optional Region ISO (e.g. DE-BY)","Région ISO facultative (ex. FR-IDF)","Región ISO opcional (ej. ES-MD)","Optionale Region ISO (z. B. DE-BY)","Região ISO opcional (ex. PT-11)"],
+        cal_holiday_load_btn:["Carica festività","Load holidays","Charger les jours fériés","Cargar festivos","Feiertage laden","Carregar feriados"],
+        cal_holiday_loading:["Caricamento festività da nagerholidays.com…","Loading holidays from nagerholidays.com…","Chargement des jours fériés…","Cargando festivos…","Feiertage werden geladen…","A carregar feriados…"],
+        cal_holiday_loaded:["Festività caricate","Holidays loaded","Jours fériés chargés","Festivos cargados","Feiertage geladen","Feriados carregados"],
+        cal_holiday_none:["Nessun archivio festività caricato.","No holiday snapshot loaded.","Aucune archive de jours fériés.","Sin archivo de festivos cargado.","Keine Feiertagsdaten geladen.","Nenhum ficheiro de feriados carregado."],
+        cal_local_holidays_title:["Festività locali annuali (es. Santo Patrono)","Local annual holidays","Fêtes locales annuelles","Festivos locales anuales","Lokale jährliche Feiertage","Feriados locais anuais"],
+        cal_local_holiday_add:["+ Festa locale","+ Local holiday","+ Fête locale","+ Festivo local","+ Lokaler Feiertag","+ Feriado local"],
+        cal_exclusions_title:["Esclusioni personalizzate (date o intervalli)","Custom exclusions (dates or ranges)","Exclusions personnalisées","Exclusiones personalizadas","Benutzerdefinierte Ausschlüsse","Exclusões personalizadas"],
+        cal_exclusion_add:["+ Esclusione","+ Exclusion","+ Exclusion","+ Exclusión","+ Ausschluss","+ Exclusão"],
+        cal_special_title:["Ricorrenze speciali (mensili, annuali, Pasqua)","Special recurrences (monthly, yearly, Easter)","Récurrences spéciales (mensuelles, annuelles, Pâques)","Recurrencias especiales (mensuales, anuales, Pascua)","Besondere Wiederholungen (monatlich, jährlich, Ostern)","Recorrências especiais (mensais, anuais, Páscoa)"],
+        cal_special_add:["+ Ricorrenza","+ Recurrence","+ Récurrence","+ Recurrencia","+ Wiederholung","+ Recorrência"],
+        cal_special_years:["Anni ricorrenze annuali/Pasqua","Years for yearly/Easter rules","Années pour règles annuelles/Pâques","Años para reglas anuales/Pascua","Jahre für jährliche/Oster-Regeln","Anos para regras anuais/Páscoa"],
+        cal_monthly_start:["Mese iniziale finestra mensile (YYYY-MM)","Monthly window start (YYYY-MM)","Mois de début mensuel (AAAA-MM)","Mes inicial mensual (AAAA-MM)","Startmonat monatliches Fenster (JJJJ-MM)","Mês inicial mensal (AAAA-MM)"],
+        cal_monthly_months:["Numero mesi (1–12)","Months count (1–12)","Nombre de mois (1–12)","Número de meses (1–12)","Anzahl Monate (1–12)","Número de meses (1–12)"],
+        cal_special_monthly_nth:["Mensile: N-esimo giorno della settimana","Monthly: Nth weekday","Mensuel : N-ième jour de la semaine","Mensual: N-ésimo día de la semana","Monatlich: N-ter Wochentag","Mensal: N-ésimo dia da semana"],
+        cal_special_monthly_day:["Mensile: giorno del mese (1–31)","Monthly: day of month (1–31)","Mensuel : jour du mois (1–31)","Mensual: día del mes (1–31)","Monatlich: Tag des Monats (1–31)","Mensal: dia do mês (1–31)"],
+        cal_special_nth:["Annuale: N-esimo giorno della settimana","Yearly: Nth weekday","Annuel : N-ième jour de la semaine","Anual: N-ésimo día de la semana","Jährlich: N-ter Wochentag","Anual: N-ésimo dia da semana"],
+        cal_special_easter:["Pasqua (± giorni)","Easter (± days)","Pâques (± jours)","Pascua (± días)","Ostern (± Tage)","Páscoa (± dias)"],
+        cal_preview_title:["Anteprima fasce generate (SAFE12)","Generated time frames preview (SAFE12)","Aperçu des plages générées (SAFE12)","Vista previa de franjas generadas (SAFE12)","Vorschau erzeugter Zeitfenster (SAFE12)","Pré-visualização dos intervalos (SAFE12)"],
+        cal_save_btn:["Salva calendario","Save calendar","Enregistrer le calendrier","Guardar calendario","Kalender speichern","Guardar calendário"],
+        cal_saved_ok:["Calendario salvato localmente.","Calendar saved locally.","Calendrier enregistré localement.","Calendario guardado localmente.","Kalender lokal gespeichert.","Calendário guardado localmente."],
+        cal_deleted_ok:["Calendario eliminato.","Calendar deleted.","Calendrier supprimé.","Calendario eliminado.","Kalender gelöscht.","Calendário eliminado."],
+        cal_linked_ok:["Calendario collegato al preset selezionato.","Calendar linked to the selected preset.","Calendrier lié au préréglage sélectionné.","Calendario vinculado al preajuste seleccionado.","Kalender mit der gewählten Vorlage verknüpft.","Calendário ligado à predefinição selecionada."],
+        cal_unlinked_ok:["Calendario scollegato dal preset.","Calendar unlinked from preset.","Calendrier délié du préréglage.","Calendario desvinculado del preajuste.","Kalender von Vorlage getrennt.","Calendário desligado da predefinição."],
+        cal_confirm_delete:["Eliminare questo calendario avanzato? Eventuali preset collegati verranno scollegati.","Delete this advanced calendar? Linked presets will be unlinked.","Supprimer ce calendrier avancé ? Les préréglages liés seront déliés.","¿Eliminar este calendario avanzado? Los preajustes vinculados se desvincularán.","Diesen erweiterten Kalender löschen? Verknüpfte Vorlagen werden getrennt.","Eliminar este calendário avançado? As predefinições ligadas serão desligadas."],
+        cal_apply_only_title:["Anteprima «Applica solo calendario»","“Apply calendar only” preview","Aperçu « Appliquer calendrier seul »","Vista previa «Aplicar solo calendario»","Vorschau „Nur Kalender anwenden“","Pré-visualização «Aplicar só calendário»"],
+        cal_expiry_title:["Scadenze calendari da controllare","Calendar expirations to review","Échéances de calendriers à vérifier","Vencimientos de calendarios por revisar","Kalenderabläufe prüfen","Validades de calendários a rever"],
+        cal_expired_badge:["Scaduto","Expired","Expiré","Caducado","Abgelaufen","Expirado"],
+        cal_expiring_badge:["In scadenza","Expiring soon","Expire bientôt","Próximo a caducar","Läuft bald ab","A expirar"],
+        cal_step7_saved_label:["Oppure usa un calendario avanzato salvato (rmcal:)","Or use a saved advanced calendar (rmcal:)","Ou utiliser un calendrier avancé enregistré (rmcal:)","O usar un calendario avanzado guardado (rmcal:)","Oder gespeicherten erweiterten Kalender nutzen (rmcal:)","Ou usar um calendário avançado guardado (rmcal:)"],
+        cal_step7_manual_opt:["-- Inserimento manuale --","-- Manual schedule --","-- Saisie manuelle --","-- Horario manual --","-- Manuelle Eingabe --","-- Horário manual --"],
+        cal_step7_using_note:["Fasce temporali prese dal calendario avanzato selezionato:","Time frames loaded from the selected advanced calendar:","Plages horaires chargées depuis le calendrier sélectionné :","Franjas horarias cargadas del calendario seleccionado:","Zeitfenster aus dem gewählten Kalender geladen:","Intervalos carregados do calendário selecionado:"],
+        cal_invalid_error:["Calendario non valido o incompleto: controlla nome, fuso orario, date, festività e fasce (max 12 SAFE12).","Invalid or incomplete calendar: check name, time zone, dates, holidays and slots (max 12 SAFE12).","Calendrier invalide ou incomplet : vérifiez nom, fuseau, dates, jours fériés et plages (max 12 SAFE12).","Calendario no válido o incompleto: revisa nombre, zona horaria, fechas, festivos y franjas (máx. 12 SAFE12).","Ungültiger oder unvollständiger Kalender: Name, Zeitzone, Daten, Feiertage und Zeitfenster prüfen (max. 12 SAFE12).","Calendário inválido ou incompleto: verifica nome, fuso horário, datas, feriados e intervalos (máx. 12 SAFE12)."],
+        cal_network_denied:["Tampermonkey non ha concesso GM_xmlhttpRequest per nagerholidays.com. Aggiorna lo script e autorizza il dominio.","Tampermonkey did not grant GM_xmlhttpRequest for nagerholidays.com. Update the script and allow the domain.","Tampermonkey n’a pas accordé GM_xmlhttpRequest pour nagerholidays.com.","Tampermonkey no concedió GM_xmlhttpRequest para nagerholidays.com.","Tampermonkey hat GM_xmlhttpRequest für nagerholidays.com nicht freigegeben.","O Tampermonkey não concedeu GM_xmlhttpRequest para nagerholidays.com."],
+        cal_network_error:["Impossibile contattare nagerholidays.com: controlla connessione e autorizzazione Tampermonkey.","Unable to reach nagerholidays.com: check connection and Tampermonkey permission.","Impossible de joindre nagerholidays.com.","No se pudo contactar con nagerholidays.com.","nagerholidays.com nicht erreichbar.","Não foi possível contactar nagerholidays.com."],
+        cal_empty_segment_error:["Uno o più segmenti non hanno restrizioni modificabili su cui applicare il calendario.","One or more segments have no editable restrictions to apply the calendar to.","Un ou plusieurs segments n’ont aucune restriction modifiable pour appliquer le calendrier.","Uno o más segmentos no tienen restricciones editables para aplicar el calendario.","Mindestens ein Segment hat keine bearbeitbaren Beschränkungen für den Kalender.","Um ou mais segmentos não têm restrições editáveis para aplicar o calendário."],
+        cal_linked_calendar_note:["Calendario avanzato collegato applicato (espansione automatica fasce):","Linked advanced calendar applied (automatic frame expansion):","Calendrier avancé lié appliqué (expansion automatique) :","Calendario avanzado vinculado aplicado (expansión automática):","Verknüpfter erweiterter Kalender angewendet (automatische Erweiterung):","Calendário avançado ligado aplicado (expansão automática):"],
+        cal_linked_missing_error:["Il calendario collegato al preset non esiste più. Ricollega o scollega il calendario.","The calendar linked to this preset no longer exists. Relink or unlink it.","Le calendrier lié à ce préréglage n’existe plus.","El calendario vinculado a este preajuste ya no existe.","Der mit dieser Vorlage verknüpfte Kalender existiert nicht mehr.","O calendário ligado a esta predefinição já não existe."]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -1587,7 +1654,8 @@
         const listed=listExistingRestrictions(segment);
         if(!listed.available)return {status:"UNKNOWN",items:[],verified:false,saveAllowed:false};
         const normalized=normalizeDraft(draft,segment);
-        const proposed=normalizeRedSchedule(schedule).timeFrames;
+        const proposed=Array.isArray(proposal?.savedCalendarFrames)&&proposal.savedCalendarFrames.length?
+            proposal.savedCalendarFrames:normalizeRedSchedule(schedule).timeFrames;
         const targetScope=LANE_SCOPE_CANDIDATES[normalized.scope];
         const directionSet=value=>value==="BOTH"?["FWD","REV"]:
             value==="FWD"||value==="REV"?[value]:null;
@@ -2135,8 +2203,11 @@
     // Never invokes updateSegment or mutates WME state.
     function serializeDraftForSdk(draft,segment,schedule,vehicleRules,permits,motorDraft,options={}) {
         const normalized=normalizeDraft(draft,segment);
-        const splitActive=Boolean(options?.directionalSchedules?.enabled && normalized.direction==="BOTH");
-        const directionalEntries=normalizeDirectionalSchedules(draft,schedule,splitActive?options.directionalSchedules:null);
+        const hasSavedFrames=Array.isArray(options?.savedCalendarFrames)&&options.savedCalendarFrames.length>0;
+        const splitActive=Boolean(!hasSavedFrames && options?.directionalSchedules?.enabled && normalized.direction==="BOTH");
+        const directionalEntries=hasSavedFrames?
+            [{direction:normalized.direction,schedule:{timeFrames:options.savedCalendarFrames}}]:
+            normalizeDirectionalSchedules(draft,schedule,splitActive?options.directionalSchedules:null);
         const allFrames=directionalEntries.flatMap(entry=>entry.schedule.timeFrames);
         const blockers=[];
         const warnings=[];
@@ -2151,7 +2222,7 @@
         const timeZone=options?.timeZone??null;
         if(timeZone!==null&&!isRecordedTimeZone(timeZone))
             blockers.push("serializer_timezone_invalid");
-        if(timeZone===null)warnings.push("serializer_timezone_unset");
+        if(timeZone===null&&!hasSavedFrames)warnings.push("serializer_timezone_unset");
         let sdkVehicleRules={};
         let ruleCount=0;
         let hasSensitiveValues=false;
@@ -2275,14 +2346,14 @@
                 laneScope,
                 laneType:laneType??null,
                 timeFrames:[{
-                    dayAlternation:null,
-                    endDate:frame.endDate,
-                    fromTime:frame.fromTime,
-                    repeatYearly:null,
-                    startDate:frame.startDate,
-                    timeZone,
-                    toTime:frame.toTime,
-                    weekdays:[...frame.weekdays]
+                    dayAlternation:frame.dayAlternation??null,
+                    endDate:frame.endDate??null,
+                    fromTime:frame.fromTime??null,
+                    repeatYearly:frame.repeatYearly??null,
+                    startDate:frame.startDate??null,
+                    timeZone:frame.timeZone??timeZone,
+                    toTime:frame.toTime??null,
+                    weekdays:Array.isArray(frame.weekdays)?[...frame.weekdays]:null
                 }],
                 vehicleRules:cloneVehicleRules()
             }))
@@ -2304,7 +2375,9 @@
     function buildStructuredBeforeAfterPlan(draft,segment,schedule,vehicleRules,permits,motorDraft,options={}) {
         const addition=serializeDraftForSdk(draft,segment,schedule,vehicleRules,permits,motorDraft,options);
         const conflicts=previewRestrictionConflicts(draft,segment,schedule,{
-            vehicleRules,motorDraft,directionalSchedules:options?.directionalSchedules??null
+            vehicleRules,motorDraft,
+            directionalSchedules:options?.directionalSchedules??null,
+            savedCalendarFrames:options?.savedCalendarFrames??null
         });
         const conflictGate=evaluateConflictGate(conflicts);
         const eligibility=inspectSegmentEligibility(segment,options?.access);
@@ -2654,7 +2727,9 @@
         blockers.push(...addition.blockers);
         const conflicts=previewRestrictionConflicts(
             draft,remainingSegment,schedule,{
-                vehicleRules,motorDraft,directionalSchedules:options?.directionalSchedules??null
+                vehicleRules,motorDraft,
+                directionalSchedules:options?.directionalSchedules??null,
+                savedCalendarFrames:options?.savedCalendarFrames??null
             }
         );
         const conflictGate=evaluateConflictGate(conflicts);
@@ -4044,6 +4119,14 @@
             return map[segmentId] ?? map[String(segmentId)] ?? null;
         };
         const globalBlockers = [];
+        let expandedCalendarFrames = null;
+        if (options?.calendar) {
+            try {
+                expandedCalendarFrames = expandCalendarFrames(options.calendar);
+            } catch (err) {
+                globalBlockers.push(err?.message === "conversion_overbudget" ? "conversion_overbudget" : "cal_invalid_error");
+            }
+        }
         const hasPresetMotoConds = preset.motorcycleConditions.some(list => Array.isArray(list) && list.length > 0);
         if (preset.hasMotorcycle && !preset.motorcycleDataCaptured && !hasPresetMotoConds) {
             globalBlockers.push("preset_moto_missing_data");
@@ -4060,18 +4143,13 @@
             const invert = shouldInvertPresetDirection(preset.sourceDirection, targetDir);
             if (invert) anyInverted = true;
             const allowedDirs = availableDirections(seg);
-            const proposedRows = preset.restrictions.map(r => {
+            const baseItems = preset.restrictions.map((r, idx) => {
                 const clone = JSON.parse(JSON.stringify(r));
                 if (invert) clone.direction = invertRestrictionDirection(clone.direction);
-                return clone;
-            });
-            if (proposedRows.some(r => !allowedDirs.includes(r.direction))) {
-                segBlockers.push("preset_direction_unavailable");
-            }
-            const proposedMotorSpecs = proposedRows.map((row, idx) => {
                 const conds = preset.motorcycleConditions[idx] || [];
                 const rawJson = preset.rawRestrictions?.[idx] ? JSON.parse(JSON.stringify(preset.rawRestrictions[idx])) : null;
-                if (rawJson && invert) rawJson.direction = row.direction;
+                if (rawJson && invert) rawJson.direction = clone.direction;
+                let motorSpec = null;
                 if (conds.length) {
                     const capacities = conds.map(c => {
                         const out = {
@@ -4085,11 +4163,37 @@
                         return out;
                     });
                     const stamp = motorStampFromCapacities(capacities);
-                    if (rawJson) return { rawJson, motorStamp: stamp, count: conds.length };
-                    return { engineCapacities: capacities, motorStamp: stamp, count: conds.length };
+                    motorSpec = rawJson ? { rawJson, motorStamp: stamp, count: conds.length } :
+                        { engineCapacities: capacities, motorStamp: stamp, count: conds.length };
                 }
-                return null;
+                return { row: clone, motorSpec };
             });
+            let finalItems = baseItems;
+            if (expandedCalendarFrames) {
+                const seenTpl = new Set();
+                const templates = baseItems.filter(item => {
+                    const copyRow = JSON.parse(JSON.stringify(item.row));
+                    delete copyRow.timeFrames;
+                    const key = JSON.stringify({ copyRow, stamp: item.motorSpec?.motorStamp || null });
+                    if (seenTpl.has(key)) return false;
+                    seenTpl.add(key);
+                    return true;
+                });
+                if (templates.length * expandedCalendarFrames.length > MAX_DRAFT_TIME_FRAMES) {
+                    segBlockers.push("conversion_overbudget");
+                    finalItems = [];
+                } else {
+                    finalItems = templates.flatMap(tpl => expandedCalendarFrames.map(frame => ({
+                        row: { ...JSON.parse(JSON.stringify(tpl.row)), timeFrames: [JSON.parse(JSON.stringify(frame))] },
+                        motorSpec: tpl.motorSpec ? JSON.parse(JSON.stringify(tpl.motorSpec)) : null
+                    })));
+                }
+            }
+            const proposedRows = finalItems.map(i => i.row);
+            const proposedMotorSpecs = finalItems.map(i => i.motorSpec);
+            if (proposedRows.some(r => !allowedDirs.includes(r.direction))) {
+                segBlockers.push("preset_direction_unavailable");
+            }
             const conflict = presetRowsConflictWithExisting(seg, proposedRows);
             if (conflict.blocked) segBlockers.push(conflict.reason || "preset_conflict_blocked");
             if (proposedRows.some(r => r.defaultType === "TOLL")) {
@@ -4185,9 +4289,692 @@
             verified: false
         };
     }
+    // Phase 5D: Advanced calendars (rmcal:) 100% compatible with stable v3.2.0,
+    // including Nager.Holidays public/regional holidays, custom exclusions, local
+    // annual holidays, monthly/yearly/Easter recurrences, and assisted renewal.
+    function calYmdUTC(year, month, day) {
+        return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+    function calDateUTC(ymd) {
+        const [y, m, d] = ymd.split("-").map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+    }
+    function calAddDays(ymd, count) {
+        const date = calDateUTC(ymd);
+        date.setUTCDate(date.getUTCDate() + count);
+        return calYmdUTC(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+    }
+    function calDaysBetween(first, last) {
+        return Math.round((calDateUTC(last) - calDateUTC(first)) / 86400000);
+    }
+    function calWeekdayAt(date) {
+        return WEEKDAYS[(date.getUTCDay() + 6) % 7];
+    }
+    function calMinutes(time) {
+        if (!isScheduleTime(time)) throw Error("cal_invalid_error");
+        const [h, m] = time.split(":").map(Number);
+        return h * 60 + m;
+    }
+    function calNthWeekdayDate(year, month, weekday, ordinal) {
+        const target = WEEKDAYS.indexOf(weekday);
+        const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const matches = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(Date.UTC(year, month - 1, day));
+            if ((d.getUTCDay() + 6) % 7 === target) matches.push(day);
+        }
+        const chosen = ordinal === -1 ? matches[matches.length - 1] : matches[ordinal - 1];
+        return chosen ? calYmdUTC(year, month, chosen) : null;
+    }
+    function calShiftMonth(monthKey, amount) {
+        const [year, month] = monthKey.split("-").map(Number);
+        const total = year * 12 + (month - 1) + amount;
+        return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+    }
+    function calIsMonthlyRule(rule) {
+        return rule?.kind === "monthly_nth_weekday" || rule?.kind === "monthly_day";
+    }
+    function calMonthlyRuleDate(rule, monthKey) {
+        const [year, month] = monthKey.split("-").map(Number);
+        if (rule.kind === "monthly_nth_weekday") {
+            return calNthWeekdayDate(year, month, rule.weekday, rule.ordinal);
+        }
+        const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return rule.dayOfMonth <= daysInMonth ? calYmdUTC(year, month, rule.dayOfMonth) : null;
+    }
+    function calGregorianEaster(year) {
+        const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+        const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4), k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return calYmdUTC(year, month, day);
+    }
+    function calSpecialDate(rule, year) {
+        if (rule.kind === "nth_weekday") {
+            return calNthWeekdayDate(year, rule.month, rule.weekday, rule.ordinal);
+        }
+        const easter = calGregorianEaster(year);
+        return calAddDays(easter, rule.offsetDays || 0);
+    }
+    function calItalianHolidays(year) {
+        const fixed = [[1,1],[1,6],[4,25],[5,1],[6,2],[8,15],[11,1],[12,8],[12,25],[12,26]];
+        if (year >= 2026) fixed.push([10,4]);
+        const dates = fixed.map(([m, d]) => calYmdUTC(year, m, d));
+        const easter = calGregorianEaster(year);
+        dates.push(easter, calAddDays(easter, 1));
+        return dates;
+    }
+    function normalizeStoredCalendar(value) {
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("cal_invalid_error");
+        const name = String(value.name || "").trim();
+        if (!name || name.length > 90) throw Error("cal_invalid_error");
+        const timeZone = String(value.timeZone || "").trim();
+        try { new Intl.DateTimeFormat("en-US", { timeZone }); } catch (_) { throw Error("cal_invalid_error"); }
+        const startDate = value.startDate || null;
+        const endDate = value.endDate || null;
+        if (Boolean(startDate) !== Boolean(endDate)) throw Error("cal_invalid_error");
+        if (startDate && (!isScheduleDate(startDate) || !isScheduleDate(endDate) || startDate > endDate)) {
+            throw Error("cal_invalid_error");
+        }
+        const repeatYearly = Boolean(value.repeatYearly);
+        if (repeatYearly && !startDate) throw Error("cal_invalid_error");
+        const legacyHolidayEnabled = Boolean(value.excludeNationalHolidays || value.holidaySnapshot);
+        const holidaySelectionEnabled = typeof value.holidaySelectionEnabled === "boolean" ?
+            value.holidaySelectionEnabled : legacyHolidayEnabled;
+        const holidayCountry = holidaySelectionEnabled ? String(value.holidayCountry || "IT").trim().toUpperCase() : "";
+        const holidayRegion = holidaySelectionEnabled ? String(value.holidayRegion || "").trim().toUpperCase() : "";
+        const holidayLocality = String(value.holidayLocality || "").trim().slice(0, 90);
+        if (holidayCountry && !/^[A-Z]{2}$/.test(holidayCountry)) throw Error("cal_invalid_error");
+        if (holidayRegion && (!/^[A-Z]{2}-[A-Z0-9-]{1,12}$/.test(holidayRegion) || !holidayRegion.startsWith(holidayCountry + "-"))) {
+            throw Error("cal_invalid_error");
+        }
+        const localAnnualInput = value.localAnnualHolidays ?? [];
+        if (!Array.isArray(localAnnualInput) || localAnnualInput.length > MAX_LOCAL_ANNUAL_HOLIDAYS) throw Error("cal_invalid_error");
+        const localAnnualHolidays = localAnnualInput.map(h => {
+            const month = Number(h?.month), day = Number(h?.day);
+            const hName = String(h?.name || "").trim().slice(0, 90);
+            if (!hName || !Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 ||
+                day < 1 || day > new Date(Date.UTC(2024, month, 0)).getUTCDate()) throw Error("cal_invalid_error");
+            return { name: hName, month, day };
+        });
+        let holidaySnapshot = null;
+        if (value.holidaySnapshot) {
+            const rs = value.holidaySnapshot;
+            if (typeof rs !== "object" || Array.isArray(rs) || !/^[A-Z]{2}$/.test(rs.country) ||
+                typeof rs.region !== "string" || !Number.isInteger(rs.firstYear) || !Number.isInteger(rs.lastYear) ||
+                rs.firstYear > rs.lastYear || !Array.isArray(rs.dates) || rs.dates.length > 1000) {
+                throw Error("cal_invalid_error");
+            }
+            const dates = [...new Set(rs.dates)];
+            if (dates.some(d => !isScheduleDate(d) || Number(d.slice(0,4)) < rs.firstYear || Number(d.slice(0,4)) > rs.lastYear)) {
+                throw Error("cal_invalid_error");
+            }
+            holidaySnapshot = {
+                country: rs.country, region: rs.region, firstYear: rs.firstYear, lastYear: rs.lastYear,
+                dates: dates.sort(), fetchedAt: String(rs.fetchedAt || "").slice(0, 40),
+                periodStart: isScheduleDate(rs.periodStart) ? rs.periodStart : null,
+                periodEnd: isScheduleDate(rs.periodEnd) ? rs.periodEnd : null
+            };
+        }
+        const rawExclusions = value.excludedRanges ?? [];
+        if (!Array.isArray(rawExclusions) || rawExclusions.length > MAX_CUSTOM_EXCLUSIONS) throw Error("cal_invalid_error");
+        const excludedRanges = rawExclusions.map(item => {
+            const start = String(item?.startDate || "").trim();
+            const end = String(item?.endDate || start).trim();
+            if (!isScheduleDate(start) || !isScheduleDate(end) || end < start) throw Error("cal_invalid_error");
+            return { startDate: start, endDate: end, label: String(item?.label || "").trim().slice(0, 90) };
+        });
+        const hasExclusions = Boolean(holidayCountry) || excludedRanges.length > 0 || localAnnualHolidays.length > 0;
+        if (holidayCountry) {
+            const firstYear = startDate ? Number(startDate.slice(0,4)) : 0;
+            const lastYear = endDate ? Number(endDate.slice(0,4)) : 0;
+            const legacyIT = !holidaySnapshot && value.excludeNationalHolidays === true &&
+                holidayCountry === "IT" && !holidayRegion && startDate && endDate &&
+                typeof value.holidaySelectionEnabled !== "boolean";
+            if (legacyIT) {
+                const dates = [];
+                for (let y = firstYear; y <= lastYear; y++) dates.push(...calItalianHolidays(y));
+                holidaySnapshot = {
+                    country: "IT", region: "", firstYear, lastYear,
+                    dates: [...new Set(dates)].filter(d => d >= startDate && d <= endDate).sort(),
+                    fetchedAt: "legacy-it", periodStart: startDate, periodEnd: endDate
+                };
+            }
+            if (!holidaySnapshot || holidaySnapshot.country !== holidayCountry ||
+                holidaySnapshot.region !== holidayRegion ||
+                holidaySnapshot.firstYear > firstYear || holidaySnapshot.lastYear < lastYear ||
+                (holidaySnapshot.periodStart && holidaySnapshot.periodStart !== startDate) ||
+                (holidaySnapshot.periodEnd && holidaySnapshot.periodEnd !== endDate)) {
+                throw Error("cal_invalid_error");
+            }
+        }
+        if (hasExclusions) {
+            if (!startDate || !endDate || repeatYearly || calDaysBetween(startDate, endDate) + 1 > MAX_EXCLUSION_DAYS) {
+                throw Error("cal_invalid_error");
+            }
+        }
+        const rawSlots = value.slots ?? [];
+        if (!Array.isArray(rawSlots) || rawSlots.length > 20) throw Error("cal_invalid_error");
+        const slots = rawSlots.map(slot => {
+            const days = WEEKDAYS.filter(d => Array.isArray(slot?.weekdays) && slot.weekdays.includes(d));
+            if (!days.length) throw Error("cal_invalid_error");
+            const allDay = Boolean(slot?.allDay);
+            const fromTime = allDay ? null : slot.fromTime;
+            const toTime = allDay ? null : slot.toTime;
+            if (!allDay && calMinutes(fromTime) === calMinutes(toTime)) throw Error("cal_invalid_error");
+            if (hasExclusions && !allDay && calMinutes(toTime) < calMinutes(fromTime)) throw Error("cal_invalid_error");
+            return { weekdays: days, allDay, fromTime, toTime };
+        });
+        // Check overlapping weekly slots (including overnight).
+        const week = 7 * 1440;
+        const intervals = [];
+        for (const slot of slots) {
+            const a = slot.allDay ? 0 : calMinutes(slot.fromTime);
+            const b = slot.allDay ? 1440 : calMinutes(slot.toTime);
+            for (const day of slot.weekdays) {
+                const d = WEEKDAYS.indexOf(day);
+                intervals.push([d * 1440 + a, d * 1440 + b + (!slot.allDay && b < a ? 1440 : 0)]);
+            }
+        }
+        for (let i = 0; i < intervals.length; i++) {
+            for (let j = 0; j < intervals.length; j++) {
+                for (const shift of [-week, 0, week]) {
+                    if (i === j && shift === 0) continue;
+                    if (intervals[i][0] < intervals[j][1] + shift && intervals[j][0] + shift < intervals[i][1]) {
+                        throw Error("cal_invalid_error");
+                    }
+                }
+            }
+        }
+        const specialRules = Array.isArray(value.specialRules) ? value.specialRules : [];
+        if (specialRules.length > 8 || (!slots.length && !specialRules.length)) throw Error("cal_invalid_error");
+        const currentYear = new Date().getFullYear();
+        const specialStartYear = Number(value.specialStartYear ?? currentYear);
+        const specialEndYear = Number(value.specialEndYear ?? currentYear + 4);
+        if (!Number.isInteger(specialStartYear) || !Number.isInteger(specialEndYear) ||
+            specialStartYear < 2000 || specialEndYear > 2099 ||
+            specialEndYear < specialStartYear || specialEndYear - specialStartYear + 1 > MAX_SPECIAL_YEARS) {
+            throw Error("cal_invalid_error");
+        }
+        const hasMonthly = specialRules.some(calIsMonthlyRule);
+        const monthlyWindowStart = hasMonthly ? String(value.monthlyWindowStart || "").trim() : null;
+        const monthlyWindowMonths = hasMonthly ? Number(value.monthlyWindowMonths ?? MAX_MONTHLY_MONTHS) : null;
+        if (hasMonthly && (!Number.isInteger(monthlyWindowMonths) || monthlyWindowMonths < 1 ||
+            monthlyWindowMonths > MAX_MONTHLY_MONTHS || !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthlyWindowStart) ||
+            Number(monthlyWindowStart.slice(0,4)) < 2000 || Number(monthlyWindowStart.slice(0,4)) > 2099 ||
+            Number(monthlyWindowStart.slice(0,4)) * 12 + Number(monthlyWindowStart.slice(5,7)) - 1 + monthlyWindowMonths - 1 > 2099 * 12 + 11)) {
+            throw Error("cal_invalid_error");
+        }
+        const normalizedSpecial = specialRules.map(rule => {
+            const kind = rule?.kind;
+            if (!["nth_weekday", "easter", "monthly_nth_weekday", "monthly_day"].includes(kind)) throw Error("cal_invalid_error");
+            const allDay = Boolean(rule.allDay);
+            const fromTime = allDay ? null : rule.fromTime;
+            const toTime = allDay ? null : rule.toTime;
+            if (!allDay && calMinutes(fromTime) >= calMinutes(toTime)) throw Error("cal_invalid_error");
+            const ordinal = ["nth_weekday", "monthly_nth_weekday"].includes(kind) ? Number(rule.ordinal) : 2;
+            const month = kind === "nth_weekday" ? Number(rule.month) : 3;
+            const dayOfMonth = kind === "monthly_day" ? Number(rule.dayOfMonth) : 1;
+            const weekday = ["nth_weekday", "monthly_nth_weekday"].includes(kind) ? rule.weekday : "SUNDAY";
+            const offsetDays = kind === "easter" ? Number(rule.offsetDays ?? 0) : 0;
+            if (["nth_weekday", "monthly_nth_weekday"].includes(kind) &&
+                (![-1, 1, 2, 3, 4, 5].includes(ordinal) ||
+                 (kind === "nth_weekday" && (!Number.isInteger(month) || month < 1 || month > 12)) ||
+                 !WEEKDAYS.includes(weekday))) throw Error("cal_invalid_error");
+            if (kind === "monthly_day" && (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 31)) {
+                throw Error("cal_invalid_error");
+            }
+            if (!Number.isInteger(offsetDays) || Math.abs(offsetDays) > 60) throw Error("cal_invalid_error");
+            return { kind, ordinal, month, weekday, dayOfMonth, offsetDays, allDay, fromTime, toTime };
+        });
+        return {
+            id: (typeof value.id === "string" && /^cal-[\w-]{6,100}$/.test(value.id)) ? value.id : null,
+            name, timeZone, startDate, endDate, repeatYearly, slots,
+            holidaySelectionEnabled: Boolean(holidayCountry), excludedRanges,
+            holidayCountry, holidayRegion, holidayLocality, holidaySnapshot, localAnnualHolidays,
+            specialRules: normalizedSpecial, specialStartYear, specialEndYear, monthlyWindowStart, monthlyWindowMonths
+        };
+    }
+    function calendarExclusionSet(calendar) {
+        const c = calendar;
+        const result = new Set();
+        if (!c.holidayCountry && !c.excludedRanges?.length && !c.localAnnualHolidays?.length) return result;
+        if (c.holidayCountry && c.holidaySnapshot) {
+            for (const day of c.holidaySnapshot.dates) {
+                if (day >= c.startDate && day <= c.endDate) result.add(day);
+            }
+        }
+        for (const h of (c.localAnnualHolidays || [])) {
+            for (let year = Number(c.startDate.slice(0,4)); year <= Number(c.endDate.slice(0,4)); year++) {
+                const date = calYmdUTC(year, h.month, h.day);
+                if (isScheduleDate(date) && date >= c.startDate && date <= c.endDate) result.add(date);
+            }
+        }
+        for (const period of (c.excludedRanges || [])) {
+            const begin = period.startDate > c.startDate ? period.startDate : c.startDate;
+            const end = period.endDate < c.endDate ? period.endDate : c.endDate;
+            for (let day = begin; day <= end; day = calAddDays(day, 1)) result.add(day);
+        }
+        return result;
+    }
+    function calRangeContainsWeekday(start, end, weekdays) {
+        for (let i = 0, day = start; i < 7 && day <= end; i++, day = calAddDays(day, 1)) {
+            if (weekdays.includes(calWeekdayAt(calDateUTC(day)))) return true;
+        }
+        return false;
+    }
+    function expandCalendarFrames(calendar) {
+        const cal = normalizeStoredCalendar(calendar);
+        if (cal.repeatYearly && cal.specialRules.length) throw Error("cal_invalid_error");
+        const excluded = calendarExclusionSet(cal);
+        const hasExclusions = Boolean(cal.holidayCountry) || cal.excludedRanges.length > 0 || cal.localAnnualHolidays.length > 0;
+        const frames = [];
+        for (const slot of cal.slots) {
+            if (hasExclusions) {
+                const cuts = [...excluded].filter(d => slot.weekdays.includes(calWeekdayAt(calDateUTC(d)))).sort();
+                let start = cal.startDate;
+                for (const cut of cuts) {
+                    if (cut < start) continue;
+                    const end = calAddDays(cut, -1);
+                    if (start <= end && calRangeContainsWeekday(start, end, slot.weekdays)) {
+                        frames.push({
+                            dayAlternation: null, endDate: end,
+                            fromTime: slot.allDay ? null : slot.fromTime,
+                            repeatYearly: null, startDate: start, timeZone: cal.timeZone,
+                            toTime: slot.allDay ? null : slot.toTime, weekdays: [...slot.weekdays]
+                        });
+                    }
+                    start = calAddDays(cut, 1);
+                }
+                if (start <= cal.endDate && calRangeContainsWeekday(start, cal.endDate, slot.weekdays)) {
+                    frames.push({
+                        dayAlternation: null, endDate: cal.endDate,
+                        fromTime: slot.allDay ? null : slot.fromTime,
+                        repeatYearly: null, startDate: start, timeZone: cal.timeZone,
+                        toTime: slot.allDay ? null : slot.toTime, weekdays: [...slot.weekdays]
+                    });
+                }
+            } else {
+                frames.push({
+                    dayAlternation: null, endDate: cal.endDate,
+                    fromTime: slot.allDay ? null : slot.fromTime,
+                    repeatYearly: cal.repeatYearly ? true : null,
+                    startDate: cal.startDate, timeZone: cal.timeZone,
+                    toTime: slot.allDay ? null : slot.toTime, weekdays: [...slot.weekdays]
+                });
+            }
+        }
+        let totalSpecial = 0;
+        for (const rule of cal.specialRules) {
+            const dates = [];
+            if (calIsMonthlyRule(rule)) {
+                for (let m = 0; m < cal.monthlyWindowMonths; m++) {
+                    const d = calMonthlyRuleDate(rule, calShiftMonth(cal.monthlyWindowStart, m));
+                    if (d) dates.push(d);
+                }
+            } else {
+                for (let y = cal.specialStartYear; y <= cal.specialEndYear; y++) {
+                    const d = calSpecialDate(rule, y);
+                    if (d) dates.push(d);
+                }
+            }
+            for (const date of dates) {
+                if (!date || excluded.has(date)) continue;
+                if (calIsMonthlyRule(rule) && cal.startDate && !cal.repeatYearly && (date < cal.startDate || date > cal.endDate)) continue;
+                totalSpecial++;
+                if (totalSpecial > MAX_SPECIAL_OCCURRENCES) throw Error("conversion_overbudget");
+                frames.push({
+                    dayAlternation: null, endDate: date,
+                    fromTime: rule.allDay ? null : rule.fromTime,
+                    repeatYearly: null, startDate: date, timeZone: cal.timeZone,
+                    toTime: rule.allDay ? null : rule.toTime,
+                    weekdays: [calWeekdayAt(calDateUTC(date))]
+                });
+            }
+        }
+        if (!frames.length) throw Error("cal_invalid_error");
+        if (frames.length > MAX_DRAFT_TIME_FRAMES) throw Error("conversion_overbudget");
+        return frames;
+    }
+    function activeMonthlyOccurrenceDates(calendar) {
+        const excluded = calendarExclusionSet(calendar);
+        const dates = [];
+        for (const rule of (calendar.specialRules || []).filter(calIsMonthlyRule)) {
+            for (let i = 0; i < calendar.monthlyWindowMonths; i++) {
+                const date = calMonthlyRuleDate(rule, calShiftMonth(calendar.monthlyWindowStart, i));
+                if (!date || excluded.has(date)) continue;
+                if (calendar.startDate && !calendar.repeatYearly && (date < calendar.startDate || date > calendar.endDate)) continue;
+                dates.push(date);
+            }
+        }
+        return dates.sort();
+    }
+    function latestMonthlyOccurrence(calendar) {
+        return activeMonthlyOccurrenceDates(calendar).at(-1) || null;
+    }
+    function calendarExpirationDate(calendar) {
+        if (calendar.endDate && !calendar.repeatYearly) return calendar.endDate;
+        if (calendar.specialRules?.some(calIsMonthlyRule) && !calendar.slots?.length) return null;
+        if (calendar.specialRules?.length && !calendar.slots?.length) return calYmdUTC(calendar.specialEndYear, 12, 31);
+        return null;
+    }
+    function collectCalendarExpiryAlerts(calendars, todayYmd = null) {
+        const alerts = [];
+        for (const cal of (calendars || [])) {
+            let today = todayYmd;
+            if (!today) {
+                try {
+                    today = new Intl.DateTimeFormat("sv-SE", {
+                        timeZone: cal.timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+                    }).format(new Date());
+                } catch (_) {
+                    const now = new Date();
+                    today = calYmdUTC(now.getFullYear(), now.getMonth() + 1, now.getDate());
+                }
+            }
+            if (cal.specialRules?.some(calIsMonthlyRule)) {
+                const last = latestMonthlyOccurrence(cal);
+                if (last) {
+                    const delta = calDaysBetween(today, last);
+                    if (delta <= EXPIRY_WARNING_DAYS) {
+                        alerts.push({ id: cal.id, name: cal.name, date: last, expired: delta < 0, monthly: true });
+                    }
+                }
+            }
+            const exp = calendarExpirationDate(cal);
+            if (exp) {
+                const delta = calDaysBetween(today, exp);
+                if (delta <= EXPIRY_WARNING_DAYS) {
+                    alerts.push({ id: cal.id, name: cal.name, date: exp, expired: delta < 0, monthly: false });
+                }
+            }
+        }
+        return alerts;
+    }
+    function buildRenewedMonthlyCalendar(calendar) {
+        const cal = normalizeStoredCalendar(calendar);
+        if (!cal.specialRules.some(calIsMonthlyRule) || !cal.monthlyWindowStart) return cal;
+        const nextStart = calShiftMonth(cal.monthlyWindowStart, cal.monthlyWindowMonths || MAX_MONTHLY_MONTHS);
+        return { ...JSON.parse(JSON.stringify(cal)), monthlyWindowStart: nextStart };
+    }
+    function newCalendarId() {
+        const rnd = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ?
+            crypto.randomUUID() : (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10));
+        return "cal-" + rnd;
+    }
+    function listLocalCalendars(storage) {
+        const ids = [];
+        if (!storage) return [];
+        if (typeof storage.length === "number" && typeof storage.key === "function") {
+            for (let i = 0; i < storage.length; i++) {
+                const k = storage.key(i);
+                if (typeof k === "string" && k.startsWith(CAL_STORAGE_PREFIX)) ids.push(k.slice(CAL_STORAGE_PREFIX.length));
+            }
+        } else if (typeof storage === "object") {
+            for (const k of Object.keys(storage)) {
+                if (k.startsWith(CAL_STORAGE_PREFIX)) ids.push(k.slice(CAL_STORAGE_PREFIX.length));
+            }
+        }
+        const result = [];
+        for (const id of ids) {
+            try {
+                const cal = readLocalCalendar(storage, id);
+                if (cal && cal.id === id) result.push(cal);
+            } catch (_) {}
+        }
+        return result.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    function readLocalCalendar(storage, id) {
+        if (!storage || typeof storage.getItem !== "function" || typeof id !== "string" || !id.trim()) return null;
+        try {
+            const raw = storage.getItem(CAL_STORAGE_PREFIX + id.trim());
+            return raw === null ? null : normalizeStoredCalendar(JSON.parse(raw));
+        } catch (_) {
+            return null;
+        }
+    }
+    function writeLocalCalendar(storage, calendar) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        const normalized = normalizeStoredCalendar(calendar);
+        expandCalendarFrames(normalized); // Enforce SAFE12 before persisting.
+        if (!normalized.id) normalized.id = newCalendarId();
+        storage.setItem(CAL_STORAGE_PREFIX + normalized.id, JSON.stringify(normalized));
+        return normalized;
+    }
+    function deleteLocalCalendar(storage, id) {
+        if (!storage || typeof storage.removeItem !== "function") throw Error("preset_storage_unavailable");
+        if (typeof id !== "string" || !id.trim()) throw Error("cal_invalid_error");
+        const cleanId = id.trim();
+        storage.removeItem(CAL_STORAGE_PREFIX + cleanId);
+        // Unlink any preset referencing the deleted calendar without altering other fields.
+        for (const presetName of listLocalPresets(storage)) {
+            const raw = readLocalPreset(storage, presetName);
+            if (raw && !Array.isArray(raw) && raw.calendarId === cleanId) {
+                raw.calendarId = null;
+                try { writeLocalPreset(storage, presetName, raw); } catch (_) {}
+            }
+        }
+    }
+    // Single network entry point: strictly restricted to hard-coded Nager.Holidays API.
+    function fetchPublicHolidays(country, year, gmRequestFn = null) {
+        const reqFn = gmRequestFn || (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : null);
+        if (typeof reqFn !== "function") return Promise.reject(Error("cal_network_denied"));
+        if (!/^[A-Z]{2}$/.test(country) || !Number.isInteger(year) || year < 1900 || year > 2200) {
+            return Promise.reject(Error("cal_invalid_error"));
+        }
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const finish = (err, val) => {
+                if (settled) return;
+                settled = true;
+                if (err) reject(err);
+                else resolve(val);
+            };
+            try {
+                reqFn({
+                    method: "GET",
+                    url: `${HOLIDAY_API}/${country}/${year}`,
+                    headers: { Accept: "application/json" },
+                    timeout: 20000,
+                    onload(response) {
+                        if (Number(response?.status) !== 200) { finish(Error("cal_network_error")); return; }
+                        try {
+                            const parsed = JSON.parse(response.responseText);
+                            if (!Array.isArray(parsed)) { finish(Error("cal_network_error")); return; }
+                            finish(null, parsed);
+                        } catch (_) { finish(Error("cal_network_error")); }
+                    },
+                    onerror() { finish(Error("cal_network_error")); },
+                    ontimeout() { finish(Error("cal_network_error")); },
+                    onabort() { finish(Error("cal_network_error")); }
+                });
+            } catch (_) { finish(Error("cal_network_error")); }
+        });
+    }
+    async function buildHolidaySnapshotFromApi(country, region, startDate, endDate, fetchYearFn = fetchPublicHolidays) {
+        const cc = String(country || "").trim().toUpperCase();
+        const reg = String(region || "").trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(cc) || !isScheduleDate(startDate) || !isScheduleDate(endDate) ||
+            startDate > endDate || calDaysBetween(startDate, endDate) + 1 > MAX_EXCLUSION_DAYS) {
+            throw Error("cal_invalid_error");
+        }
+        if (reg && (!reg.startsWith(cc + "-") || !/^[A-Z]{2}-[A-Z0-9-]{1,12}$/.test(reg))) {
+            throw Error("cal_invalid_error");
+        }
+        const y1 = Number(startDate.slice(0,4)), y2 = Number(endDate.slice(0,4));
+        const collected = [];
+        for (let year = y1; year <= y2; year++) {
+            const list = await fetchYearFn(cc, year);
+            if (!Array.isArray(list)) throw Error("cal_network_error");
+            for (const h of list) {
+                if (!isScheduleDate(h?.date)) continue;
+                if (Array.isArray(h.holidayTypes) && !h.holidayTypes.includes("Public")) continue;
+                const national = h.nationalHoliday === true;
+                const regional = Boolean(reg) && Array.isArray(h.subdivisionCodes) && h.subdivisionCodes.includes(reg);
+                if (national || regional) collected.push(h.date);
+            }
+        }
+        if (cc === "IT") {
+            for (let year = y1; year <= y2; year++) collected.push(...calItalianHolidays(year));
+        }
+        const dates = [...new Set(collected)].filter(d => d >= startDate && d <= endDate).sort();
+        return {
+            country: cc, region: reg, firstYear: y1, lastYear: y2, dates,
+            fetchedAt: new Date().toISOString(), periodStart: startDate, periodEnd: endDate
+        };
+    }
+    // Phase 5D: safe Calendar-only apply planner on 1..12 segments.
+    // Replaces timeFrames ONLY on editable:true restrictions (deduplicating identical
+    // templates for clean monthly/school renewals), never alters editable:false rows,
+    // preserves motorcycle engine rules, and enforces global SAFE12 <= 12.
+    function buildCalendarOnlyApplyPlan(rawCalendar, segmentEntries, options = {}) {
+        if (!Array.isArray(segmentEntries) || !segmentEntries.length) {
+            return {
+                status:"BLOCKED",calendar:null,frames:null,segmentPlans:[],safe12:null,
+                usesInternalMotorPreservation:false,blockers:["preservation_unknown"],
+                saveAllowed:false,verified:false
+            };
+        }
+        let calendar, frames;
+        try {
+            calendar = normalizeStoredCalendar(rawCalendar);
+            frames = expandCalendarFrames(calendar);
+        } catch (err) {
+            return {
+                status:"BLOCKED",calendar:null,frames:null,segmentPlans:[],safe12:null,
+                usesInternalMotorPreservation:false,
+                blockers:[err?.message === "conversion_overbudget" ? "conversion_overbudget" : "cal_invalid_error"],
+                saveAllowed:false,verified:false
+            };
+        }
+        const lookupChecks = segmentId => {
+            const map = options?.engineChecksBySegment;
+            if (!map || segmentId === undefined || segmentId === null) return null;
+            if (typeof map.get === "function") return map.get(segmentId) ?? map.get(String(segmentId)) ?? null;
+            return map[segmentId] ?? map[String(segmentId)] ?? null;
+        };
+        const segmentPlans = [];
+        for (const entry of segmentEntries) {
+            const seg = entry?.segment;
+            const segBlockers = [];
+            const eligibility = inspectSegmentEligibility(seg, entry?.access);
+            if (eligibility.hasAnyPermission === false) segBlockers.push("conversion_no_permission");
+            if (eligibility.drivable === false) segBlockers.push("conversion_non_drivable");
+            const rows = seg?.restrictions;
+            if (!Array.isArray(rows)) {
+                segBlockers.push("preservation_unknown");
+            }
+            const editableTemplates = [];
+            const seenTpl = new Set();
+            const retainedLocked = [];
+            if (Array.isArray(rows)) {
+                const segEngineChecks = entry?.engineChecks ?? lookupChecks(seg?.id);
+                for (let idx = 0; idx < rows.length; idx++) {
+                    const desc = Object.getOwnPropertyDescriptor(rows, idx);
+                    const native = desc && "value" in desc ? desc.value : undefined;
+                    const check = segEngineChecks?.get ? segEngineChecks.get(idx + 1) : (segEngineChecks?.[idx + 1] ?? null);
+                    const rt = serializeExistingRestrictionForSdk(native, {
+                        engineCheck: check,
+                        preserveMotorsWithInternal: true
+                    });
+                    if (rt.status !== "CANDIDATE_READY" || !rt.candidateData) {
+                        segBlockers.push(...(rt.blockers.length ? rt.blockers : ["preservation_unknown"]));
+                        continue;
+                    }
+                    if (!canDeleteExistingRestrictionInWizard(native)) {
+                        retainedLocked.push({ data: rt.candidateData, motorSpec: rt.internalMotorSpec ?? null });
+                        continue;
+                    }
+                    const copyRow = JSON.parse(JSON.stringify(rt.candidateData));
+                    delete copyRow.timeFrames;
+                    const key = JSON.stringify({ copyRow, stamp: rt.internalMotorSpec?.motorStamp || null });
+                    if (!seenTpl.has(key)) {
+                        seenTpl.add(key);
+                        editableTemplates.push({ data: rt.candidateData, motorSpec: rt.internalMotorSpec ?? null });
+                    }
+                }
+                if (!editableTemplates.length && !segBlockers.length) {
+                    segBlockers.push("cal_empty_segment_error");
+                }
+            }
+            let combined = null, internalMotorSpecs = null;
+            if (!segBlockers.length && editableTemplates.length) {
+                if (retainedLocked.length + editableTemplates.length * frames.length > MAX_DRAFT_TIME_FRAMES) {
+                    segBlockers.push("conversion_overbudget");
+                } else {
+                    const expanded = editableTemplates.flatMap(tpl => frames.map(frame => ({
+                        data: { ...JSON.parse(JSON.stringify(tpl.data)), timeFrames: [JSON.parse(JSON.stringify(frame))] },
+                        motorSpec: tpl.motorSpec ? JSON.parse(JSON.stringify(tpl.motorSpec)) : null
+                    })));
+                    combined = [...retainedLocked.map(r => r.data), ...expanded.map(e => e.data)];
+                    internalMotorSpecs = [...retainedLocked.map(r => r.motorSpec), ...expanded.map(e => e.motorSpec)];
+                }
+            }
+            const segSafe12 = combined ? countSafe12Operation([combined]) : null;
+            if (combined && (!segSafe12 || segSafe12.overLimit)) {
+                segBlockers.push(segSafe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+            const uniqSegBlockers = [...new Set(segBlockers)];
+            const segComplete = uniqSegBlockers.length === 0 && combined !== null;
+            segmentPlans.push({
+                segmentId: seg?.id ?? null,
+                segment: seg,
+                plan: {
+                    status: segComplete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+                    targetWasToll: Boolean(Array.isArray(rows) && rows.some(r => r?.defaultType === "TOLL")),
+                    retained: retainedLocked.map((r, i) => ({ index: i + 1, action: "RETAIN", status: "CANDIDATE_READY" })),
+                    addition: {
+                        status: "CANDIDATE_READY",
+                        candidateRestrictions: segComplete ? combined.slice(retainedLocked.length) : [],
+                        summary: { restrictionCount: segComplete ? combined.length - retainedLocked.length : 0 },
+                        blockers: [],
+                        warnings: []
+                    },
+                    conflictGate: { blocked: false, reason: null },
+                    eligibility,
+                    safe12: segSafe12,
+                    candidateRestrictions: segComplete ? combined : null,
+                    internalMotorSpecs: segComplete ? internalMotorSpecs : null,
+                    usesInternalMotorPreservation: Boolean(segComplete && internalMotorSpecs?.some(Boolean)),
+                    blockers: uniqSegBlockers,
+                    saveAllowed: false,
+                    verified: false
+                }
+            });
+        }
+        const allBlockers = segmentPlans.flatMap(sp => sp.plan.blockers);
+        const allCandidates = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
+        let safe12 = null;
+        if (allCandidates) {
+            const nonEmpty = segmentPlans.map(sp => sp.plan.candidateRestrictions).filter(arr => arr.length > 0);
+            safe12 = nonEmpty.length ? countSafe12Operation(nonEmpty) : { restrictions: 0, timeFrames: 0, overLimit: false };
+            if (!safe12 || safe12.overLimit) {
+                allBlockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+        }
+        const uniqueBlockers = [...new Set(allBlockers)];
+        const complete = uniqueBlockers.length === 0 && allCandidates &&
+            segmentPlans.every(sp => sp.plan.status === "CANDIDATE_COMPLETE") &&
+            Boolean(safe12 && !safe12.overLimit);
+        return {
+            status: complete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+            calendar,
+            frames,
+            segmentPlans,
+            safe12,
+            usesInternalMotorPreservation: Boolean(complete && segmentPlans.some(sp => sp.plan.usesInternalMotorPreservation)),
+            blockers: uniqueBlockers,
+            saveAllowed: false,
+            verified: false
+        };
+    }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -4670,6 +5457,9 @@
         details.append(row, status);
         container.append(details);
     }
+    let selectedCalendarId = "";
+    let calendarStatusMessage = "";
+    let calendarStatusIsError = false;
     async function openPresetApplyPreview(presetName) {
         const storage = getPresetStorage();
         const rawPreset = readLocalPreset(storage, presetName);
@@ -4686,7 +5476,14 @@
             const checks = autoEngineChecksForSegment(entry.segment);
             if (checks) engineChecksBySegment.set(entry.segment.id, checks);
         }
-        const plan = buildPresetApplyPlan(rawPreset, segmentEntries, { engineChecksBySegment });
+        let linkedCalendar = null;
+        let missingLinkedCalendar = false;
+        if (rawPreset && typeof rawPreset.calendarId === "string" && rawPreset.calendarId.trim()) {
+            linkedCalendar = readLocalCalendar(storage, rawPreset.calendarId.trim());
+            if (!linkedCalendar) missingLinkedCalendar = true;
+        }
+        const plan = missingLinkedCalendar ? null :
+            buildPresetApplyPlan(rawPreset, segmentEntries, { engineChecksBySegment, calendar: linkedCalendar });
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog = node("dialog"); dialog.id = ID + "-dialog";
@@ -4711,16 +5508,29 @@
             node("h2", tr("preset_preview_title") + ": " + presetName),
             node("p", tr("multi_selected") + ": " + segmentEntries.length)
         );
+        if (missingLinkedCalendar) {
+            const missNote = node("p", tr("cal_linked_missing_error"));
+            missNote.setAttribute("role", "alert");
+            missNote.dataset.guidedPresetCalendarMissing = "true";
+            missNote.style.cssText = "margin:8px 0;padding:8px 10px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;font-size:12px;font-weight:600;";
+            dialog.append(missNote);
+            const footer = node("div");
+            footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+            footer.append(button(tr("close"), () => dialog.close()));
+            dialog.append(footer);
+            dialog.showModal();
+            return;
+        }
         if (plan.anyInverted) {
             const invNote = node("p", tr("preset_inverted_note"));
             invNote.dataset.guidedPresetInverted = "true";
             invNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
             dialog.append(invNote);
         }
-        if (plan.preset?.calendarId) {
-            const calNote = node("p", tr("preset_calendar_pending_note"));
+        if (linkedCalendar) {
+            const calNote = node("p", tr("cal_linked_calendar_note") + " " + linkedCalendar.name);
             calNote.dataset.guidedPresetCalendarNote = "true";
-            calNote.style.cssText = "margin:6px 0;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+            calNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
             dialog.append(calNote);
         }
         const planBox = node("div");
@@ -4939,11 +5749,720 @@
         }
         return wrap;
     }
+    function formatCalendarFrameLine(frame) {
+        const dates = (frame.startDate || tr("no_condition")) + " → " + (frame.endDate || tr("no_condition"));
+        const days = Array.isArray(frame.weekdays) ? frame.weekdays.map(day => tr(day)).join(", ") : "";
+        const hours = frame.fromTime === null ? tr("schedule_all_day") :
+            frame.fromTime + "–" + frame.toTime + (crossesMidnight(frame) ? " (" + tr("schedule_next_day") + ")" : "");
+        return dates + (days ? " · " + days : "") + " · " + hours + (frame.repeatYearly ? " ↻" : "");
+    }
+    async function openCalendarOnlyApplyPreview(calendarId) {
+        const storage = getPresetStorage();
+        const cal = readLocalCalendar(storage, calendarId);
+        if (!cal) return;
+        let current;
+        try { current = await readContext(sdk, page); } catch (_) { return; }
+        if (!current || current.overSafe12Selection) return;
+        const segmentEntries = current.isMultiSegment ? current.segments : [{
+            segment: current.segment, access: current.access,
+            isTollSegment: current.isTollSegment, roadTollFlags: current.roadTollFlags
+        }];
+        const engineChecksBySegment = new Map();
+        for (const entry of segmentEntries) {
+            const checks = autoEngineChecksForSegment(entry.segment);
+            if (checks) engineChecksBySegment.set(entry.segment.id, checks);
+        }
+        const plan = buildCalendarOnlyApplyPlan(cal, segmentEntries, { engineChecksBySegment });
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog = node("dialog"); dialog.id = ID + "-dialog";
+        dialog.dataset.guidedCalendarApplyPreview = "true";
+        dialog.style.cssText = "width:min(500px,92vw);max-height:85vh;overflow:auto;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        for (const eventType of ["keydown", "keyup", "keypress"]) {
+            dialog.addEventListener(eventType, event => event.stopPropagation());
+        }
+        document.body.append(dialog);
+        const baselineSnapshots = segmentEntries.map(e => restrictionSnapshot(e.segment, true));
+        const baselineMultiSnap = multiRestrictionSnapshot(segmentEntries.map(e => e.segment), true);
+        const checkCalFresh = async () => {
+            let fresh;
+            try { fresh = await readContext(sdk, page); } catch (_) {}
+            if (!fresh || fresh.overSafe12Selection) return { reason: "changed" };
+            if (JSON.stringify(fresh.selectedIds) !== JSON.stringify(current.selectedIds)) return { reason: "changed" };
+            const freshSegs = fresh.isMultiSegment ? fresh.segments.map(e => e.segment) : [fresh.segment];
+            if (multiRestrictionSnapshot(freshSegs, true) !== baselineMultiSnap) return { reason: "inspection_changed" };
+            return { fresh };
+        };
+        dialog.append(
+            node("h2", tr("cal_apply_only_title") + ": " + cal.name),
+            node("p", tr("multi_selected") + ": " + segmentEntries.length)
+        );
+        if (Array.isArray(plan.frames) && plan.frames.length) {
+            const frameBox = node("div");
+            frameBox.style.cssText = "margin:6px 0;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;";
+            frameBox.append(node("strong", tr("cal_preview_title") + ": " + plan.frames.length + " / " + MAX_DRAFT_TIME_FRAMES));
+            const ul = node("ul");
+            ul.style.cssText = "margin:4px 0 0;padding-left:18px;";
+            for (const f of plan.frames) ul.append(node("li", formatCalendarFrameLine(f)));
+            frameBox.append(ul);
+            dialog.append(frameBox);
+        }
+        const planBox = node("div");
+        planBox.dataset.guidedPlanStatus = "true";
+        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;";
+        planBox.append(node("h5", tr("plan_title")));
+        const summaryLine = node("p", tr(plan.status === "CANDIDATE_COMPLETE" ? "plan_complete" : "plan_blocked"));
+        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "#17603c" : "#991b1b") + ";";
+        planBox.append(summaryLine);
+        if (plan.safe12) {
+            const budgetLine = node("p", tr("budget_total") + ": " +
+                plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
+            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "#991b1b" : "#166534") + ";";
+            planBox.append(budgetLine);
+        }
+        const segList = node("ul");
+        segList.style.cssText = "padding-left:18px;margin:6px 0;font-size:12px;";
+        for (const sp of plan.segmentPlans) {
+            const ok = sp.plan.status === "CANDIDATE_COMPLETE";
+            const updatedCount = Array.isArray(sp.plan.addition?.candidateRestrictions) ? sp.plan.addition.candidateRestrictions.length : 0;
+            const keptCount = Array.isArray(sp.plan.retained) ? sp.plan.retained.length : 0;
+            const detail = ok ?
+                tr("multi_segment_ready") + " (↻" + updatedCount + ", " + tr("before_after_retained") + ": " + keptCount + ")" :
+                tr("multi_segment_blocked") + ": " + sp.plan.blockers.map(tr).join("; ");
+            const li = node("li", tr("multi_segment_label") + " #" + sp.segmentId + " · " + detail);
+            li.style.color = ok ? "#166534" : "#991b1b";
+            segList.append(li);
+        }
+        planBox.append(segList);
+        dialog.append(planBox);
+        const applyBox = node("section");
+        if (segmentEntries.length === 1) {
+            const sp = plan.segmentPlans[0];
+            renderControlledApplyBox(applyBox, {
+                plan: sp?.plan ?? null,
+                segment: segmentEntries[0].segment,
+                access: segmentEntries[0].access,
+                isTollSegment: segmentEntries[0].isTollSegment,
+                roadTollFlags: segmentEntries[0].roadTollFlags,
+                baselineSnapshot: baselineSnapshots[0],
+                buttonLabelKey: "write_apply_btn",
+                checkFresh: checkCalFresh
+            });
+        } else {
+            renderControlledBatchApplyBox(applyBox, {
+                batchPlan: plan,
+                segmentEntries,
+                baselineSnapshots,
+                checkFresh: checkCalFresh
+            });
+        }
+        dialog.append(applyBox);
+        const footer = node("div");
+        footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+        footer.append(button(tr("close"), () => dialog.close()));
+        dialog.append(footer);
+        dialog.showModal();
+    }
+    function openCalendarEditor(existingCalendar = null) {
+        const storage = getPresetStorage();
+        if (!storage) return;
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curYm = `${curYear}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        let defaultTz = "Europe/Rome";
+        try { defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome"; } catch (_) {}
+        const src = existingCalendar ? JSON.parse(JSON.stringify(existingCalendar)) : null;
+        const draftCal = {
+            id: src?.id || null,
+            name: src?.name || "",
+            timeZone: src?.timeZone || defaultTz,
+            ranged: Boolean(src?.startDate || src?.endDate),
+            startDate: src?.startDate || `${curYear}-01-01`,
+            endDate: src?.endDate || `${curYear}-12-31`,
+            repeatYearly: Boolean(src?.repeatYearly),
+            slots: Array.isArray(src?.slots) ? src.slots.map(s => ({
+                weekdays: Array.isArray(s.weekdays) ? [...s.weekdays] : ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                allDay: Boolean(s.allDay),
+                fromTime: s.fromTime || "08:00",
+                toTime: s.toTime || "18:00"
+            })) : [{ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" }],
+            holidaySelectionEnabled: Boolean(src?.holidaySelectionEnabled && src?.holidayCountry),
+            holidayCountry: src?.holidayCountry || (context?.country?.abbr || "IT").toUpperCase().slice(0, 2),
+            holidayRegion: src?.holidayRegion || "",
+            holidayLocality: src?.holidayLocality || "",
+            holidaySnapshot: src?.holidaySnapshot || null,
+            localAnnualHolidays: Array.isArray(src?.localAnnualHolidays) ? src.localAnnualHolidays.map(h => ({ ...h })) : [],
+            excludedRanges: Array.isArray(src?.excludedRanges) ? src.excludedRanges.map(r => ({ ...r })) : [],
+            specialRules: Array.isArray(src?.specialRules) ? src.specialRules.map(r => ({ ...r })) : [],
+            specialStartYear: Number(src?.specialStartYear ?? curYear),
+            specialEndYear: Number(src?.specialEndYear ?? curYear),
+            monthlyWindowStart: src?.monthlyWindowStart || curYm,
+            monthlyWindowMonths: Number(src?.monthlyWindowMonths ?? 6)
+        };
+        let holidayLoadStatus = "";
+        let holidayLoadError = false;
+        const buildCandidateCalendar = () => ({
+            id: draftCal.id,
+            name: draftCal.name.trim(),
+            timeZone: draftCal.timeZone.trim(),
+            startDate: draftCal.ranged ? draftCal.startDate : null,
+            endDate: draftCal.ranged ? draftCal.endDate : null,
+            repeatYearly: draftCal.ranged ? Boolean(draftCal.repeatYearly) : false,
+            slots: draftCal.slots.map(s => ({
+                weekdays: [...s.weekdays],
+                allDay: Boolean(s.allDay),
+                fromTime: s.allDay ? null : s.fromTime,
+                toTime: s.allDay ? null : s.toTime
+            })),
+            holidaySelectionEnabled: Boolean(draftCal.holidaySelectionEnabled),
+            holidayCountry: draftCal.holidaySelectionEnabled ? draftCal.holidayCountry.trim().toUpperCase() : "",
+            holidayRegion: draftCal.holidaySelectionEnabled ? draftCal.holidayRegion.trim().toUpperCase() : "",
+            holidayLocality: draftCal.holidayLocality || "",
+            holidaySnapshot: draftCal.holidaySelectionEnabled ? draftCal.holidaySnapshot : null,
+            localAnnualHolidays: draftCal.localAnnualHolidays.map(h => ({
+                name: String(h.name || "").trim(),
+                month: Number(h.month),
+                day: Number(h.day)
+            })),
+            excludedRanges: draftCal.excludedRanges.map(r => ({
+                startDate: r.startDate,
+                endDate: r.endDate || r.startDate,
+                label: String(r.label || "").trim()
+            })),
+            specialRules: draftCal.specialRules.map(r => ({
+                kind: r.kind,
+                ordinal: Number(r.ordinal ?? 1),
+                month: Number(r.month ?? 1),
+                weekday: r.weekday || "MONDAY",
+                dayOfMonth: Number(r.dayOfMonth ?? 1),
+                offsetDays: Number(r.offsetDays ?? 0),
+                allDay: Boolean(r.allDay),
+                fromTime: r.allDay ? null : r.fromTime,
+                toTime: r.allDay ? null : r.toTime
+            })),
+            specialStartYear: Number(draftCal.specialStartYear),
+            specialEndYear: Number(draftCal.specialEndYear),
+            monthlyWindowStart: draftCal.monthlyWindowStart,
+            monthlyWindowMonths: Number(draftCal.monthlyWindowMonths)
+        });
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog = node("dialog"); dialog.id = ID + "-dialog";
+        dialog.dataset.guidedCalendarEditor = "true";
+        dialog.style.cssText = "width:min(560px,94vw);max-height:88vh;overflow:auto;border:1px solid #9ca3af;border-radius:14px;padding:18px;background:#fff;color:#202938;font:13px/1.45 system-ui;";
+        for (const eventType of ["keydown", "keyup", "keypress"]) {
+            dialog.addEventListener(eventType, event => event.stopPropagation());
+        }
+        document.body.append(dialog);
+        let previewBox = null;
+        let saveBtn = null;
+        const updateCalPreview = () => {
+            if (!previewBox) return;
+            previewBox.replaceChildren(node("strong", tr("cal_preview_title")));
+            try {
+                const candidate = buildCandidateCalendar();
+                const frames = expandCalendarFrames(candidate);
+                const okP = node("p", frames.length + " / " + MAX_DRAFT_TIME_FRAMES + " SAFE12");
+                okP.dataset.guidedCalendarPreviewCount = String(frames.length);
+                okP.style.cssText = "margin:4px 0;font-weight:700;color:#166534;";
+                previewBox.append(okP);
+                const ul = node("ul");
+                ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
+                for (const f of frames) ul.append(node("li", formatCalendarFrameLine(f)));
+                previewBox.append(ul);
+                if (saveBtn) saveBtn.disabled = false;
+            } catch (err) {
+                const errP = node("p", tr(err?.message || "cal_invalid_error"));
+                errP.setAttribute("role", "alert");
+                errP.dataset.guidedCalendarPreviewError = "true";
+                errP.style.cssText = "margin:4px 0 0;font-weight:600;color:#991b1b;";
+                previewBox.append(errP);
+                if (saveBtn) saveBtn.disabled = true;
+            }
+        };
+        const renderEditor = () => {
+            dialog.replaceChildren(node("h2", tr("cal_editor_title")));
+            const grid = node("div");
+            grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;";
+            const nameLbl = node("label", tr("cal_name_label"));
+            nameLbl.style.cssText = "display:block;font-weight:600;";
+            const nameInp = node("input");
+            nameInp.type = "text"; nameInp.value = draftCal.name;
+            nameInp.dataset.guidedCalName = "true";
+            nameInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;";
+            nameInp.addEventListener("input", () => { draftCal.name = nameInp.value; updateCalPreview(); });
+            nameLbl.append(nameInp);
+            const tzLbl = node("label", tr("cal_timezone_label"));
+            tzLbl.style.cssText = "display:block;font-weight:600;";
+            const tzInp = node("input");
+            tzInp.type = "text"; tzInp.value = draftCal.timeZone;
+            tzInp.dataset.guidedCalTimezone = "true";
+            tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;";
+            tzInp.addEventListener("input", () => { draftCal.timeZone = tzInp.value; updateCalPreview(); });
+            tzLbl.append(tzInp);
+            grid.append(nameLbl, tzLbl);
+            dialog.append(grid);
+
+            // Date range
+            const rangedLbl = node("label"), rangedChk = node("input");
+            rangedLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:600;margin:6px 0;";
+            rangedChk.type = "checkbox"; rangedChk.checked = draftCal.ranged;
+            rangedChk.dataset.guidedCalRanged = "true";
+            rangedChk.addEventListener("change", () => { draftCal.ranged = rangedChk.checked; renderEditor(); });
+            rangedLbl.append(rangedChk, document.createTextNode(tr("cal_ranged_label")));
+            dialog.append(rangedLbl);
+            if (draftCal.ranged) {
+                const dRow = node("div");
+                dRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px;";
+                for (const field of ["startDate", "endDate"]) {
+                    const dl = node("label", tr(field === "startDate" ? "schedule_start" : "schedule_end"));
+                    dl.style.cssText = "display:block;font-weight:600;";
+                    const di = node("input"); di.type = "date"; di.value = draftCal[field] || "";
+                    di.dataset.guidedCalDate = field;
+                    di.style.cssText = "display:block;padding:5px;border:1px solid #9ca3af;border-radius:6px;";
+                    const onD = () => { draftCal[field] = di.value; updateCalPreview(); };
+                    di.addEventListener("input", onD); di.addEventListener("change", onD);
+                    dl.append(di); dRow.append(dl);
+                }
+                const repLbl = node("label"), repChk = node("input");
+                repLbl.style.cssText = "display:flex;align-items:center;gap:5px;font-weight:600;";
+                repChk.type = "checkbox"; repChk.checked = draftCal.repeatYearly;
+                repChk.addEventListener("change", () => { draftCal.repeatYearly = repChk.checked; updateCalPreview(); });
+                repLbl.append(repChk, document.createTextNode(tr("cal_repeat_yearly_label")));
+                dRow.append(repLbl);
+                dialog.append(dRow);
+            }
+
+            // Weekly slots
+            const slotSec = node("section");
+            slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            slotSec.append(node("h4", tr("cal_slots_title")));
+            for (const [idx, slot] of draftCal.slots.entries()) {
+                const card = node("div");
+                card.style.cssText = "padding:6px;margin:6px 0;border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+                const daysRow = node("div");
+                daysRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;";
+                for (const day of WEEKDAYS) {
+                    const dl = node("label"), dc = node("input");
+                    dl.style.cssText = "display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid #cbd5e1;border-radius:5px;font-size:11px;";
+                    dc.type = "checkbox"; dc.checked = slot.weekdays.includes(day);
+                    dc.addEventListener("change", () => {
+                        slot.weekdays = dc.checked ? [...slot.weekdays, day] : slot.weekdays.filter(v => v !== day);
+                        slot.weekdays = WEEKDAYS.filter(v => slot.weekdays.includes(v));
+                        updateCalPreview();
+                    });
+                    dl.append(dc, document.createTextNode(tr(day)));
+                    daysRow.append(dl);
+                }
+                card.append(daysRow);
+                const tRow = node("div");
+                tRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+                const adLbl = node("label"), adChk = node("input");
+                adLbl.style.cssText = "display:flex;align-items:center;gap:4px;";
+                adChk.type = "checkbox"; adChk.checked = slot.allDay;
+                adChk.addEventListener("change", () => { slot.allDay = adChk.checked; renderEditor(); });
+                adLbl.append(adChk, document.createTextNode(tr("schedule_all_day")));
+                tRow.append(adLbl);
+                if (!slot.allDay) {
+                    for (const prop of ["fromTime", "toTime"]) {
+                        const ti = node("input"); ti.type = "time"; ti.value = slot[prop] || "08:00";
+                        ti.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                        const onT = () => { slot[prop] = ti.value; updateCalPreview(); };
+                        ti.addEventListener("input", onT); ti.addEventListener("change", onT);
+                        tRow.append(ti);
+                    }
+                }
+                tRow.append(button(tr("schedule_remove_slot"), () => { draftCal.slots.splice(idx, 1); renderEditor(); }));
+                card.append(tRow);
+                slotSec.append(card);
+            }
+            slotSec.append(button(tr("schedule_add_slot"), () => {
+                if (draftCal.slots.length < 12) {
+                    draftCal.slots.push({ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" });
+                    renderEditor();
+                }
+            }));
+            dialog.append(slotSec);
+
+            // Public holidays (Nager.Holidays)
+            const holSec = node("section");
+            holSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            const holLbl = node("label"), holChk = node("input");
+            holLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700;";
+            holChk.type = "checkbox"; holChk.checked = draftCal.holidaySelectionEnabled;
+            holChk.dataset.guidedCalHolidaysToggle = "true";
+            holChk.addEventListener("change", () => {
+                draftCal.holidaySelectionEnabled = holChk.checked;
+                if (holChk.checked && !draftCal.ranged) draftCal.ranged = true;
+                renderEditor();
+            });
+            holLbl.append(holChk, document.createTextNode(tr("cal_holidays_title")));
+            holSec.append(holLbl);
+            if (draftCal.holidaySelectionEnabled) {
+                const hRow = node("div");
+                hRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px;";
+                const ccLbl = node("label", tr("cal_holiday_country"));
+                ccLbl.style.cssText = "display:block;font-size:12px;";
+                const ccInp = node("input"); ccInp.type = "text"; ccInp.maxLength = 2; ccInp.value = draftCal.holidayCountry;
+                ccInp.style.cssText = "display:block;width:70px;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                ccInp.addEventListener("input", () => { draftCal.holidayCountry = ccInp.value.toUpperCase(); updateCalPreview(); });
+                ccLbl.append(ccInp);
+                const regLbl = node("label", tr("cal_holiday_region"));
+                regLbl.style.cssText = "display:block;font-size:12px;";
+                const regInp = node("input"); regInp.type = "text"; regInp.value = draftCal.holidayRegion;
+                regInp.style.cssText = "display:block;width:110px;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                regInp.addEventListener("input", () => { draftCal.holidayRegion = regInp.value.toUpperCase(); updateCalPreview(); });
+                regLbl.append(regInp);
+                const loadBtn = button(tr("cal_holiday_load_btn"), async () => {
+                    holidayLoadStatus = tr("cal_holiday_loading");
+                    holidayLoadError = false;
+                    renderEditor();
+                    try {
+                        const snap = await buildHolidaySnapshotFromApi(
+                            draftCal.holidayCountry, draftCal.holidayRegion, draftCal.startDate, draftCal.endDate
+                        );
+                        draftCal.holidaySnapshot = snap;
+                        holidayLoadStatus = tr("cal_holiday_loaded") + ": " + snap.dates.length;
+                        holidayLoadError = false;
+                    } catch (err) {
+                        holidayLoadStatus = tr(err?.message || "cal_network_error");
+                        holidayLoadError = true;
+                    }
+                    renderEditor();
+                });
+                loadBtn.dataset.guidedCalLoadHolidays = "true";
+                hRow.append(ccLbl, regLbl, loadBtn);
+                holSec.append(hRow);
+                const snapText = holidayLoadStatus || (draftCal.holidaySnapshot ?
+                    tr("cal_holiday_loaded") + ": " + draftCal.holidaySnapshot.dates.length + " (" + draftCal.holidaySnapshot.country + ")" :
+                    tr("cal_holiday_none"));
+                const snapP = node("p", snapText);
+                snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "#991b1b" : "#1e3a8a") + ";";
+                holSec.append(snapP);
+            }
+            dialog.append(holSec);
+
+            // Local annual holidays & Custom exclusions
+            const excSec = node("details");
+            excSec.open = draftCal.localAnnualHolidays.length > 0 || draftCal.excludedRanges.length > 0;
+            excSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            excSec.append(node("summary", tr("cal_exclusions_title") + " / " + tr("cal_local_holidays_title")));
+            for (const [idx, h] of draftCal.localAnnualHolidays.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0;";
+                const nm = node("input"); nm.type = "text"; nm.value = h.name || ""; nm.placeholder = "Name";
+                nm.style.cssText = "width:130px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                nm.addEventListener("input", () => { h.name = nm.value; updateCalPreview(); });
+                const mo = node("input"); mo.type = "number"; mo.min = "1"; mo.max = "12"; mo.value = String(h.month || 1);
+                mo.style.cssText = "width:55px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                mo.addEventListener("input", () => { h.month = Number(mo.value); updateCalPreview(); });
+                const dy = node("input"); dy.type = "number"; dy.min = "1"; dy.max = "31"; dy.value = String(h.day || 1);
+                dy.style.cssText = "width:55px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                dy.addEventListener("input", () => { h.day = Number(dy.value); updateCalPreview(); });
+                row.append(nm, mo, dy, button("×", () => { draftCal.localAnnualHolidays.splice(idx, 1); renderEditor(); }));
+                excSec.append(row);
+            }
+            excSec.append(button(tr("cal_local_holiday_add"), () => {
+                if (!draftCal.ranged) draftCal.ranged = true;
+                if (draftCal.localAnnualHolidays.length < MAX_LOCAL_ANNUAL_HOLIDAYS) {
+                    draftCal.localAnnualHolidays.push({ name: "", month: 1, day: 1 });
+                    renderEditor();
+                }
+            }));
+            for (const [idx, r] of draftCal.excludedRanges.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0;";
+                const s = node("input"); s.type = "date"; s.value = r.startDate || "";
+                s.addEventListener("change", () => { r.startDate = s.value; if (!r.endDate || r.endDate < s.value) r.endDate = s.value; updateCalPreview(); });
+                const e = node("input"); e.type = "date"; e.value = r.endDate || r.startDate || "";
+                e.addEventListener("change", () => { r.endDate = e.value; updateCalPreview(); });
+                const lb = node("input"); lb.type = "text"; lb.value = r.label || ""; lb.placeholder = "Label";
+                lb.style.cssText = "width:110px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                lb.addEventListener("input", () => { r.label = lb.value; updateCalPreview(); });
+                row.append(s, e, lb, button("×", () => { draftCal.excludedRanges.splice(idx, 1); renderEditor(); }));
+                excSec.append(row);
+            }
+            excSec.append(button(tr("cal_exclusion_add"), () => {
+                if (!draftCal.ranged) draftCal.ranged = true;
+                if (draftCal.excludedRanges.length < MAX_CUSTOM_EXCLUSIONS) {
+                    draftCal.excludedRanges.push({ startDate: draftCal.startDate || `${curYear}-01-01`, endDate: draftCal.startDate || `${curYear}-01-01`, label: "" });
+                    renderEditor();
+                }
+            }));
+            dialog.append(excSec);
+
+            // Special recurrences
+            const spSec = node("details");
+            spSec.open = draftCal.specialRules.length > 0;
+            spSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            spSec.append(node("summary", tr("cal_special_title")));
+            const winRow = node("div");
+            winRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;";
+            const mwLbl = node("label", tr("cal_monthly_start"));
+            const mwInp = node("input"); mwInp.type = "text"; mwInp.value = draftCal.monthlyWindowStart;
+            mwInp.style.cssText = "display:block;width:95px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+            mwInp.addEventListener("input", () => { draftCal.monthlyWindowStart = mwInp.value; updateCalPreview(); });
+            mwLbl.append(mwInp);
+            const mmLbl = node("label", tr("cal_monthly_months"));
+            const mmInp = node("input"); mmInp.type = "number"; mmInp.min = "1"; mmInp.max = "12"; mmInp.value = String(draftCal.monthlyWindowMonths);
+            mmInp.style.cssText = "display:block;width:60px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+            mmInp.addEventListener("input", () => { draftCal.monthlyWindowMonths = Number(mmInp.value); updateCalPreview(); });
+            mmLbl.append(mmInp);
+            const syLbl = node("label", tr("cal_special_years"));
+            const syRow = node("div"); syRow.style.cssText = "display:flex;gap:4px;";
+            const sy1 = node("input"); sy1.type = "number"; sy1.value = String(draftCal.specialStartYear);
+            sy1.style.cssText = "width:68px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+            sy1.addEventListener("input", () => { draftCal.specialStartYear = Number(sy1.value); updateCalPreview(); });
+            const sy2 = node("input"); sy2.type = "number"; sy2.value = String(draftCal.specialEndYear);
+            sy2.style.cssText = "width:68px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+            sy2.addEventListener("input", () => { draftCal.specialEndYear = Number(sy2.value); updateCalPreview(); });
+            syRow.append(sy1, sy2); syLbl.append(syRow);
+            winRow.append(mwLbl, mmLbl, syLbl);
+            spSec.append(winRow);
+            for (const [idx, rule] of draftCal.specialRules.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0;padding:5px;border:1px solid #e2e8f0;border-radius:5px;background:#fff;";
+                const kindSel = node("select");
+                for (const [k, lblKey] of [
+                    ["monthly_nth_weekday", "cal_special_monthly_nth"],
+                    ["monthly_day", "cal_special_monthly_day"],
+                    ["nth_weekday", "cal_special_nth"],
+                    ["easter", "cal_special_easter"]
+                ]) {
+                    const o = node("option", tr(lblKey)); o.value = k; o.selected = rule.kind === k; kindSel.append(o);
+                }
+                kindSel.addEventListener("change", () => { rule.kind = kindSel.value; renderEditor(); });
+                row.append(kindSel);
+                if (rule.kind === "monthly_nth_weekday" || rule.kind === "nth_weekday") {
+                    const ordSel = node("select");
+                    for (const ord of [1, 2, 3, 4, 5, -1]) {
+                        const o = node("option", ord === -1 ? "Last" : String(ord)); o.value = String(ord); o.selected = Number(rule.ordinal) === ord; ordSel.append(o);
+                    }
+                    ordSel.addEventListener("change", () => { rule.ordinal = Number(ordSel.value); updateCalPreview(); });
+                    const wdSel = node("select");
+                    for (const wd of WEEKDAYS) {
+                        const o = node("option", tr(wd)); o.value = wd; o.selected = rule.weekday === wd; wdSel.append(o);
+                    }
+                    wdSel.addEventListener("change", () => { rule.weekday = wdSel.value; updateCalPreview(); });
+                    row.append(ordSel, wdSel);
+                    if (rule.kind === "nth_weekday") {
+                        const mo = node("input"); mo.type = "number"; mo.min = "1"; mo.max = "12"; mo.value = String(rule.month || 1);
+                        mo.style.cssText = "width:52px;padding:3px;";
+                        mo.addEventListener("input", () => { rule.month = Number(mo.value); updateCalPreview(); });
+                        row.append(mo);
+                    }
+                } else if (rule.kind === "monthly_day") {
+                    const dm = node("input"); dm.type = "number"; dm.min = "1"; dm.max = "31"; dm.value = String(rule.dayOfMonth || 1);
+                    dm.style.cssText = "width:55px;padding:3px;";
+                    dm.addEventListener("input", () => { rule.dayOfMonth = Number(dm.value); updateCalPreview(); });
+                    row.append(dm);
+                } else if (rule.kind === "easter") {
+                    const off = node("input"); off.type = "number"; off.min = "-60"; off.max = "60"; off.value = String(rule.offsetDays ?? 0);
+                    off.style.cssText = "width:60px;padding:3px;";
+                    off.addEventListener("input", () => { rule.offsetDays = Number(off.value); updateCalPreview(); });
+                    row.append(off);
+                }
+                const ad = node("input"); ad.type = "checkbox"; ad.checked = Boolean(rule.allDay);
+                ad.addEventListener("change", () => { rule.allDay = ad.checked; renderEditor(); });
+                const adL = node("label"); adL.append(ad, document.createTextNode(" " + tr("schedule_all_day")));
+                row.append(adL);
+                if (!rule.allDay) {
+                    for (const prop of ["fromTime", "toTime"]) {
+                        const ti = node("input"); ti.type = "time"; ti.value = rule[prop] || (prop === "fromTime" ? "08:00" : "18:00");
+                        ti.addEventListener("input", () => { rule[prop] = ti.value; updateCalPreview(); });
+                        row.append(ti);
+                    }
+                }
+                row.append(button("×", () => { draftCal.specialRules.splice(idx, 1); renderEditor(); }));
+                spSec.append(row);
+            }
+            spSec.append(button(tr("cal_special_add"), () => {
+                if (draftCal.specialRules.length < 8) {
+                    draftCal.specialRules.push({ kind: "monthly_nth_weekday", ordinal: 1, month: 1, weekday: "MONDAY", dayOfMonth: 1, offsetDays: 0, allDay: false, fromTime: "08:00", toTime: "12:00" });
+                    renderEditor();
+                }
+            }));
+            dialog.append(spSec);
+
+            previewBox = node("div");
+            previewBox.dataset.guidedCalPreview = "true";
+            previewBox.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            dialog.append(previewBox);
+
+            const footer = node("div");
+            footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+            saveBtn = button(tr("cal_save_btn"), () => {
+                try {
+                    const saved = writeLocalCalendar(storage, buildCandidateCalendar());
+                    selectedCalendarId = saved.id;
+                    calendarStatusMessage = tr("cal_saved_ok");
+                    calendarStatusIsError = false;
+                    dialog.close();
+                    renderPanel();
+                } catch (err) {
+                    calendarStatusMessage = tr(err?.message || "cal_invalid_error");
+                    calendarStatusIsError = true;
+                    updateCalPreview();
+                }
+            });
+            saveBtn.dataset.guidedCalSaveBtn = "true";
+            saveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-weight:700;";
+            footer.append(saveBtn, button(tr("close"), () => dialog.close()));
+            dialog.append(footer);
+            updateCalPreview();
+        };
+        renderEditor();
+        dialog.showModal();
+    }
+    function renderCalendarSection() {
+        const storage = getPresetStorage();
+        const wrap = node("section");
+        wrap.dataset.guidedCalendarSection = "true";
+        wrap.style.cssText = "margin-top:12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+        const title = node("h4", tr("cal_section_title"));
+        title.style.cssText = "margin:0 0 8px;";
+        wrap.append(title);
+        if (!storage) {
+            wrap.append(node("p", tr("preset_storage_unavailable")));
+            return wrap;
+        }
+        const calendars = listLocalCalendars(storage);
+        if (selectedCalendarId && !calendars.some(c => c.id === selectedCalendarId)) selectedCalendarId = "";
+        const alerts = collectCalendarExpiryAlerts(calendars);
+        if (alerts.length) {
+            const alertBox = node("div");
+            alertBox.setAttribute("role", "alert");
+            alertBox.dataset.guidedCalendarExpiryAlert = "true";
+            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;";
+            alertBox.append(node("strong", tr("cal_expiry_title")));
+            for (const al of alerts) {
+                const row = node("div");
+                row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;";
+                const badge = tr(al.expired ? "cal_expired_badge" : "cal_expiring_badge");
+                row.append(node("span", al.name + " · " + badge + " (" + al.date + ")"));
+                const targetCal = calendars.find(c => c.id === al.id) || null;
+                if (al.monthly && targetCal) {
+                    const renBtn = button(tr("cal_renew_btn"), () => {
+                        const renewed = buildRenewedMonthlyCalendar(targetCal);
+                        openCalendarEditor(renewed);
+                    });
+                    renBtn.dataset.guidedCalRenewBtn = al.id;
+                    renBtn.style.cssText = "padding:3px 7px;border:1px solid #d97706;border-radius:5px;background:#fff;color:#92400e;cursor:pointer;font-size:11px;font-weight:600;";
+                    row.append(renBtn);
+                }
+                alertBox.append(row);
+            }
+            wrap.append(alertBox);
+        }
+        const select = node("select");
+        select.dataset.guidedCalendarSelect = "true";
+        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:8px;";
+        const ph = node("option", calendars.length ? tr("cal_select_placeholder") : tr("cal_none_saved"));
+        ph.value = "";
+        select.append(ph);
+        for (const cal of calendars) {
+            let countBadge = "";
+            try { countBadge = " (" + expandCalendarFrames(cal).length + "/12)"; } catch (_) { countBadge = " ⚠"; }
+            const opt = node("option", cal.name + countBadge);
+            opt.value = cal.id;
+            opt.selected = cal.id === selectedCalendarId;
+            select.append(opt);
+        }
+        select.addEventListener("change", () => {
+            selectedCalendarId = select.value;
+            calendarStatusMessage = "";
+            renderPanel();
+        });
+        const btns = node("div");
+        btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const newBtn = button(tr("cal_new_btn"), () => openCalendarEditor(null));
+        newBtn.dataset.guidedCalendarNewBtn = "true";
+        newBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const selectedCal = calendars.find(c => c.id === selectedCalendarId) || null;
+        const editBtn = button(tr("cal_edit_btn"), () => { if (selectedCal) openCalendarEditor(selectedCal); });
+        editBtn.dataset.guidedCalendarEditBtn = "true";
+        editBtn.disabled = !selectedCal;
+        editBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const canApplyCal = Boolean(selectedCal && context && !context.overSafe12Selection);
+        const applyOnlyBtn = button(tr("cal_apply_only_btn"), () => {
+            if (selectedCal) openCalendarOnlyApplyPreview(selectedCal.id);
+        });
+        applyOnlyBtn.dataset.guidedCalendarApplyBtn = "true";
+        applyOnlyBtn.disabled = !canApplyCal;
+        applyOnlyBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const rawSelPreset = selectedPresetName ? readLocalPreset(storage, selectedPresetName) : null;
+        const isLinkedToSelPreset = Boolean(selectedCal && rawSelPreset && !Array.isArray(rawSelPreset) && rawSelPreset.calendarId === selectedCal.id);
+        const linkBtn = button(tr(isLinkedToSelPreset ? "cal_unlink_preset_btn" : "cal_link_preset_btn"), () => {
+            if (!selectedPresetName) return;
+            const raw = readLocalPreset(storage, selectedPresetName);
+            if (!raw) return;
+            try {
+                const norm = normalizeStoredPreset(raw);
+                const updated = {
+                    formatVersion: PRESET_FORMAT_VERSION,
+                    legacy: false,
+                    sourceDirection: norm.sourceDirection,
+                    sourceDirectionLabel: norm.sourceDirectionLabel,
+                    motorcycleDataCaptured: norm.motorcycleDataCaptured,
+                    restrictions: norm.restrictions,
+                    rawRestrictions: norm.rawRestrictions,
+                    motorcycleConditions: norm.motorcycleConditions,
+                    calendarId: isLinkedToSelPreset ? null : (selectedCal ? selectedCal.id : null)
+                };
+                writeLocalPreset(storage, selectedPresetName, updated);
+                calendarStatusMessage = tr(isLinkedToSelPreset ? "cal_unlinked_ok" : "cal_linked_ok");
+                calendarStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                calendarStatusMessage = tr(err?.message || "preset_corrupt_error");
+                calendarStatusIsError = true;
+                renderPanel();
+            }
+        });
+        linkBtn.dataset.guidedCalendarLinkBtn = "true";
+        linkBtn.disabled = !(selectedPresetName && (selectedCal || isLinkedToSelPreset));
+        linkBtn.style.cssText = "padding:6px 9px;border:1px solid #7c3aed;border-radius:6px;background:#f5f3ff;color:#5b21b6;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const delBtn = button(tr("cal_delete_btn"), () => {
+            if (!selectedCal) return;
+            const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+            if (typeof ask === "function" && !ask(tr("cal_confirm_delete"))) return;
+            try {
+                deleteLocalCalendar(storage, selectedCal.id);
+                selectedCalendarId = "";
+                calendarStatusMessage = tr("cal_deleted_ok");
+                calendarStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                calendarStatusMessage = tr(err?.message || "cal_invalid_error");
+                calendarStatusIsError = true;
+                renderPanel();
+            }
+        });
+        delBtn.dataset.guidedCalendarDeleteBtn = "true";
+        delBtn.disabled = !selectedCal;
+        delBtn.style.cssText = "padding:6px 9px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:12px;font-weight:600;";
+
+        btns.append(newBtn, editBtn, applyOnlyBtn, linkBtn, delBtn);
+        wrap.append(select, btns);
+        if (calendarStatusMessage) {
+            const msg = node("p", calendarStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedCalendarStatus = "true";
+            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
+                (calendarStatusIsError ? "#991b1b" : "#166534") + ";";
+            wrap.append(msg);
+        }
+        return wrap;
+    }
     function renderPanel() {
         const root = pane.querySelector("#"+ID+"-root");
         if (!root) return;
         root.replaceChildren(node("h3","Restriction Manager "+VERSION),node("p",tr("test")));
-        if (!context) { root.append(node("p",tr("select")),renderPresetSection()); return; }
+        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
@@ -4953,7 +6472,7 @@
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
             );
-            root.append(box,renderPresetSection());
+            root.append(box,renderPresetSection(),renderCalendarSection());
             return;
         }
         if (context.isMultiSegment) {
@@ -4983,7 +6502,7 @@
             launch.disabled=!commonDirs.length;
             root.append(launch);
             root.append(renderMultiExistingSummary(segs,false));
-            root.append(renderPresetSection());
+            root.append(renderPresetSection(),renderCalendarSection());
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
@@ -4994,7 +6513,7 @@
         launch.disabled=!availableDirections(context.segment).length;
         root.append(launch);
         root.append(renderExistingRestrictionList(context.segment,true));
-        root.append(renderPresetSection());
+        root.append(renderPresetSection(),renderCalendarSection());
     }
     let lastKey="";
     async function refresh() {
@@ -5363,8 +6882,15 @@
             fwd:cloneSchedule(redSchedule),
             rev:cloneSchedule(redSchedule)
         };
+        let selectedSavedCalendarId="";
+        const activeSavedCalendarFrames=()=>{
+            if(!selectedSavedCalendarId)return null;
+            const cal=readLocalCalendar(getPresetStorage(),selectedSavedCalendarId);
+            if(!cal)return null;
+            try{return expandCalendarFrames(cal);}catch(_){return null;}
+        };
         const activeDirectionalSchedules=()=>
-            draft.direction==="BOTH"&&directionalSchedules.enabled?directionalSchedules:null;
+            !selectedSavedCalendarId&&draft.direction==="BOTH"&&directionalSchedules.enabled?directionalSchedules:null;
         let preservedMotorSpec=null;
         let preservedVehicleTypes=[];
         if(targetIndex!==null){
@@ -5460,6 +6986,10 @@
             }catch(_){return false;}
         }
         function isScheduleValid(){
+            if(selectedSavedCalendarId){
+                const frames=activeSavedCalendarFrames();
+                return Array.isArray(frames)&&frames.length>0&&frames.length<=MAX_DRAFT_TIME_FRAMES;
+            }
             try {
                 normalizeDirectionalSchedules(draft,redSchedule,activeDirectionalSchedules());
                 return true;
@@ -5476,6 +7006,16 @@
         }
         function renderScheduleSummary(schedule,intro){
             dialog.append(node("h4",tr("schedule_summary")));
+            const savedFrames=activeSavedCalendarFrames();
+            if(savedFrames){
+                const badge=node("p",tr("cal_step7_using_note"));
+                badge.dataset.guidedSavedCalSummary="true";
+                badge.style.cssText="font-weight:600;color:#1e3a8a;";
+                dialog.append(badge);
+                for(const frame of savedFrames)dialog.append(node("p",formatCalendarFrameLine(frame)));
+                dialog.append(node("p",tr(intro)));
+                return;
+            }
             const split=activeDirectionalSchedules();
             if(split){
                 const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
@@ -5497,6 +7037,7 @@
         let step6ApplyBox=null;
         function renderBeforeAfterPreview(schedule,conversion){
             const split=activeDirectionalSchedules();
+            const savedCalendarFrames=activeSavedCalendarFrames();
             if(isMulti){
                 const details=node("details");
                 details.open=true;
@@ -5520,7 +7061,7 @@
                     batchPlan=buildMultiSegmentBeforeAfterPlan(
                         draft,current.segments,redSchedule,vehicleRules,current.permits,motorDraft,
                         {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
-                            directionalSchedules:split}
+                            directionalSchedules:split,savedCalendarFrames}
                     );
                 }catch(_){batchPlan=null;}
                 if(!batchPlan){
@@ -5598,7 +7139,7 @@
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,
                                 allowInternalMotorCreation:true,
-                                directionalSchedules:split,
+                                directionalSchedules:split,savedCalendarFrames,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
@@ -5606,7 +7147,7 @@
                             {access:current.access,
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
-                                directionalSchedules:split}
+                                directionalSchedules:split,savedCalendarFrames}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));
@@ -5885,16 +7426,17 @@
         function currentConflictGate(targetCtxOrSeg=null){
             try{
                 const split=activeDirectionalSchedules();
+                const savedCalendarFrames=activeSavedCalendarFrames();
                 if(isMulti){
                     const segs=Array.isArray(targetCtxOrSeg)?targetCtxOrSeg:
                         (Array.isArray(targetCtxOrSeg?.segments)?targetCtxOrSeg.segments.map(e=>e.segment):currentSegments());
                     return evaluateMultiConflictGate(previewMultiSegmentConflicts(
-                        draft,segs,redSchedule,{vehicleRules,motorDraft,directionalSchedules:split}
+                        draft,segs,redSchedule,{vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames}
                     ));
                 }
                 const targetSegment=targetCtxOrSeg&&"restrictions" in targetCtxOrSeg?targetCtxOrSeg:current.segment;
                 return evaluateConflictGate(previewRestrictionConflicts(
-                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules,motorDraft,directionalSchedules:split}
+                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames}
                 ));
             }catch(_){
                 return evaluateConflictGate(null);
@@ -5927,7 +7469,7 @@
                 }catch(_){return;}
             }
             if(step===7){
-                try{normalizeDirectionalSchedules(draft,redSchedule,activeDirectionalSchedules());}catch(_){return;}
+                if(!isScheduleValid())return;
                 if(currentConflictGate().blocked)return;
             }
             const activeDialog=dialog,activeStep=step,activeControl=dialog.querySelector('[data-guided-next="true"]');
@@ -6081,6 +7623,7 @@
                         directionalSchedules.enabled=false;
                         directionalSchedules.fwd=cloneSchedule(redSchedule);
                         directionalSchedules.rev=cloneSchedule(redSchedule);
+                        selectedSavedCalendarId="";
                         for(const key of Object.keys(vehicleRules))delete vehicleRules[key];
                     }),node("p",tr("pending")));
                 if(draft.restrictionType==="TOLL"){
@@ -6330,13 +7873,16 @@
                 const renderScheduleFeedback=()=>{
                     feedback.replaceChildren();
                     const split=activeDirectionalSchedules();
-                    const hasOvernight=split?
-                        ((!split.fwd.allDay&&split.fwd.slots.some(crossesMidnight))||
-                         (!split.rev.allDay&&split.rev.slots.some(crossesMidnight))):
-                        (!redSchedule.allDay&&redSchedule.slots.some(crossesMidnight));
+                    const savedCalendarFrames=activeSavedCalendarFrames();
+                    const hasOvernight=savedCalendarFrames?
+                        savedCalendarFrames.some(f=>f.fromTime!==null&&crossesMidnight(f)):
+                        (split?
+                            ((!split.fwd.allDay&&split.fwd.slots.some(crossesMidnight))||
+                             (!split.rev.allDay&&split.rev.slots.some(crossesMidnight))):
+                            (!redSchedule.allDay&&redSchedule.slots.some(crossesMidnight)));
                     if(hasOvernight)feedback.append(node("p",tr("schedule_overnight")));
                     if(isScheduleValid()){
-                        const conflictProposal={vehicleRules,motorDraft,directionalSchedules:split};
+                        const conflictProposal={vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames};
                         if(isMulti){
                             const segs=currentSegments();
                             feedback.append(renderMultiConflictPreflight(draft,segs,redSchedule,conflictProposal));
@@ -6350,8 +7896,8 @@
                                 feedback.append(blockBox);
                             }
                             try{
-                                const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
-                                const proposedFrames=entries.flatMap(e=>e.schedule.timeFrames);
+                                const proposedFrames=savedCalendarFrames||
+                                    normalizeDirectionalSchedules(draft,redSchedule,split).flatMap(e=>e.schedule.timeFrames);
                                 const budget=estimateGuidedOperationBudget(
                                     segs.map(seg=>({existingRestrictions:seg?.restrictions,proposedTimeFrames:proposedFrames}))
                                 );
@@ -6390,10 +7936,10 @@
                                 }
                                 feedback.append(blockBox);
                             }
-                            if(split){
+                            if(split||savedCalendarFrames){
                                 try{
-                                    const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
-                                    const proposedFrames=entries.flatMap(e=>e.schedule.timeFrames);
+                                    const proposedFrames=savedCalendarFrames||
+                                        normalizeDirectionalSchedules(draft,redSchedule,split).flatMap(e=>e.schedule.timeFrames);
                                     const baseSeg=remainingSegmentFor(current.segment);
                                     const budget=estimateGuidedOperationBudget([{existingRestrictions:baseSeg?.restrictions,proposedTimeFrames:proposedFrames}]);
                                     const bLine=node("p",tr("budget_total")+": "+
@@ -6415,6 +7961,42 @@
                     }
                     refreshNext();
                 };
+                const savedCalendars=listLocalCalendars(getPresetStorage());
+                if(savedCalendars.length){
+                    const calWrap=node("div");
+                    calWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
+                    const calLbl=node("label",tr("cal_step7_saved_label"));
+                    calLbl.style.cssText="display:block;font-weight:700;color:#1e3a8a;margin-bottom:5px;font-size:12px;";
+                    const calSel=node("select");
+                    calSel.dataset.guidedStep7Calendar="true";
+                    calSel.style.cssText="display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;background:#fff;";
+                    const manOpt=node("option",tr("cal_step7_manual_opt"));
+                    manOpt.value="";
+                    calSel.append(manOpt);
+                    for(const cal of savedCalendars){
+                        const opt=node("option",cal.name);
+                        opt.value=cal.id;
+                        opt.selected=cal.id===selectedSavedCalendarId;
+                        calSel.append(opt);
+                    }
+                    calSel.addEventListener("change",()=>{
+                        selectedSavedCalendarId=calSel.value;
+                        if(selectedSavedCalendarId)directionalSchedules.enabled=false;
+                        render();
+                    });
+                    calLbl.append(calSel);
+                    calWrap.append(calLbl);
+                    const activeFrames=activeSavedCalendarFrames();
+                    if(activeFrames){
+                        const note=node("p",tr("cal_step7_using_note"));
+                        note.style.cssText="margin:6px 0 3px;font-size:12px;font-weight:600;color:#1e3a8a;";
+                        const ul=node("ul");
+                        ul.style.cssText="margin:0;padding-left:18px;font-size:12px;color:#1e3a8a;";
+                        for(const f of activeFrames)ul.append(node("li",formatCalendarFrameLine(f)));
+                        calWrap.append(note,ul);
+                    }
+                    dialog.append(calWrap);
+                }
                 const renderScheduleEditor=(container,targetSchedule,dirTag=null)=>{
                     const dates=node("div");
                     dates.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;";
@@ -6489,62 +8071,65 @@
                         container.append(add);
                     }
                 };
-                if(draft.direction==="BOTH"){
-                    const splitWrap=node("div");
-                    splitWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
-                    const splitLabel=node("label"),splitToggle=node("input");
-                    splitLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:700;color:#1e3a8a;cursor:pointer;";
-                    splitToggle.type="checkbox";
-                    splitToggle.checked=directionalSchedules.enabled;
-                    splitToggle.dataset.guidedSplitToggle="true";
-                    splitToggle.addEventListener("change",()=>{
-                        directionalSchedules.enabled=splitToggle.checked;
-                        if(splitToggle.checked){
-                            directionalSchedules.fwd=cloneSchedule(redSchedule);
-                            directionalSchedules.rev=cloneSchedule(redSchedule);
-                        }
-                        render();
-                    });
-                    splitLabel.append(splitToggle,document.createTextNode(tr("schedule_split_toggle")));
-                    const splitHint=node("p",tr("schedule_split_intro"));
-                    splitHint.style.cssText="margin:5px 0 0;font-size:12px;color:#1e40af;";
-                    splitWrap.append(splitLabel,splitHint);
-                    dialog.append(splitWrap);
-                }
-                if(activeDirectionalSchedules()){
-                    const fwdCard=node("section");
-                    fwdCard.dataset.guidedSplitCard="FWD";
-                    fwdCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
-                    const fwdHead=node("h4",tr("schedule_split_fwd"));
-                    fwdHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
-                    fwdCard.append(fwdHead);
-                    renderScheduleEditor(fwdCard,directionalSchedules.fwd,"FWD");
-                    dialog.append(fwdCard);
+                if(!selectedSavedCalendarId){
+                    if(draft.direction==="BOTH"){
+                        const splitWrap=node("div");
+                        splitWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
+                        const splitLabel=node("label"),splitToggle=node("input");
+                        splitLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:700;color:#1e3a8a;cursor:pointer;";
+                        splitToggle.type="checkbox";
+                        splitToggle.checked=directionalSchedules.enabled;
+                        splitToggle.dataset.guidedSplitToggle="true";
+                        splitToggle.addEventListener("change",()=>{
+                            directionalSchedules.enabled=splitToggle.checked;
+                            if(splitToggle.checked){
+                                directionalSchedules.fwd=cloneSchedule(redSchedule);
+                                directionalSchedules.rev=cloneSchedule(redSchedule);
+                            }
+                            render();
+                        });
+                        splitLabel.append(splitToggle,document.createTextNode(tr("schedule_split_toggle")));
+                        const splitHint=node("p",tr("schedule_split_intro"));
+                        splitHint.style.cssText="margin:5px 0 0;font-size:12px;color:#1e40af;";
+                        splitWrap.append(splitLabel,splitHint);
+                        dialog.append(splitWrap);
+                    }
+                    if(activeDirectionalSchedules()){
+                        const fwdCard=node("section");
+                        fwdCard.dataset.guidedSplitCard="FWD";
+                        fwdCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                        const fwdHead=node("h4",tr("schedule_split_fwd"));
+                        fwdHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                        fwdCard.append(fwdHead);
+                        renderScheduleEditor(fwdCard,directionalSchedules.fwd,"FWD");
+                        dialog.append(fwdCard);
 
-                    const copyBtn=button(tr("schedule_split_copy"),()=>{
-                        directionalSchedules.rev=cloneSchedule(directionalSchedules.fwd);
-                        render();
-                    });
-                    copyBtn.dataset.guidedSplitCopy="true";
-                    copyBtn.style.cssText="margin:4px 0 8px;padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
-                    dialog.append(copyBtn);
+                        const copyBtn=button(tr("schedule_split_copy"),()=>{
+                            directionalSchedules.rev=cloneSchedule(directionalSchedules.fwd);
+                            render();
+                        });
+                        copyBtn.dataset.guidedSplitCopy="true";
+                        copyBtn.style.cssText="margin:4px 0 8px;padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+                        dialog.append(copyBtn);
 
-                    const revCard=node("section");
-                    revCard.dataset.guidedSplitCard="REV";
-                    revCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
-                    const revHead=node("h4",tr("schedule_split_rev"));
-                    revHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
-                    revCard.append(revHead);
-                    renderScheduleEditor(revCard,directionalSchedules.rev,"REV");
-                    dialog.append(revCard);
-                }else{
-                    renderScheduleEditor(dialog,redSchedule,null);
+                        const revCard=node("section");
+                        revCard.dataset.guidedSplitCard="REV";
+                        revCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                        const revHead=node("h4",tr("schedule_split_rev"));
+                        revHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                        revCard.append(revHead);
+                        renderScheduleEditor(revCard,directionalSchedules.rev,"REV");
+                        dialog.append(revCard);
+                    }else{
+                        renderScheduleEditor(dialog,redSchedule,null);
+                    }
                 }
                 dialog.append(feedback);
                 renderScheduleFeedback();
             }
             if(step===6) {
-                const schedule=normalizeRedSchedule(redSchedule);
+                const savedFrames=activeSavedCalendarFrames();
+                const schedule=savedFrames?{timeFrames:savedFrames}:normalizeRedSchedule(redSchedule);
                 // Read-only design review. Never pass this object to updateSegment.
                 const conversion=reviewSdkConversion(
                     draft,current.segment,redSchedule,vehicleRules,
