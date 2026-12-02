@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.9
-// @description  Guided segment and lane restrictions (Phase 6C: expiration tracker, WME notifications & opt-in Google Sheets sync via Apps Script, Green-path license plate rules in the 8 Waze-enabled countries, clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.10
+// @description  Guided segment and lane restrictions (Phase 6D: in-WME floating notification card with 1-click map focus, auto-selection, zone-by-zone batch renewal & direct guided edit/calendar update; Phase 6C expiration tracker & opt-in Google Sheets sync; Green-path license plate rules in the 8 Waze-enabled countries; clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -22,7 +22,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.9";
+    const VERSION = "4.0.0-beta.10";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -704,7 +704,25 @@
         exp_network_error:["Errore di collegamento al Foglio Google: verifica l’URL e i permessi del deployment.","Error connecting to Google Sheet: check the URL and deployment access settings.","Erreur de connexion à Google Sheet : vérifiez l’URL et le déploiement.","Error al conectar con Hoja de Google: revisa la URL y el despliegue.","Verbindungsfehler zu Google Sheet: prüfe URL und Bereitstellung.","Erro ao ligar à Folha Google: verifica o URL e a implementação."],
         exp_sheet_auth_error:["Chiave di sicurezza non corrispondente sul Foglio Google.","Security key mismatch on Google Sheet.","Clé de sécurité non correspondante sur Google Sheet.","La clave de seguridad no coincide en Hoja de Google.","Sicherheitsschlüssel stimmt im Google Sheet nicht überein.","A chave de segurança não corresponde na Folha Google."],
         exp_status_done:["Aggiornata","Renewed","Renouvelée","Renovada","Erneuert","Renovada"],
-        exp_status_active:["Attiva","Active","Active","Activa","Aktiv","Ativa"]
+        exp_status_active:["Attiva","Active","Active","Activa","Aktiv","Ativa"],
+        notif_pill_label:["Scadenze","Expirations","Échéances","Vencimientos","Abläufe","Vencimentos"],
+        notif_card_title:["Scadenze in arrivo","Upcoming expirations","Échéances à venir","Vencimientos próximos","Anstehende Abläufe","Vencimentos próximos"],
+        notif_open_btn:["Apri","Open","Ouvrir","Abrir","Öffnen","Abrir"],
+        notif_minimize_btn:["Riduci","Minimize","Réduire","Minimizar","Minimieren","Minimizar"],
+        notif_dismiss_btn:["Nascondi","Hide","Masquer","Ocultar","Ausblenden","Ocultar"],
+        notif_update_btn:["Aggiorna","Update","Mettre à jour","Actualizar","Aktualisieren","Atualizar"],
+        notif_type_calendar:["Calendario","Calendar","Calendrier","Calendario","Kalender","Calendário"],
+        notif_type_restriction:["Restrizione","Restriction","Restriction","Restricción","Einschränkung","Restrição"],
+        notif_zone_label:["Zona","Zone","Zone","Zona","Zone","Zona"],
+        notif_segments_count:["segmenti","segments","segments","segmentos","Segmente","segmentos"],
+        notif_segment_single:["1 segmento","1 segment","1 segment","1 segmento","1 Segment","1 segmento"],
+        notif_loading_map:["Spostamento mappa e selezione segmenti…","Moving map and selecting segments…","Déplacement de la carte et sélection des segments…","Moviendo el mapa y seleccionando segmentos…","Karte wird verschoben und Segmente werden ausgewählt…","Movendo o mapa e selecionando segmentos…"],
+        notif_partial_select:["Selezionati {ok} di {total} segmenti (gli altri non sono visibili o sono stati rimossi).","Selected {ok} of {total} segments (others are not visible or were removed).","Sélectionné {ok} sur {total} segments (les autres ne sont pas visibles ou ont été supprimés).","Seleccionados {ok} de {total} segmentos (los demás no son visibles o fueron eliminados).","{ok} von {total} Segmenten ausgewählt (andere sind nicht sichtbar oder wurden entfernt).","Selecionados {ok} de {total} segmentos (os outros não estão visíveis ou foram removidos)."],
+        notif_not_found:["Impossibile trovare il segmento sulla mappa. Verifica se è stato diviso o rimosso.","Could not find the segment on the map. Check if it was split or removed.","Impossible de trouver le segment sur la carte. Vérifiez s’il a été divisé ou supprimé.","No se pudo encontrar el segmento en el mapa. Compruebe si fue dividido o eliminado.","Segment auf der Karte nicht gefunden. Prüfen Sie, ob es geteilt oder entfernt wurde.","Não foi possível encontrar o segmento no mapa. Verifique se foi dividido ou removido."],
+        notif_next_zone_prompt:["Zona pronta! Passa alla zona successiva:","Zone ready! Continue with the next zone:","Zone prête ! Passez à la zone suivante :","¡Zona lista! Continúa con la siguiente zona:","Zone bereit! Weiter zur nächsten Zone:","Zona pronta! Continue para a próxima zona:"],
+        notif_next_zone_btn:["Aggiorna zona successiva","Update next zone","Mettre à jour la zone suivante","Actualizar zona siguiente","Nächste Zone aktualisieren","Atualizar próxima zona"],
+        notif_apply_cal_title:["Calendario salvato! Ora puoi applicarlo ai segmenti selezionati.","Calendar saved! You can now apply it to the selected segments.","Calendrier enregistré ! Vous pouvez maintenant l’appliquer aux segments sélectionnés.","¡Calendario guardado! Ahora puedes aplicarlo a los segmentos seleccionados.","Kalender gespeichert! Du kannst ihn jetzt auf die ausgewählten Segmente anwenden.","Calendário salvo! Agora você pode aplicá-lo aos segmentos selecionados."],
+        tip_notif_update:["Sposta la mappa sul segmento o sui segmenti in scadenza, li seleziona e apre subito la finestra di modifica.","Centers the map on the expiring segment(s), selects them, and opens the edit screen directly.","Centre la carte sur le ou les segments concernés, les sélectionne et ouvre directement l’écran de modification.","Centra el mapa en los segmentos afectados, los selecciona y abre directamente la pantalla de edición.","Zentriert die Karte auf die betroffenen Segmente, wählt sie aus und öffnet direkt die Bearbeitung.","Centraliza o mapa nos segmentos afetados, seleciona-os e abre diretamente a tela de edição."]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -5419,14 +5437,16 @@
         const ts = nowIso || new Date().toISOString();
         const list = readExpiryEntries(storage);
         let promoted = 0;
+        const promotedEntries = [];
         for (let i = 0; i < list.length; i++) {
             if (list[i].status === "PENDING_SAVE") {
                 list[i] = { ...list[i], status: "ACTIVE", updatedAt: ts };
+                promotedEntries.push(list[i]);
                 promoted++;
             }
         }
         if (promoted > 0) writeExpiryEntries(storage, list);
-        return { promoted, entries: list };
+        return { promoted, promotedEntries, entries: list };
     }
     function mergeRemoteExpiryEntries(localEntries, remoteEntries) {
         const byId = new Map();
@@ -5546,6 +5566,233 @@
             "}"
         ].join("\n");
     }
+    // Phase 6D: Pure helpers for in-WME notification center, geographic zone clustering & direct update matching.
+    function parsePermalinkCoords(permalink) {
+        if (typeof permalink !== "string" || !permalink) return null;
+        const lonM = /[?&]lon=([-0-9.]+)/.exec(permalink);
+        const latM = /[?&]lat=([-0-9.]+)/.exec(permalink);
+        if (!lonM || !latM) return null;
+        const lon = Number(lonM[1]);
+        const lat = Number(latM[1]);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return null;
+        return { lon, lat };
+    }
+    function haversineMeters(a, b) {
+        if (!a || !b) return Infinity;
+        const R = 6371000;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(b.lat - a.lat);
+        const dLon = toRad(b.lon - a.lon);
+        const lat1 = toRad(a.lat);
+        const lat2 = toRad(b.lat);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * (Math.sin(dLon / 2) ** 2);
+        return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+    function computeSegmentsViewport(entries) {
+        const coords = [];
+        for (const e of (Array.isArray(entries) ? entries : [])) {
+            const c = parsePermalinkCoords(e?.permalink);
+            if (c) coords.push(c);
+        }
+        if (!coords.length) return null;
+        let minLon = coords[0].lon, maxLon = coords[0].lon;
+        let minLat = coords[0].lat, maxLat = coords[0].lat;
+        for (const c of coords) {
+            if (c.lon < minLon) minLon = c.lon;
+            if (c.lon > maxLon) maxLon = c.lon;
+            if (c.lat < minLat) minLat = c.lat;
+            if (c.lat > maxLat) maxLat = c.lat;
+        }
+        const lon = Number(((minLon + maxLon) / 2).toFixed(5));
+        const lat = Number(((minLat + maxLat) / 2).toFixed(5));
+        const spanMeters = Math.round(haversineMeters({ lon: minLon, lat: minLat }, { lon: maxLon, lat: maxLat }));
+        const zoomLevel = spanMeters <= 150 ? 18 : (spanMeters <= 500 ? 17 : (spanMeters <= 1500 ? 16 : 15));
+        return { lon, lat, zoomLevel, spanMeters, singleViewport: spanMeters <= 1500 };
+    }
+    function clusterEntriesByProximity(entries, maxSpanMeters = 1500, maxPerCluster = MAX_DRAFT_TIME_FRAMES) {
+        const list = (Array.isArray(entries) ? entries : []).map(normalizeExpiryEntry).filter(Boolean);
+        const limit = Math.max(1, Math.min(MAX_DRAFT_TIME_FRAMES, Number(maxPerCluster) || MAX_DRAFT_TIME_FRAMES));
+        const clusters = [];
+        for (const entry of list) {
+            const coord = parsePermalinkCoords(entry.permalink);
+            let placed = false;
+            if (coord) {
+                for (const cl of clusters) {
+                    if (!cl.anchor || cl.entries.length >= limit) continue;
+                    const dist = haversineMeters(cl.anchor, coord);
+                    if (dist <= maxSpanMeters) {
+                        cl.entries.push(entry);
+                        placed = true;
+                        break;
+                    }
+                }
+            }
+            if (!placed) {
+                clusters.push({ anchor: coord, entries: [entry] });
+            }
+        }
+        const totalZones = clusters.length;
+        return clusters.map((cl, idx) => {
+            const seen = new Set();
+            const segmentIds = [];
+            for (const e of cl.entries) {
+                if (!seen.has(e.segmentId)) { seen.add(e.segmentId); segmentIds.push(e.segmentId); }
+            }
+            return {
+                zoneIndex: idx + 1,
+                totalZones,
+                entries: cl.entries,
+                segmentIds,
+                viewport: computeSegmentsViewport(cl.entries)
+            };
+        });
+    }
+    function buildNotificationItems(expiryEntries, calendars, warnDays = EXPIRY_WARNING_DAYS, todayYmd = null) {
+        const now = new Date();
+        const today = isScheduleDate(todayYmd) ? todayYmd : calYmdUTC(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        const normEntries = (Array.isArray(expiryEntries) ? expiryEntries : []).map(normalizeExpiryEntry).filter(Boolean);
+        const activeEntries = normEntries.filter(e => e.status === "ACTIVE");
+        const calAlerts = collectCalendarExpiryAlerts(calendars, today);
+        const resAlerts = collectRestrictionExpiryAlerts(activeEntries, warnDays, today);
+        const coveredEntryIds = new Set();
+        const items = [];
+
+        for (const cal of calAlerts) {
+            const calDaysLeft = Number.isFinite(cal.daysLeft) ? cal.daysLeft : calDaysBetween(today, cal.date);
+            const nameKey = String(cal.name || "").trim().toLowerCase();
+            const linked = nameKey
+                ? activeEntries.filter(e => e.calendarName.trim().toLowerCase() === nameKey)
+                : [];
+            for (const le of linked) coveredEntryIds.add(le.entryId);
+            const clusters = linked.length ? clusterEntriesByProximity(linked) : [];
+            if (clusters.length) {
+                const first = clusters[0];
+                items.push({
+                    id: "cal:" + cal.id,
+                    kind: "CALENDAR",
+                    calendarId: cal.id,
+                    calendarName: cal.name,
+                    monthly: Boolean(cal.monthly),
+                    title: cal.name,
+                    subtitle: first.entries[0]?.streetCity || "",
+                    date: cal.date,
+                    daysLeft: calDaysLeft,
+                    expired: Boolean(cal.expired),
+                    zoneIndex: 1,
+                    totalZones: clusters.length,
+                    allClusters: clusters,
+                    entries: first.entries,
+                    segmentIds: first.segmentIds,
+                    totalSegments: linked.length,
+                    viewport: first.viewport
+                });
+            } else {
+                items.push({
+                    id: "cal:" + cal.id,
+                    kind: "CALENDAR",
+                    calendarId: cal.id,
+                    calendarName: cal.name,
+                    monthly: Boolean(cal.monthly),
+                    title: cal.name,
+                    subtitle: "",
+                    date: cal.date,
+                    daysLeft: calDaysLeft,
+                    expired: Boolean(cal.expired),
+                    zoneIndex: 0,
+                    totalZones: 0,
+                    allClusters: [],
+                    entries: [],
+                    segmentIds: [],
+                    totalSegments: 0,
+                    viewport: null
+                });
+            }
+        }
+
+        // Group remaining restriction alerts by expirationDate + note + calendarName, then cluster by zone.
+        const remaining = resAlerts.filter(a => !coveredEntryIds.has(a.entry.entryId));
+        const groups = new Map();
+        for (const al of remaining) {
+            const key = [
+                al.entry.expirationDate,
+                al.entry.calendarName.trim().toLowerCase(),
+                al.entry.note.trim().toLowerCase()
+            ].join("|");
+            if (!groups.has(key)) groups.set(key, { alert: al, entries: [] });
+            groups.get(key).entries.push(al.entry);
+        }
+        for (const [, grp] of groups) {
+            const clusters = clusterEntriesByProximity(grp.entries);
+            const first = clusters[0];
+            if (!first) continue;
+            const lead = first.entries[0];
+            const calName = lead.calendarName || "";
+            const title = lead.note || lead.streetCity || ("#" + lead.segmentId);
+            const subtitle = lead.note && lead.streetCity ? lead.streetCity : "";
+            items.push({
+                id: "res:" + lead.entryId,
+                kind: "RESTRICTION",
+                calendarId: null,
+                calendarName: calName,
+                monthly: false,
+                title,
+                subtitle,
+                date: grp.alert.date,
+                daysLeft: grp.alert.daysLeft,
+                expired: Boolean(grp.alert.expired),
+                zoneIndex: 1,
+                totalZones: clusters.length,
+                allClusters: clusters,
+                entries: first.entries,
+                segmentIds: first.segmentIds,
+                totalSegments: grp.entries.length,
+                viewport: first.viewport
+            });
+        }
+
+        items.sort((a, b) => a.daysLeft - b.daysLeft || a.id.localeCompare(b.id));
+        return items;
+    }
+    function findMatchingRestrictionIndexForExpiry(segment, targetExpirationDate) {
+        const rows = segment?.restrictions;
+        if (!Array.isArray(rows) || !rows.length) return null;
+        const editable = [];
+        for (let i = 0; i < rows.length; i++) {
+            if (canDeleteExistingRestrictionInWizard(rows[i])) {
+                editable.push({ index: i + 1, row: rows[i] });
+            }
+        }
+        if (!editable.length) return null;
+        if (isScheduleDate(targetExpirationDate)) {
+            const exact = editable.filter(item => {
+                const frames = Array.isArray(item.row?.timeFrames) ? item.row.timeFrames : [];
+                return frames.some(f => f?.repeatYearly !== true && String(f?.endDate || "").trim() === targetExpirationDate);
+            });
+            if (exact.length === 1) return exact[0].index;
+        }
+        const withAnyEnd = editable.filter(item => Boolean(extractExpirationDateFromRestrictions([item.row])));
+        if (withAnyEnd.length === 1) return withAnyEnd[0].index;
+        if (editable.length === 1) return editable[0].index;
+        return null;
+    }
+    function resolveSupersededExpiryEntries(storage, segmentIds, keepEntryIds = [], nowIso = null) {
+        if (!storage || typeof storage.getItem !== "function") return 0;
+        const segSet = new Set((Array.isArray(segmentIds) ? segmentIds : []).map(id => String(id)));
+        if (!segSet.size) return 0;
+        const keepSet = new Set((Array.isArray(keepEntryIds) ? keepEntryIds : []).map(id => String(id)));
+        const ts = nowIso || new Date().toISOString();
+        const list = readExpiryEntries(storage);
+        let resolved = 0;
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (item.status === "ACTIVE" && segSet.has(item.segmentId) && !keepSet.has(item.entryId)) {
+                list[i] = { ...item, status: "DONE", updatedAt: ts };
+                resolved++;
+            }
+        }
+        if (resolved > 0) writeExpiryEntries(storage, list);
+        return resolved;
+    }
     // Phase 6C: Sole authorized network point for optional personal Google Sheet sync.
     function callExpirySheetApi(sheetUrl, action = "ping", entries = [], syncToken = "", gmRequestFn = null) {
         const cleanUrl = String(sheetUrl || "").trim();
@@ -5597,7 +5844,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -5677,7 +5924,16 @@
                 `.rmg-accordion{margin-top:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;}`+
                 `.rmg-accordion>summary{padding:8px 10px;font-weight:700;font-size:13px;color:#1e293b;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;}`+
                 `.rmg-accordion>summary::-webkit-details-marker{display:none;}`+
-                `.rmg-accordion-body{padding:0 10px 10px;}`;
+                `.rmg-accordion-body{padding:0 10px 10px;}`+
+                `.rmg-notifier{position:fixed;top:64px;right:18px;z-index:999990;font:13px/1.4 system-ui,sans-serif;color:#1e293b;max-width:min(360px,92vw);}`+
+                `.rmg-notifier-card{background:#fff;border:2px solid #d97706;border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.24);overflow:hidden;}`+
+                `.rmg-notifier-card[data-urgent="true"]{border-color:#dc2626;}`+
+                `.rmg-notifier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;}`+
+                `.rmg-notifier-card[data-urgent="true"] .rmg-notifier-head{background:#fef2f2;border-bottom-color:#fecaca;}`+
+                `.rmg-notifier-list{max-height:55vh;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px;}`+
+                `.rmg-notifier-row{padding:8px 9px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;}`+
+                `.rmg-notifier-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.22);}`+
+                `.rmg-notifier-pill[data-urgent="true"]{border-color:#dc2626;background:#fef2f2;color:#991b1b;}`;
             (document.head || document.body)?.append(st);
         }
         if (!floatTipBound && typeof document.addEventListener === "function") {
@@ -6374,14 +6630,16 @@
                 roadTollFlags: segmentEntries[0].roadTollFlags,
                 baselineSnapshot: baselineSnapshots[0],
                 buttonLabelKey: "write_apply_btn",
-                checkFresh: checkPresetFresh
+                checkFresh: checkPresetFresh,
+                calendarName: linkedCalendar?.name || ""
             });
         } else {
             renderControlledBatchApplyBox(applyBox, {
                 batchPlan: plan,
                 segmentEntries,
                 baselineSnapshots,
-                checkFresh: checkPresetFresh
+                checkFresh: checkPresetFresh,
+                calendarName: linkedCalendar?.name || ""
             });
         }
         dialog.append(applyBox);
@@ -6564,7 +6822,7 @@
             frame.fromTime + "–" + frame.toTime + (crossesMidnight(frame) ? " (" + tr("schedule_next_day") + ")" : "");
         return dates + (days ? " · " + days : "") + " · " + hours + (frame.repeatYearly ? " ↻" : "");
     }
-    async function openCalendarOnlyApplyPreview(calendarId) {
+    async function openCalendarOnlyApplyPreview(calendarId, previewOptions = {}) {
         const storage = getPresetStorage();
         const cal = readLocalCalendar(storage, calendarId);
         if (!cal) return;
@@ -6585,7 +6843,8 @@
         dialog?.remove();
         dialog = node("dialog"); dialog.id = ID + "-dialog";
         dialog.dataset.guidedCalendarApplyPreview = "true";
-        dialog.style.cssText = "width:min(500px,92vw);max-height:85vh;overflow:auto;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        dialog.style.cssText = "width:min(500px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        dialog.addEventListener("close", hideFloatingTooltip);
         for (const eventType of ["keydown", "keyup", "keypress"]) {
             dialog.addEventListener(eventType, event => event.stopPropagation());
         }
@@ -6603,8 +6862,14 @@
         };
         dialog.append(
             node("h2", tr("cal_apply_only_title") + ": " + cal.name),
-            node("p", tr("multi_selected") + ": " + segmentEntries.length)
+            node("p", tr("multi_selected") + ": " + segmentEntries.length +
+                (previewOptions?.zoneLabel ? " · " + previewOptions.zoneLabel : ""))
         );
+        if (previewOptions?.introBanner) {
+            const ib = node("p", previewOptions.introBanner);
+            ib.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #16a34a;border-radius:6px;background:#f0fdf4;color:#14532d;font-size:12px;font-weight:600;";
+            dialog.append(ib);
+        }
         if (Array.isArray(plan.frames) && plan.frames.length) {
             const frameBox = node("div");
             frameBox.style.cssText = "margin:6px 0;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;";
@@ -6644,6 +6909,23 @@
         planBox.append(segList);
         dialog.append(planBox);
         const applyBox = node("section");
+        const nextZoneOpts = typeof previewOptions?.onNextZone === "function"
+            ? {
+                onAppliedPending: okBox => {
+                    const nextWrap = node("div");
+                    nextWrap.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid #86efac;";
+                    nextWrap.append(node("p", tr("notif_next_zone_prompt") + (previewOptions.nextZoneLabel ? " " + previewOptions.nextZoneLabel : "")));
+                    const nextBtn = button("▶ " + tr("notif_next_zone_btn") + (previewOptions.nextZoneLabel ? " (" + previewOptions.nextZoneLabel + ")" : ""), () => {
+                        dialog.close();
+                        previewOptions.onNextZone();
+                    });
+                    nextBtn.dataset.guidedNextZoneBtn = "true";
+                    nextBtn.style.cssText = "padding:7px 12px;border:1px solid #1d4ed8;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-weight:700;";
+                    nextWrap.append(nextBtn);
+                    okBox.append(nextWrap);
+                }
+            }
+            : {};
         if (segmentEntries.length === 1) {
             const sp = plan.segmentPlans[0];
             renderControlledApplyBox(applyBox, {
@@ -6654,14 +6936,18 @@
                 roadTollFlags: segmentEntries[0].roadTollFlags,
                 baselineSnapshot: baselineSnapshots[0],
                 buttonLabelKey: "write_apply_btn",
-                checkFresh: checkCalFresh
+                checkFresh: checkCalFresh,
+                calendarName: cal.name,
+                ...nextZoneOpts
             });
         } else {
             renderControlledBatchApplyBox(applyBox, {
                 batchPlan: plan,
                 segmentEntries,
                 baselineSnapshots,
-                checkFresh: checkCalFresh
+                checkFresh: checkCalFresh,
+                calendarName: cal.name,
+                ...nextZoneOpts
             });
         }
         dialog.append(applyBox);
@@ -6671,7 +6957,7 @@
         dialog.append(footer);
         dialog.showModal();
     }
-    function openCalendarEditor(existingCalendar = null) {
+    function openCalendarEditor(existingCalendar = null, editorOptions = {}) {
         const storage = getPresetStorage();
         if (!storage) return;
         const now = new Date();
@@ -7107,6 +7393,9 @@
                     calendarStatusIsError = false;
                     dialog.close();
                     renderPanel();
+                    if (typeof editorOptions?.onSaved === "function") {
+                        editorOptions.onSaved(saved);
+                    }
                 } catch (err) {
                     calendarStatusMessage = tr(err?.message || "cal_invalid_error");
                     calendarStatusIsError = true;
@@ -7375,15 +7664,28 @@
     let expiryStatusMessage = "";
     let expiryStatusIsError = false;
     let expirySyncing = false;
-    function updateTabBadge() {
-        if (!tabLabelNode) return;
+    let notifierEl = null;
+    let notifierMode = "card"; // "card" (compact openable card) | "expanded" | "pill"
+    let notifierDismissed = false;
+    let notifierBusy = false;
+    let notifierFeedback = "";
+    let notifierFeedbackIsError = false;
+
+    function getCurrentNotificationItems() {
         const storage = getPresetStorage();
+        if (!storage) return [];
         const cfg = readExpiryConfig(storage);
         const entries = readExpiryEntries(storage);
-        const resAlerts = collectRestrictionExpiryAlerts(entries, cfg.warnDays);
-        const calAlerts = collectCalendarExpiryAlerts(listLocalCalendars(storage));
-        const total = resAlerts.length + calAlerts.length;
-        tabLabelNode.textContent = total > 0 ? ("RM 4.0 Beta (" + total + ")") : "RM 4.0 Beta";
+        const calendars = listLocalCalendars(storage);
+        return buildNotificationItems(entries, calendars, cfg.warnDays);
+    }
+    function updateTabBadge() {
+        const items = getCurrentNotificationItems();
+        const total = items.length;
+        if (tabLabelNode) {
+            tabLabelNode.textContent = total > 0 ? ("RM 4.0 Beta (" + total + ")") : "RM 4.0 Beta";
+        }
+        renderNotificationCenter(items);
     }
     function recordPendingExpiriesForSegments(segmentEntries, restrictionsBySegId, options = {}) {
         const storage = getPresetStorage();
@@ -7455,7 +7757,16 @@
     async function handleWmeSaveFinished() {
         const storage = getPresetStorage();
         if (!storage) return;
-        const { promoted } = promotePendingExpiryEntries(storage);
+        const nowIso = new Date().toISOString();
+        const { promoted, promotedEntries } = promotePendingExpiryEntries(storage, nowIso);
+        if (promoted > 0 && Array.isArray(promotedEntries) && promotedEntries.length) {
+            resolveSupersededExpiryEntries(
+                storage,
+                promotedEntries.map(e => e.segmentId),
+                promotedEntries.map(e => e.entryId),
+                nowIso
+            );
+        }
         updateTabBadge();
         const cfg = readExpiryConfig(storage);
         if (promoted > 0 && cfg.sheetUrl) {
@@ -7464,24 +7775,421 @@
             renderPanel();
         }
     }
-    function navigateToExpiryEntry(entry) {
-        if (!entry) return;
-        const link = entry.permalink || "";
-        const lonM = /[?&]lon=([-0-9.]+)/.exec(link);
-        const latM = /[?&]lat=([-0-9.]+)/.exec(link);
-        if (lonM && latM && typeof sdk?.Map?.setMapCenter === "function") {
+    async function focusAndSelectSegments(entries, options = {}) {
+        const list = Array.isArray(entries) ? entries.filter(Boolean) : [];
+        const rawIds = [];
+        const seen = new Set();
+        for (const e of list) {
+            const idStr = String(e.segmentId || "").trim();
+            if (!idStr || seen.has(idStr)) continue;
+            seen.add(idStr);
+            const numId = Number(idStr);
+            rawIds.push(Number.isFinite(numId) ? numId : idStr);
+        }
+        if (!rawIds.length) return { ok: false, foundIds: [], missingIds: [], partial: false };
+
+        const viewport = computeSegmentsViewport(list);
+        const probeLoaded = async () => {
+            const found = [];
+            const missing = [];
+            for (const id of rawIds) {
+                let seg = null;
+                try {
+                    if (typeof sdk?.DataModel?.Segments?.getById === "function") {
+                        seg = await sdk.DataModel.Segments.getById({ segmentId: id });
+                    }
+                } catch (_) { seg = null; }
+                if (seg) found.push(id);
+                else missing.push(id);
+            }
+            return { found, missing };
+        };
+
+        const timeoutMs = Number.isFinite(Number(options.timeoutMs)) ? Number(options.timeoutMs) : 8000;
+        let offHandler = null;
+        let mapLoadedResolve = null;
+        const waitMapTick = () => new Promise(resolve => {
+            mapLoadedResolve = resolve;
+            setTimeout(() => {
+                if (mapLoadedResolve === resolve) mapLoadedResolve = null;
+                resolve();
+            }, 250);
+        });
+        if (viewport && typeof sdk?.Map?.setMapCenter === "function") {
+            if (typeof sdk?.Events?.on === "function") {
+                const onLoaded = () => {
+                    if (mapLoadedResolve) {
+                        const r = mapLoadedResolve;
+                        mapLoadedResolve = null;
+                        r();
+                    }
+                };
+                try {
+                    const ret = sdk.Events.on({ eventName: "wme-map-data-loaded", eventHandler: onLoaded });
+                    offHandler = typeof ret === "function"
+                        ? ret
+                        : (typeof sdk?.Events?.off === "function"
+                            ? () => { try { sdk.Events.off({ eventName: "wme-map-data-loaded", eventHandler: onLoaded }); } catch (_) {} }
+                            : null);
+                } catch (_) {}
+            }
             try {
-                sdk.Map.setMapCenter({ lonLat: { lon: Number(lonM[1]), lat: Number(latM[1]) }, zoomLevel: 18 });
-                if (typeof sdk?.Editing?.setSelection === "function" && entry.segmentId) {
-                    const numId = Number(entry.segmentId);
-                    sdk.Editing.setSelection({ selection: { ids: [Number.isFinite(numId) ? numId : entry.segmentId], objectType: "segment" } });
-                }
-                return;
+                await sdk.Map.setMapCenter({
+                    lonLat: { lon: viewport.lon, lat: viewport.lat },
+                    zoomLevel: viewport.zoomLevel
+                });
             } catch (_) {}
         }
-        if (link && typeof page?.open === "function") {
-            page.open(link, "_blank", "noopener,noreferrer");
+
+        let probe = { found: [], missing: [...rawIds] };
+        try {
+            const deadline = Date.now() + timeoutMs;
+            probe = await probeLoaded();
+            while (probe.missing.length > 0 && Date.now() < deadline) {
+                await waitMapTick();
+                probe = await probeLoaded();
+            }
+        } finally {
+            if (typeof offHandler === "function") {
+                try { offHandler(); } catch (_) {}
+            }
         }
+
+        if (probe.found.length > 0 && typeof sdk?.Editing?.setSelection === "function") {
+            try {
+                await sdk.Editing.setSelection({
+                    selection: { ids: probe.found, objectType: "segment" }
+                });
+            } catch (_) {}
+            lastKey = "";
+            await refresh();
+        }
+        return {
+            ok: probe.found.length > 0,
+            foundIds: probe.found,
+            missingIds: probe.missing,
+            partial: probe.found.length > 0 && probe.missing.length > 0
+        };
+    }
+    async function applyCalendarToZone(calendarId, clusters, zoneIdx = 0, introBanner = "") {
+        const cl = Array.isArray(clusters) ? clusters[zoneIdx] : null;
+        if (!cl || !cl.entries?.length) return;
+        notifierBusy = true;
+        notifierFeedback = tr("notif_loading_map");
+        notifierFeedbackIsError = false;
+        renderNotificationCenter();
+        try {
+            const res = await focusAndSelectSegments(cl.entries);
+            if (!res.ok) {
+                notifierFeedback = tr("notif_not_found");
+                notifierFeedbackIsError = true;
+                renderNotificationCenter();
+                return;
+            }
+            notifierFeedback = res.partial
+                ? tr("notif_partial_select").replace("{ok}", String(res.foundIds.length)).replace("{total}", String(cl.segmentIds.length))
+                : "";
+            notifierFeedbackIsError = false;
+            const zoneLabel = clusters.length > 1
+                ? (tr("notif_zone_label") + " " + (zoneIdx + 1) + "/" + clusters.length)
+                : "";
+            const hasNext = zoneIdx + 1 < clusters.length;
+            const nextZoneLabel = hasNext
+                ? (tr("notif_zone_label") + " " + (zoneIdx + 2) + "/" + clusters.length)
+                : "";
+            await openCalendarOnlyApplyPreview(calendarId, {
+                introBanner,
+                zoneLabel,
+                nextZoneLabel,
+                onNextZone: hasNext ? () => { applyCalendarToZone(calendarId, clusters, zoneIdx + 1, "").catch(() => {}); } : null
+            });
+        } finally {
+            notifierBusy = false;
+            renderNotificationCenter();
+        }
+    }
+    async function handleNotificationUpdateAction(item, zoneIdx = 0) {
+        if (!item || notifierBusy) return;
+        const storage = getPresetStorage();
+        const clusters = Array.isArray(item.allClusters) && item.allClusters.length
+            ? item.allClusters
+            : (item.entries?.length ? [{ zoneIndex: 1, totalZones: 1, entries: item.entries, segmentIds: item.segmentIds || [] }] : []);
+        const cl = clusters[zoneIdx] || null;
+        const hasNext = cl && zoneIdx + 1 < clusters.length;
+        const nextZoneLabel = hasNext
+            ? (tr("notif_zone_label") + " " + (zoneIdx + 2) + "/" + clusters.length)
+            : "";
+
+        if (item.kind === "CALENDAR") {
+            const cal = storage ? readLocalCalendar(storage, item.calendarId) : null;
+            if (!cal) return;
+            notifierBusy = true;
+            notifierFeedback = cl ? tr("notif_loading_map") : "";
+            notifierFeedbackIsError = false;
+            renderNotificationCenter();
+            let focusRes = { ok: false, foundIds: [], missingIds: [], partial: false };
+            try {
+                if (cl) {
+                    focusRes = await focusAndSelectSegments(cl.entries);
+                    if (focusRes.partial) {
+                        notifierFeedback = tr("notif_partial_select")
+                            .replace("{ok}", String(focusRes.foundIds.length))
+                            .replace("{total}", String(cl.segmentIds.length));
+                    } else if (!focusRes.ok) {
+                        notifierFeedback = tr("notif_not_found");
+                        notifierFeedbackIsError = true;
+                    } else {
+                        notifierFeedback = "";
+                    }
+                }
+            } finally {
+                notifierBusy = false;
+                renderNotificationCenter();
+            }
+            const prefilled = item.monthly ? buildRenewedMonthlyCalendar(cal) : cal;
+            openCalendarEditor(prefilled, {
+                onSaved: savedCal => {
+                    if (focusRes.ok && cl) {
+                        const zoneLabel = clusters.length > 1
+                            ? (tr("notif_zone_label") + " 1/" + clusters.length)
+                            : "";
+                        openCalendarOnlyApplyPreview(savedCal.id, {
+                            introBanner: tr("notif_apply_cal_title"),
+                            zoneLabel,
+                            nextZoneLabel,
+                            onNextZone: hasNext
+                                ? () => { applyCalendarToZone(savedCal.id, clusters, 1, "").catch(() => {}); }
+                                : null
+                        }).catch(() => {});
+                    }
+                }
+            });
+            return;
+        }
+
+        // RESTRICTION flow (single segment -> Step 7 Guided Edit, multi-segment -> selected batch / calendar)
+        if (!cl) return;
+        notifierBusy = true;
+        notifierFeedback = tr("notif_loading_map");
+        notifierFeedbackIsError = false;
+        renderNotificationCenter();
+        try {
+            const focusRes = await focusAndSelectSegments(cl.entries);
+            if (!focusRes.ok) {
+                notifierFeedback = tr("notif_not_found");
+                notifierFeedbackIsError = true;
+                const fallbackLink = cl.entries[0]?.permalink;
+                if (fallbackLink && typeof page?.open === "function") {
+                    page.open(fallbackLink, "_blank", "noopener,noreferrer");
+                }
+                return;
+            }
+            notifierFeedback = focusRes.partial
+                ? tr("notif_partial_select").replace("{ok}", String(focusRes.foundIds.length)).replace("{total}", String(cl.segmentIds.length))
+                : "";
+            notifierFeedbackIsError = false;
+
+            const onNextZone = hasNext
+                ? () => { handleNotificationUpdateAction(item, zoneIdx + 1).catch(() => {}); }
+                : null;
+            const zoneLabel = clusters.length > 1
+                ? (tr("notif_zone_label") + " " + (zoneIdx + 1) + "/" + clusters.length)
+                : "";
+
+            // If entries reference an existing local calendar, use Calendar-Only apply directly on multi-segment
+            if (focusRes.foundIds.length > 1 && item.calendarName && storage) {
+                const matchedCal = listLocalCalendars(storage)
+                    .find(c => c.name.trim().toLowerCase() === item.calendarName.trim().toLowerCase());
+                if (matchedCal) {
+                    await openCalendarOnlyApplyPreview(matchedCal.id, {
+                        zoneLabel,
+                        nextZoneLabel,
+                        onNextZone
+                    });
+                    return;
+                }
+            }
+
+            if (focusRes.foundIds.length === 1 && context?.segment) {
+                const idx = findMatchingRestrictionIndexForExpiry(context.segment, item.date);
+                if (idx !== null) {
+                    await openWizard({
+                        mode: "EDIT",
+                        targetIndex: idx,
+                        initialStep: 7,
+                        zoneLabel,
+                        nextZoneLabel,
+                        onNextZone
+                    });
+                    return;
+                }
+            }
+            await openWizard({ zoneLabel, nextZoneLabel, onNextZone });
+        } finally {
+            notifierBusy = false;
+            renderNotificationCenter();
+        }
+    }
+    function renderNotificationCenter(precomputedItems = null) {
+        const items = Array.isArray(precomputedItems) ? precomputedItems : getCurrentNotificationItems();
+        if (!items.length || notifierDismissed) {
+            if (notifierEl) {
+                notifierEl.remove();
+                notifierEl = null;
+            }
+            return;
+        }
+        ensureGuidedStyles();
+        if (!notifierEl) {
+            notifierEl = node("div");
+            notifierEl.id = ID + "-notifier";
+            notifierEl.className = "rmg-notifier";
+            notifierEl.setAttribute("role", "region");
+            notifierEl.setAttribute("aria-label", tr("notif_card_title"));
+        }
+        if (document.body && notifierEl.parentElement !== document.body) {
+            document.body.append(notifierEl);
+        }
+        notifierEl.replaceChildren();
+        const hasExpired = items.some(i => i.expired);
+
+        if (notifierMode === "pill") {
+            const pill = button("🔔 " + tr("notif_pill_label") + " (" + items.length + ")", () => {
+                notifierMode = "expanded";
+                renderNotificationCenter();
+            });
+            pill.className = "rmg-notifier-pill";
+            pill.dataset.urgent = hasExpired ? "true" : "false";
+            pill.dataset.guidedNotifPill = "true";
+            notifierEl.append(pill);
+            return;
+        }
+
+        const card = node("div");
+        card.className = "rmg-notifier-card";
+        card.dataset.urgent = hasExpired ? "true" : "false";
+        card.dataset.guidedNotifCard = notifierMode;
+
+        const head = node("div");
+        head.className = "rmg-notifier-head";
+        const headTitle = node("strong", "🔔 " + tr("notif_card_title") + " (" + items.length + ")");
+        headTitle.style.cssText = "font-size:13px;color:" + (hasExpired ? "#991b1b" : "#92400e") + ";";
+        const headBtns = node("div");
+        headBtns.style.cssText = "display:flex;gap:4px;align-items:center;";
+        if (notifierMode === "card") {
+            const openBtn = button(tr("notif_open_btn"), () => {
+                notifierMode = "expanded";
+                renderNotificationCenter();
+            });
+            openBtn.dataset.guidedNotifOpen = "true";
+            openBtn.style.cssText = "padding:3px 8px;border:1px solid #2563eb;border-radius:6px;background:#2563eb;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
+            headBtns.append(openBtn);
+        }
+        const minBtn = button("—", () => {
+            notifierMode = "pill";
+            renderNotificationCenter();
+        });
+        minBtn.title = tr("notif_minimize_btn");
+        minBtn.dataset.guidedNotifMin = "true";
+        minBtn.style.cssText = "padding:2px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;";
+        const closeBtn = button("✕", () => {
+            notifierDismissed = true;
+            renderNotificationCenter();
+        });
+        closeBtn.title = tr("notif_dismiss_btn");
+        closeBtn.dataset.guidedNotifDismiss = "true";
+        closeBtn.style.cssText = "padding:2px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;";
+        headBtns.append(minBtn, closeBtn);
+        head.append(headTitle, headBtns);
+        card.append(head);
+
+        const fmtDue = item => item.expired
+            ? tr("exp_expired_badge")
+            : (item.daysLeft === 0 ? tr("exp_due_today") : tr("exp_due_days").replace("{n}", String(item.daysLeft)));
+
+        if (notifierMode === "card") {
+            const first = items[0];
+            const preview = node("div");
+            preview.style.cssText = "padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;";
+            const typeTag = tr(first.kind === "CALENDAR" ? "notif_type_calendar" : "notif_type_restriction");
+            const txt = node("span", typeTag + ": " + first.title + " · " + fmtDue(first));
+            txt.style.cssText = "color:#334155;font-weight:600;";
+            const quickUpd = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
+                notifierMode = "expanded";
+                handleNotificationUpdateAction(first, 0).catch(() => {});
+            }), "tip_notif_update");
+            quickUpd.dataset.guidedNotifUpdate = first.id;
+            quickUpd.disabled = notifierBusy;
+            quickUpd.style.cssText = "padding:4px 9px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;";
+            preview.append(txt, quickUpd);
+            card.append(preview);
+        } else {
+            const list = node("div");
+            list.className = "rmg-notifier-list";
+            for (const item of items) {
+                const row = node("div");
+                row.className = "rmg-notifier-row";
+                const typeTag = tr(item.kind === "CALENDAR" ? "notif_type_calendar" : "notif_type_restriction");
+                const segMeta = item.totalSegments > 0
+                    ? (" · " + (item.totalSegments === 1 ? tr("notif_segment_single") : (item.totalSegments + " " + tr("notif_segments_count"))) +
+                        (item.totalZones > 1 ? (" (" + item.totalZones + " " + tr("notif_zone_label").toLowerCase() + ")") : ""))
+                    : "";
+                const l1 = node("p", fmtDue(item) + " · " + item.date + " · " + typeTag);
+                l1.style.cssText = "margin:0;font-size:11.5px;font-weight:700;color:" + (item.expired ? "#991b1b" : "#92400e") + ";";
+                const l2 = node("p", item.title + (item.subtitle ? " · " + item.subtitle : "") + segMeta);
+                l2.style.cssText = "margin:2px 0 6px;font-size:12px;color:#1e293b;font-weight:600;";
+                const rBtns = node("div");
+                rBtns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+                const updBtn = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
+                    handleNotificationUpdateAction(item, 0).catch(() => {});
+                }), "tip_notif_update");
+                updBtn.dataset.guidedNotifUpdate = item.id;
+                updBtn.disabled = notifierBusy;
+                updBtn.style.cssText = "padding:4px 10px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
+                rBtns.append(updBtn);
+                if (item.kind === "RESTRICTION") {
+                    const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
+                        const storage = getPresetStorage();
+                        if (!storage) return;
+                        const allEntries = item.allClusters?.length
+                            ? item.allClusters.flatMap(c => c.entries)
+                            : (item.entries || []);
+                        for (const en of allEntries) markExpiryEntryDone(storage, en.entryId);
+                        updateTabBadge();
+                        renderPanel();
+                        if (readExpiryConfig(storage).sheetUrl) await syncExpirySheet("sync", true);
+                    });
+                    doneBtn.dataset.guidedNotifDone = item.id;
+                    doneBtn.style.cssText = "padding:4px 8px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;font-size:11.5px;font-weight:600;cursor:pointer;";
+                    rBtns.append(doneBtn);
+                }
+                row.append(l1, l2, rBtns);
+                list.append(row);
+            }
+            card.append(list);
+        }
+
+        if (notifierFeedback) {
+            const fb = node("p", notifierFeedback);
+            fb.setAttribute("role", "status");
+            fb.dataset.guidedNotifStatus = "true";
+            fb.style.cssText = "margin:0;padding:6px 12px;border-top:1px solid #e2e8f0;font-size:11.5px;font-weight:600;color:" +
+                (notifierFeedbackIsError ? "#991b1b" : "#1d4ed8") + ";background:#f8fafc;";
+            card.append(fb);
+        }
+        notifierEl.append(card);
+    }
+    function navigateToExpiryEntry(entry) {
+        if (!entry) return;
+        focusAndSelectSegments([entry]).then(res => {
+            if (!res.ok && entry.permalink && typeof page?.open === "function") {
+                page.open(entry.permalink, "_blank", "noopener,noreferrer");
+            }
+        }).catch(() => {
+            if (entry.permalink && typeof page?.open === "function") {
+                page.open(entry.permalink, "_blank", "noopener,noreferrer");
+            }
+        });
     }
     function openExpirySheetSetupDialog() {
         const storage = getPresetStorage();
@@ -7704,6 +8412,23 @@
                 line.style.cssText = "margin:0 0 4px;font-weight:600;color:" + (al.expired ? "#991b1b" : "#92400e") + ";";
                 const rBtns = node("div");
                 rBtns.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+                const updBtn = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
+                    handleNotificationUpdateAction({
+                        id: "res:" + al.entry.entryId,
+                        kind: "RESTRICTION",
+                        calendarId: null,
+                        calendarName: al.entry.calendarName || "",
+                        title: al.entry.note || al.entry.streetCity || ("#" + al.entry.segmentId),
+                        date: al.date,
+                        daysLeft: al.daysLeft,
+                        expired: al.expired,
+                        entries: [al.entry],
+                        segmentIds: [al.entry.segmentId],
+                        allClusters: [{ zoneIndex: 1, totalZones: 1, entries: [al.entry], segmentIds: [al.entry.segmentId], viewport: computeSegmentsViewport([al.entry]) }]
+                    }, 0).catch(() => {});
+                }), "tip_notif_update");
+                updBtn.dataset.guidedExpUpdateBtn = al.entry.entryId;
+                updBtn.style.cssText = "padding:3px 7px;border:1px solid #15803d;border-radius:5px;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;font-weight:700;";
                 const gotoBtn = button("📍 " + tr("exp_goto_btn"), () => navigateToExpiryEntry(al.entry));
                 gotoBtn.dataset.guidedExpGotoBtn = al.entry.entryId;
                 gotoBtn.style.cssText = "padding:3px 7px;border:1px solid #2563eb;border-radius:5px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:11px;font-weight:600;";
@@ -7722,7 +8447,7 @@
                 });
                 delBtn.dataset.guidedExpDelBtn = al.entry.entryId;
                 delBtn.style.cssText = "padding:3px 7px;border:1px solid #dc2626;border-radius:5px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:11px;";
-                rBtns.append(gotoBtn, doneBtn, delBtn);
+                rBtns.append(updBtn, gotoBtn, doneBtn, delBtn);
                 row.append(line, rBtns);
                 alertBox.append(row);
             }
@@ -7918,7 +8643,7 @@
         }
         finally { refreshing=false; }
     }
-    function renderControlledApplyBox(container,{plan,segment,access,isTollSegment=null,roadTollFlags=null,baselineSnapshot,buttonLabelKey,checkFresh}) {
+    function renderControlledApplyBox(container,{plan,segment,access,isTollSegment=null,roadTollFlags=null,baselineSnapshot,buttonLabelKey,checkFresh,calendarName="",onAppliedPending=null}) {
         container.replaceChildren();
         container.dataset.guidedApplyBox="true";
         const gate=evaluateControlledWriteGate(plan,segment,access,{pageWindow:page,isTollSegment,roadTollFlags});
@@ -7970,7 +8695,7 @@
                 const recorded=recordPendingExpiriesForSegments(
                     [{segment,country:segMeta?.country??context?.country??null,streetCity:segMeta?.streetCity||""}],
                     plan.candidateRestrictions,
-                    {status:"PENDING_SAVE"}
+                    {status:"PENDING_SAVE",calendarName}
                 );
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
@@ -7978,6 +8703,9 @@
                 const okTitle=node("strong",tr("write_success_title"));
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("write_success_body")));
+                if(typeof onAppliedPending==="function"){
+                    try{onAppliedPending(okBox);}catch(_){}
+                }
                 statusBox.replaceChildren(okBox);
                 if(recorded>0)renderPanel();
                 refresh().catch(()=>{});
@@ -8009,7 +8737,7 @@
         });
         container.append(confirmLabel,applyBtn,statusBox);
     }
-    function renderControlledBatchApplyBox(container,{batchPlan,segmentEntries,baselineSnapshots,checkFresh}) {
+    function renderControlledBatchApplyBox(container,{batchPlan,segmentEntries,baselineSnapshots,checkFresh,calendarName="",onAppliedPending=null}) {
         container.replaceChildren();
         container.dataset.guidedApplyBox="true";
         container.dataset.guidedBatchApplyBox="true";
@@ -8069,13 +8797,16 @@
             if(outcome.status==="APPLIED_PENDING"){
                 applied=true;
                 const bySegId=new Map(tasks.map(t=>[t.segmentId,t.expectedRestrictions]));
-                const recorded=recordPendingExpiriesForSegments(segmentEntries,bySegId,{status:"PENDING_SAVE"});
+                const recorded=recordPendingExpiriesForSegments(segmentEntries,bySegId,{status:"PENDING_SAVE",calendarName});
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
                 okBox.style.cssText="padding:10px;border:2px solid #15803d;border-radius:6px;background:#dcfce7;color:#14532d;";
                 const okTitle=node("strong",tr("multi_write_success_title")+" ("+outcome.appliedCount+")");
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("multi_write_success_body")));
+                if(typeof onAppliedPending==="function"){
+                    try{onAppliedPending(okBox);}catch(_){}
+                }
                 statusBox.replaceChildren(okBox);
                 if(recorded>0)renderPanel();
                 refresh().catch(()=>{});
@@ -8324,8 +9055,30 @@
                 preservedMotorSpec=pre.preloaded.preservedMotorSpec||null;
                 preservedVehicleTypes=Array.isArray(pre.preloaded.preservedVehicleTypes)?
                     [...pre.preloaded.preservedVehicleTypes]:[];
+                if(Number.isSafeInteger(opts.initialStep)&&[0,1,2,3,4,5,6,7].includes(opts.initialStep)){
+                    step=opts.initialStep;
+                }
             }
         }
+        const activeSavedCalendarName=()=>{
+            if(!selectedSavedCalendarId)return "";
+            return readLocalCalendar(getPresetStorage(),selectedSavedCalendarId)?.name||"";
+        };
+        const wizardNextZoneOpts=typeof opts.onNextZone==="function"?{
+            onAppliedPending:okBox=>{
+                const nextWrap=node("div");
+                nextWrap.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid #86efac;";
+                nextWrap.append(node("p",tr("notif_next_zone_prompt")+(opts.nextZoneLabel?" "+opts.nextZoneLabel:"")));
+                const nextBtn=button("▶ "+tr("notif_next_zone_btn")+(opts.nextZoneLabel?" ("+opts.nextZoneLabel+")":""),()=>{
+                    dialog.close();
+                    opts.onNextZone();
+                });
+                nextBtn.dataset.guidedNextZoneBtn="true";
+                nextBtn.style.cssText="padding:7px 12px;border:1px solid #1d4ed8;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-weight:700;";
+                nextWrap.append(nextBtn);
+                okBox.append(nextWrap);
+            }
+        }:{};
         const activeReplacementMotorSpec=()=>{
             if(!preservedMotorSpec||actionMode!=="EDIT")return null;
             if(draft.restrictionType!=="BLOCKED"||motorDraft.enabled)return null;
@@ -8492,7 +9245,8 @@
                 planBox.append(segList);
                 if(step6ApplyBox){
                     renderControlledBatchApplyBox(step6ApplyBox,{
-                        batchPlan,segmentEntries:current.segments,baselineSnapshots,checkFresh:checkDraftContext
+                        batchPlan,segmentEntries:current.segments,baselineSnapshots,checkFresh:checkDraftContext,
+                        calendarName:activeSavedCalendarName(),...wizardNextZoneOpts
                     });
                     if(batchPlan.status==="CANDIDATE_COMPLETE"){
                         const addRows=batchPlan.segmentPlans[0]?.plan?.addition?.candidateRestrictions;
@@ -8593,7 +9347,8 @@
                     renderControlledApplyBox(step6ApplyBox,{
                         plan,segment:current.segment,access:current.access,
                         isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
-                        baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
+                        baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext,
+                        calendarName:activeSavedCalendarName(),...wizardNextZoneOpts
                     });
                     if(plan.status==="CANDIDATE_COMPLETE"&&Array.isArray(plan.addition?.candidateRestrictions)){
                         const addRows=plan.addition.candidateRestrictions;

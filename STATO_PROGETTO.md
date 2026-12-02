@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 2 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** `4.0.0-beta.9` (**Fase 6C** implementata e testata in CI, in attesa di collaudo live; **Fasi 0–4, 5A–5E, 6A/6A-bis** confermate live; **Fase 6B** confermata in Italia, in attesa di feedback editor esteri sugli 8 Paesi abilitati)
+> **Versione attiva su branch sviluppo:** `4.0.0-beta.10` (**Fase 6D** implementata e testata in CI, in attesa di collaudo live; **Fasi 0–4, 5A–5E, 6A/6A-bis e 6C** confermate live; **Fase 6B** confermata in Italia, in attesa di feedback editor esteri sugli 8 Paesi abilitati)
 > **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
@@ -21,7 +21,7 @@ Evolvere lo userscript Tampermonkey **Restriction Manager** per **Waze Map Edito
   - **Preset locali** (`rtmgr:`);
   - **Calendari avanzati** (`rmcal:`) con festività pubbliche/territoriali (Nager.Holidays), esclusioni, ricorrenze mensili e rinnovo assistito;
   - **Import/Export backup JSON** retrocompatibile al 100% con i backup della `3.2.0`;
-  - Supporto **targhe** nel percorso verde nei soli 8 Paesi Waze abilitati (Fase 6B) e **notifiche scadenze + backup facoltativo Foglio Google personale** (Fase 6C);
+  - Supporto **targhe** nel percorso verde nei soli 8 Paesi Waze abilitati (Fase 6B), **gestione scadenze + Foglio Google personale facoltativo** (Fase 6C) e **notifiche dirette in-WME con aggiornamento guidato in 1 clic** (Fase 6D);
   - Supporto completo alle **6 lingue** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale** (mai auto-Save).
 
 Fino a quando la `4.0.0` non sarà completa, collaudata e approvata esplicitamente, la stabile `3.2.0` resta intoccata e la Beta continua a vivere separata con ID e namespace distinti (installabili insieme in Tampermonkey).
@@ -30,7 +30,7 @@ Fino a quando la `4.0.0` non sarà completa, collaudata e approvata esplicitamen
 
 ## 2. Tutto ciò che abbiamo già realizzato e che funziona
 
-Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)** e **Fase 6A / 6A-bis (`4.0.0-beta.6–7`)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6B (`4.0.0-beta.8`)** è stata confermata in Italia (collaudo negli 8 Paesi esteri delegato agli editor locali). La **Fase 6C (`4.0.0-beta.9`)** è implementata e pronta per il collaudo live.
+Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fase 6A / 6A-bis (`4.0.0-beta.6–7`)** e **Fase 6C (`4.0.0-beta.9`, incluso Foglio Google personale)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6B (`4.0.0-beta.8`)** è stata confermata in Italia (collaudo negli 8 Paesi esteri delegato agli editor locali). La **Fase 6D (`4.0.0-beta.10`)** è implementata e pronta per il collaudo live.
 
 ### Fasi completate
 - **Fasi 0–4 (`alpha.43–53`)**: pulizia repo e 6 lingue, serializzatore puro SDK + round-trip lossless, Modifica/Elimina/Ricrea guidata per `editable: true`, scrittura controllata singolo segmento (`executeControlledSegmentWrite` + `undo()`), motori moto (creazione/modifica/conservazione), tutti i 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre (`TOLL` senza mutare `hasToll`), fasce notturne (`22:00–06:00`).
@@ -40,14 +40,15 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Fase 5D (`4.0.0-beta.4`) — Calendari avanzati (`rmcal:`):** Nager.Holidays, festività locali, esclusioni, ricorrenze mensili/Pasqua, rinnovo assistito, collegamento a preset, selettore calendario allo Step 7 e funzione sicura **«Applica solo calendario»**.
 - **Fase 5E (`4.0.0-beta.5`) — Backup JSON 100% compatibile `3.2.0`:** export `wme-restrictions-calendars.json` (`rmBackupVersion: 1`) e import con validazione atomica all-or-nothing (supporto anche al formato legacy piatto).
 - **Fase 6A / 6A-bis (`4.0.0-beta.6–7`) — Pulizia UI, fumetti flottanti, «Informazioni aggiuntive» e SAFE20:** rimosso ogni gergo tecnico/SDK, pannelli laterali richiudibili, fumetti flottanti `position: fixed` mai tagliati, card restrizioni esistenti 100% tradotte, campo descrittivo `description` in creazione e Modifica guidata, limite operativo innalzato a **SAFE20 (max 20)**, linguetta `RM 4.0 Beta`.
-- **Fase 6B (`4.0.0-beta.8`) — Regole sul numero di targa (`licensePlateRule`) SOLO negli 8 Paesi Waze abilitati (`BR`, `CO`, `CR`, `EC`, `PH`, `ID`, `MX`, `PE`):** confermata in Italia (UI completamente nascosta e bloccata fail-closed), collaudo nei Paesi esteri delegato a editor locali con permessi.
+- **Fase 6B (`4.0.0-beta.8`) — Regole sul numero di targa (`licensePlateRule`) SOLO negli 8 Paesi Waze abilitati (`BR`, `CO`, `CR`, `EC`, `PH`, `ID`, `MX`, `PE`):** confermata in Italia, collaudo nei Paesi esteri delegato a editor locali con permessi.
+- **Fase 6C (`4.0.0-beta.9`) — Gestione scadenze + backup facoltativo su Foglio Google personale (Apps Script):** confermata live (inclusa creazione e sincronizzazione con Foglio Google personale).
 
-### In collaudo live — Fase 6C (`4.0.0-beta.9`)
-- **Gestione scadenze delle restrizioni + notifiche in WME + backup 100% facoltativo su Foglio Google personale:**
-  - Tracciamento automatico in stato *In attesa di Salva WME* (`PENDING_SAVE`) dopo ogni applicazione con `endDate` (non annuale) + tracciamento manuale **«Traccia dal segmento»** (`ACTIVE`).
-  - Promozione automatica `PENDING_SAVE` → `ACTIVE` sull'evento nativo `wme-save-finished` (il salvataggio WME resta sempre manuale).
-  - Badge dinamico sulla linguetta WME **`RM 4.0 Beta (N)`**, sezione laterale richiudibile **«Scadenze e Foglio Google»** (apertura automatica se ci sono avvisi), pulsante **«📍 Vai al segmento»**, **«✓ Aggiornata»** (`DONE`) e **«🗑️»**.
-  - Sincronizzazione opzionale su Foglio Google personale via Google Apps Script Web App (`@connect script.google.com` / `script.googleusercontent.com`) con procedura guidata in 4 passi, codice pronto da copiare in 1 clic, token personale facoltativo e schema sicuro a 11 colonne (mai ID pass, targhe o dettagli motore).
+### In collaudo live — Fase 6D (`4.0.0-beta.10`)
+- **Notifiche dirette in-WME con card flottante apribile + pulsante «🔄 Aggiorna» guidato:**
+  - Card compatta apribile subito in alto a destra sopra WME (visibile anche a scheda laterale chiusa, riducibile a pill `🔔` o nascondibile per la sessione).
+  - Cliccando **«🔄 Aggiorna»** sposta la mappa, attende il caricamento reale dei segmenti (`wme-map-data-loaded`), seleziona automaticamente i segmenti e apre subito la schermata di modifica (**Step 7** in Modifica guidata per singola restrizione, oppure **Editor Calendario → Applica solo calendario** per i calendari).
+  - **Raggruppamento automatico per zone geografiche** (~1,5 km) con aggiornamento guidato in serie (**«▶ Aggiorna zona successiva»**) quando lo stesso calendario copre segmenti in zone/città distanti.
+  - Chiusura automatica delle vecchie scadenze sullo stesso segmento al salvataggio in WME (`wme-save-finished`), sincronizzata sul Foglio Google senza modificare lo script Apps Script già installato.
 
 ### Evidenze live verificate in WME (fatti acquisiti — non rinegoziare né re-inventare)
 1. **Condizioni motore moto (modello interno WME):** `vehicleType: "MOTORCYCLE"`, `engineType: "GAS" | "ELECTRIC"`, `operator: "ANY" | "LESS_THAN" | "LESS_THAN_OR_EQUAL"` (`capacityThreshold` omesso quando `operator === "ANY"`), `driveProfiles.BLOCKED[].vehicleTypes: [1024]`.
@@ -63,21 +64,21 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.9`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati, backup JSON, `description`, targhe (8 Paesi), tracker scadenze + Foglio Google opzionale, fumetti flottanti, 6 lingue ed export Node per i test. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.10`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati, backup JSON, `description`, targhe (8 Paesi), tracker scadenze + Foglio Google opzionale + notifiche flottanti in-WME con aggiornamento guidato per zone, fumetti flottanti, 6 lingue ed export Node per i test. |
 | `tests/guided-alpha.cjs` | **Suite di test della Beta** (Node built-in `assert` + `vm`): testa tutte le funzioni pure, l'integrità delle 6 lingue, invarianti di sicurezza, scritture + rollback `undo()`, e flussi end-to-end su DOM simulato. |
 | `dist/Restriction_Manager.user.js` | **Versione stabile `3.2.0` (NON MODIFICARE)**: userscript in produzione, intoccato. |
 | `tests/validate.cjs` | **Suite di test della stabile `3.2.0`**. |
 | `STATO_PROGETTO.md` | **Questo documento**: riassunto ordinato in italiano dello stato del progetto. |
 | `AGENTS.md` | **Istruzioni operative per gli agenti**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–9**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–10**. |
 | `.github/workflows/checks.yml` | **CI GitHub Actions** (Node 22). |
 
 ---
 
-## 4. I prossimi passi esatti (Fase 6C → RC `4.0.0`)
+## 4. I prossimi passi esatti (Fase 6D → RC `4.0.0`)
 
-1. **Collaudo live Fase 6C (`4.0.0-beta.9`)** su WME Standard e Beta (tracciamento locale + badge `RM 4.0 Beta (N)` + promozione su Salva WME + collegamento facoltativo a un Foglio Google personale via Apps Script).
-2. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo della Fase 6C e approvazione esplicita dell'editor).
+1. **Collaudo live Fase 6D (`4.0.0-beta.10`)** su WME Standard e Beta (card notifica flottante all'avvio, pulsante **🔄 Aggiorna** su restrizione → Step 7 diretto, pulsante **🔄 Aggiorna** su calendario → rinnovo + Applica solo calendario + aggiornamento in serie per zone).
+2. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo della Fase 6D e approvazione esplicita dell'editor).
 
 ---
 

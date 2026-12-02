@@ -6026,7 +6026,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 6C (4.0.0-beta.9): Restriction expiration tracker, WME tab badge & opt-in personal Google Sheet sync
  {
-  assert.equal(a.VERSION,'4.0.0-beta.9');
   assert.deepEqual([...a.EXPIRY_SHEET_COLUMNS],[
    'entryId','segmentId','permalink','streetCity','country','summary',
    'calendarName','expirationDate','status','updatedAt','note'
@@ -6356,6 +6355,324 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(sheetRequests.length,3,'Marking DONE must sync status update to Google Sheet');
   assert.equal(tabLabel6C.textContent,'RM 4.0 Beta','Tab badge must clear once all alerts are DONE');
   assert.equal(warns6C.length,0,'No warnings allowed during Phase 6C flows');
+ }
+
+ // Phase 6D (4.0.0-beta.10): In-WME floating notification card, wme-map-data-loaded wait,
+ // auto-selection, direct Step 7 Guided Edit, zone-by-zone batch renewal & auto-resolution on WME Save
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.10');
+  const notifKeys=Object.keys(a.labels).filter(k=>k.startsWith('notif_')||k.startsWith('tip_notif_'));
+  assert.equal(notifKeys.length,18,'Phase 6D must provide all 18 localized notif_* / tip_notif_* keys');
+  for(const k of notifKeys){
+   for(const txt of a.labels[k]){
+    assert.ok(!/\bSDK\b|isTollSegment|hasToll|sola lettura|read-only|di prova/i.test(txt),
+     `Phase 6D label ${k} must not contain technical jargon: ${txt}`);
+   }
+  }
+
+  // 1. parsePermalinkCoords, haversineMeters, computeSegmentsViewport
+  assert.deepEqual(a.parsePermalinkCoords('https://www.waze.com/editor?env=row&lon=9.19000&lat=45.46420&zoomLevel=18&segments=1'),{lon:9.19,lat:45.4642});
+  assert.equal(a.parsePermalinkCoords('https://www.waze.com/editor?segments=1'),null);
+  assert.equal(a.parsePermalinkCoords('https://www.waze.com/editor?lon=999&lat=45'),null);
+  const distMiRo=a.haversineMeters({lon:9.19,lat:45.4642},{lon:12.4964,lat:41.9028});
+  assert.ok(distMiRo>450000&&distMiRo<520000,'Milan-Rome distance must be ~480km');
+
+  const vp1=a.computeSegmentsViewport([{permalink:'https://www.waze.com/editor?lon=9.19000&lat=45.46420&segments=1'}]);
+  assert.equal(vp1.zoomLevel,18);
+  assert.equal(vp1.singleViewport,true);
+  const vpFar=a.computeSegmentsViewport([
+   {permalink:'https://www.waze.com/editor?lon=9.19000&lat=45.46420&segments=1'},
+   {permalink:'https://www.waze.com/editor?lon=12.49640&lat=41.90280&segments=2'}
+  ]);
+  assert.equal(vpFar.singleViewport,false,'Segments in Milan & Rome must not fit in a single viewport');
+
+  // 2. clusterEntriesByProximity & buildNotificationItems (de-duplication + zone grouping)
+  const expEntries6D=[
+   {entryId:'exp-7010-2026-12-10',segmentId:'7010',permalink:'https://www.waze.com/editor?lon=9.19000&lat=45.46420&segments=7010',streetCity:'Via A, Milano',country:'Italy',summary:'BLOCKED',calendarName:'ZTL Mercato',expirationDate:'2026-12-10',status:'ACTIVE',updatedAt:'2026-12-02T08:00:00Z',note:'Mercato'},
+   {entryId:'exp-7011-2026-12-10',segmentId:'7011',permalink:'https://www.waze.com/editor?lon=9.19100&lat=45.46460&segments=7011',streetCity:'Via B, Milano',country:'Italy',summary:'BLOCKED',calendarName:'ZTL Mercato',expirationDate:'2026-12-10',status:'ACTIVE',updatedAt:'2026-12-02T08:00:00Z',note:'Mercato'},
+   {entryId:'exp-7020-2026-12-10',segmentId:'7020',permalink:'https://www.waze.com/editor?lon=12.49640&lat=41.90280&segments=7020',streetCity:'Via C, Roma',country:'Italy',summary:'BLOCKED',calendarName:'ZTL Mercato',expirationDate:'2026-12-10',status:'ACTIVE',updatedAt:'2026-12-02T08:00:00Z',note:'Mercato'},
+   {entryId:'exp-7001-2026-12-05',segmentId:'7001',permalink:'https://www.waze.com/editor?lon=9.18000&lat=45.46000&segments=7001',streetCity:'Corso X, Milano',country:'Italy',summary:'BLOCKED',calendarName:'',expirationDate:'2026-12-05',status:'ACTIVE',updatedAt:'2026-12-02T08:00:00Z',note:'Lavori ponte'}
+  ];
+  const clusters6D=a.clusterEntriesByProximity(expEntries6D.slice(0,3));
+  assert.equal(clusters6D.length,2,'Milan (2 segs) and Rome (1 seg) must split into 2 zones');
+  assert.deepEqual(clusters6D[0].segmentIds,['7010','7011']);
+  assert.deepEqual(clusters6D[1].segmentIds,['7020']);
+
+  const calExpiring=a.normalizeStoredCalendar({
+   id:'cal-ztl-mkt',name:'ZTL Mercato',timeZone:'Europe/Rome',
+   startDate:'2026-11-01',endDate:'2026-12-10',repeatYearly:false,
+   slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'07:00',toTime:'14:00'}]
+  });
+  const notifItems=a.buildNotificationItems(expEntries6D,[calExpiring],30,'2026-12-02');
+  assert.equal(notifItems.length,2,'Calendar notification must cover its 3 linked entries without duplicating them');
+  assert.equal(notifItems[0].kind,'RESTRICTION','Earlier expiration (Dec 5) must sort first');
+  assert.equal(notifItems[0].daysLeft,3);
+  assert.equal(notifItems[1].kind,'CALENDAR');
+  assert.equal(notifItems[1].totalZones,2);
+  assert.equal(notifItems[1].totalSegments,3);
+
+  // 3. findMatchingRestrictionIndexForExpiry & resolveSupersededExpiryEntries
+  const segMultiRules={
+   id:7001,
+   restrictions:[
+    {editable:false,timeFrames:[{endDate:'2026-12-05',repeatYearly:false}]},
+    {editable:true,timeFrames:[{endDate:'2027-08-01',repeatYearly:false}]},
+    {editable:true,timeFrames:[{endDate:'2026-12-05',repeatYearly:false}]}
+   ]
+  };
+  assert.equal(a.findMatchingRestrictionIndexForExpiry(segMultiRules,'2026-12-05'),3,
+   'Must pick exact editable restriction matching target endDate (ignoring editable:false)');
+  const mem6D=new Map();
+  const st6D={getItem:k=>mem6D.has(k)?mem6D.get(k):null,setItem:(k,v)=>mem6D.set(k,String(v)),removeItem:k=>mem6D.delete(k)};
+  a.upsertExpiryEntry(st6D,{entryId:'exp-7001-2026-12-05',segmentId:'7001',expirationDate:'2026-12-05',status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z'});
+  a.upsertExpiryEntry(st6D,{entryId:'exp-7001-2027-03-01',segmentId:'7001',expirationDate:'2027-03-01',status:'PENDING_SAVE',updatedAt:'2026-12-02T10:00:00Z'});
+  const prom6D=a.promotePendingExpiryEntries(st6D,'2026-12-02T11:00:00Z');
+  assert.equal(prom6D.promotedEntries.length,1);
+  const resCount=a.resolveSupersededExpiryEntries(st6D,['7001'],['exp-7001-2027-03-01'],'2026-12-02T11:00:00Z');
+  assert.equal(resCount,1);
+  const afterRes=a.readExpiryEntries(st6D);
+  assert.equal(afterRes.find(e=>e.entryId==='exp-7001-2026-12-05').status,'DONE');
+  assert.equal(afterRes.find(e=>e.entryId==='exp-7001-2027-03-01').status,'ACTIVE');
+
+  // 4. Fake-DOM end-to-end test:
+  //    a) Startup displays compact openable floating card #rm-guided-alpha-notifier (2 items)
+  //    b) Click Open -> Click Update on restriction #7001 (initially unloaded until wme-map-data-loaded!)
+  //       -> setMapCenter -> wme-map-data-loaded -> setSelection([7001]) -> opens Step 7 directly!
+  //       -> extend endDate to +90d -> Apply -> wme-save-finished -> old entry auto-marked DONE, badge (1)
+  //    c) Click Update on calendar (2 zones: Milan [7010,7011], Rome [7020])
+  //       -> setMapCenter Zone 1 -> setSelection([7010,7011]) -> opens Calendar Editor
+  //       -> click Save calendar -> opens Calendar-Only Apply Preview on Zone 1 -> Apply
+  //       -> click Next Zone button -> setMapCenter Zone 2 -> setSelection([7020]) -> opens Zone 2 apply preview!
+  const mkDateOffset=days=>{
+   const d=new Date(Date.now()+days*86400000);
+   return a.calYmdUTC(d.getFullYear(),d.getMonth()+1,d.getDate());
+  };
+  const d3=mkDateOffset(3);
+  const d7=mkDateOffset(7);
+  const d90=mkDateOffset(90);
+  const d120=mkDateOffset(120);
+
+  const store6D=new Map();
+  const vmStorage6D={
+   get length(){return store6D.size;},
+   key(i){return Array.from(store6D.keys())[i]??null;},
+   getItem(k){return store6D.has(k)?store6D.get(k):null;},
+   setItem(k,v){store6D.set(k,String(v));},
+   removeItem(k){store6D.delete(k);}
+  };
+  a.writeLocalCalendar(vmStorage6D,{
+   id:'cal-6d-ztl',name:'ZTL Mercato',timeZone:'Europe/Rome',
+   startDate:mkDateOffset(-20),endDate:d7,repeatYearly:false,
+   slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'07:00',toTime:'14:00'}]
+  });
+  a.writeExpiryEntries(vmStorage6D,[
+   {entryId:'exp-7001-'+d3,segmentId:'7001',permalink:'https://www.waze.com/editor?env=row&lon=9.18000&lat=45.46000&zoomLevel=18&segments=7001',streetCity:'Corso X, Milano',country:'Italy',summary:'BLOCKED · FWD',calendarName:'',expirationDate:d3,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:'Lavori ponte'},
+   {entryId:'exp-7010-'+d7,segmentId:'7010',permalink:'https://www.waze.com/editor?env=row&lon=9.19000&lat=45.46420&zoomLevel=18&segments=7010',streetCity:'Via A, Milano',country:'Italy',summary:'BLOCKED · FWD',calendarName:'ZTL Mercato',expirationDate:d7,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:''},
+   {entryId:'exp-7011-'+d7,segmentId:'7011',permalink:'https://www.waze.com/editor?env=row&lon=9.19100&lat=45.46460&zoomLevel=18&segments=7011',streetCity:'Via B, Milano',country:'Italy',summary:'BLOCKED · FWD',calendarName:'ZTL Mercato',expirationDate:d7,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:''},
+   {entryId:'exp-7020-'+d7,segmentId:'7020',permalink:'https://www.waze.com/editor?env=row&lon=12.49640&lat=41.90280&zoomLevel=18&segments=7020',streetCity:'Via C, Roma',country:'Italy',summary:'BLOCKED · FWD',calendarName:'ZTL Mercato',expirationDate:d7,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:''}
+  ]);
+
+  const mkEl6D=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc6D.body||p===fakeDoc6D.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       if(s==='[data-guided-edit-step="6"]')return c.dataset?.guidedEditStep==='6';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc6D={
+   hidden:false,head:null,body:null,listeners:{},
+   createElement(t){return mkEl6D(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc6D.head=mkEl6D('head');fakeDoc6D.body=mkEl6D('body');
+  const pane6D=fakeDoc6D.createElement('div');
+  fakeDoc6D.body.append(pane6D);
+
+  const mkSeg6D=(id,endDate,desc='')=>({
+   id,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:id===7020?[[12.496,41.902],[12.497,41.903]]:[[9.19,45.464],[9.191,45.465]]},
+   restrictions:[{
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+    description:desc,vehicleRules:{},
+    timeFrames:[{weekdays:[...a.WEEKDAYS],startDate:null,endDate,fromTime:null,toTime:null,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]
+   }]
+  });
+  const segStore6D=new Map([
+   [7001,mkSeg6D(7001,d3,'Lavori ponte')],
+   [7010,mkSeg6D(7010,d7)],
+   [7011,mkSeg6D(7011,d7)],
+   [7020,mkSeg6D(7020,d7)]
+  ]);
+  const loadedIds6D=new Set(); // initially empty -> simulates far map until setMapCenter + wme-map-data-loaded!
+  let selectedIds6D=[];
+  let tabLabel6D=null;
+  const eventHandlers6D={};
+  const centerCalls6D=[];
+  const selectionCalls6D=[];
+  const fakeSdk6D={
+   Sidebar:{registerScriptTab:async()=>{tabLabel6D=fakeDoc6D.createElement('span');return {tabLabel:tabLabel6D,tabPane:pane6D};}},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Events:{
+    on:({eventName,eventHandler})=>{
+     (eventHandlers6D[eventName]=eventHandlers6D[eventName]||[]).push(eventHandler);
+     return ()=>{eventHandlers6D[eventName]=(eventHandlers6D[eventName]||[]).filter(h=>h!==eventHandler);};
+    }
+   },
+   Map:{
+    setMapCenter:async(opts)=>{
+     centerCalls6D.push(opts);
+     // Simulate async WME map tile load for the target region
+     setTimeout(()=>{
+      if(opts.lonLat.lon<10){loadedIds6D.add(7001);loadedIds6D.add(7010);loadedIds6D.add(7011);}
+      else{loadedIds6D.add(7020);}
+      for(const fn of [...(eventHandlers6D['wme-map-data-loaded']||[])])fn();
+     },15);
+    }
+   },
+   Editing:{
+    getSelection:async()=>selectedIds6D.length?{objectType:'segment',ids:[...selectedIds6D]}:null,
+    setSelection:async({selection})=>{
+     selectedIds6D=[...(selection?.ids||[])];
+     selectionCalls6D.push([...selectedIds6D]);
+    },
+    undo:async()=>{}
+   },
+   DataModel:{
+    Segments:{
+     getById:async({segmentId})=>loadedIds6D.has(segmentId)?segStore6D.get(segmentId):null,
+     getAddress:async({segmentId})=>({
+      street:{name:segmentId===7020?'Via C':'Via A'},
+      city:{name:segmentId===7020?'Roma':'Milano'},
+      country:{id:1,name:'Italy',abbr:'IT'}
+     }),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      const prev=segStore6D.get(segmentId);
+      segStore6D.set(segmentId,{...prev,restrictions:restrictions.map(r=>({...r,editable:true}))});
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  const warns6D=[];
+  const sandbox6D={
+   window:{},document:fakeDoc6D,
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>fakeSdk6D,
+    localStorage:vmStorage6D,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warns6D.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox6D.window=sandbox6D.unsafeWindow;
+  vm.runInNewContext(src,sandbox6D,{filename:file});
+  await new Promise(r=>setTimeout(r,45));
+
+  // a) Compact openable floating card appears immediately on startup with 2 items
+  assert.equal(tabLabel6D.textContent,'RM 4.0 Beta (2)');
+  const notifier6D=fakeDoc6D.getElementById('rm-guided-alpha-notifier');
+  assert.ok(notifier6D,'Floating in-WME notification center must mount automatically');
+  assert.ok(notifier6D.querySelectorAll('div').some(d=>d.dataset?.guidedNotifCard==='card'),
+   'Initial notifier state must be compact openable card');
+  // Open full notification card
+  notifier6D.querySelectorAll('button').find(b=>b.dataset?.guidedNotifOpen==='true').click();
+  assert.ok(notifier6D.querySelectorAll('div').some(d=>d.dataset?.guidedNotifCard==='expanded'),
+   'Clicking Open must expand the notification card');
+
+  // b) Click Update on restriction #7001 -> moves map -> waits wme-map-data-loaded -> selects [7001] -> opens Step 7!
+  const updResBtn=notifier6D.querySelectorAll('button').find(b=>b.dataset?.guidedNotifUpdate==='res:exp-7001-'+d3);
+  assert.ok(updResBtn,'Expanded card must have Update button for restriction #7001');
+  updResBtn.click();
+  await new Promise(r=>setTimeout(r,70));
+  assert.equal(centerCalls6D.length,1,'Update must call setMapCenter');
+  assert.deepEqual(selectionCalls6D[0],[7001],'Update must auto-select #7001 after wme-map-data-loaded');
+  const dlgRes=fakeDoc6D.getElementById('rm-guided-alpha-dialog');
+  assert.ok(dlgRes&&dlgRes.open,'Guided Edit dialog must open automatically');
+  const dateIns6D=dlgRes.querySelectorAll('input').filter(i=>i.type==='date');
+  assert.equal(dateIns6D.length,2,'Guided Edit must jump directly to Step 7 with startDate & endDate inputs');
+  assert.equal(dateIns6D[1].value,d3,'Step 7 must preload existing expiring endDate');
+  dateIns6D[1].value=d90;
+  for(const fn of (dateIns6D[1].listeners.input||[]))fn({});
+  dlgRes.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();
+  await new Promise(r=>setTimeout(r,25));
+  const cbRes=dlgRes.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cbRes.checked=true;for(const fn of (cbRes.listeners.change||[]))fn({});
+  dlgRes.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  dlgRes.close();
+  // Fire WME Save -> old #7001 entry auto-resolved to DONE, new +90d entry ACTIVE, badge drops to (1)!
+  for(const fn of [...(eventHandlers6D['wme-save-finished']||[])])fn();
+  await new Promise(r=>setTimeout(r,40));
+  const entriesAfterSave=a.readExpiryEntries(vmStorage6D);
+  assert.equal(entriesAfterSave.find(e=>e.entryId==='exp-7001-'+d3).status,'DONE','Old expiring entry must auto-resolve on WME Save');
+  assert.equal(entriesAfterSave.find(e=>e.entryId==='exp-7001-'+d90).status,'ACTIVE','New renewed entry must become ACTIVE');
+  assert.equal(tabLabel6D.textContent,'RM 4.0 Beta (1)','Badge must drop to (1) after resolving restriction');
+
+  // c) Click Update on calendar "ZTL Mercato" (2 zones: Milan [7010,7011] -> Rome [7020])
+  const updCalBtn=notifier6D.querySelectorAll('button').find(b=>b.dataset?.guidedNotifUpdate==='cal:cal-6d-ztl');
+  assert.ok(updCalBtn,'Notifier must show Update button for expiring calendar');
+  updCalBtn.click();
+  await new Promise(r=>setTimeout(r,70));
+  assert.deepEqual(selectionCalls6D[1],[7010,7011],'Calendar Update must select Zone 1 segments [7010, 7011]');
+  const calDlg=fakeDoc6D.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlg&&calDlg.dataset?.guidedCalendarEditor==='true','Calendar editor must open automatically');
+  const calDates=calDlg.querySelectorAll('input').filter(i=>i.type==='date');
+  calDates[1].value=d120;
+  for(const fn of (calDates[1].listeners.change||[]))fn({});
+  calDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  await new Promise(r=>setTimeout(r,45));
+
+  // Saving calendar must auto-open Calendar-Only Apply Preview on Zone 1!
+  const applyZ1Dlg=fakeDoc6D.getElementById('rm-guided-alpha-dialog');
+  assert.ok(applyZ1Dlg&&applyZ1Dlg.dataset?.guidedCalendarApplyPreview==='true',
+   'Saving renewed calendar must automatically open Apply Calendar Only preview on selected Zone 1 segments');
+  const cbZ1=applyZ1Dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cbZ1.checked=true;for(const fn of (cbZ1.listeners.change||[]))fn({});
+  applyZ1Dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,45));
+  const nextZoneBtn=applyZ1Dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNextZoneBtn==='true');
+  assert.ok(nextZoneBtn,'After applying Zone 1, Next Zone (2/2) continuation button must appear');
+
+  // Click Next Zone -> centers Rome -> waits wme-map-data-loaded -> selects [7020] -> opens Zone 2 preview!
+  nextZoneBtn.click();
+  await new Promise(r=>setTimeout(r,70));
+  assert.deepEqual(selectionCalls6D[2],[7020],'Next Zone button must auto-select Zone 2 segment [7020]');
+  const applyZ2Dlg=fakeDoc6D.getElementById('rm-guided-alpha-dialog');
+  assert.ok(applyZ2Dlg&&applyZ2Dlg.dataset?.guidedCalendarApplyPreview==='true',
+   'Zone 2 must automatically open Calendar-Only Apply Preview for Rome segment');
+  assert.equal(warns6D.length,0,'No warnings allowed during Phase 6D flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
