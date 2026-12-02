@@ -882,7 +882,22 @@ For an associated restriction, the diagnostic compares engine conditions from th
   - Focus-safe modal **Advanced calendar editor** (`openCalendarEditor`) with live SAFE12 frame preview (`N / 12`), Nager.Holidays loader button, local annual holidays, custom exclusions, and special recurrences.
   - Modal **«Apply calendar only» preview** (`openCalendarOnlyApplyPreview`) and updated **Preset apply preview** (`openPresetApplyPreview`), both routing strictly through `executeControlledSegmentWrite` / `executeControlledBatchWrite` (single `updateSegment` call site, manual WME Save, stable `3.2.0` untouched).
 
-**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 56 new 6-language keys, `GM_xmlhttpRequest` single-site guard, calendar math & Oct 4 2026 IT holiday, exclusions & legacy IT, monthly/Easter recurrences, SAFE12 overflow rejection, expiry/renewal, mocked Nager.Holidays API, CRUD + preset unlinking, linked preset expansion, calendar-only fail-closed & 2-segment apply, Step 7 saved calendar, and fake-DOM end-to-end flow with 0 warnings) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 56 new 6-language keys, `GM_xmlhttpRequest` single-site guard, calendar math & Oct 4 2026 IT holiday, exclusions & legacy IT, monthly/Easter recurrences, SAFE12 overflow rejection, expiry/renewal, mocked Nager.Holidays API, CRUD + preset unlinking, linked preset expansion, calendar-only fail-closed & 2-segment apply, Step 7 saved calendar, and fake-DOM end-to-end flow with 0 warnings) pass cleanly.
+
+**Live confirmation (2026-12-02):** Confirmed live by the maintainer in WME (*"funziona tutto correttamente, procediamo con la fase 5E"*), closing **Phase 5D**.
+
+## Beta 5 (`4.0.0-beta.5`) — Fase 5E: 100% v3.2.0-compatible JSON Backup Import/Export (2026-12-02)
+
+**Implemented in `4.0.0-beta.5` (Fase 5E):**
+- **Pure JSON backup engine (`buildBackupPayload`, `parseBackupPayload`, `inspectBackupConflicts`, `applyParsedBackup`):**
+  - Exports the exact `3.2.0` bundle format (`{ rmBackupVersion: 1, presets, calendars }`, downloaded locally as `wme-restrictions-calendars.json`), including all `rtmgr:` presets (with `calendarId` links and motorcycle conditions) and all `rmcal:` calendars.
+  - Imports both `3.2.0` v1 bundles and legacy pre-`3.2` flat preset maps (`{ name: preset }`) with strict **all-or-nothing atomic validation** prior to any `localStorage` write: rejects invalid JSON, empty backups, invalid preset names (`*Clipboard*`), invalid presets, invalid/missing/duplicate calendar IDs, and calendars exceeding SAFE12 (`> 12` frames).
+  - Computes overwrite counts via `inspectBackupConflicts` and requires explicit editor confirmation before writing; never removes unrelated local presets/calendars.
+- **Controlled UI & 6 languages (`it/en/fr/es/de/pt`, 13 new `backup_*` keys):**
+  - Sidebar **JSON Backup (v3.2 compatible)** section (`renderBackupSection`) mounted across all panel states with **⬇️ Export JSON** and **⬆️ Import JSON** (hidden `<input type="file" accept=".json,application/json">`) and localized status feedback.
+  - All safety invariants preserved: single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, `GM_xmlhttpRequest` restricted solely to `fetchPublicHolidays`, stable `3.2.0` untouched.
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 13 new 6-language keys, bundle v1 round-trip, legacy flat import, atomic rejection of corrupt/empty/`*Clipboard*`/missing-ID/duplicate-ID/over-SAFE12 backups, conflict inspection, and fake-DOM end-to-end export → clear → import with 0 warnings) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing
 

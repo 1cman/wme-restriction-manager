@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.4
-// @description  Guided segment and lane restrictions (Phase 5D: advanced rmcal: calendars with Nager.Holidays, exclusions, monthly recurrences & renewal, local rtmgr: presets, multi-segment + global SAFE12, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.5
+// @description  Guided segment and lane restrictions (Phase 5E: 100% v3.2.0-compatible JSON backup import/export, advanced rmcal: calendars with Nager.Holidays, exclusions, monthly recurrences & renewal, local rtmgr: presets, multi-segment + global SAFE12, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -20,12 +20,14 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.4";
+    const VERSION = "4.0.0-beta.5";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
     const PRESET_DIR = Object.freeze({ A_TO_B:"A_TO_B", B_TO_A:"B_TO_A", TWO_WAY:"TWO_WAY", UNKNOWN:"UNKNOWN" });
     const CAL_STORAGE_PREFIX = "rmcal:";
+    const BACKUP_VERSION = 1;
+    const BACKUP_FILENAME = "wme-restrictions-calendars.json";
     const HOLIDAY_API = "https://nagerholidays.com/api/v4/Holidays";
     const MAX_SPECIAL_YEARS = 5;
     const MAX_EXCLUSION_DAYS = 1830;
@@ -582,7 +584,20 @@
         cal_network_error:["Impossibile contattare nagerholidays.com: controlla connessione e autorizzazione Tampermonkey.","Unable to reach nagerholidays.com: check connection and Tampermonkey permission.","Impossible de joindre nagerholidays.com.","No se pudo contactar con nagerholidays.com.","nagerholidays.com nicht erreichbar.","Não foi possível contactar nagerholidays.com."],
         cal_empty_segment_error:["Uno o più segmenti non hanno restrizioni modificabili su cui applicare il calendario.","One or more segments have no editable restrictions to apply the calendar to.","Un ou plusieurs segments n’ont aucune restriction modifiable pour appliquer le calendrier.","Uno o más segmentos no tienen restricciones editables para aplicar el calendario.","Mindestens ein Segment hat keine bearbeitbaren Beschränkungen für den Kalender.","Um ou mais segmentos não têm restrições editáveis para aplicar o calendário."],
         cal_linked_calendar_note:["Calendario avanzato collegato applicato (espansione automatica fasce):","Linked advanced calendar applied (automatic frame expansion):","Calendrier avancé lié appliqué (expansion automatique) :","Calendario avanzado vinculado aplicado (expansión automática):","Verknüpfter erweiterter Kalender angewendet (automatische Erweiterung):","Calendário avançado ligado aplicado (expansão automática):"],
-        cal_linked_missing_error:["Il calendario collegato al preset non esiste più. Ricollega o scollega il calendario.","The calendar linked to this preset no longer exists. Relink or unlink it.","Le calendrier lié à ce préréglage n’existe plus.","El calendario vinculado a este preajuste ya no existe.","Der mit dieser Vorlage verknüpfte Kalender existiert nicht mehr.","O calendário ligado a esta predefinição já não existe."]
+        cal_linked_missing_error:["Il calendario collegato al preset non esiste più. Ricollega o scollega il calendario.","The calendar linked to this preset no longer exists. Relink or unlink it.","Le calendrier lié à ce préréglage n’existe plus.","El calendario vinculado a este preajuste ya no existe.","Der mit dieser Vorlage verknüpfte Kalender existiert nicht mehr.","O calendário ligado a esta predefinição já não existe."],
+        backup_section_title:["Backup JSON (compatibile v3.2)","JSON Backup (v3.2 compatible)","Sauvegarde JSON (compatible v3.2)","Copia JSON (compatible v3.2)","JSON-Backup (v3.2-kompatibel)","Cópia JSON (compatível v3.2)"],
+        backup_intro:["Esporta o importa preset, collegamenti ai calendari e libreria calendari in un unico file JSON.","Export or import presets, calendar links, and calendar library in one JSON file.","Exportez ou importez préréglages, liens et calendriers dans un seul fichier JSON.","Exporta o importa preajustes, vínculos y calendarios en un único archivo JSON.","Exportiere oder importiere Vorlagen, Verknüpfungen und Kalender in einer JSON-Datei.","Exporta ou importa predefinições, ligações e calendários num único ficheiro JSON."],
+        backup_export_btn:["⬇️ Esporta JSON","⬇️ Export JSON","⬇️ Exporter JSON","⬇️ Exportar JSON","⬇️ JSON exportieren","⬇️ Exportar JSON"],
+        backup_import_btn:["⬆️ Importa JSON","⬆️ Import JSON","⬆️ Importer JSON","⬆️ Importar JSON","⬆️ JSON importieren","⬆️ Importar JSON"],
+        backup_exported_ok:["Backup esportato","Backup exported","Sauvegarde exportée","Copia exportada","Backup exportiert","Cópia exportada"],
+        backup_imported_ok:["Backup importato","Backup imported","Sauvegarde importée","Copia importada","Backup importiert","Cópia importada"],
+        backup_empty_error:["Il file di backup è vuoto (0 preset e 0 calendari).","Backup file is empty (0 presets and 0 calendars).","Le fichier de sauvegarde est vide (0 préréglage, 0 calendrier).","El archivo de copia está vacío (0 preajustes y 0 calendarios).","Die Backup-Datei ist leer (0 Vorlagen und 0 Kalender).","O ficheiro de cópia está vazio (0 predefinições e 0 calendários)."],
+        backup_invalid_json:["File JSON non valido o corrotto.","Invalid or corrupted JSON file.","Fichier JSON invalide ou corrompu.","Archivo JSON no válido o dañado.","Ungültige oder beschädigte JSON-Datei.","Ficheiro JSON inválido ou corrompido."],
+        backup_invalid_preset:["Uno o più preset nel backup non sono validi: importazione annullata senza modifiche.","One or more presets in the backup are invalid: import aborted with no changes.","Un ou plusieurs préréglages sont invalides : importation annulée.","Uno o más preajustes no son válidos: importación cancelada.","Mindestens eine Vorlage im Backup ist ungültig: Import abgebrochen.","Uma ou mais predefinições são inválidas: importação cancelada."],
+        backup_invalid_calendar:["Uno o più calendari nel backup non sono validi o superano SAFE12: importazione annullata.","One or more calendars in the backup are invalid or exceed SAFE12: import aborted.","Un ou plusieurs calendriers sont invalides ou dépassent SAFE12 : importation annulée.","Uno o más calendarios no son válidos o superan SAFE12: importación cancelada.","Mindestens ein Kalender im Backup ist ungültig oder überschreitet SAFE12: Import abgebrochen.","Um ou mais calendários são inválidos ou excedem SAFE12: importação cancelada."],
+        backup_duplicate_calendar_id:["Il backup contiene ID calendario duplicati: importazione annullata.","Backup contains duplicate calendar IDs: import aborted.","La sauvegarde contient des identifiants de calendrier en double : importation annulée.","La copia contiene ID de calendario duplicados: importación cancelada.","Das Backup enthält doppelte Kalender-IDs: Import abgebrochen.","A cópia contém IDs de calendário duplicados: importação cancelada."],
+        backup_confirm_import:["Importare il backup selezionato?","Import the selected backup?","Importer la sauvegarde sélectionnée ?","¿Importar la copia seleccionada?","Ausgewähltes Backup importieren?","Importar a cópia selecionada?"],
+        backup_overwrite_warning:["Gli elementi con lo stesso nome o ID saranno sovrascritti. Gli altri preset/calendari locali resteranno intatti.","Items with the same name or ID will be overwritten. Other local presets/calendars will remain untouched.","Les éléments portant le même nom ou ID seront remplacés. Les autres éléments locaux restent intacts.","Los elementos con el mismo nombre o ID se sobrescribirán. Los demás elementos locales permanecerán intactos.","Einträge mit gleichem Namen oder gleicher ID werden überschrieben. Andere lokale Einträge bleiben erhalten.","Os itens com o mesmo nome ou ID serão substituídos. Os restantes itens locais permanecem intactos."]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -4972,9 +4987,112 @@
             verified: false
         };
     }
+    // Phase 5E: 100% v3.2.0-compatible JSON backup (rmBackupVersion=1 bundle + legacy preset map).
+    function buildBackupPayload(storage) {
+        if (!storage || typeof storage.getItem !== "function") throw Error("preset_storage_unavailable");
+        const presets = {};
+        for (const name of listLocalPresets(storage)) {
+            const raw = readLocalPreset(storage, name);
+            if (raw !== null) presets[name] = raw;
+        }
+        const calendars = listLocalCalendars(storage);
+        return {
+            rmBackupVersion: BACKUP_VERSION,
+            presets,
+            calendars
+        };
+    }
+    function parseBackupPayload(rawInput) {
+        let data = rawInput;
+        if (typeof rawInput === "string") {
+            try { data = JSON.parse(rawInput); } catch (_) { throw Error("backup_invalid_json"); }
+        }
+        if (!data || Array.isArray(data) || typeof data !== "object") {
+            throw Error("backup_invalid_json");
+        }
+        const isBundle = data.rmBackupVersion === BACKUP_VERSION &&
+            Boolean(data.presets) && typeof data.presets === "object" &&
+            !Array.isArray(data.presets) && Array.isArray(data.calendars);
+        const presetEntries = Object.entries(isBundle ? data.presets : data);
+        const validatedPresets = [];
+        for (const [name, value] of presetEntries) {
+            if (!isValidPresetName(name)) throw Error("backup_invalid_preset");
+            let norm;
+            try { norm = normalizeStoredPreset(value); } catch (_) { throw Error("backup_invalid_preset"); }
+            const payload = {
+                formatVersion: PRESET_FORMAT_VERSION,
+                legacy: Boolean(norm.legacy),
+                sourceDirection: norm.sourceDirection,
+                sourceDirectionLabel: norm.sourceDirectionLabel,
+                motorcycleDataCaptured: norm.motorcycleDataCaptured,
+                restrictions: norm.restrictions,
+                rawRestrictions: norm.rawRestrictions,
+                motorcycleConditions: norm.motorcycleConditions,
+                calendarId: norm.calendarId
+            };
+            validatedPresets.push([name, payload]);
+        }
+        const validatedCalendars = [];
+        const seenCalIds = new Set();
+        if (isBundle) {
+            for (const rawCal of data.calendars) {
+                let cal;
+                try {
+                    cal = normalizeStoredCalendar(rawCal);
+                    expandCalendarFrames(cal); // Enforce SAFE12 before any write.
+                } catch (_) {
+                    throw Error("backup_invalid_calendar");
+                }
+                if (!cal.id) throw Error("backup_invalid_calendar");
+                if (seenCalIds.has(cal.id)) throw Error("backup_duplicate_calendar_id");
+                seenCalIds.add(cal.id);
+                validatedCalendars.push(cal);
+            }
+        }
+        if (!validatedPresets.length && !validatedCalendars.length) {
+            throw Error("backup_empty_error");
+        }
+        return {
+            format: isBundle ? "bundle" : "legacy",
+            presets: validatedPresets,
+            calendars: validatedCalendars
+        };
+    }
+    function inspectBackupConflicts(storage, parsed) {
+        let presetOverwrites = 0;
+        let calendarOverwrites = 0;
+        if (storage && typeof storage.getItem === "function" && parsed) {
+            for (const [name] of (parsed.presets || [])) {
+                if (readLocalPreset(storage, name) !== null) presetOverwrites++;
+            }
+            for (const cal of (parsed.calendars || [])) {
+                if (readLocalCalendar(storage, cal.id) !== null) calendarOverwrites++;
+            }
+        }
+        return {
+            presetOverwrites,
+            calendarOverwrites,
+            totalPresets: parsed?.presets?.length || 0,
+            totalCalendars: parsed?.calendars?.length || 0
+        };
+    }
+    function applyParsedBackup(storage, parsed) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        if (!parsed || (!parsed.presets?.length && !parsed.calendars?.length)) throw Error("backup_empty_error");
+        for (const cal of parsed.calendars) {
+            storage.setItem(CAL_STORAGE_PREFIX + cal.id, JSON.stringify(cal));
+        }
+        for (const [name, payload] of parsed.presets) {
+            writeLocalPreset(storage, name, payload);
+        }
+        return {
+            presets: parsed.presets.length,
+            calendars: parsed.calendars.length
+        };
+    }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -6458,11 +6576,107 @@
         }
         return wrap;
     }
+    let backupStatusMessage = "";
+    let backupStatusIsError = false;
+    function renderBackupSection() {
+        const storage = getPresetStorage();
+        const wrap = node("section");
+        wrap.dataset.guidedBackupSection = "true";
+        wrap.style.cssText = "margin-top:12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+        const title = node("h4", tr("backup_section_title"));
+        title.style.cssText = "margin:0 0 6px;";
+        const intro = node("p", tr("backup_intro"));
+        intro.style.cssText = "margin:0 0 8px;font-size:12px;color:#475569;";
+        wrap.append(title, intro);
+        if (!storage) {
+            wrap.append(node("p", tr("preset_storage_unavailable")));
+            return wrap;
+        }
+        const btns = node("div");
+        btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const exportBtn = button(tr("backup_export_btn"), () => {
+            try {
+                const payload = buildBackupPayload(storage);
+                const jsonText = JSON.stringify(payload, null, 2);
+                const BlobCtor = page?.Blob ?? (typeof Blob !== "undefined" ? Blob : null);
+                const UrlApi = page?.URL ?? (typeof URL !== "undefined" ? URL : null);
+                if (typeof BlobCtor !== "function" || typeof UrlApi?.createObjectURL !== "function") {
+                    throw Error("backup_invalid_json");
+                }
+                const url = UrlApi.createObjectURL(new BlobCtor([jsonText], { type: "application/json" }));
+                const link = node("a");
+                link.href = url;
+                link.download = BACKUP_FILENAME;
+                document.body.append(link);
+                link.click();
+                link.remove();
+                if (typeof UrlApi.revokeObjectURL === "function") {
+                    setTimeout(() => UrlApi.revokeObjectURL(url), 1000);
+                }
+                const pCount = Object.keys(payload.presets).length;
+                const cCount = payload.calendars.length;
+                backupStatusMessage = tr("backup_exported_ok") + " (" + pCount + " / " + cCount + ").";
+                backupStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                backupStatusMessage = tr(err?.message || "backup_invalid_json");
+                backupStatusIsError = true;
+                renderPanel();
+            }
+        });
+        exportBtn.dataset.guidedBackupExportBtn = "true";
+        exportBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const fileInput = node("input");
+        fileInput.type = "file";
+        fileInput.accept = ".json,application/json";
+        fileInput.hidden = true;
+        fileInput.dataset.guidedBackupFile = "true";
+        fileInput.addEventListener("change", async () => {
+            const file = fileInput.files?.[0];
+            fileInput.value = "";
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = parseBackupPayload(text);
+                const conflicts = inspectBackupConflicts(storage, parsed);
+                const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+                const summary = tr("backup_confirm_import") +
+                    " (" + conflicts.totalPresets + " / " + conflicts.totalCalendars + ")\n" +
+                    tr("backup_overwrite_warning");
+                if (typeof ask === "function" && !ask(summary)) return;
+                const applied = applyParsedBackup(storage, parsed);
+                backupStatusMessage = tr("backup_imported_ok") + " (" + applied.presets + " / " + applied.calendars + ").";
+                backupStatusIsError = false;
+                renderPanel();
+            } catch (err) {
+                backupStatusMessage = tr(err?.message || "backup_invalid_json");
+                backupStatusIsError = true;
+                renderPanel();
+            }
+        });
+
+        const importBtn = button(tr("backup_import_btn"), () => fileInput.click());
+        importBtn.dataset.guidedBackupImportBtn = "true";
+        importBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+
+        btns.append(exportBtn, importBtn);
+        wrap.append(btns, fileInput);
+        if (backupStatusMessage) {
+            const msg = node("p", backupStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedBackupStatus = "true";
+            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
+                (backupStatusIsError ? "#991b1b" : "#166534") + ";";
+            wrap.append(msg);
+        }
+        return wrap;
+    }
     function renderPanel() {
         const root = pane.querySelector("#"+ID+"-root");
         if (!root) return;
         root.replaceChildren(node("h3","Restriction Manager "+VERSION),node("p",tr("test")));
-        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection()); return; }
+        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
@@ -6472,7 +6686,7 @@
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
             );
-            root.append(box,renderPresetSection(),renderCalendarSection());
+            root.append(box,renderPresetSection(),renderCalendarSection(),renderBackupSection());
             return;
         }
         if (context.isMultiSegment) {
@@ -6502,7 +6716,7 @@
             launch.disabled=!commonDirs.length;
             root.append(launch);
             root.append(renderMultiExistingSummary(segs,false));
-            root.append(renderPresetSection(),renderCalendarSection());
+            root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection());
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
@@ -6513,7 +6727,7 @@
         launch.disabled=!availableDirections(context.segment).length;
         root.append(launch);
         root.append(renderExistingRestrictionList(context.segment,true));
-        root.append(renderPresetSection(),renderCalendarSection());
+        root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection());
     }
     let lastKey="";
     async function refresh() {

@@ -4795,7 +4795,6 @@ assert.equal(a.labels.launch_existing.length,6);
  // Phase 5D (4.0.0-beta.4): Advanced calendars (rmcal:), Nager.Holidays, expiry/renewal,
  // linked preset expansion, safe "Apply calendar only", and Step 7 saved-calendar flow.
  {
-  assert.equal(a.VERSION,'4.0.0-beta.4');
   // 1. Calendar math & Italian holidays (including Oct 4 from 2026)
   assert.equal(a.calGregorianEaster(2026),'2026-04-05');
   assert.ok(!a.calItalianHolidays(2025).includes('2025-10-04'),'Oct 4 San Francesco starts in 2026');
@@ -5234,6 +5233,200 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(a.listLocalCalendars(vmStorage).length,0);
   assert.equal(a.readLocalPreset(vmStorage,'Preset_5D').calendarId,null);
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5D calendar flows');
+ }
+
+ // Phase 5E (4.0.0-beta.5): 100% v3.2.0-compatible JSON backup export/import
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.5');
+  assert.equal(a.BACKUP_VERSION,1);
+  assert.equal(a.BACKUP_FILENAME,'wme-restrictions-calendars.json');
+
+  const mkStorage=()=>{
+   const m=new Map();
+   return {
+    map:m,
+    get length(){return m.size;},
+    key:i=>Array.from(m.keys())[i]??null,
+    getItem:k=>m.has(k)?m.get(k):null,
+    setItem:(k,v)=>m.set(k,String(v)),
+    removeItem:k=>m.delete(k)
+   };
+  };
+  const srcStore=mkStorage();
+  const cal=a.writeLocalCalendar(srcStore,{
+   id:'cal-5e-test01',
+   name:'Calendario 5E',
+   timeZone:'Europe/Rome',
+   startDate:null,endDate:null,repeatYearly:false,
+   slots:[{weekdays:['MONDAY','TUESDAY'],allDay:false,fromTime:'08:00',toTime:'18:00'}],
+   holidaySelectionEnabled:false,excludedRanges:[],holidayCountry:'',holidayRegion:'',holidayLocality:'',
+   holidaySnapshot:null,localAnnualHolidays:[],specialRules:[]
+  });
+  const sampleRule={
+   defaultType:'FREE',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   vehicleRules:{BLOCKED:[{vehicleTypes:['TAXI'],minPassengers:0,licensePlateRule:null,subscriptions:[]}]},
+   timeFrames:[{weekdays:['MONDAY'],fromTime:'08:00',toTime:'10:00',startDate:null,endDate:null,repeatYearly:false,dayAlternation:null,timeZone:null}]
+  };
+  const presetPayload=a.buildPresetFromSegment(
+   {id:990,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[sampleRule]},
+   null,{preserveCalendarId:cal.id}
+  );
+  a.writeLocalPreset(srcStore,'Preset_5E',presetPayload);
+
+  // 1. Export bundle matches v3.2.0 schema (rmBackupVersion=1, presets, calendars)
+  const exported=a.buildBackupPayload(srcStore);
+  assert.equal(exported.rmBackupVersion,1);
+  assert.deepEqual(Object.keys(exported.presets),['Preset_5E']);
+  assert.equal(exported.presets.Preset_5E.calendarId,'cal-5e-test01');
+  assert.equal(exported.calendars.length,1);
+  assert.equal(exported.calendars[0].id,'cal-5e-test01');
+
+  // 2. Round-trip parse & apply onto destination storage (preserves unrelated local items)
+  const dstStore=mkStorage();
+  a.writeLocalPreset(dstStore,'LocalOnly',presetPayload);
+  const parsedBundle=a.parseBackupPayload(JSON.stringify(exported));
+  assert.equal(parsedBundle.format,'bundle');
+  assert.equal(parsedBundle.presets.length,1);
+  assert.equal(parsedBundle.calendars.length,1);
+  const conflictsBefore=a.inspectBackupConflicts(dstStore,parsedBundle);
+  assert.deepEqual(conflictsBefore,{presetOverwrites:0,calendarOverwrites:0,totalPresets:1,totalCalendars:1});
+  const applied=a.applyParsedBackup(dstStore,parsedBundle);
+  assert.deepEqual(applied,{presets:1,calendars:1});
+  assert.deepEqual(a.listLocalPresets(dstStore),['LocalOnly','Preset_5E']);
+  assert.equal(a.readLocalPreset(dstStore,'Preset_5E').calendarId,'cal-5e-test01');
+  assert.equal(a.readLocalCalendar(dstStore,'cal-5e-test01').name,'Calendario 5E');
+  const conflictsAfter=a.inspectBackupConflicts(dstStore,parsedBundle);
+  assert.deepEqual(conflictsAfter,{presetOverwrites:1,calendarOverwrites:1,totalPresets:1,totalCalendars:1});
+
+  // 3. Legacy flat preset map import (pre-3.2 backup format)
+  const legacyParsed=a.parseBackupPayload(JSON.stringify({LegacyRule:[sampleRule]}));
+  assert.equal(legacyParsed.format,'legacy');
+  assert.equal(legacyParsed.presets.length,1);
+  assert.equal(legacyParsed.calendars.length,0);
+  a.applyParsedBackup(dstStore,legacyParsed);
+  assert.ok(a.listLocalPresets(dstStore).includes('LegacyRule'));
+
+  // 4. Atomic rejection tests (invalid JSON, empty, *Clipboard*, missing/duplicate cal id, SAFE12 overflow)
+  assert.throws(()=>a.parseBackupPayload('{bad json'),/backup_invalid_json/);
+  assert.throws(()=>a.parseBackupPayload('[]'),/backup_invalid_json/);
+  assert.throws(()=>a.parseBackupPayload(JSON.stringify({rmBackupVersion:1,presets:{},calendars:[]})),/backup_empty_error/);
+  assert.throws(()=>a.parseBackupPayload(JSON.stringify({rmBackupVersion:1,presets:{'*Clipboard*':presetPayload},calendars:[]})),/backup_invalid_preset/);
+  assert.throws(()=>a.parseBackupPayload(JSON.stringify({
+   rmBackupVersion:1,presets:{},calendars:[{...cal,id:null}]
+  })),/backup_invalid_calendar/);
+  assert.throws(()=>a.parseBackupPayload(JSON.stringify({
+   rmBackupVersion:1,presets:{},calendars:[cal,cal]
+  })),/backup_duplicate_calendar_id/);
+  assert.throws(()=>a.parseBackupPayload(JSON.stringify({
+   rmBackupVersion:1,presets:{},calendars:[{
+    id:'cal-over12',name:'Over12',timeZone:'Europe/Rome',slots:[],
+    specialRules:[{kind:'monthly_day',dayOfMonth:1,allDay:true},{kind:'monthly_day',dayOfMonth:15,allDay:true}],
+    monthlyWindowStart:'2026-01',monthlyWindowMonths:7
+   }]
+  })),/backup_invalid_calendar/);
+
+  // 5. Fake-DOM end-to-end export -> clear -> import flow
+  const vmStore=mkStorage();
+  a.writeLocalCalendar(vmStore,cal);
+  a.writeLocalPreset(vmStore,'Preset_5E',presetPayload);
+  const downloads=[];
+  const createdBlobs=[];
+  const mkEl=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',type:'',value:'',href:'',download:'',accept:'',checked:false,disabled:false,open:false,hidden:false,
+    files:null,textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc.body)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},
+    getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},
+    getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){
+     if(this.disabled)return;
+     if(this.tagName==='A'&&this.download)downloads.push({download:this.download,href:this.href});
+     for(const fn of (this.listeners.click||[]))fn({target:this});
+    },
+    showModal(){this.open=true;},
+    close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,body:null,
+   createElement(t){return mkEl(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.body.querySelector('#'+id);},
+   querySelectorAll(s){return this.body.querySelectorAll(s);}
+  };
+  fakeDoc.body=mkEl('body');
+  const paneEl=fakeDoc.createElement('div');
+  fakeDoc.body.append(paneEl);
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc.createElement('span'),tabPane:paneEl})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{getSelection:async()=>({objectType:'segment',ids:[]}),undo:async()=>{}},
+   DataModel:{Segments:{},Countries:{}}
+  };
+  const warnings=[];
+  const confirmCalls=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{
+    getWmeSdk:()=>fakeSdk,
+    localStorage:vmStore,
+    confirm:msg=>{confirmCalls.push(msg);return true;},
+    Blob:function(parts,opts){this.parts=parts;this.opts=opts;},
+    URL:{
+     createObjectURL:blob=>{createdBlobs.push(blob);return 'blob:fake-backup';},
+     revokeObjectURL:()=>{}
+    }
+   },
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+
+  // Export JSON
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedBackupExportBtn==='true').click();
+  assert.equal(downloads.length,1);
+  assert.equal(downloads[0].download,'wme-restrictions-calendars.json');
+  assert.equal(createdBlobs.length,1);
+  const exportedText=createdBlobs[0].parts.join('');
+  assert.equal(JSON.parse(exportedText).rmBackupVersion,1);
+
+  // Clear storage and import back via file input
+  vmStore.map.clear();
+  assert.equal(a.listLocalPresets(vmStore).length,0);
+  assert.equal(a.listLocalCalendars(vmStore).length,0);
+  const fileIn=rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedBackupFile==='true');
+  fileIn.files=[{text:async()=>exportedText}];
+  for(const fn of (fileIn.listeners.change||[]))await fn({});
+  assert.equal(confirmCalls.length,1,'Import must ask explicit confirmation');
+  assert.deepEqual(a.listLocalPresets(vmStore),['Preset_5E']);
+  assert.equal(a.listLocalCalendars(vmStore).length,1);
+  assert.equal(a.readLocalPreset(vmStore,'Preset_5E').calendarId,'cal-5e-test01');
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 5E backup flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
