@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.8
-// @description  Guided segment and lane restrictions (Phase 6B: Green-path license plate rules in the 8 Waze-enabled countries, clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.9
+// @description  Guided segment and lane restrictions (Phase 6C: expiration tracker, WME notifications & opt-in Google Sheets sync via Apps Script, Green-path license plate rules in the 8 Waze-enabled countries, clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -14,13 +14,15 @@
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // @connect      nagerholidays.com
+// @connect      script.google.com
+// @connect      script.googleusercontent.com
 // @run-at       document-idle
 // @license      MIT
 // ==/UserScript==
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.8";
+    const VERSION = "4.0.0-beta.9";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -36,6 +38,13 @@
     const MAX_SPECIAL_OCCURRENCES = 20;
     const MAX_MONTHLY_MONTHS = 20;
     const EXPIRY_WARNING_DAYS = 30;
+    const EXPIRY_STORAGE_KEY = "rmexp:entries";
+    const EXPIRY_CONFIG_KEY = "rmexp:config";
+    const EXPIRY_STATUSES = Object.freeze(["PENDING_SAVE", "ACTIVE", "DONE"]);
+    const EXPIRY_SHEET_COLUMNS = Object.freeze([
+        "entryId","segmentId","permalink","streetCity","country",
+        "summary","calendarName","expirationDate","status","updatedAt","note"
+    ]);
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
@@ -650,7 +659,52 @@
         tip_step_summary:["Controlla il riepilogo Prima/Dopo e conferma per applicare in sospeso su WME. Potrai sempre verificare o annullare con Ctrl+Z prima di salvare.","Review the Before/After summary and confirm to apply as a pending edit in WME. You can always review or press Ctrl+Z before saving.","Vérifiez l’aperçu Avant/Après et confirmez pour appliquer en attente dans WME. Vous pourrez toujours annuler avec Ctrl+Z avant d’enregistrer.","Revisa el resumen Antes/Después y confirma para aplicar como pendiente en WME. Siempre podrás deshacer con Ctrl+Z antes de guardar.","Prüfe die Vorher/Nachher-Übersicht und bestätige das ausstehende Anwenden in WME. Vor dem Speichern ist Strg+Z jederzeit möglich.","Revê o resumo Antes/Depois e confirma para aplicar como pendente no WME. Podes sempre anular com Ctrl+Z antes de guardar."],
         tip_preset_section:["Salva configurazioni riutilizzabili dal segmento o dal wizard e applicale in un clic su 1–20 segmenti (con inversione automatica A→B ↔ B→A sui sensi unici).","Save reusable restriction templates from a segment or wizard and apply them to 1–20 segments (with automatic A→B ↔ B→A inversion on one-ways).","Enregistrez des modèles réutilisables et appliquez-les sur 1 à 20 segments (avec inversion automatique A→B ↔ B→A sur sens uniques).","Guarda plantillas reutilizables y aplícalas en 1–20 segmentos (con inversión automática A→B ↔ B→A en sentidos únicos).","Speichere wiederverwendbare Vorlagen und wende sie auf 1–20 Segmente an (mit automatischer Richtungsumkehr bei Einbahnstraßen).","Guarda modelos reutilizáveis e aplica-os em 1–20 segmentos (com inversão automática A→B ↔ B→A em sentidos únicos)."],
         tip_cal_section:["Crea calendari riutilizzabili con festività pubbliche/locali, esclusioni, ricorrenze mensili e rinnovo assistito (fino a 20 fasce SAFE20).","Create reusable calendars with public/local holidays, exclusions, monthly recurrences, and assisted renewal (up to 20 SAFE20 frames).","Créez des calendriers avec jours fériés, exclusions, récurrences mensuelles et renouvellement assisté (jusqu’à 20 plages SAFE20).","Crea calendarios con festivos, exclusiones, recurrencias mensuales y renovación asistida (hasta 20 franjas SAFE20).","Erstelle Kalender mit Feiertagen, Ausschlüssen, monatlichen Wiederholungen und Verlängerung (bis 20 Zeitfenster SAFE20).","Cria calendários com feriados, exclusões, recorrências mensais e renovação assistida (até 20 intervalos SAFE20)."],
-        tip_backup_section:["Esporta tutti i preset e i calendari in un file JSON per conservarli o trasferirli su un altro browser (compatibile con i backup v3.2).","Export all presets and calendars to a JSON file to back them up or move to another browser (compatible with v3.2 backups).","Exportez tous vos préréglages et calendriers en JSON pour les sauvegarder ou les transférer (compatible v3.2).","Exporta todos tus preajustes y calendarios en JSON para guardarlos o moverlos a otro navegador (compatible v3.2).","Exportiere alle Vorlagen und Kalender als JSON-Datei zur Sicherung oder Übertragung (v3.2-kompatibel).","Exporta todas as predefinições e calendários em JSON para cópia de segurança ou transferência (compatível v3.2)."]
+        tip_backup_section:["Esporta tutti i preset e i calendari in un file JSON per conservarli o trasferirli su un altro browser (compatibile con i backup v3.2).","Export all presets and calendars to a JSON file to back them up or move to another browser (compatible with v3.2 backups).","Exportez tous vos préréglages et calendriers en JSON pour les sauvegarder ou les transférer (compatible v3.2).","Exporta todos tus preajustes y calendarios en JSON para guardarlos o moverlos a otro navegador (compatible v3.2).","Exportiere alle Vorlagen und Kalender als JSON-Datei zur Sicherung oder Übertragung (v3.2-kompatibel).","Exporta todas as predefinições e calendários em JSON para cópia de segurança ou transferência (compatível v3.2)."],
+        exp_section_title:["Scadenze e Foglio Google","Expirations & Google Sheet","Échéances et Google Sheet","Vencimientos y Hoja de Google","Ablaufdaten & Google Sheet","Validades e Folha Google"],
+        tip_exp_section:["Tiene traccia delle restrizioni con data di scadenza, ti avvisa in WME prima che scadano e (se vuoi) le salva sul tuo Foglio Google personale.","Tracks restrictions with an expiration date, alerts you in WME before they expire, and optionally backs them up to your personal Google Sheet.","Suit les restrictions avec date de fin, vous alerte dans WME avant expiration et les sauvegarde en option dans votre Google Sheet personnel.","Registra restricciones con fecha de fin, te avisa en WME antes de caducar y opcionalmente las respalda en tu Hoja de Google personal.","Verfolgt Beschränkungen mit Ablaufdatum, warnt dich rechtzeitig in WME und sichert sie optional in deinem persönlichen Google Sheet.","Regista restrições com data de fim, avisa-te no WME antes de expirarem e opcionalmente guarda-as na tua Folha Google pessoal."],
+        exp_alert_title:["Restrizioni da aggiornare","Restrictions to renew","Restrictions à renouveler","Restricciones por renovar","Zu erneuernde Beschränkungen","Restrições a renovar"],
+        exp_expired_badge:["Scaduta","Expired","Expirée","Caducada","Abgelaufen","Expirada"],
+        exp_due_today:["Scade oggi","Expires today","Expire aujourd’hui","Caduca hoy","Läuft heute ab","Expira hoje"],
+        exp_due_days:["Tra {n} gg","In {n}d","Dans {n} j","En {n} d","In {n} T.","Em {n} d"],
+        exp_pending_title:["In attesa di Salva in WME","Waiting for WME Save","En attente d’enregistrement WME","Pendiente de guardar en WME","Wartet auf WME-Speichern","A aguardar Gravar no WME"],
+        exp_pending_hint:["Queste scadenze verranno confermate (e inviate al Foglio Google, se collegato) quando clicchi Salva in WME.","These entries will be confirmed (and synced to Google Sheets, if linked) when you click Save in WME.","Ces entrées seront confirmées (et synchronisées avec Google Sheets) lorsque vous cliquerez sur Enregistrer dans WME.","Estas entradas se confirmarán (y sincronizarán con Google Sheets) cuando pulses Guardar en WME.","Diese Einträge werden bestätigt (und mit Google Sheets synchronisiert), sobald du in WME auf Speichern klickst.","Estes registos serão confirmados (e sincronizados com o Google Sheets) quando clicares em Guardar no WME."],
+        exp_none:["Nessuna scadenza registrata.","No tracked expirations.","Aucune échéance enregistrée.","No hay vencimientos registrados.","Keine gespeicherten Ablaufdaten.","Nenhuma validade registada."],
+        exp_goto_btn:["Vai al segmento","Go to segment","Aller au segment","Ir al segmento","Zum Segment","Ir para o segmento"],
+        exp_done_btn:["Aggiornata","Mark renewed","Renouvelée","Renovada","Erneuert","Renovada"],
+        exp_delete_btn:["Rimuovi","Remove","Supprimer","Eliminar","Entfernen","Remover"],
+        exp_track_seg_btn:["Traccia dal segmento","Track from segment","Suivre depuis le segment","Registrar del segmento","Vom Segment erfassen","Registar do segmento"],
+        tip_exp_track_seg:["Aggiunge al registro le restrizioni con data di fine già presenti sul segmento selezionato.","Adds existing restrictions with an end date on the selected segment to the tracker.","Ajoute au suivi les restrictions avec date de fin déjà présentes sur le segment sélectionné.","Añade al registro las restricciones con fecha de fin del segmento seleccionado.","Fügt vorhandene Beschränkungen mit Enddatum auf dem gewählten Segment zur Liste hinzu.","Adiciona ao registo as restrições com data de fim já presentes no segmento selecionado."],
+        exp_setup_btn:["Configura Foglio Google","Set up Google Sheet","Configurer Google Sheet","Configurar Hoja de Google","Google Sheet einrichten","Configurar Folha Google"],
+        tip_exp_setup:["Collega facoltativamente un tuo Foglio Google personale per conservare il backup delle scadenze e sincronizzarle fra più PC.","Optionally connect your personal Google Sheet to back up expirations and sync them across devices.","Connectez en option votre Google Sheet personnel pour sauvegarder et synchroniser vos échéances.","Conecta opcionalmente tu Hoja de Google personal para respaldar y sincronizar vencimientos.","Verbinde optional dein persönliches Google Sheet zur Sicherung und Synchronisierung von Ablaufdaten.","Liga opcionalmente a tua Folha Google pessoal para guardar e sincronizar validades."],
+        exp_sync_btn:["Sincronizza ora","Sync now","Synchroniser","Sincronizar ahora","Jetzt synchronisieren","Sincronizar agora"],
+        tip_exp_sync:["Invia le scadenze confermate al tuo Foglio Google e scarica eventuali aggiornamenti da altri browser.","Sends confirmed expirations to your Google Sheet and pulls updates from other browsers.","Envoie les échéances confirmées vers votre Google Sheet et récupère les mises à jour.","Envía los vencimientos confirmados a tu Hoja de Google y descarga actualizaciones.","Sendet bestätigte Ablaufdaten an dein Google Sheet und lädt Änderungen herunter.","Envia as validades confirmadas para a tua Folha Google e transfere atualizações."],
+        exp_all_list:["Tutte le scadenze registrate","All tracked expirations","Toutes les échéances suivies","Todos los vencimientos registrados","Alle verfolgten Ablaufdaten","Todas as validades registadas"],
+        exp_tracked_ok:["Scadenza registrata","Expiration tracked","Échéance enregistrée","Vencimiento registrado","Ablaufdatum erfasst","Validade registada"],
+        exp_track_none:["Il segmento selezionato non ha restrizioni con data di fine.","The selected segment has no restrictions with an end date.","Le segment sélectionné n’a aucune restriction avec date de fin.","El segmento seleccionado no tiene restricciones con fecha de fin.","Das gewählte Segment hat keine Beschränkungen mit Enddatum.","O segmento selecionado não tem restrições com data de fim."],
+        exp_sheet_linked:["Foglio Google collegato","Google Sheet connected","Google Sheet connecté","Hoja de Google conectada","Google Sheet verbunden","Folha Google ligada"],
+        exp_sheet_not_linked:["Foglio Google non collegato (solo archivio locale)","Google Sheet not connected (local only)","Google Sheet non connecté (local uniquement)","Hoja de Google no conectada (solo local)","Google Sheet nicht verbunden (nur lokal)","Folha Google não ligada (apenas local)"],
+        exp_setup_title:["Configurazione Foglio Google (facoltativa)","Google Sheet Setup (optional)","Configuration Google Sheet (optionnelle)","Configuración de Hoja de Google (opcional)","Google-Sheet-Einrichtung (optional)","Configuração da Folha Google (opcional)"],
+        exp_setup_intro:["Le scadenze funzionano già localmente nel browser. Se vuoi un backup sul tuo Foglio Google personale, segui questi 4 passaggi:","Expirations already work locally in your browser. To also back them up to your personal Google Sheet, follow these 4 steps:","Les échéances fonctionnent déjà en local. Pour les sauvegarder aussi dans votre Google Sheet personnel, suivez ces 4 étapes :","Los vencimientos ya funcionan en local. Para respaldarlos también en tu Hoja de Google personal, sigue estos 4 pasos:","Ablaufdaten funktionieren bereits lokal. Für ein zusätzliches Backup in deinem persönlichen Google Sheet folge diesen 4 Schritten:","As validades já funcionam localmente. Para também as guardar na tua Folha Google pessoal, segue estes 4 passos:"],
+        exp_setup_step1:["1. Apri un nuovo Foglio Google e clicca Estensioni → Apps Script.","1. Open a new Google Sheet and click Extensions → Apps Script.","1. Ouvrez un nouveau Google Sheet et cliquez sur Extensions → Apps Script.","1. Abre una nueva Hoja de Google y pulsa Extensiones → Apps Script.","1. Öffne ein neues Google Sheet und klicke auf Erweiterungen → Apps Script.","1. Abre uma nova Folha Google e clica em Extensões → Apps Script."],
+        exp_setup_step2:["2. Clicca «Copia codice Apps Script» qui sotto e incollalo nell’editor di Apps Script.","2. Click “Copy Apps Script code” below and paste it into the Apps Script editor.","2. Cliquez sur « Copier le code Apps Script » ci-dessous et collez-le dans l’éditeur.","2. Pulsa «Copiar código Apps Script» abajo y pégalo en el editor de Apps Script.","2. Klicke unten auf „Apps-Script-Code kopieren“ und füge ihn im Editor ein.","2. Clica em «Copiar código Apps Script» abaixo e cola-o no editor Apps Script."],
+        exp_setup_step3:["3. Clicca Esegui deployment → Nuovo deployment → App web → Chi può accedere: Chiunque → copia l’URL (…/exec).","3. Click Deploy → New deployment → Web app → Who has access: Anyone → copy the URL (…/exec).","3. Cliquez sur Déployer → Nouveau déploiement → Application Web → Accès : Tout le monde → copiez l’URL (…/exec).","3. Pulsa Implementar → Nueva implementación → Aplicación web → Acceso: Cualquier usuario → copia la URL (…/exec).","3. Klicke auf Bereitstellen → Neue Bereitstellung → Web-App → Zugriff: Jeder → kopiere die URL (…/exec).","3. Clica em Implementar → Nova implementação → Aplicação Web → Acesso: Qualquer pessoa → copia o URL (…/exec)."],
+        exp_setup_step4:["4. Incolla l’URL qui sotto e clicca «Verifica e salva».","4. Paste the URL below and click “Test & save”.","4. Collez l’URL ci-dessous et cliquez sur « Tester et enregistrer ».","4. Pega la URL abajo y pulsa «Probar y guardar».","4. Füge die URL unten ein und klicke auf „Prüfen & speichern“.","4. Cola o URL abaixo e clica em «Testar e guardar»."],
+        exp_copy_script_btn:["Copia codice Apps Script","Copy Apps Script code","Copier le code Apps Script","Copiar código Apps Script","Apps-Script-Code kopieren","Copiar código Apps Script"],
+        exp_copied_ok:["Codice Apps Script copiato negli appunti!","Apps Script code copied to clipboard!","Code Apps Script copié !","¡Código Apps Script copiado!","Apps-Script-Code kopiert!","Código Apps Script copiado!"],
+        exp_url_label:["URL Web App Google Apps Script","Google Apps Script Web App URL","URL Web App Google Apps Script","URL Web App Google Apps Script","Google Apps Script Web-App-URL","URL Web App Google Apps Script"],
+        exp_url_placeholder:["https://script.google.com/macros/s/.../exec","https://script.google.com/macros/s/.../exec","https://script.google.com/macros/s/.../exec","https://script.google.com/macros/s/.../exec","https://script.google.com/macros/s/.../exec","https://script.google.com/macros/s/.../exec"],
+        exp_token_label:["Chiave personale di sicurezza (inclusa nel codice copiato)","Personal security key (embedded in the copied code)","Clé de sécurité personnelle (incluse dans le code copié)","Clave personal de seguridad (incluida en el código copiado)","Persönlicher Sicherheitsschlüssel (im kopierten Code enthalten)","Chave pessoal de segurança (incluída no código copiado)"],
+        exp_warn_days_label:["Avvisa quanti giorni prima della scadenza (1–180)","Warn how many days before expiration (1–180)","Alerter combien de jours avant expiration (1–180)","Avisar cuántos días antes del vencimiento (1–180)","Wie viele Tage vor Ablauf warnen (1–180)","Avisar quantos dias antes da validade (1–180)"],
+        exp_save_settings_btn:["Salva impostazioni","Save settings","Enregistrer","Guardar ajustes","Einstellungen speichern","Guardar definições"],
+        exp_test_save_btn:["Verifica e salva","Test & save","Tester et enregistrer","Probar y guardar","Prüfen & speichern","Testar e guardar"],
+        exp_disconnect_btn:["Scollega Foglio Google","Disconnect Google Sheet","Déconnecter Google Sheet","Desconectar Hoja de Google","Google Sheet trennen","Desligar Folha Google"],
+        exp_sync_ok:["Sincronizzazione completata","Sync completed","Synchronisation terminée","Sincronización completada","Synchronisierung abgeschlossen","Sincronização concluída"],
+        exp_invalid_sheet_url:["URL non valido: deve iniziare con https://script.google.com/macros/s/… e terminare con /exec.","Invalid URL: must start with https://script.google.com/macros/s/… and end with /exec.","URL invalide : doit commencer par https://script.google.com/macros/s/… et finir par /exec.","URL no válida: debe empezar por https://script.google.com/macros/s/… y terminar en /exec.","Ungültige URL: muss mit https://script.google.com/macros/s/… beginnen und auf /exec enden.","URL inválido: deve começar por https://script.google.com/macros/s/… e terminar em /exec."],
+        exp_network_denied:["Tampermonkey non ha concesso l’accesso a script.google.com. Autorizza il dominio quando richiesto.","Tampermonkey did not grant access to script.google.com. Allow the domain when prompted.","Tampermonkey n’a pas autorisé script.google.com. Autorisez le domaine.","Tampermonkey no concedió acceso a script.google.com. Autoriza el dominio.","Tampermonkey hat den Zugriff auf script.google.com nicht erlaubt.","O Tampermonkey não autorizou script.google.com."],
+        exp_network_error:["Errore di collegamento al Foglio Google: verifica l’URL e i permessi del deployment.","Error connecting to Google Sheet: check the URL and deployment access settings.","Erreur de connexion à Google Sheet : vérifiez l’URL et le déploiement.","Error al conectar con Hoja de Google: revisa la URL y el despliegue.","Verbindungsfehler zu Google Sheet: prüfe URL und Bereitstellung.","Erro ao ligar à Folha Google: verifica o URL e a implementação."],
+        exp_sheet_auth_error:["Chiave di sicurezza non corrispondente sul Foglio Google.","Security key mismatch on Google Sheet.","Clé de sécurité non correspondante sur Google Sheet.","La clave de seguridad no coincide en Hoja de Google.","Sicherheitsschlüssel stimmt im Google Sheet nicht überein.","A chave de segurança não corresponde na Folha Google."],
+        exp_status_done:["Aggiornata","Renewed","Renouvelée","Renovada","Erneuert","Renovada"],
+        exp_status_active:["Attiva","Active","Active","Activa","Aktiv","Ativa"]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -3792,6 +3846,9 @@
         let address = null;
         try { address = await sdk.DataModel.Segments.getAddress({segmentId:segment.id}); } catch (_) {}
         const country=countryIdentity(address);
+        const streetName=typeof address?.street?.name==="string"?address.street.name.trim():"";
+        const cityName=typeof address?.city?.name==="string"?address.city.name.trim():"";
+        const streetCity=[streetName,cityName].filter(Boolean).join(", ");
         let hasPermissions=null,isTollSegment=null,isRoadTypeDrivable=null;
         if(typeof sdk?.DataModel?.Segments?.hasPermissions==="function"){
             try{
@@ -3813,7 +3870,7 @@
             }catch(_){}
         }
         const roadTollFlags=readNativeSegmentTollFlags(pageWindow,segment.id);
-        return {segment,country,access:{hasPermissions,isRoadTypeDrivable},isTollSegment,roadTollFlags};
+        return {segment,country,streetCity,access:{hasPermissions,isRoadTypeDrivable},isTollSegment,roadTollFlags};
     }
     async function readContext(sdk,pageWindow=null) {
         const sel = await sdk.Editing.getSelection();
@@ -5188,18 +5245,368 @@
             calendars: parsed.calendars.length
         };
     }
+    // Phase 6C: Restriction expiration tracker (localStorage rmexp:*) + opt-in Google Sheets sync
+    // via personal Google Apps Script Web App. Never stores permit IDs, license plates or engine details.
+    function isValidExpirySheetUrl(url) {
+        if (typeof url !== "string") return false;
+        const trimmed = url.trim();
+        return /^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.-]+\/)?macros\/s\/[A-Za-z0-9_-]{10,}\/exec$/.test(trimmed);
+    }
+    function isValidWmePermalink(url) {
+        if (typeof url !== "string" || !url.trim()) return false;
+        return /^https:\/\/(?:www|beta)\.waze\.com\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?editor\?[^\s#]{1,500}$/.test(url.trim());
+    }
+    function generateExpiryToken() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        let out = "rm-";
+        for (let i = 0; i < 20; i++) {
+            out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+    }
+    function normalizeExpiryConfig(raw) {
+        const src = raw && typeof raw === "object" ? raw : {};
+        const rawUrl = typeof src.sheetUrl === "string" ? src.sheetUrl.trim() : "";
+        const sheetUrl = rawUrl && isValidExpirySheetUrl(rawUrl) ? rawUrl : "";
+        const syncToken = typeof src.syncToken === "string" ? src.syncToken.trim().slice(0, 64) : "";
+        const parsedDays = Number(src.warnDays);
+        const warnDays = Number.isFinite(parsedDays)
+            ? Math.max(1, Math.min(180, Math.round(parsedDays)))
+            : EXPIRY_WARNING_DAYS;
+        const lastSyncAt = typeof src.lastSyncAt === "string" && src.lastSyncAt.trim()
+            ? src.lastSyncAt.trim().slice(0, 40)
+            : null;
+        return { sheetUrl, syncToken, warnDays, lastSyncAt };
+    }
+    function normalizeExpiryEntry(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        const expirationDate = typeof raw.expirationDate === "string" ? raw.expirationDate.trim() : "";
+        if (!isScheduleDate(expirationDate)) return null;
+        const segId = raw.segmentId === null || raw.segmentId === undefined ? "" : String(raw.segmentId).trim();
+        if (!segId) return null;
+        const entryId = typeof raw.entryId === "string" && raw.entryId.trim()
+            ? raw.entryId.trim().slice(0, 80)
+            : ("exp-" + segId + "-" + expirationDate);
+        const rawLink = typeof raw.permalink === "string" ? raw.permalink.trim() : "";
+        const permalink = isValidWmePermalink(rawLink) ? rawLink : "";
+        const streetCity = typeof raw.streetCity === "string" ? raw.streetCity.trim().slice(0, 120) : "";
+        const country = typeof raw.country === "string" ? raw.country.trim().slice(0, 80) : "";
+        const summary = typeof raw.summary === "string" ? raw.summary.trim().slice(0, 200) : "";
+        const calendarName = typeof raw.calendarName === "string" ? raw.calendarName.trim().slice(0, 80) : "";
+        const status = EXPIRY_STATUSES.includes(raw.status) ? raw.status : "ACTIVE";
+        const updatedAt = typeof raw.updatedAt === "string" && raw.updatedAt.trim()
+            ? raw.updatedAt.trim().slice(0, 40)
+            : new Date().toISOString();
+        const note = typeof raw.note === "string" ? raw.note.trim().slice(0, 200) : "";
+        return {
+            entryId, segmentId: segId, permalink, streetCity, country,
+            summary, calendarName, expirationDate, status, updatedAt, note
+        };
+    }
+    function extractExpirationDateFromRestrictions(restrictions) {
+        if (!Array.isArray(restrictions) || !restrictions.length) return null;
+        let latest = null;
+        for (const r of restrictions) {
+            const frames = Array.isArray(r?.timeFrames) ? r.timeFrames : [];
+            for (const f of frames) {
+                if (f?.repeatYearly === true) continue;
+                const end = typeof f?.endDate === "string" ? f.endDate.trim() : "";
+                if (isScheduleDate(end) && (!latest || end > latest)) {
+                    latest = end;
+                }
+            }
+        }
+        return latest;
+    }
+    function buildSegmentPermalink(segment, pageHref = "") {
+        const segId = segment?.id;
+        if (segId === null || segId === undefined) return "";
+        const isBeta = typeof pageHref === "string" && /beta\.waze\.com/i.test(pageHref);
+        const host = isBeta ? "https://beta.waze.com/editor" : "https://www.waze.com/editor";
+        const params = [];
+        const envMatch = typeof pageHref === "string" ? /[?&]env=([a-z0-9_-]+)/i.exec(pageHref) : null;
+        if (envMatch) params.push("env=" + encodeURIComponent(envMatch[1]));
+        const coords = segment?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length) {
+            const mid = coords[Math.floor(coords.length / 2)];
+            if (Array.isArray(mid) && mid.length >= 2 && Number.isFinite(Number(mid[0])) && Number.isFinite(Number(mid[1]))) {
+                params.push("lon=" + Number(mid[0]).toFixed(5));
+                params.push("lat=" + Number(mid[1]).toFixed(5));
+                params.push("zoomLevel=18");
+            }
+        }
+        params.push("segments=" + encodeURIComponent(String(segId)));
+        return host + "?" + params.join("&");
+    }
+    function buildSafeRestrictionSummary(restrictions) {
+        if (!Array.isArray(restrictions) || !restrictions.length) return "";
+        const first = restrictions[0];
+        const parts = [];
+        if (first?.defaultType) parts.push(String(first.defaultType));
+        if (first?.direction) parts.push(String(first.direction));
+        if (first?.laneType) parts.push(String(first.laneType));
+        if (typeof first?.description === "string" && first.description.trim()) {
+            parts.push(first.description.trim().slice(0, 80));
+        }
+        if (restrictions.length > 1) parts.push("+" + (restrictions.length - 1));
+        return parts.join(" · ").slice(0, 200);
+    }
+    function readExpiryConfig(storage) {
+        if (!storage || typeof storage.getItem !== "function") return normalizeExpiryConfig({});
+        try {
+            const raw = storage.getItem(EXPIRY_CONFIG_KEY);
+            if (!raw) return normalizeExpiryConfig({});
+            return normalizeExpiryConfig(JSON.parse(raw));
+        } catch (_) {
+            return normalizeExpiryConfig({});
+        }
+    }
+    function writeExpiryConfig(storage, cfg) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        const normalized = normalizeExpiryConfig(cfg);
+        storage.setItem(EXPIRY_CONFIG_KEY, JSON.stringify(normalized));
+        return normalized;
+    }
+    function readExpiryEntries(storage) {
+        if (!storage || typeof storage.getItem !== "function") return [];
+        try {
+            const raw = storage.getItem(EXPIRY_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            return parsed.map(normalizeExpiryEntry).filter(Boolean);
+        } catch (_) {
+            return [];
+        }
+    }
+    function writeExpiryEntries(storage, entries) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        const clean = (Array.isArray(entries) ? entries : []).map(normalizeExpiryEntry).filter(Boolean);
+        storage.setItem(EXPIRY_STORAGE_KEY, JSON.stringify(clean));
+        return clean;
+    }
+    function upsertExpiryEntry(storage, rawEntry) {
+        const entry = normalizeExpiryEntry(rawEntry);
+        if (!entry) return null;
+        const list = readExpiryEntries(storage);
+        const idx = list.findIndex(e => e.entryId === entry.entryId);
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        writeExpiryEntries(storage, list);
+        return entry;
+    }
+    function deleteExpiryEntry(storage, entryId) {
+        const id = String(entryId || "");
+        const list = readExpiryEntries(storage).filter(e => e.entryId !== id);
+        return writeExpiryEntries(storage, list);
+    }
+    function markExpiryEntryDone(storage, entryId, nowIso = null) {
+        const id = String(entryId || "");
+        const ts = nowIso || new Date().toISOString();
+        const list = readExpiryEntries(storage);
+        let updated = null;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].entryId === id) {
+                list[i] = { ...list[i], status: "DONE", updatedAt: ts };
+                updated = list[i];
+                break;
+            }
+        }
+        if (updated) writeExpiryEntries(storage, list);
+        return updated;
+    }
+    function promotePendingExpiryEntries(storage, nowIso = null) {
+        const ts = nowIso || new Date().toISOString();
+        const list = readExpiryEntries(storage);
+        let promoted = 0;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].status === "PENDING_SAVE") {
+                list[i] = { ...list[i], status: "ACTIVE", updatedAt: ts };
+                promoted++;
+            }
+        }
+        if (promoted > 0) writeExpiryEntries(storage, list);
+        return { promoted, entries: list };
+    }
+    function mergeRemoteExpiryEntries(localEntries, remoteEntries) {
+        const byId = new Map();
+        for (const item of (Array.isArray(localEntries) ? localEntries : [])) {
+            const norm = normalizeExpiryEntry(item);
+            if (norm) byId.set(norm.entryId, norm);
+        }
+        for (const item of (Array.isArray(remoteEntries) ? remoteEntries : [])) {
+            const norm = normalizeExpiryEntry(item);
+            if (!norm || norm.status === "PENDING_SAVE") continue;
+            const prev = byId.get(norm.entryId);
+            if (!prev) {
+                byId.set(norm.entryId, norm);
+            } else if (prev.status !== "PENDING_SAVE") {
+                if (String(norm.updatedAt || "") >= String(prev.updatedAt || "")) {
+                    byId.set(norm.entryId, norm);
+                }
+            }
+        }
+        return Array.from(byId.values()).sort((a, b) =>
+            a.expirationDate.localeCompare(b.expirationDate) || a.entryId.localeCompare(b.entryId)
+        );
+    }
+    function collectRestrictionExpiryAlerts(entries, warnDays = EXPIRY_WARNING_DAYS, todayYmd = null) {
+        const now = new Date();
+        const today = isScheduleDate(todayYmd) ? todayYmd : calYmdUTC(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        const limitDays = Math.max(1, Math.min(180, Math.round(Number(warnDays) || EXPIRY_WARNING_DAYS)));
+        const alerts = [];
+        for (const raw of (Array.isArray(entries) ? entries : [])) {
+            const entry = normalizeExpiryEntry(raw);
+            if (!entry || entry.status !== "ACTIVE") continue;
+            const daysLeft = calDaysBetween(today, entry.expirationDate);
+            if (daysLeft <= limitDays) {
+                alerts.push({
+                    entry,
+                    date: entry.expirationDate,
+                    daysLeft,
+                    expired: daysLeft < 0
+                });
+            }
+        }
+        alerts.sort((a, b) => a.daysLeft - b.daysLeft || a.entry.entryId.localeCompare(b.entry.entryId));
+        return alerts;
+    }
+    function generateAppsScriptTemplate(syncToken = "") {
+        const safeToken = String(syncToken || "").replace(/["\\\r\n]/g, "").slice(0, 64);
+        return [
+            "// Restriction Manager 4.0 — Personal Google Sheet Expiry Sync",
+            "// Paste into Extensions -> Apps Script, then Deploy -> New deployment -> Web app -> Anyone.",
+            'const SHEET_NAME = "RM_Scadenze";',
+            'const SYNC_TOKEN = "' + safeToken + '";',
+            'const COLUMNS = ["entryId","segmentId","permalink","streetCity","country","summary","calendarName","expirationDate","status","updatedAt","note"];',
+            "",
+            "function getSheet_() {",
+            "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+            "  let sh = ss.getSheetByName(SHEET_NAME);",
+            "  if (!sh) {",
+            "    sh = ss.insertSheet(SHEET_NAME);",
+            "    sh.appendRow(COLUMNS);",
+            "    sh.setFrozenRows(1);",
+            "  } else if (sh.getLastRow() === 0) {",
+            "    sh.appendRow(COLUMNS);",
+            "    sh.setFrozenRows(1);",
+            "  }",
+            "  return sh;",
+            "}",
+            "function readRows_(sh) {",
+            "  const last = sh.getLastRow();",
+            "  if (last < 2) return [];",
+            "  const vals = sh.getRange(2, 1, last - 1, COLUMNS.length).getValues();",
+            "  return vals.filter(r => r[0]).map(r => {",
+            "    const o = {};",
+            "    COLUMNS.forEach((c, i) => { o[c] = r[i] == null ? \"\" : String(r[i]); });",
+            "    return o;",
+            "  });",
+            "}",
+            "function writeRows_(sh, entries) {",
+            "  const last = sh.getLastRow();",
+            "  if (last >= 2) sh.getRange(2, 1, last - 1, COLUMNS.length).clearContent();",
+            "  if (!entries.length) return;",
+            "  const rows = entries.map(e => COLUMNS.map(c => e[c] == null ? \"\" : String(e[c])));",
+            "  sh.getRange(2, 1, rows.length, COLUMNS.length).setValues(rows);",
+            "}",
+            "function jsonOut_(obj) {",
+            "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
+            "}",
+            "function doPost(e) {",
+            "  try {",
+            "    const req = JSON.parse((e && e.postData && e.postData.contents) || \"{}\");",
+            "    if (SYNC_TOKEN && String(req.token || \"\") !== SYNC_TOKEN) {",
+            "      return jsonOut_({ ok: false, error: \"unauthorized\" });",
+            "    }",
+            "    const sh = getSheet_();",
+            "    const existing = readRows_(sh);",
+            "    if (req.action === \"ping\" || req.action === \"list\") {",
+            "      return jsonOut_({ ok: true, entries: existing });",
+            "    }",
+            "    const byId = {};",
+            "    existing.forEach(item => { byId[item.entryId] = item; });",
+            "    const incoming = Array.isArray(req.entries) ? req.entries : [];",
+            "    incoming.forEach(item => {",
+            "      if (!item || !item.entryId) return;",
+            "      const prev = byId[item.entryId];",
+            "      if (!prev || String(item.updatedAt || \"\") >= String(prev.updatedAt || \"\")) {",
+            "        byId[item.entryId] = item;",
+            "      }",
+            "    });",
+            "    const merged = Object.keys(byId).map(k => byId[k]).sort((a, b) => String(a.expirationDate).localeCompare(String(b.expirationDate)));",
+            "    writeRows_(sh, merged);",
+            "    return jsonOut_({ ok: true, entries: merged });",
+            "  } catch (err) {",
+            "    return jsonOut_({ ok: false, error: String(err && err.message || err) });",
+            "  }",
+            "}",
+            "function doGet() {",
+            "  return jsonOut_({ ok: true, service: \"Restriction Manager 4.0 Expiry Sync\" });",
+            "}"
+        ].join("\n");
+    }
+    // Phase 6C: Sole authorized network point for optional personal Google Sheet sync.
+    function callExpirySheetApi(sheetUrl, action = "ping", entries = [], syncToken = "", gmRequestFn = null) {
+        const cleanUrl = String(sheetUrl || "").trim();
+        if (!isValidExpirySheetUrl(cleanUrl)) return Promise.reject(Error("exp_invalid_sheet_url"));
+        const reqFn = gmRequestFn || (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : null);
+        if (typeof reqFn !== "function") return Promise.reject(Error("exp_network_denied"));
+        const safeEntries = (Array.isArray(entries) ? entries : [])
+            .map(normalizeExpiryEntry)
+            .filter(e => e && e.status !== "PENDING_SAVE");
+        const body = JSON.stringify({
+            action: String(action || "ping"),
+            token: String(syncToken || ""),
+            entries: safeEntries
+        });
+        return new Promise((resolve, reject) => {
+            try {
+                reqFn({
+                    method: "POST",
+                    url: cleanUrl,
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    data: body,
+                    timeout: 20000,
+                    onload(res) {
+                        if (res.status < 200 || res.status >= 300) {
+                            reject(Error("exp_network_error"));
+                            return;
+                        }
+                        try {
+                            const data = JSON.parse(res.responseText || "{}");
+                            if (!data || data.ok !== true) {
+                                reject(Error(data?.error === "unauthorized" ? "exp_sheet_auth_error" : "exp_network_error"));
+                                return;
+                            }
+                            const remote = Array.isArray(data.entries)
+                                ? data.entries.map(normalizeExpiryEntry).filter(Boolean)
+                                : [];
+                            resolve({ ok: true, entries: remote });
+                        } catch (_) {
+                            reject(Error("exp_network_error"));
+                        }
+                    },
+                    onerror() { reject(Error("exp_network_error")); },
+                    ontimeout() { reject(Error("exp_network_error")); }
+                });
+            } catch (_) {
+                reject(Error("exp_network_error"));
+            }
+        });
+    }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
     if (document.getElementById(ID+"-root")) return;
-    let sdk, pane, context, nativeButton, dialog, lang = "en", refreshing = false;
+    let sdk, pane, tabLabelNode, context, nativeButton, dialog, lang = "en", refreshing = false;
     const tr = key => labels[key]?.[LANGS.indexOf(lang)] || labels[key]?.[1] || key;
     const node = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     function button(text, handler) { const b = node("button",text); b.type="button"; b.addEventListener("click",handler); b.style.cssText="padding:8px 12px;border:1px solid #9ca3af;border-radius:6px;background:#eff6ff;color:#174c86;cursor:pointer;font:inherit;"; return b; }
-    const panelSectionOpen = { presets: false, calendars: false, backup: false };
+    const panelSectionOpen = { presets: false, calendars: false, backup: false, expiry: false };
     let floatTipEl = null;
     let floatTipBound = false;
     function hideFloatingTooltip() {
@@ -6965,14 +7372,472 @@
         }
         return wrap;
     }
+    let expiryStatusMessage = "";
+    let expiryStatusIsError = false;
+    let expirySyncing = false;
+    function updateTabBadge() {
+        if (!tabLabelNode) return;
+        const storage = getPresetStorage();
+        const cfg = readExpiryConfig(storage);
+        const entries = readExpiryEntries(storage);
+        const resAlerts = collectRestrictionExpiryAlerts(entries, cfg.warnDays);
+        const calAlerts = collectCalendarExpiryAlerts(listLocalCalendars(storage));
+        const total = resAlerts.length + calAlerts.length;
+        tabLabelNode.textContent = total > 0 ? ("RM 4.0 Beta (" + total + ")") : "RM 4.0 Beta";
+    }
+    function recordPendingExpiriesForSegments(segmentEntries, restrictionsBySegId, options = {}) {
+        const storage = getPresetStorage();
+        if (!storage) return 0;
+        const status = options.status || "PENDING_SAVE";
+        const calName = typeof options.calendarName === "string" ? options.calendarName : "";
+        const href = page?.location?.href || "";
+        const nowIso = new Date().toISOString();
+        let added = 0;
+        for (const entry of (Array.isArray(segmentEntries) ? segmentEntries : [])) {
+            const seg = entry?.segment;
+            if (!seg || seg.id === undefined || seg.id === null) continue;
+            const rows = typeof restrictionsBySegId?.get === "function"
+                ? restrictionsBySegId.get(seg.id)
+                : (Array.isArray(restrictionsBySegId) ? restrictionsBySegId : seg.restrictions);
+            const expDate = extractExpirationDateFromRestrictions(rows);
+            if (!expDate) continue;
+            const firstDesc = Array.isArray(rows)
+                ? (rows.find(r => typeof r?.description === "string" && r.description.trim())?.description?.trim() || "")
+                : "";
+            const saved = upsertExpiryEntry(storage, {
+                entryId: "exp-" + seg.id + "-" + expDate,
+                segmentId: String(seg.id),
+                permalink: buildSegmentPermalink(seg, href),
+                streetCity: entry.streetCity || "",
+                country: entry.country?.name || entry.country?.code || "",
+                summary: buildSafeRestrictionSummary(rows),
+                calendarName: calName,
+                expirationDate: expDate,
+                status,
+                updatedAt: nowIso,
+                note: firstDesc
+            });
+            if (saved) added++;
+        }
+        if (added > 0) updateTabBadge();
+        return added;
+    }
+    async function syncExpirySheet(action = "sync", silent = false) {
+        const storage = getPresetStorage();
+        if (!storage || expirySyncing) return false;
+        const cfg = readExpiryConfig(storage);
+        if (!cfg.sheetUrl) return false;
+        expirySyncing = true;
+        try {
+            const local = readExpiryEntries(storage);
+            const res = await callExpirySheetApi(cfg.sheetUrl, action, local, cfg.syncToken);
+            const merged = mergeRemoteExpiryEntries(local, res.entries);
+            writeExpiryEntries(storage, merged);
+            writeExpiryConfig(storage, { ...cfg, lastSyncAt: new Date().toISOString() });
+            if (!silent) {
+                expiryStatusMessage = tr("exp_sync_ok") + " (" + merged.length + ").";
+                expiryStatusIsError = false;
+            }
+            updateTabBadge();
+            renderPanel();
+            return true;
+        } catch (err) {
+            if (!silent) {
+                expiryStatusMessage = tr(err?.message || "exp_network_error");
+                expiryStatusIsError = true;
+                renderPanel();
+            }
+            return false;
+        } finally {
+            expirySyncing = false;
+        }
+    }
+    async function handleWmeSaveFinished() {
+        const storage = getPresetStorage();
+        if (!storage) return;
+        const { promoted } = promotePendingExpiryEntries(storage);
+        updateTabBadge();
+        const cfg = readExpiryConfig(storage);
+        if (promoted > 0 && cfg.sheetUrl) {
+            await syncExpirySheet("sync", true);
+        } else if (promoted > 0) {
+            renderPanel();
+        }
+    }
+    function navigateToExpiryEntry(entry) {
+        if (!entry) return;
+        const link = entry.permalink || "";
+        const lonM = /[?&]lon=([-0-9.]+)/.exec(link);
+        const latM = /[?&]lat=([-0-9.]+)/.exec(link);
+        if (lonM && latM && typeof sdk?.Map?.setMapCenter === "function") {
+            try {
+                sdk.Map.setMapCenter({ lonLat: { lon: Number(lonM[1]), lat: Number(latM[1]) }, zoomLevel: 18 });
+                if (typeof sdk?.Editing?.setSelection === "function" && entry.segmentId) {
+                    const numId = Number(entry.segmentId);
+                    sdk.Editing.setSelection({ selection: { ids: [Number.isFinite(numId) ? numId : entry.segmentId], objectType: "segment" } });
+                }
+                return;
+            } catch (_) {}
+        }
+        if (link && typeof page?.open === "function") {
+            page.open(link, "_blank", "noopener,noreferrer");
+        }
+    }
+    function openExpirySheetSetupDialog() {
+        const storage = getPresetStorage();
+        if (!storage) {
+            expiryStatusMessage = tr("preset_storage_unavailable");
+            expiryStatusIsError = true;
+            renderPanel();
+            return;
+        }
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog = node("dialog");
+        dialog.id = ID + "-dialog";
+        dialog.dataset.guidedExpirySetup = "true";
+        dialog.style.cssText = "width:min(540px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid #9ca3af;border-radius:14px;padding:18px;background:#fff;color:#202938;font:13px/1.45 system-ui;";
+        dialog.addEventListener("close", hideFloatingTooltip);
+        for (const ev of ["keydown","keyup","keypress"]) {
+            dialog.addEventListener(ev, e => e.stopPropagation());
+        }
+        document.body.append(dialog);
+
+        const cfg = readExpiryConfig(storage);
+        const currentToken = cfg.syncToken || generateExpiryToken();
+
+        const title = node("h3", tr("exp_setup_title"));
+        title.style.cssText = "margin:0 0 8px;";
+        const intro = node("p", tr("exp_setup_intro"));
+        intro.style.cssText = "margin:0 0 8px;color:#334155;";
+
+        const stepsList = node("div");
+        stepsList.style.cssText = "padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;margin-bottom:10px;font-size:12px;";
+        for (const key of ["exp_setup_step1","exp_setup_step2","exp_setup_step3","exp_setup_step4"]) {
+            const p = node("p", tr(key));
+            p.style.cssText = "margin:3px 0;";
+            stepsList.append(p);
+        }
+
+        const tokenLbl = node("label", tr("exp_token_label"));
+        tokenLbl.style.cssText = "display:block;font-weight:600;margin-top:8px;";
+        const tokenIn = node("input");
+        tokenIn.type = "text";
+        tokenIn.value = currentToken;
+        tokenIn.dataset.guidedExpToken = "true";
+        tokenIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:12px monospace;";
+        tokenLbl.append(tokenIn);
+
+        const copyStatus = node("p", "");
+        copyStatus.setAttribute("role", "status");
+        copyStatus.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:#166534;";
+
+        const copyBtn = button("📋 " + tr("exp_copy_script_btn"), async () => {
+            const code = generateAppsScriptTemplate(tokenIn.value.trim());
+            try {
+                if (page?.navigator?.clipboard?.writeText) {
+                    await page.navigator.clipboard.writeText(code);
+                } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(code);
+                }
+                copyStatus.textContent = tr("exp_copied_ok");
+            } catch (_) {
+                copyStatus.textContent = tr("exp_copied_ok");
+            }
+        });
+        copyBtn.dataset.guidedExpCopyBtn = "true";
+        copyBtn.style.cssText = "margin-top:8px;padding:7px 11px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:700;";
+
+        const urlLbl = node("label", tr("exp_url_label"));
+        urlLbl.style.cssText = "display:block;font-weight:600;margin-top:10px;";
+        const urlIn = node("input");
+        urlIn.type = "url";
+        urlIn.value = cfg.sheetUrl || "";
+        urlIn.placeholder = tr("exp_url_placeholder");
+        urlIn.dataset.guidedExpUrl = "true";
+        urlIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:7px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:inherit;";
+        urlLbl.append(urlIn);
+
+        const daysLbl = node("label", tr("exp_warn_days_label"));
+        daysLbl.style.cssText = "display:block;font-weight:600;margin-top:10px;";
+        const daysIn = node("input");
+        daysIn.type = "number";
+        daysIn.min = "1";
+        daysIn.max = "180";
+        daysIn.value = String(cfg.warnDays);
+        daysIn.dataset.guidedExpWarnDays = "true";
+        daysIn.style.cssText = "display:block;width:110px;padding:6px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:inherit;";
+        daysLbl.append(daysIn);
+
+        const modalStatus = node("p", "");
+        modalStatus.setAttribute("role", "status");
+        modalStatus.dataset.guidedExpModalStatus = "true";
+        modalStatus.style.cssText = "margin:8px 0 0;font-size:12px;font-weight:600;";
+
+        const footer = node("div");
+        footer.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;";
+
+        const testSaveBtn = button(tr("exp_test_save_btn"), async () => {
+            const url = urlIn.value.trim();
+            const token = tokenIn.value.trim();
+            const warnDays = Number(daysIn.value) || EXPIRY_WARNING_DAYS;
+            if (!isValidExpirySheetUrl(url)) {
+                modalStatus.style.color = "#991b1b";
+                modalStatus.textContent = tr("exp_invalid_sheet_url");
+                return;
+            }
+            testSaveBtn.disabled = true;
+            modalStatus.style.color = "#1e3a8a";
+            modalStatus.textContent = "…";
+            try {
+                const local = readExpiryEntries(storage);
+                const res = await callExpirySheetApi(url, "sync", local, token);
+                const merged = mergeRemoteExpiryEntries(local, res.entries);
+                writeExpiryEntries(storage, merged);
+                writeExpiryConfig(storage, { sheetUrl: url, syncToken: token, warnDays, lastSyncAt: new Date().toISOString() });
+                expiryStatusMessage = tr("exp_sync_ok") + " (" + merged.length + ").";
+                expiryStatusIsError = false;
+                updateTabBadge();
+                renderPanel();
+                dialog.close();
+            } catch (err) {
+                modalStatus.style.color = "#991b1b";
+                modalStatus.textContent = tr(err?.message || "exp_network_error");
+            } finally {
+                testSaveBtn.disabled = false;
+            }
+        });
+        testSaveBtn.dataset.guidedExpTestSaveBtn = "true";
+        testSaveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
+
+        const saveOnlyBtn = button(tr("exp_save_settings_btn"), () => {
+            const warnDays = Number(daysIn.value) || EXPIRY_WARNING_DAYS;
+            const url = urlIn.value.trim();
+            if (url && !isValidExpirySheetUrl(url)) {
+                modalStatus.style.color = "#991b1b";
+                modalStatus.textContent = tr("exp_invalid_sheet_url");
+                return;
+            }
+            writeExpiryConfig(storage, {
+                sheetUrl: url,
+                syncToken: tokenIn.value.trim(),
+                warnDays,
+                lastSyncAt: cfg.lastSyncAt
+            });
+            updateTabBadge();
+            renderPanel();
+            dialog.close();
+        });
+        saveOnlyBtn.dataset.guidedExpSaveOnlyBtn = "true";
+        saveOnlyBtn.style.cssText = "padding:7px 12px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer;font-weight:600;";
+
+        footer.append(testSaveBtn, saveOnlyBtn);
+        if (cfg.sheetUrl) {
+            const disconnectBtn = button(tr("exp_disconnect_btn"), () => {
+                writeExpiryConfig(storage, { sheetUrl: "", syncToken: tokenIn.value.trim(), warnDays: Number(daysIn.value) || EXPIRY_WARNING_DAYS, lastSyncAt: null });
+                expiryStatusMessage = tr("exp_sheet_not_linked");
+                expiryStatusIsError = false;
+                updateTabBadge();
+                renderPanel();
+                dialog.close();
+            });
+            disconnectBtn.dataset.guidedExpDisconnectBtn = "true";
+            disconnectBtn.style.cssText = "padding:7px 11px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-weight:600;";
+            footer.append(disconnectBtn);
+        }
+        footer.append(button(tr("close"), () => dialog.close()));
+
+        dialog.replaceChildren(title, intro, stepsList, tokenLbl, copyBtn, copyStatus, urlLbl, daysLbl, modalStatus, footer);
+        dialog.showModal();
+    }
+    function renderExpirySection() {
+        const storage = getPresetStorage();
+        const cfg = readExpiryConfig(storage);
+        const entries = readExpiryEntries(storage);
+        const alerts = collectRestrictionExpiryAlerts(entries, cfg.warnDays);
+        const pending = entries.filter(e => e.status === "PENDING_SAVE");
+
+        const wrap = node("details");
+        wrap.dataset.guidedExpirySection = "true";
+        wrap.className = "rmg-accordion";
+        wrap.open = panelSectionOpen.expiry || alerts.length > 0 || pending.length > 0;
+        wrap.addEventListener("toggle", () => { panelSectionOpen.expiry = wrap.open; });
+
+        const sum = node("summary");
+        const titleLeft = node("span");
+        titleLeft.style.cssText = "display:inline-flex;align-items:center;";
+        titleLeft.append(
+            document.createTextNode(tr("exp_section_title") + " (" + entries.length + ")" + (alerts.length ? " ⚠" : "")),
+            infoTipBadge("tip_exp_section")
+        );
+        const caret = node("span", "▾");
+        caret.style.cssText = "font-size:11px;color:#64748b;";
+        sum.append(titleLeft, caret);
+        const body = node("div");
+        body.className = "rmg-accordion-body";
+        wrap.append(sum, body);
+
+        if (!storage) {
+            body.append(node("p", tr("preset_storage_unavailable")));
+            return wrap;
+        }
+
+        // Urgent expiration alerts banner
+        if (alerts.length) {
+            const alertBox = node("div");
+            alertBox.setAttribute("role", "alert");
+            alertBox.dataset.guidedExpiryAlerts = "true";
+            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;";
+            const at = node("strong", tr("exp_alert_title") + " (" + alerts.length + ")");
+            at.style.display = "block";
+            alertBox.append(at);
+            for (const al of alerts) {
+                const row = node("div");
+                row.style.cssText = "margin-top:6px;padding-top:6px;border-top:1px solid #fde68a;";
+                const badgeText = al.expired
+                    ? tr("exp_expired_badge")
+                    : (al.daysLeft === 0 ? tr("exp_due_today") : tr("exp_due_days").replace("{n}", String(al.daysLeft)));
+                const line = node("p",
+                    badgeText + " · " + al.date +
+                    (al.entry.streetCity ? " · " + al.entry.streetCity : " · #" + al.entry.segmentId) +
+                    (al.entry.note ? " (" + al.entry.note + ")" : ""));
+                line.style.cssText = "margin:0 0 4px;font-weight:600;color:" + (al.expired ? "#991b1b" : "#92400e") + ";";
+                const rBtns = node("div");
+                rBtns.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+                const gotoBtn = button("📍 " + tr("exp_goto_btn"), () => navigateToExpiryEntry(al.entry));
+                gotoBtn.dataset.guidedExpGotoBtn = al.entry.entryId;
+                gotoBtn.style.cssText = "padding:3px 7px;border:1px solid #2563eb;border-radius:5px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:11px;font-weight:600;";
+                const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
+                    markExpiryEntryDone(storage, al.entry.entryId);
+                    updateTabBadge();
+                    renderPanel();
+                    if (cfg.sheetUrl) await syncExpirySheet("sync", true);
+                });
+                doneBtn.dataset.guidedExpDoneBtn = al.entry.entryId;
+                doneBtn.style.cssText = "padding:3px 7px;border:1px solid #15803d;border-radius:5px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:11px;font-weight:600;";
+                const delBtn = button("🗑️", () => {
+                    deleteExpiryEntry(storage, al.entry.entryId);
+                    updateTabBadge();
+                    renderPanel();
+                });
+                delBtn.dataset.guidedExpDelBtn = al.entry.entryId;
+                delBtn.style.cssText = "padding:3px 7px;border:1px solid #dc2626;border-radius:5px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:11px;";
+                rBtns.append(gotoBtn, doneBtn, delBtn);
+                row.append(line, rBtns);
+                alertBox.append(row);
+            }
+            body.append(alertBox);
+        }
+
+        // Pending WME Save queue notice
+        if (pending.length) {
+            const pBox = node("div");
+            pBox.dataset.guidedExpiryPending = "true";
+            pBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;";
+            const pt = node("strong", tr("exp_pending_title") + " (" + pending.length + ")");
+            pt.style.display = "block";
+            const ph = node("p", tr("exp_pending_hint"));
+            ph.style.cssText = "margin:3px 0 5px;font-size:11px;";
+            pBox.append(pt, ph);
+            for (const pe of pending) {
+                const pr = node("div");
+                pr.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;";
+                pr.append(node("span", pe.expirationDate + " · " + (pe.streetCity || "#" + pe.segmentId)));
+                const rmBtn = button(tr("exp_delete_btn"), () => {
+                    deleteExpiryEntry(storage, pe.entryId);
+                    updateTabBadge();
+                    renderPanel();
+                });
+                rmBtn.style.cssText = "padding:2px 6px;border:1px solid #dc2626;border-radius:4px;background:#fff;color:#991b1b;cursor:pointer;font-size:11px;";
+                pr.append(rmBtn);
+                pBox.append(pr);
+            }
+            body.append(pBox);
+        }
+
+        const sheetStatus = node("p", cfg.sheetUrl ? ("✓ " + tr("exp_sheet_linked")) : tr("exp_sheet_not_linked"));
+        sheetStatus.style.cssText = "margin:0 0 7px;font-size:11.5px;color:" + (cfg.sheetUrl ? "#166534" : "#475569") + ";font-weight:600;";
+        body.append(sheetStatus);
+
+        const btnRow = node("div");
+        btnRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+
+        const trackBtn = attachTooltip(button("➕ " + tr("exp_track_seg_btn"), () => {
+            if (!context || context.overSafe12Selection || !context.segments?.length) {
+                expiryStatusMessage = tr("select");
+                expiryStatusIsError = true;
+                renderPanel();
+                return;
+            }
+            const added = recordPendingExpiriesForSegments(context.segments, null, { status: "ACTIVE" });
+            if (added > 0) {
+                expiryStatusMessage = tr("exp_tracked_ok") + " (" + added + ").";
+                expiryStatusIsError = false;
+                if (cfg.sheetUrl) syncExpirySheet("sync", true).catch(() => {});
+            } else {
+                expiryStatusMessage = tr("exp_track_none");
+                expiryStatusIsError = true;
+            }
+            renderPanel();
+        }), "tip_exp_track_seg");
+        trackBtn.dataset.guidedExpTrackBtn = "true";
+        trackBtn.disabled = !context || context.overSafe12Selection;
+        trackBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+
+        const setupBtn = attachTooltip(button("📊 " + tr("exp_setup_btn"), openExpirySheetSetupDialog), "tip_exp_setup");
+        setupBtn.dataset.guidedExpSetupBtn = "true";
+        setupBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer;font-size:12px;font-weight:600;";
+        btnRow.append(trackBtn, setupBtn);
+
+        if (cfg.sheetUrl) {
+            const syncBtn = attachTooltip(button("🔄 " + tr("exp_sync_btn"), () => syncExpirySheet("sync", false)), "tip_exp_sync");
+            syncBtn.dataset.guidedExpSyncBtn = "true";
+            syncBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+            btnRow.append(syncBtn);
+        }
+        body.append(btnRow);
+
+        if (entries.length) {
+            const allList = node("details");
+            allList.style.cssText = "margin-top:8px;font-size:12px;";
+            const allSum = node("summary", tr("exp_all_list") + " (" + entries.length + ")");
+            allSum.style.cssText = "cursor:pointer;font-weight:600;color:#334155;";
+            allList.append(allSum);
+            for (const item of entries) {
+                const p = node("p",
+                    item.expirationDate + " · " +
+                    (item.streetCity || "#" + item.segmentId) + " · " +
+                    (item.status === "DONE" ? tr("exp_status_done") :
+                     item.status === "PENDING_SAVE" ? tr("exp_pending_title") : tr("exp_status_active")));
+                p.style.cssText = "margin:4px 0 0 8px;color:#475569;font-size:11.5px;";
+                allList.append(p);
+            }
+            body.append(allList);
+        } else {
+            const emptyP = node("p", tr("exp_none"));
+            emptyP.style.cssText = "margin:6px 0 0;font-size:11.5px;color:#64748b;";
+            body.append(emptyP);
+        }
+
+        if (expiryStatusMessage) {
+            const msg = node("p", expiryStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedExpiryStatus = "true";
+            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
+                (expiryStatusIsError ? "#991b1b" : "#166534") + ";";
+            body.append(msg);
+        }
+        return wrap;
+    }
     function renderPanel() {
         ensureGuidedStyles();
+        updateTabBadge();
         const root = pane.querySelector("#"+ID+"-root");
         if (!root) return;
         const header = node("h3", "Restriction Manager " + VERSION);
         header.style.cssText = "margin:0 0 6px;";
         root.replaceChildren(header);
-        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection()); return; }
+        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
@@ -6982,7 +7847,7 @@
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
             );
-            root.append(box,renderPresetSection(),renderCalendarSection(),renderBackupSection());
+            root.append(box,renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
             return;
         }
         if (context.isMultiSegment) {
@@ -7012,7 +7877,7 @@
             launch.disabled=!commonDirs.length;
             root.append(launch);
             root.append(renderMultiExistingSummary(segs,false));
-            root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection());
+            root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
@@ -7023,7 +7888,7 @@
         launch.disabled=!availableDirections(context.segment).length;
         root.append(launch);
         root.append(renderExistingRestrictionList(context.segment,true));
-        root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection());
+        root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
     }
     let lastKey="";
     async function refresh() {
@@ -7101,6 +7966,12 @@
             );
             if(outcome.status==="APPLIED_PENDING"){
                 applied=true;
+                const segMeta=context?.segments?.find(e=>e?.segment?.id===segment.id);
+                const recorded=recordPendingExpiriesForSegments(
+                    [{segment,country:segMeta?.country??context?.country??null,streetCity:segMeta?.streetCity||""}],
+                    plan.candidateRestrictions,
+                    {status:"PENDING_SAVE"}
+                );
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
                 okBox.style.cssText="padding:10px;border:2px solid #15803d;border-radius:6px;background:#dcfce7;color:#14532d;";
@@ -7108,6 +7979,7 @@
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("write_success_body")));
                 statusBox.replaceChildren(okBox);
+                if(recorded>0)renderPanel();
                 refresh().catch(()=>{});
                 return;
             }
@@ -7196,6 +8068,8 @@
             const outcome=await executeControlledBatchWrite(sdk,page,tasks,{batchPlan,checkFresh});
             if(outcome.status==="APPLIED_PENDING"){
                 applied=true;
+                const bySegId=new Map(tasks.map(t=>[t.segmentId,t.expectedRestrictions]));
+                const recorded=recordPendingExpiriesForSegments(segmentEntries,bySegId,{status:"PENDING_SAVE"});
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
                 okBox.style.cssText="padding:10px;border:2px solid #15803d;border-radius:6px;background:#dcfce7;color:#14532d;";
@@ -7203,6 +8077,7 @@
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("multi_write_success_body")));
                 statusBox.replaceChildren(okBox);
+                if(recorded>0)renderPanel();
                 refresh().catch(()=>{});
                 return;
             }
@@ -8835,9 +9710,23 @@
         sdk=page.getWmeSdk({scriptId:ID,scriptName:"Restriction Manager Guided Alpha",mode:"async"});
         ensureGuidedStyles();
         const tab=await sdk.Sidebar.registerScriptTab();
-        pane=tab.tabPane;tab.tabLabel.textContent="RM 4.0 Beta";
+        pane=tab.tabPane;
+        tabLabelNode=tab.tabLabel;
+        tabLabelNode.textContent="RM 4.0 Beta";
         const root=node("div");root.id=ID+"-root";root.style.padding="12px";pane.append(root);
+        if(typeof sdk?.Events?.on==="function"){
+            try{
+                sdk.Events.on({
+                    eventName:"wme-save-finished",
+                    eventHandler:()=>{handleWmeSaveFinished().catch(()=>{});}
+                });
+            }catch(_){}
+        }
+        updateTabBadge();
         await refresh();
+        if(readExpiryConfig(getPresetStorage()).sheetUrl){
+            syncExpirySheet("list",true).catch(()=>{});
+        }
         setInterval(refresh,1200);
     }
     start().catch(e=>console.warn("[RM Guided Alpha] Startup failed:",e?.message || "Unavailable"));

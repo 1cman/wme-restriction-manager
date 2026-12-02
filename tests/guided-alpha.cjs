@@ -18,17 +18,26 @@ function assertSingleGatedWriteEntry(){
   'The sole updateSegment call must live inside executeControlledSegmentWrite');
  assert.ok(!/\bEditing\s*\.\s*save\s*\(/.test(src),'WME Save must remain strictly manual');
  assert.ok(!/\bfetch\s*\(/.test(src),'Beta must not call window.fetch');
- assert.ok(/\/\/\s*@grant\s+GM_xmlhttpRequest\b/.test(src),'Phase 5D must declare @grant GM_xmlhttpRequest');
- assert.ok(/\/\/\s*@connect\s+nagerholidays\.com\b/.test(src),'Phase 5D must restrict @connect to nagerholidays.com');
- const bodyAfterHeader=src.slice(src.indexOf('// ==/UserScript==')).replace(/^\s*cal_network_denied:.*$/m,'');
+ assert.ok(/\/\/\s*@grant\s+GM_xmlhttpRequest\b/.test(src),'Phase 5D/6C must declare @grant GM_xmlhttpRequest');
+ assert.ok(/\/\/\s*@connect\s+nagerholidays\.com\b/.test(src),'Phase 5D must allow @connect nagerholidays.com');
+ assert.ok(/\/\/\s*@connect\s+script\.google\.com\b/.test(src),'Phase 6C must allow @connect script.google.com');
+ assert.ok(/\/\/\s*@connect\s+script\.googleusercontent\.com\b/.test(src),'Phase 6C must allow @connect script.googleusercontent.com');
+ const bodyAfterHeader=src.slice(src.indexOf('// ==/UserScript==')).replace(/^\s*(cal|exp)_network_denied:.*$/gm,'');
  const gmRefs=bodyAfterHeader.match(/\bGM_xmlhttpRequest\b/g)||[];
  const fetchFnStart=src.indexOf('function fetchPublicHolidays(');
  const fetchFnEnd=src.indexOf('async function buildHolidaySnapshotFromApi(',fetchFnStart);
  assert.ok(fetchFnStart>0&&fetchFnEnd>fetchFnStart,'fetchPublicHolidays must exist');
  const fetchBody=src.slice(fetchFnStart,fetchFnEnd);
- assert.equal(gmRefs.length,(fetchBody.match(/\bGM_xmlhttpRequest\b/g)||[]).length,
-  'GM_xmlhttpRequest may only be referenced inside fetchPublicHolidays');
+ const sheetFnStart=src.indexOf('function callExpirySheetApi(');
+ const sheetFnEnd=src.indexOf('// Expose pure functions only in Node',sheetFnStart);
+ assert.ok(sheetFnStart>0&&sheetFnEnd>sheetFnStart,'callExpirySheetApi must exist');
+ const sheetBody=src.slice(sheetFnStart,sheetFnEnd);
+ const allowedGmCount=(fetchBody.match(/\bGM_xmlhttpRequest\b/g)||[]).length+
+  (sheetBody.match(/\bGM_xmlhttpRequest\b/g)||[]).length;
+ assert.equal(gmRefs.length,allowedGmCount,
+  'GM_xmlhttpRequest may only be referenced inside fetchPublicHolidays and callExpirySheetApi');
  assert.ok(fetchBody.includes('HOLIDAY_API'),'fetchPublicHolidays must target hard-coded HOLIDAY_API');
+ assert.ok(sheetBody.includes('isValidExpirySheetUrl'),'callExpirySheetApi must validate script.google.com Web App URL');
 }
 assertSingleGatedWriteEntry();
 assert.deepEqual(a.normalizeAdvanced({minPassengers:null,permitIds:[]},null),{minPassengers:null,permitIds:[],verified:false});
@@ -5606,11 +5615,11 @@ assert.equal(a.labels.launch_existing.length,6);
   vm.runInNewContext(src,sandbox,{filename:file});
   await new Promise(r=>setTimeout(r,30));
 
-  // Styles injected + 3 collapsible sidebar accordions + hover tooltips present
+  // Styles injected + 4 collapsible sidebar accordions + hover tooltips present
   assert.ok(fakeDoc.getElementById('rm-guided-alpha-styles'),'Tooltip & accordion <style> must be injected');
   const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
   const accordions=rootEl.querySelectorAll('details').filter(d=>d.className==='rmg-accordion');
-  assert.equal(accordions.length,3,'Sidebar must render 3 collapsible accordions (Preset, Calendari, Backup)');
+  assert.equal(accordions.length,4,'Sidebar must render 4 collapsible accordions (Preset, Calendari, Backup, Scadenze)');
   assert.ok(rootEl.querySelectorAll('button,span').some(el=>el.getAttribute('data-rm-tip')),
    'Sidebar controls must expose data-rm-tip hover tooltips');
 
@@ -5784,7 +5793,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 6B (4.0.0-beta.8): License plate rules (Green path only, 8 Waze-enabled countries only)
  {
-  assert.equal(a.VERSION,'4.0.0-beta.8');
   assert.equal(a.LICENSE_PLATE_RULES.length,12);
   assert.deepEqual([...a.LICENSE_PLATE_COUNTRIES],['BR','CO','CR','EC','PH','ID','MX','PE']);
 
@@ -6014,6 +6022,340 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(brRun.updates.length,2);
   assert.equal(brRun.updates[1].restrictions[0].vehicleRules.FREE[0].licensePlateRule,'ENDS_WITH_0');
   assert.equal(brRun.warns.length,0,'No warnings allowed during Phase 6B flows');
+ }
+
+ // Phase 6C (4.0.0-beta.9): Restriction expiration tracker, WME tab badge & opt-in personal Google Sheet sync
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.9');
+  assert.deepEqual([...a.EXPIRY_SHEET_COLUMNS],[
+   'entryId','segmentId','permalink','streetCity','country','summary',
+   'calendarName','expirationDate','status','updatedAt','note'
+  ]);
+  for(const col of a.EXPIRY_SHEET_COLUMNS){
+   assert.ok(!/permit|subscription|plate|engine|capacity|threshold/i.test(col),
+    `Google Sheet schema must never expose sensitive column "${col}"`);
+  }
+
+  // 1. URL & permalink validation
+  const validSheetUrl='https://script.google.com/macros/s/AKfycbx1234567890abcdef/exec';
+  const validWorkspaceUrl='https://script.google.com/a/macros/example.org/macros/s/AKfycbx1234567890abcdef/exec';
+  assert.equal(a.isValidExpirySheetUrl(validSheetUrl),true);
+  assert.equal(a.isValidExpirySheetUrl(validWorkspaceUrl),true);
+  for(const badUrl of [
+   '',
+   'http://script.google.com/macros/s/AKfycbx1234567890abcdef/exec',
+   'https://evil.example.com/macros/s/AKfycbx1234567890abcdef/exec',
+   'https://script.google.com/macros/s/short/exec',
+   'https://script.google.com/macros/s/AKfycbx1234567890abcdef/dev',
+   'https://script.google.com/macros/s/AKfycbx1234567890abcdef/exec?foo=bar'
+  ]){
+   assert.equal(a.isValidExpirySheetUrl(badUrl),false,`Must reject invalid Apps Script URL: ${badUrl}`);
+  }
+  assert.equal(a.isValidWmePermalink('https://www.waze.com/editor?env=row&lon=9.19000&lat=45.46420&zoomLevel=18&segments=12345'),true);
+  assert.equal(a.isValidWmePermalink('https://beta.waze.com/it/editor?segments=12345'),true);
+  assert.equal(a.isValidWmePermalink('javascript:alert(1)'),false);
+  assert.equal(a.isValidWmePermalink('https://evil.example.com/editor?segments=12345'),false);
+
+  // 2. Config & Entry normalization + safe summary + permalink builder
+  const tok=a.generateExpiryToken();
+  assert.ok(/^rm-[A-Za-z0-9]{20}$/.test(tok),'Generated token must match rm-<20 alnum>');
+  const cfgOk=a.normalizeExpiryConfig({sheetUrl:validSheetUrl,syncToken:tok,warnDays:45});
+  assert.equal(cfgOk.sheetUrl,validSheetUrl);
+  assert.equal(cfgOk.warnDays,45);
+  assert.equal(a.normalizeExpiryConfig({sheetUrl:'https://evil.com/x',warnDays:999}).sheetUrl,'');
+  assert.equal(a.normalizeExpiryConfig({warnDays:999}).warnDays,180);
+  assert.equal(a.normalizeExpiryConfig({warnDays:0}).warnDays,1);
+
+  assert.equal(a.normalizeExpiryEntry({segmentId:'123',expirationDate:'bad-date'}),null);
+  assert.equal(a.normalizeExpiryEntry({segmentId:'',expirationDate:'2026-12-31'}),null);
+  const normEntry=a.normalizeExpiryEntry({
+   segmentId:777,
+   expirationDate:'2026-12-20',
+   permalink:'https://www.waze.com/editor?segments=777',
+   streetCity:'Via Roma, Milano',
+   country:'Italy',
+   summary:'BLOCKED · FWD',
+   status:'PENDING_SAVE',
+   permitIds:['SECRET-PASS'],
+   licensePlateRule:'ENDS_WITH_0'
+  });
+  assert.equal(normEntry.entryId,'exp-777-2026-12-20');
+  assert.equal(normEntry.status,'PENDING_SAVE');
+  assert.equal(normEntry.permitIds,undefined,'Extra sensitive fields must be stripped');
+  assert.equal(normEntry.licensePlateRule,undefined,'Extra sensitive fields must be stripped');
+
+  // 3. Expiration date extraction ignores repeatYearly and picks latest endDate
+  assert.equal(a.extractExpirationDateFromRestrictions([
+   {timeFrames:[{startDate:'2026-01-01',endDate:'2026-06-30',repeatYearly:true}]}
+  ]),null,'Yearly repeating frames must not be treated as expiring');
+  assert.equal(a.extractExpirationDateFromRestrictions([
+   {timeFrames:[
+    {startDate:'2026-12-01',endDate:'2026-12-15',repeatYearly:false},
+    {startDate:'2026-12-16',endDate:'2027-01-10',repeatYearly:false}
+   ]}
+  ]),'2027-01-10');
+
+  const segGeo={id:4040,geometry:{coordinates:[[9.189,45.463],[9.191,45.465]]}};
+  const plStd=a.buildSegmentPermalink(segGeo,'https://www.waze.com/it/editor?env=row');
+  assert.ok(plStd.startsWith('https://www.waze.com/editor?env=row&lon=9.19100&lat=45.46500&zoomLevel=18&segments=4040'));
+  const plBeta=a.buildSegmentPermalink(segGeo,'https://beta.waze.com/editor?env=usa');
+  assert.ok(plBeta.startsWith('https://beta.waze.com/editor?env=usa&'));
+  const safeSum=a.buildSafeRestrictionSummary([
+   {defaultType:'BLOCKED',direction:'FWD',laneType:'BUS',description:'ZTL',
+    vehicleRules:{FREE:[{vehicleTypes:['PRIVATE'],subscriptions:['SECRET-99'],licensePlateRule:'ENDS_WITH_2'}]}}
+  ]);
+  assert.ok(safeSum.includes('BLOCKED')&&safeSum.includes('ZTL'));
+  assert.ok(!safeSum.includes('SECRET-99')&&!safeSum.includes('ENDS_WITH_2'),'Summary must never leak permits or plates');
+
+  // 4. Storage CRUD, promotePendingExpiryEntries, mergeRemoteExpiryEntries, collectRestrictionExpiryAlerts
+  const mem=new Map();
+  const st={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+  a.upsertExpiryEntry(st,{entryId:'e1',segmentId:'10',expirationDate:'2026-12-10',status:'PENDING_SAVE',updatedAt:'2026-12-02T10:00:00Z'});
+  a.upsertExpiryEntry(st,{entryId:'e2',segmentId:'20',expirationDate:'2026-12-01',status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z'});
+  a.upsertExpiryEntry(st,{entryId:'e3',segmentId:'30',expirationDate:'2027-06-01',status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z'});
+  a.upsertExpiryEntry(st,{entryId:'e4',segmentId:'40',expirationDate:'2026-12-05',status:'DONE',updatedAt:'2026-12-01T10:00:00Z'});
+
+  const alertsBefore=a.collectRestrictionExpiryAlerts(a.readExpiryEntries(st),30,'2026-12-02');
+  assert.equal(alertsBefore.length,1,'Only ACTIVE within warnDays (e2) triggers alert; PENDING_SAVE/DONE/far ignored');
+  assert.equal(alertsBefore[0].entry.entryId,'e2');
+  assert.equal(alertsBefore[0].expired,true);
+
+  const prom=a.promotePendingExpiryEntries(st,'2026-12-02T11:00:00Z');
+  assert.equal(prom.promoted,1);
+  const alertsAfter=a.collectRestrictionExpiryAlerts(a.readExpiryEntries(st),30,'2026-12-02');
+  assert.equal(alertsAfter.length,2,'Promoted e1 now triggers upcoming alert');
+  assert.equal(alertsAfter[1].entry.entryId,'e1');
+  assert.equal(alertsAfter[1].daysLeft,8);
+  assert.equal(alertsAfter[1].expired,false);
+
+  a.markExpiryEntryDone(st,'e2','2026-12-02T12:00:00Z');
+  const merged=a.mergeRemoteExpiryEntries(
+   [
+    {entryId:'e1',segmentId:'10',expirationDate:'2026-12-10',status:'PENDING_SAVE',updatedAt:'2026-12-02T09:00:00Z'},
+    {entryId:'e2',segmentId:'20',expirationDate:'2026-12-01',status:'DONE',updatedAt:'2026-12-02T12:00:00Z'}
+   ],
+   [
+    {entryId:'e1',segmentId:'10',expirationDate:'2026-12-10',status:'ACTIVE',updatedAt:'2026-12-02T13:00:00Z'},
+    {entryId:'e2',segmentId:'20',expirationDate:'2026-12-01',status:'ACTIVE',updatedAt:'2026-12-02T08:00:00Z'},
+    {entryId:'e5',segmentId:'50',expirationDate:'2026-12-12',status:'ACTIVE',updatedAt:'2026-12-02T12:00:00Z'}
+   ]
+  );
+  assert.equal(merged.find(x=>x.entryId==='e1').status,'PENDING_SAVE','Local PENDING_SAVE must not be overwritten by remote');
+  assert.equal(merged.find(x=>x.entryId==='e2').status,'DONE','Newer local DONE must win over older remote ACTIVE');
+  assert.ok(merged.find(x=>x.entryId==='e5'),'Remote-only entry e5 must be merged locally');
+
+  // 5. Apps Script template & callExpirySheetApi mock tests
+  const tpl=a.generateAppsScriptTemplate(tok);
+  assert.ok(tpl.includes(tok)&&tpl.includes('function doPost(e)')&&tpl.includes('RM_Scadenze'));
+  await assert.rejects(()=>a.callExpirySheetApi('https://evil.com/x','ping',[],'',()=>{}),/exp_invalid_sheet_url/);
+  await assert.rejects(()=>a.callExpirySheetApi(validSheetUrl,'ping',[],'',null),/exp_network_denied/);
+
+  const sentPayloads=[];
+  const mockGmOk=opts=>{
+   sentPayloads.push(JSON.parse(opts.data));
+   opts.onload({status:200,responseText:JSON.stringify({ok:true,entries:JSON.parse(opts.data).entries})});
+  };
+  const syncRes=await a.callExpirySheetApi(validSheetUrl,'sync',[
+   {entryId:'p1',segmentId:'1',expirationDate:'2026-12-20',status:'PENDING_SAVE',updatedAt:'2026-12-02T10:00:00Z'},
+   {entryId:'a1',segmentId:'2',expirationDate:'2026-12-21',status:'ACTIVE',updatedAt:'2026-12-02T10:00:00Z'}
+  ],tok,mockGmOk);
+  assert.equal(sentPayloads[0].token,tok);
+  assert.equal(sentPayloads[0].entries.length,1,'callExpirySheetApi must filter out PENDING_SAVE before uploading');
+  assert.equal(sentPayloads[0].entries[0].entryId,'a1');
+  assert.equal(syncRes.entries.length,1);
+
+  await assert.rejects(()=>a.callExpirySheetApi(validSheetUrl,'ping',[],'wrong',opts=>{
+   opts.onload({status:200,responseText:JSON.stringify({ok:false,error:'unauthorized'})});
+  }),/exp_sheet_auth_error/);
+  await assert.rejects(()=>a.callExpirySheetApi(validSheetUrl,'ping',[],tok,opts=>{
+   opts.onload({status:500,responseText:'error'});
+  }),/exp_network_error/);
+
+  // 6. Fake-DOM end-to-end test: apply pending restriction with endDate -> PENDING_SAVE ->
+  //    wme-save-finished -> promoted ACTIVE + auto-synced to Google Sheet -> tab badge (1) ->
+  //    click Goto -> click Done -> badge cleared back to RM 4.0 Beta
+  const futureObj=new Date(Date.now()+5*86400000);
+  const futureDate=a.calYmdUTC(futureObj.getFullYear(),futureObj.getMonth()+1,futureObj.getDate());
+  const store6C=new Map();
+  const vmStorage6C={
+   get length(){return store6C.size;},
+   key(i){return Array.from(store6C.keys())[i]??null;},
+   getItem(k){return store6C.has(k)?store6C.get(k):null;},
+   setItem(k,v){store6C.set(k,String(v));},
+   removeItem(k){store6C.delete(k);}
+  };
+  a.writeExpiryConfig(vmStorage6C,{sheetUrl:validSheetUrl,syncToken:tok,warnDays:30});
+
+  const mkEl6C=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc6C.body||p===fakeDoc6C.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       if(s==='[data-guided-edit-step="6"]')return c.dataset?.guidedEditStep==='6';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc6C={
+   hidden:false,head:null,body:null,listeners:{},
+   createElement(t){return mkEl6C(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc6C.head=mkEl6C('head');fakeDoc6C.body=mkEl6C('body');
+  const pane6C=fakeDoc6C.createElement('div');
+  fakeDoc6C.body.append(pane6C);
+  let tabLabel6C=null;
+  let saveFinishedHandler=null;
+  const setSelectionCalls=[];
+  const setCenterCalls=[];
+  const sheetRequests=[];
+  let activeSeg6C={
+   id:6060,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:[[9.19,45.46],[9.20,45.47]]},
+   restrictions:[]
+  };
+  const fakeSdk6C={
+   Sidebar:{registerScriptTab:async()=>{tabLabel6C=fakeDoc6C.createElement('span');return {tabLabel:tabLabel6C,tabPane:pane6C};}},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Events:{on:({eventName,eventHandler})=>{if(eventName==='wme-save-finished')saveFinishedHandler=eventHandler;}},
+   Map:{setMapCenter:async(c)=>{setCenterCalls.push(c);}},
+   Editing:{
+    getSelection:async()=>({objectType:'segment',ids:[6060]}),
+    setSelection:async(s)=>{setSelectionCalls.push(s);},
+    undo:async()=>{}
+   },
+   DataModel:{
+    Segments:{
+     getById:async()=>activeSeg6C,
+     getAddress:async()=>({street:{name:'Via Dante'},city:{name:'Milano'},country:{id:1,name:'Italy',abbr:'IT'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({restrictions})=>{
+      activeSeg6C={...activeSeg6C,restrictions:restrictions.map(r=>({...r,editable:true}))};
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  const warns6C=[];
+  const sandbox6C={
+   window:{},document:fakeDoc6C,
+   GM_xmlhttpRequest(opts){
+    const req=JSON.parse(opts.data||'{}');
+    sheetRequests.push(req);
+    opts.onload({status:200,responseText:JSON.stringify({ok:true,entries:req.entries||[]})});
+   },
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>fakeSdk6C,
+    localStorage:vmStorage6C,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warns6C.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox6C.window=sandbox6C.unsafeWindow;
+  vm.runInNewContext(src,sandbox6C,{filename:file});
+  await new Promise(r=>setTimeout(r,40));
+
+  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta','Initially 0 alerts -> clean tab label');
+  assert.equal(sheetRequests.length,1,'Startup pull should list remote sheet when configured');
+  assert.equal(sheetRequests[0].action,'list');
+  assert.equal(typeof saveFinishedHandler,'function','wme-save-finished listener must be registered');
+
+  // Create a red restriction expiring in 5 days with note "Lavori ponte"
+  const root6C=fakeDoc6C.getElementById('rm-guided-alpha-root');
+  root6C.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const dlg6C=fakeDoc6C.getElementById('rm-guided-alpha-dialog');
+  const next6C=()=>dlg6C.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 0 -> 1
+  const segR=dlg6C.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  segR.checked=true;for(const fn of (segR.listeners.change||[]))fn({});
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 1 -> 2
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 2 -> 3
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 3 -> 4
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 4 -> 7
+  const dateInputs=dlg6C.querySelectorAll('input').filter(i=>i.type==='date');
+  const endInput=dateInputs[1];
+  assert.ok(endInput,'Step 7 must have endDate input');
+  endInput.value=futureDate;
+  for(const fn of (endInput.listeners.input||[]))fn({});
+  const desc6C=dlg6C.querySelectorAll('textarea').find(t=>t.dataset?.guidedDescription==='true');
+  desc6C.value='Lavori ponte';
+  for(const fn of (desc6C.listeners.input||[]))fn({});
+  next6C().click();await new Promise(r=>setTimeout(r,25)); // 7 -> 6
+  const cb6C=dlg6C.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cb6C.checked=true;for(const fn of (cb6C.listeners.change||[]))fn({});
+  dlg6C.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  dlg6C.close();
+
+  // Before WME Save: entry is PENDING_SAVE locally, NOT uploaded yet, badge still clean
+  const storedPending=a.readExpiryEntries(vmStorage6C);
+  assert.equal(storedPending.length,1);
+  assert.equal(storedPending[0].status,'PENDING_SAVE');
+  assert.equal(storedPending[0].expirationDate,futureDate);
+  assert.equal(storedPending[0].streetCity,'Via Dante, Milano');
+  assert.equal(storedPending[0].note,'Lavori ponte');
+  assert.equal(sheetRequests.length,1,'PENDING_SAVE must NOT upload to Google Sheet before WME Save');
+  assert.ok(root6C.querySelectorAll('div').some(d=>d.dataset?.guidedExpiryPending==='true'),
+   'Sidebar must display pending WME Save expiry notice');
+
+  // Trigger WME Save -> promotes to ACTIVE, syncs to Google Sheet, updates tab badge to (1)
+  saveFinishedHandler();
+  await new Promise(r=>setTimeout(r,50));
+  const storedActive=a.readExpiryEntries(vmStorage6C);
+  assert.equal(storedActive[0].status,'ACTIVE','wme-save-finished must promote PENDING_SAVE to ACTIVE');
+  assert.equal(sheetRequests.length,2,'wme-save-finished must sync promoted entry to Google Sheet');
+  assert.equal(sheetRequests[1].action,'sync');
+  assert.equal(sheetRequests[1].entries.length,1);
+  assert.equal(sheetRequests[1].entries[0].segmentId,'6060');
+  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta (1)','Tab badge must show (1) urgent expiration');
+
+  // Click Goto button -> calls sdk.Map.setMapCenter and sdk.Editing.setSelection
+  const gotoBtn=root6C.querySelectorAll('button').find(b=>b.dataset?.guidedExpGotoBtn);
+  assert.ok(gotoBtn,'Alert row must render Goto segment button');
+  gotoBtn.click();
+  await new Promise(r=>setTimeout(r,20));
+  assert.equal(setCenterCalls.length,1,'Goto must center map on segment coordinates');
+  assert.equal(setSelectionCalls.length,1,'Goto must select segment in WME');
+
+  // Click Done button -> marks DONE, syncs to sheet, clears tab badge back to RM 4.0 Beta
+  const doneBtn=root6C.querySelectorAll('button').find(b=>b.dataset?.guidedExpDoneBtn);
+  assert.ok(doneBtn,'Alert row must render Done button');
+  doneBtn.click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(a.readExpiryEntries(vmStorage6C)[0].status,'DONE');
+  assert.equal(sheetRequests.length,3,'Marking DONE must sync status update to Google Sheet');
+  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta','Tab badge must clear once all alerts are DONE');
+  assert.equal(warns6C.length,0,'No warnings allowed during Phase 6C flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
