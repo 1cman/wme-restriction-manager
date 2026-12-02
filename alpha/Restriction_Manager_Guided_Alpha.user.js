@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.6
-// @description  Guided segment and lane restrictions (Phase 6A: clean editor UI with hover tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.7
+// @description  Guided segment and lane restrictions (Phase 6A-bis: clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -20,7 +20,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.6";
+    const VERSION = "4.0.0-beta.7";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -116,45 +116,45 @@
         inspection_editable:["Restrizioni modificabili / non modificabili / sconosciute","Editable / non-editable / unknown restrictions","Restrictions modifiables / non / inconnues","Restricciones editables / no / desconocidas","Bearbeitbare / gesperrte / unbekannte Beschränkungen","Restrições editáveis / não / desconhecidas"],
         inspection_none:["Nessun valore disponibile","No values available","Aucune valeur disponible","Sin valores disponibles","Keine Werte verfügbar","Sem valores disponíveis"],
         inspection_warn:["Questi valori provengono solo da restrizioni già presenti sul segmento. NON certificano le opzioni disponibili per crearne una nuova, né verificano le API interne, la lingua o il fuso orario del segmento.","These values come only from existing segment restrictions. They do NOT certify support for new rules or verify private APIs, UI locale or segment time zone.","Valeurs des restrictions existantes uniquement ; aucune garantie de prise en charge de nouvelles règles.","Solo valores de restricciones existentes; no garantizan compatibilidad para nuevas reglas.","Nur Werte vorhandener Beschränkungen; keine Garantie für neue Regeln.","Apenas valores de restrições existentes; não garantem suporte para regras novas."],
-        inspection_snapshot:["Controllo variazioni delle restrizioni SDK","SDK restriction change check","Contrôle des modifications SDK","Comprobación de cambios SDK","SDK-Beschränkungsänderungen prüfen","Verificação de alterações SDK"],
-        inspection_changed:["Le restrizioni SDK del segmento sono cambiate durante la procedura. Ricomincia per aggiornare la bozza.","Segment SDK restrictions changed during the wizard. Restart to refresh the draft.","Les restrictions SDK ont changé ; recommencez.","Las restricciones SDK cambiaron; reinicia.","SDK-Beschränkungen geändert; bitte neu starten.","Restrições SDK alteradas; reinicie."],
-        inspection_uncomparable:["I dati SDK del segmento non sono più confrontabili con la bozza. Chiudi e riapri la procedura.","The segment’s SDK data can no longer be compared with the draft. Close and reopen the wizard.","Les données SDK du segment ne peuvent plus être comparées au brouillon. Fermez et rouvrez l’assistant.","Los datos SDK del segmento ya no se pueden comparar con el borrador. Cierra y vuelve a abrir el asistente.","Die SDK-Daten des Segments sind nicht mehr mit dem Entwurf vergleichbar. Assistent schließen und erneut öffnen.","Os dados SDK do segmento já não podem ser comparados com o rascunho. Feche e volte a abrir o assistente."],
-        conversion_title:["Verifica di conversione SDK (anteprima)","SDK conversion review (preview)","Contrôle de conversion SDK (aperçu)","Revisión de conversión SDK (vista previa)","SDK-Konvertierungsprüfung (Vorschau)","Revisão de conversão SDK (prévia)"],
+        inspection_snapshot:["Controllo variazioni delle restrizioni","Restriction change check","Contrôle des modifications","Comprobación de cambios","Beschränkungsänderungen prüfen","Verificação de alterações"],
+        inspection_changed:["Le restrizioni del segmento sono cambiate durante la procedura. Chiudi e riapri per aggiornare.","Segment restrictions changed during the wizard. Close and reopen to refresh.","Les restrictions du segment ont changé ; fermez et rouvrez pour actualiser.","Las restricciones del segmento cambiaron; cierra y vuelve a abrir para actualizar.","Die Beschränkungen des Segments haben sich geändert; bitte schließen und neu öffnen.","As restrições do segmento mudaram; feche e volte a abrir para atualizar."],
+        inspection_uncomparable:["I dati del segmento sono cambiati e non sono più confrontabili. Chiudi e riapri la procedura.","The segment’s data can no longer be compared. Close and reopen the wizard.","Les données du segment ne peuvent plus être comparées. Fermez et rouvrez l’assistant.","Los datos del segmento ya no se pueden comparar. Cierra y vuelve a abrir el asistente.","Die Daten des Segments sind nicht mehr vergleichbar. Assistent schließen und erneut öffnen.","Os dados do segmento já não podem ser comparados. Feche e volte a abrir o assistente."],
+        conversion_title:["Verifica configurazione","Configuration check","Vérification de configuration","Revisión de configuración","Konfigurationsprüfung","Verificação de configuração"],
         conversion_default:["Regola generale prevista","Planned default rule","Règle générale prévue","Regla general prevista","Vorgesehene Grundregel","Regra geral prevista"],
-        conversion_overrides:["Regole per i veicoli previste","Planned vehicle rules","Règles de véhicules prévues","Reglas de vehículos previstas","Vorgesehene Fahrzeugregeln","Regras de veículos previstas"],
-        conversion_direction:["Direzione scelta (bozza)","Selected direction (draft)","Sens choisi (brouillon)","Dirección elegida (borrador)","Gewählte Richtung (Entwurf)","Direção escolhida (rascunho)"],
+        conversion_overrides:["Regole per i veicoli","Vehicle rules","Règles de véhicules","Reglas de vehículos","Fahrzeugregeln","Regras de veículos"],
+        conversion_direction:["Direzione scelta","Selected direction","Sens choisi","Dirección elegida","Gewählte Richtung","Direção escolhida"],
         conversion_frames:["Periodi proposti","Proposed time periods","Périodes proposées","Periodos propuestos","Vorgesehene Zeiträume","Períodos propostos"],
         conversion_toll:["Attributo pedaggio da predisporre","Toll attribute to plan","Attribut péage prévu","Atributo peaje previsto","Geplantes Maut-Attribut","Atributo portagem previsto"],
         conversion_no_override:["Nessuna regola specifica per veicoli","No vehicle-specific rules","Aucune règle par véhicule","Sin reglas para vehículos","Keine fahrzeugspezifischen Regeln","Sem regras específicas de veículos"],
-        conversion_blocked:["Salvataggio non disponibile: conversione SDK ancora da verificare.","Saving unavailable: SDK conversion is not fully verified.","Enregistrement indisponible : conversion SDK à vérifier.","Guardado no disponible: conversión SDK pendiente.","Speichern nicht verfügbar: SDK-Konvertierung ungeprüft.","Gravação indisponível: conversão SDK por verificar."],
+        conversion_blocked:["Salvataggio non disponibile: configurazione ancora da verificare.","Saving unavailable: configuration needs verification.","Enregistrement indisponible : configuration à vérifier.","Guardado no disponible: configuración pendiente.","Speichern nicht verfügbar: Konfiguration ungeprüft.","Gravação indisponível: configuração por verificar."],
         conversion_blockers:["Verifiche ancora necessarie","Outstanding verification steps","Vérifications nécessaires","Verificaciones pendientes","Noch ausstehende Prüfungen","Verificações pendentes"],
-        conversion_sdk_contract:["Formato di scrittura completo delle restrizioni e regole veicolo non ancora verificato.","Complete SDK write contract for restrictions and vehicle rules unverified.","Format d'écriture SDK des règles à vérifier.","Formato SDK de escritura de reglas sin verificar.","SDK-Schreibformat für Regeln ungeprüft.","Formato SDK para gravação de regras não verificado."],
+        conversion_sdk_contract:["Formato di scrittura completo delle restrizioni e regole veicolo non ancora verificato.","Complete write format for restrictions and vehicle rules unverified.","Format d'écriture des règles à vérifier.","Formato de escritura de reglas sin verificar.","Schreibformat für Regeln ungeprüft.","Formato para gravação de regras não verificado."],
         conversion_schedule:["Conversione calendari/fuso orario del segmento non verificata.","Calendar serialization and segment time zone unverified.","Calendrier et fuseau horaire du segment à vérifier.","Calendario y zona horaria del segmento sin verificar.","Kalender und Segmentzeitzone ungeprüft.","Calendário e fuso horário do segmento por verificar."],
-        conversion_lane:["Valori laneScope/laneType e autorizzazioni locali da verificare per la scrittura.","laneScope/laneType values and local write eligibility need validation.","laneScope/laneType et droits locaux à vérifier.","laneScope/laneType y permisos locales sin verificar.","laneScope/laneType und lokale Berechtigungen ungeprüft.","laneScope/laneType e permissões locais por verificar."],
+        conversion_lane:["Tipo di corsia e autorizzazioni locali da verificare per la scrittura.","Lane type and local write eligibility need validation.","Type de voie et droits locaux à vérifier.","Tipo de carril y permisos locales sin verificar.","Spurtyp und lokale Berechtigungen ungeprüft.","Tipo de via e permissões locais por verificar."],
         conversion_safe12:["Controllo SAFE20 completo sull'operazione non ancora eseguito.","Full SAFE20 operation budget has not run.","Contrôle complet SAFE20 non exécuté.","Control completo SAFE20 no ejecutado.","Vollständige SAFE20-Prüfung noch nicht durchgeführt.","Verificação completa SAFE20 não executada."],
         conversion_preserve:["Conservazione delle restrizioni esistenti da verificare senza modifiche o perdite.","Existing restriction preservation has not been verified.","Préservation des restrictions existantes à vérifier.","Conservación de restricciones existentes sin verificar.","Erhalt bestehender Beschränkungen ungeprüft.","Preservação das restrições existentes por verificar."],
-        conversion_conditions:["Combinazione e precedenza delle condizioni pass/occupanti da verificare.","Permit/occupancy condition combination and precedence unverified.","Conditions permis/occupants à vérifier.","Combinación permiso/ocupantes sin verificar.","Kombination von Berechtigungen/Insassen ungeprüft.","Combinação de autorizações/ocupantes por verificar."],
-        conversion_engine:["Codici SDK dei motori e condizioni sperimentali non verificati.","Experimental engine rules and SDK codes unverified.","Codes moteur expérimentaux non vérifiés.","Códigos de motor experimentales sin verificar.","Experimentelle Motorcodes ungeprüft.","Códigos experimentais de motor por verificar."],
+        conversion_conditions:["Combinazione delle condizioni pass/occupanti da verificare.","Permit/occupancy condition combination needs verification.","Conditions permis/occupants à vérifier.","Combinación permiso/ocupantes sin verificar.","Kombination von Berechtigungen/Insassen ungeprüft.","Combinação de autorizações/ocupantes por verificar."],
+        conversion_engine:["Condizioni motore non verificabili automaticamente.","Engine conditions could not be verified automatically.","Conditions moteur non vérifiables automatiquement.","Condiciones de motor no verificables automáticamente.","Motorbedingungen nicht automatisch prüfbar.","Condições de motor não verificáveis automaticamente."],
         conversion_toll_atomic:["Impostazione pedaggio per entrambi i sensi ed esenzione da applicare con controllo unitario.","Both-direction toll flag and exemption need coordinated verification.","Péage bidirectionnel et exemption à vérifier ensemble.","Peaje bidireccional y exención necesitan revisión conjunta.","Maut in beiden Richtungen und Befreiung gemeinsam prüfen.","Portagem nos dois sentidos e isenção exigem verificação conjunta."],
-        conversion_unknown:["Verifica dei dati SDK esistenti incompleta.","Existing SDK data review is incomplete.","Vérification des données SDK existantes incomplète.","Revisión de los datos SDK existentes incompleta.","Prüfung vorhandener SDK-Daten unvollständig.","Verificação dos dados SDK existentes incompleta."],
+        conversion_unknown:["Verifica dei dati esistenti del segmento incompleta.","Existing segment data review is incomplete.","Vérification des données existantes du segment incomplète.","Revisión de los datos existentes del segmento incompleta.","Prüfung vorhandener Segmentdaten unvollständig.","Verificação dos dados existentes do segmento incompleta."],
         conversion_overbudget:["Limite SAFE20 superato (max 20): rivedere il calendario o i segmenti.","SAFE20 limit exceeded (max 20); revise the schedule or segments.","Limite SAFE20 dépassée (max 20) : révisez le calendrier.","Límite SAFE20 superado (máx. 20): revisa el calendario.","SAFE20-Limit überschritten (max. 20): Zeitplan prüfen.","Limite SAFE20 excedido (máx. 20): revê o calendário."],
         conversion_country:["Disponibilità e permessi locali del Paese/segmento da verificare.","Country/segment rule eligibility and permissions unverified.","Éligibilité du pays/segment à vérifier.","Elegibilidad del país/segmento sin verificar.","Zulässigkeit für Land/Segment ungeprüft.","Elegibilidade do país/segmento por verificar."],
-        conversion_no_permission:["Permessi insufficienti sul segmento: lo SDK segnala nessun permesso di modifica.","Insufficient segment permissions: SDK reports no editing permissions.","Autorisations insuffisantes sur le segment : le SDK ne signale aucun droit de modification.","Permisos insuficientes en el segmento: el SDK indica que no hay permisos de edición.","Unzureichende Segmentberechtigungen: SDK meldet keine Bearbeitungsrechte.","Permissões insuficientes no segmento: o SDK indica ausência de permissões de edição."],
-        conversion_non_drivable:["Tipo di strada non percorribile secondo lo SDK: restrizioni veicolari non applicabili.","Road type is non-drivable according to the SDK: vehicle restrictions do not apply.","Type de route non carrossable selon le SDK : restrictions véhicules non applicables.","Tipo de vía no transitable según el SDK: las restricciones de vehículos no aplican.","Straßentyp laut SDK nicht befahrbar: Fahrzeugbeschränkungen nicht anwendbar.","Tipo de via não transitável segundo o SDK: restrições de veículos não se aplicam."],
-        conversion_toll_state_unknown:["Stato base del pedaggio non distinguibile dallo SDK: ripristino sicuro non verificabile.","Baseline road toll flag cannot be distinguished via SDK: safe rollback cannot be verified.","État de base du péage non distinguable via le SDK : retour arrière sûr non vérifiable.","Estado base del peaje no distinguible por SDK: reversión segura no verificable.","Basis-Mautstatus im SDK nicht unterscheidbar: sicheres Zurücksetzen nicht prüfbar.","Estado base da portagem não distinguível via SDK: reversão segura não verificável."],
-        inspection_permissions:["Permessi sul segmento (SDK)","Segment permissions (SDK)","Autorisations sur le segment (SDK)","Permisos del segmento (SDK)","Segmentberechtigungen (SDK)","Permissões do segmento (SDK)"],
+        conversion_no_permission:["Permessi insufficienti sul segmento: WME non segnala permessi di modifica.","Insufficient segment permissions: WME reports no editing permissions.","Autorisations insuffisantes sur le segment : aucun droit de modification dans WME.","Permisos insuficientes en el segmento: WME indica que no hay permisos de edición.","Unzureichende Segmentberechtigungen: WME meldet keine Bearbeitungsrechte.","Permissões insuficientes no segmento: o WME indica ausência de permissões de edição."],
+        conversion_non_drivable:["Tipo di strada non percorribile in WME: le restrizioni veicolari non si applicano.","Road type is non-drivable in WME: vehicle restrictions do not apply.","Type de route non carrossable dans WME : restrictions véhicules non applicables.","Tipo de vía no transitable en WME: las restricciones de vehículos no aplican.","Straßentyp in WME nicht befahrbar: Fahrzeugbeschränkungen nicht anwendbar.","Tipo de via não transitável no WME: restrições de veículos não se aplicam."],
+        conversion_toll_state_unknown:["Stato base del pedaggio non determinabile: controlla «Strada a pedaggio» nel pannello WME.","Baseline road toll flag cannot be determined: check “Toll road” in the WME panel.","État de base du péage indéterminable : vérifiez « Route à péage » dans WME.","Estado base del peaje indeterminable: revisa «Vía de peaje» en el panel WME.","Basis-Mautstatus nicht bestimmbar: prüfe „Mautstraße“ im WME-Panel.","Estado base da portagem indeterminável: verifica «Estrada com portagem» no painel WME."],
+        inspection_permissions:["Permessi sul segmento","Segment permissions","Autorisations sur le segment","Permisos del segmento","Segmentberechtigungen","Permissões do segmento"],
         eligibility_no_permission:["Nessun permesso di modifica sul segmento","No editing permission on this segment","Aucune autorisation de modification sur ce segment","Sin permisos de edición en este segmento","Keine Bearbeitungsberechtigung für dieses Segment","Sem permissão de edição neste segmento"],
         eligibility_some_permission:["Permessi generali presenti (permessi specifici per restrizioni/pedaggio da verificare)","General permissions present (specific restriction/toll permissions still unverified)","Autorisations générales présentes (droits spécifiques restrictions/péage à vérifier)","Permisos generales presentes (permisos específicos de restricciones/peaje sin verificar)","Allgemeine Berechtigungen vorhanden (spezifische Rechte für Beschränkungen/Maut ungeprüft)","Permissões gerais presentes (permissões específicas de restrições/portagem por verificar)"],
-        inspection_drivable:["Tipo di strada percorribile (SDK)","Drivable road type (SDK)","Type de route carrossable (SDK)","Tipo de vía transitable (SDK)","Befahrbarer Straßentyp (SDK)","Tipo de via transitável (SDK)"],
+        inspection_drivable:["Tipo di strada percorribile","Drivable road type","Type de route carrossable","Tipo de vía transitable","Befahrbarer Straßentyp","Tipo de via transitável"],
         eligibility_non_drivable:["No (tipo di strada non percorribile)","No (non-drivable road type)","Non (type de route non carrossable)","No (tipo de vía no transitable)","Nein (nicht befahrbarer Straßentyp)","Não (tipo de via não transitável)"],
-        inspection_toll_state:["Stato pedaggio segmento (SDK isTollSegment)","Segment toll state (SDK isTollSegment)","État péage du segment (SDK isTollSegment)","Estado de peaje del segmento (SDK isTollSegment)","Segment-Mautstatus (SDK isTollSegment)","Estado de portagem do segmento (SDK isTollSegment)"],
-        toll_state_not_toll:["Nessun pedaggio rilevato (isTollSegment: false)","No toll detected (isTollSegment: false)","Aucun péage détecté (isTollSegment : false)","Sin peaje detectado (isTollSegment: false)","Keine Maut erkannt (isTollSegment: false)","Sem portagem detetada (isTollSegment: false)"],
-        toll_state_road_only:["Pedaggio rilevato senza restrizioni TOLL (flag per direzione e ripristino non esposti dallo SDK)","Toll detected with no TOLL restrictions (per-direction flags and rollback not exposed by SDK)","Péage détecté sans restriction TOLL (indicateurs par sens et retour arrière non exposés par le SDK)","Peaje detectado sin restricciones TOLL (marcas por sentido y reversión no expuestas por el SDK)","Maut ohne TOLL-Beschränkungen erkannt (Richtungsflags und Rückgängigmachen nicht im SDK)","Portagem detetada sem restrições TOLL (sinalizadores por sentido e reversão não expostos pelo SDK)"],
-        toll_state_ambiguous_restriction:["Pedaggio rilevato con restrizioni TOLL già presenti: il flag base strada a pedaggio non è distinguibile dallo SDK","Toll detected with existing TOLL restrictions: underlying road toll flag cannot be distinguished via SDK","Péage détecté avec restrictions TOLL existantes : l’attribut péage de base n’est pas distinguable via le SDK","Peaje detectado con restricciones TOLL existentes: el atributo base de vía de peaje no es distinguible por SDK","Maut mit vorhandenen TOLL-Beschränkungen erkannt: Basis-Mautattribut im SDK nicht unterscheidbar","Portagem detetada com restrições TOLL existentes: o atributo base de portagem não é distinguível via SDK"],
-        toll_state_ambiguous_unknown:["Pedaggio rilevato, ma elenco restrizioni incompleto: impossibile distinguere flag strada e restrizioni TOLL","Toll detected, but existing restriction list is incomplete: cannot distinguish road flag from TOLL restrictions","Péage détecté, mais liste des restrictions incomplète : impossible de distinguer péage routier et restrictions TOLL","Peaje detectado, pero lista de restricciones incompleta: no se puede distinguir peaje vial de restricciones TOLL","Maut erkannt, aber Beschränkungsliste unvollständig: Straßenflag und TOLL-Regeln nicht unterscheidbar","Portagem detetada, mas lista de restrições incompleta: impossível distinguir portagem viária de restrições TOLL"],
+        inspection_toll_state:["Stato pedaggio del segmento","Segment toll state","État péage du segment","Estado de peaje del segmento","Segment-Mautstatus","Estado de portagem do segmento"],
+        toll_state_not_toll:["Nessun pedaggio attivo sul segmento","No toll active on segment","Aucun péage actif sur le segment","Sin peaje activo en el segmento","Keine Maut auf dem Segment aktiv","Sem portagem ativa no segmento"],
+        toll_state_road_only:["Strada impostata «a pedaggio» per tutti i veicoli","Road set as “toll road” for all vehicles","Route définie « à péage » pour tous les véhicules","Vía configurada «de peaje» para todos los vehículos","Straße als „Mautstraße“ für alle Fahrzeuge eingestellt","Estrada definida como «com portagem» para todos os veículos"],
+        toll_state_ambiguous_restriction:["Pedaggio attivo con regole di esenzione già presenti: controlla l'opzione «Strada a pedaggio» in WME","Toll active with existing exemption rules: check the “Toll road” option in WME","Péage actif avec exemptions existantes : vérifiez « Route à péage » dans WME","Peaje activo con exenciones existentes: revisa «Vía de peaje» en WME","Maut mit vorhandenen Befreiungen aktiv: prüfe „Mautstraße“ in WME","Portagem ativa com isenções existentes: verifica «Estrada com portagem» no WME"],
+        toll_state_ambiguous_unknown:["Pedaggio rilevato, ma elenco restrizioni incompleto: controlla nel pannello WME","Toll detected, but existing restriction list is incomplete: check the WME panel","Péage détecté, mais liste des restrictions incomplète : vérifiez dans WME","Peaje detectado, pero lista de restricciones incompleta: revisa en WME","Maut erkannt, aber Beschränkungsliste unvollständig: im WME-Panel prüfen","Portagem detetada, mas lista de restrições incompleta: verifica no painel WME"],
         existing_alert_title:["Attenzione: restrizioni già presenti sul segmento","Warning: existing restrictions on this segment","Attention : restrictions déjà présentes sur ce segment","Atención: ya existen restricciones en este segmento","Achtung: vorhandene Beschränkungen auf diesem Segment","Atenção: já existem restrições neste segmento"],
         existing_alert_body:["Puoi modificare o eliminare le restrizioni esistenti qui sotto con la procedura guidata. Non è consentito aggiungere nuove restrizioni in conflitto o sovrapposte.","You can edit or delete existing restrictions below using the guided actions. Adding conflicting or overlapping restrictions is blocked.","Vous pouvez modifier ou supprimer les restrictions existantes ci-dessous avec les actions guidées. L’ajout de restrictions en conflit ou en chevauchement est bloqué.","Puedes editar o eliminar las restricciones existentes abajo con las acciones guiadas. No se permite añadir restricciones en conflicto o solapadas.","Du kannst bestehende Beschränkungen unten direkt geführt bearbeiten oder löschen. Widersprüchliche oder überlappende Zusätze werden blockiert.","Podes editar ou eliminar as restrições existentes abaixo com as ações guiadas. Adicionar restrições em conflito ou sobrepostas é bloqueado."],
-        existing_alert_unknown:["Impossibile leggere le restrizioni esistenti dallo SDK: verifica nel pannello WME prima di procedere. Non sarà consentito aggiungere nuove restrizioni senza poter escludere conflitti.","Existing restrictions could not be read from the SDK: inspect the native WME panel first. Adding new restrictions is blocked unless conflicts can be ruled out.","Impossible de lire les restrictions existantes via le SDK : vérifiez dans WME. L’ajout est bloqué tant que les conflits ne peuvent pas être exclus.","No se pudieron leer las restricciones existentes desde el SDK: revisa el panel nativo de WME. No se permite añadir nuevas restricciones sin descartar conflictos.","Vorhandene Beschränkungen konnten nicht über das SDK gelesen werden: prüfe zuerst das WME-Panel. Neue Regeln bleiben blockiert, solange Konflikte nicht ausgeschlossen sind.","Não foi possível ler as restrições existentes no SDK: verifique no painel nativo do WME. Novas restrições ficam bloqueadas enquanto não for possível excluir conflitos."],
+        existing_alert_unknown:["Impossibile leggere le restrizioni esistenti da WME: controlla nel pannello nativo prima di procedere. Non sarà consentito aggiungere nuove restrizioni senza poter escludere conflitti.","Existing restrictions could not be read from WME: inspect the native WME panel first. Adding new restrictions is blocked unless conflicts can be ruled out.","Impossible de lire les restrictions existantes depuis WME : vérifiez dans le panneau natif. L’ajout est bloqué tant que les conflits ne peuvent pas être exclus.","No se pudieron leer las restricciones existentes desde WME: revisa el panel nativo primero. No se permite añadir nuevas restricciones sin descartar conflictos.","Vorhandene Beschränkungen konnten nicht aus WME gelesen werden: prüfe zuerst das WME-Panel. Neue Regeln bleiben blockiert, solange Konflikte nicht ausgeschlossen sind.","Não foi possível ler as restrições existentes do WME: verifica primeiro no painel nativo. Novas restrições ficam bloqueadas enquanto não for possível excluir conflitos."],
         edit_or_delete_native:["Modifica o elimina nel pannello WME","Edit or delete in native WME panel","Modifier ou supprimer dans WME","Editar o eliminar en el panel WME","Im WME-Panel bearbeiten oder löschen","Editar ou eliminar no painel WME"],
         edit_native_switch_tab:["Per modificare o eliminare le restrizioni esistenti, apri la scheda del segmento in WME e clicca «Modifica restrizioni» (oppure avvia la procedura dal pannello del segmento).","To edit or delete existing restrictions, open the segment tab in WME and click “Edit restrictions” (or launch the wizard from the segment panel).","Pour modifier ou supprimer les restrictions existantes, ouvrez l’onglet du segment dans WME et cliquez sur « Modifier les restrictions » (ou lancez l’assistant depuis le panneau du segment).","Para editar o eliminar las restricciones existentes, abre la pestaña del segmento en WME y haz clic en «Editar restricciones» (o inicia el asistente desde el panel del segmento).","Um bestehende Beschränkungen zu bearbeiten oder zu löschen, öffne den Segment-Tab in WME und klicke auf „Beschränkungen bearbeiten“ (oder starte den Assistenten im Segment-Panel).","Para editar ou eliminar as restrições existentes, abra o separador do segmento no WME e clique em «Editar restrições» (ou inicie o assistente a partir do painel do segmento)."],
         conflict_gate_potential:["Creazione aggiuntiva bloccata: possibile conflitto con una restrizione già presente. Modifica o elimina prima le restrizioni esistenti nel pannello WME, oppure scegli direzione, corsia o orari separati.","Additional restriction blocked: potential conflict with an existing restriction. Edit or delete existing rules in the WME panel first, or choose a separate direction, lane or schedule.","Ajout bloqué : conflit potentiel avec une restriction existante. Modifiez ou supprimez d’abord la règle dans WME, ou choisissez un sens, une voie ou un horaire distinct.","Creación adicional bloqueada: posible conflicto con una restricción existente. Edita o elimina primero las existentes en WME, o elige dirección, carril u horario separados.","Zusätzliche Beschränkung blockiert: möglicher Konflikt mit einer vorhandenen Regel. Bearbeite oder lösche diese zuerst im WME-Panel oder wähle eine getrennte Richtung, Spur oder Zeit.","Criação adicional bloqueada: possível conflito com uma restrição existente. Edite ou elimine primeiro as existentes no painel WME, ou escolha sentido, via ou horário separados."],
@@ -164,25 +164,25 @@
         preservation_title:["Controllo conservazione restrizioni esistenti","Existing restrictions preservation audit","Audit de conservation des restrictions existantes","Auditoría de conservación de restricciones existentes","Prüfung der Erhaltung vorhandener Beschränkungen","Auditoria de preservação das restrições existentes"],
         preservation_status:["Esito controllo","Inspection result","Résultat du contrôle","Resultado del control","Prüfergebnis","Resultado da verificação"],
         preservation_none:["Nessuna restrizione esistente da conservare","No existing restrictions to preserve","Aucune restriction existante à conserver","No hay restricciones que conservar","Keine bestehenden Beschränkungen zu erhalten","Sem restrições existentes para preservar"],
-        preservation_roundtrip:["Sono presenti restrizioni da conservare; serve una conversione di andata e ritorno verificata.","Existing restrictions require a verified read/write round trip.","Les restrictions existantes nécessitent une conversion aller-retour vérifiée.","Las restricciones existentes requieren conversión de ida y vuelta verificada.","Bestehende Beschränkungen brauchen einen geprüften Roundtrip.","As restrições existentes exigem conversão de ida e volta verificada."],
-        preservation_unknown:["Dati insufficienti o non serializzabili: non è possibile confermare la conservazione.","Incomplete or unserializable data: preservation cannot be confirmed.","Données incomplètes ou non sérialisables : conservation non confirmée.","Datos incompletos o no serializables: conservación no confirmada.","Unvollständige oder nicht serialisierbare Daten: Erhaltung ungeprüft.","Dados incompletos ou não serializáveis: preservação não confirmada."],
+        preservation_roundtrip:["Le altre restrizioni presenti verranno conservate intatte.","Other existing restrictions will be kept intact.","Les autres restrictions existantes seront conservées intactes.","Las demás restricciones existentes se conservarán intactas.","Andere bestehende Beschränkungen bleiben unverändert erhalten.","As outras restrições existentes serão mantidas intactas."],
+        preservation_unknown:["Dati insufficienti: non è possibile confermare la conservazione delle restrizioni esistenti.","Incomplete data: preservation of existing restrictions cannot be confirmed.","Données incomplètes : conservation non confirmée.","Datos incompletos: conservación no confirmada.","Unvollständige Daten: Erhaltung ungeprüft.","Dados incompletos: preservação não confirmada."],
         preservation_noneditable:["Restrizioni non modificabili","Non-editable restrictions","Restrictions non modifiables","Restricciones no editables","Nicht bearbeitbare Beschränkungen","Restrições não editáveis"],
         preservation_editable_unknown:["Restrizioni con modificabilità sconosciuta","Restrictions with unknown editability","Restrictions à éditabilité inconnue","Restricciones con editabilidad desconocida","Beschränkungen mit unbekannter Bearbeitbarkeit","Restrições com editabilidade desconhecida"],
         preservation_opaque:["Restrizioni con regole veicolo non ancora convertite","Restrictions with unconverted vehicle rules","Restrictions avec règles de véhicules non converties","Restricciones con reglas de vehículos sin convertir","Beschränkungen mit unkonvertierten Fahrzeugregeln","Restrições com regras de veículos não convertidas"],
         preservation_legacy:["Restrizioni con campi precedenti/deprecati","Restrictions with legacy/deprecated fields","Restrictions avec champs dépréciés","Restricciones con campos obsoletos","Beschränkungen mit veralteten Feldern","Restrições com campos legados"],
         preservation_incomplete:["Restrizioni con struttura insufficiente","Restrictions with incomplete structure","Restrictions avec structure incomplète","Restricciones con estructura incompleta","Beschränkungen mit unvollständiger Struktur","Restrições com estrutura incompleta"],
         preservation_frames:["Definizioni temporali già presenti","Existing time-frame definitions","Définitions temporelles existantes","Definiciones temporales existentes","Bestehende Zeitdefinitionen","Definições de tempo existentes"],
-        preservation_warning:["Controllo in sola lettura. La conservazione richiede una verifica di andata e ritorno.","Read-only check. Preservation requires round-trip verification.","Contrôle en lecture seule. La conservation exige une vérification aller-retour.","Comprobación de solo lectura. La conservación requiere verificar la ida y vuelta.","Prüfung im Lesemodus. Der Erhalt erfordert eine Hin- und Rückprüfung.","Verificação só de leitura. A conservação exige uma verificação de ida e volta."],
+        preservation_warning:["Le restrizioni esistenti vengono verificate prima di ogni modifica.","Existing restrictions are checked before any change.","Les restrictions existantes sont vérifiées avant toute modification.","Las restricciones existentes se verifican antes de cualquier cambio.","Bestehende Beschränkungen werden vor jeder Änderung geprüft.","As restrições existentes são verificadas antes de qualquer alteração."],
         preservation_row_review:["Dati da verificare","Data to verify","Données à vérifier","Datos por verificar","Daten prüfen","Dados a verificar"],
-        preservation_row_roundtrip:["Verifica di andata e ritorno richiesta","Round-trip verification required","Vérification aller-retour requise","Se requiere verificar la ida y vuelta","Hin- und Rückprüfung erforderlich","Verificação de ida e volta necessária"],
+        preservation_row_roundtrip:["Verifica integrità richiesta","Integrity verification required","Vérification d’intégrité requise","Se requiere verificar la integridad","Integritätsprüfung erforderlich","Verificação de integridade necessária"],
         preservation_field_outside:["Campi fuori dal modello pubblico","Fields outside the public model","Champs hors du modèle public","Campos fuera del modelo público","Felder außerhalb des öffentlichen Modells","Campos fora do modelo público"],
         preservation_field_shape:["Struttura da verificare","Shape to verify","Structure à vérifier","Estructura por verificar","Struktur prüfen","Estrutura a verificar"],
         preservation_field_alias:["Dato precedente assente dal campo attuale o discordante","Legacy data missing from or different in the current field","Donnée héritée absente du champ actuel ou différente","Dato anterior ausente o distinto en el campo actual","Altdaten fehlen im aktuellen Feld oder weichen ab","Dado antigo ausente ou diferente no campo atual"],
         preservation_alias_unknown:["Confronto tra i campi precedenti e attuali non verificabile","Legacy and current fields could not be compared","Comparaison des champs anciens et actuels impossible","No se pudieron comparar los campos antiguos y actuales","Alte und aktuelle Felder konnten nicht verglichen werden","Não foi possível comparar os campos antigos e atuais"],
         preservation_field_permission:["Modificabilità da verificare","Editability to verify","Modifiabilité à vérifier","Editabilidad por verificar","Bearbeitbarkeit prüfen","Editabilidade a verificar"],
-        preservation_snapshot_undefined:["Valore non definito nello SDK","Undefined SDK value","Valeur SDK indéfinie","Valor SDK indefinido","Nicht definierter SDK-Wert","Valor SDK indefinido"],
+        preservation_snapshot_undefined:["Valore non definito in WME","Undefined WME value","Valeur WME indéfinie","Valor WME indefinido","Nicht definierter WME-Wert","Valor WME indefinido"],
         preservation_snapshot_accessor:["Proprietà con accesso dinamico","Accessor property","Propriété avec accesseur","Propiedad con un método de acceso","Zugriffseigenschaft","Propriedade com método de acesso"],
-        preservation_snapshot_alias:["Alias SDK deprecato con accesso dinamico","Deprecated SDK accessor","Alias SDK obsolète avec accesseur","Alias SDK obsoleto con método de acceso","Veralteter SDK-Alias mit Zugriffsmethode","Alias SDK obsoleto com método de acesso"],
+        preservation_snapshot_alias:["Campo precedente con accesso dinamico","Legacy dynamic field","Champ obsolète avec accesseur","Campo obsoleto con método de acceso","Veraltetes Feld mit Zugriffsmethode","Campo obsoleto com método de acesso"],
         preservation_snapshot_cycle:["Riferimento circolare","Circular reference","Référence circulaire","Referencia circular","Zirkulärer Verweis","Referência circular"],
         preservation_snapshot_object:["Oggetto con prototipo non confrontabile","Object with an unsupported prototype","Objet avec un prototype non pris en charge","Objeto con prototipo no compatible","Objekt mit nicht unterstütztem Prototyp","Objeto com protótipo incompatível"],
         preservation_snapshot_array:["Elenco non confrontabile per elementi mancanti o proprietà aggiuntive","Array with missing items or additional properties","Liste avec éléments manquants ou propriétés supplémentaires","Lista con elementos ausentes o propiedades adicionales","Liste mit fehlenden Elementen oder zusätzlichen Eigenschaften","Lista com elementos em falta ou propriedades adicionais"],
@@ -197,41 +197,52 @@
         existing_scope:["Ambito corsia","Lane scope","Portée de voie","Ámbito de carril","Fahrstreifenbereich","Âmbito de via"],
         existing_lane:["Tipo di corsia","Lane type","Type de voie","Tipo de carril","Fahrstreifentyp","Tipo de via"],
         existing_times:["Validità temporale","Time validity","Validité temporelle","Validez temporal","Zeitliche Gültigkeit","Validade temporal"],
-        existing_weekdays:["Giorni SDK","SDK weekdays","Jours SDK","Días SDK","SDK-Wochentage","Dias SDK"],
+        existing_weekdays:["Giorni","Weekdays","Jours","Días","Wochentage","Dias"],
+        existing_all_dates:["Tutte le date","All dates","Toutes les dates","Todas las fechas","Alle Daten","Todas as datas"],
+        existing_every_day:["Tutti i giorni","Every day","Tous les jours","Todos los días","Jeden Tag","Todos os dias"],
+        rule_default_blocked:["Transito vietato","Traffic prohibited","Circulation interdite","Tráfico prohibido","Durchfahrt verboten","Trânsito proibido"],
+        rule_default_free:["Transito consentito","Traffic permitted","Circulation autorisée","Tráfico permitido","Durchfahrt erlaubt","Trânsito permitido"],
+        rule_default_toll:["Soggetto a pedaggio","Toll required","Soumis au péage","Sujeto a peaje","Mautpflichtig","Sujeito a portagem"],
+        rule_group_free:["Consentiti","Allowed","Autorisés","Permitidos","Erlaubt","Permitidos"],
+        rule_group_blocked:["Vietati","Prohibited","Interdits","Prohibidos","Verboten","Proibidos"],
+        rule_group_toll:["A pedaggio","Toll","Péage","Peaje","Maut","Portagem"],
+        cond_status_unconditional:["senza condizioni","unconditional","sans condition","sin condiciones","ohne Bedingungen","sem condições"],
+        cond_status_conditional:["con condizioni","conditional","avec conditions","con condiciones","mit Bedingungen","com condições"],
+        cond_status_unknown:["da verificare","to verify","à vérifier","por verificar","zu prüfen","a verificar"],
         existing_repeat_yearly:["Ripetizione annuale","Repeats yearly","Répétition annuelle","Repetición anual","Jährliche Wiederholung","Repetição anual"],
         existing_day_alternation:["Alternanza dei giorni","Day alternation","Alternance des jours","Alternancia de días","Wechsel der Tage","Alternância de dias"],
         existing_calendar_review:["Validità da verificare nel pannello WME","Check time validity in the WME panel","Vérifier la validité dans le panneau WME","Comprueba la validez en el panel de WME","Gültigkeit im WME-Panel prüfen","Verificar a validade no painel do WME"],
-        existing_rules:["Tipi di regole veicolo (non convertite)","Vehicle rule groups (unconverted)","Groupes de règles véhicule (non converties)","Grupos de reglas de vehículo (sin convertir)","Fahrzeugregelgruppen (nicht konvertiert)","Grupos de regras de veículo (não convertidos)"],
-        existing_editability:["Modificabilità","Editability","Modifiabilité","Modificabilidad","Bearbeitbarkeit","Editabilidade"],
+        existing_rules:["Regole veicolo","Vehicle rules","Règles de véhicule","Reglas de vehículo","Fahrzeugregeln","Regras de veículo"],
+        existing_editability:["Modificabile","Editable","Modifiable","Editable","Bearbeitbar","Editável"],
         existing_expired:["Scaduta","Expired","Expirée","Caducada","Abgelaufen","Expirada"],
-        existing_description:["Descrizione","Description","Description","Descripción","Beschreibung","Descrição"],
+        existing_description:["Informazioni aggiuntive","Additional info","Informations complémentaires","Información adicional","Zusätzliche Informationen","Informações adicionais"],
         existing_yes:["Sì","Yes","Oui","Sí","Ja","Sim"],
         existing_no:["No","No","Non","No","Nein","Não"],
         edit_native:["Modifica nel pannello WME","Edit in native WME panel","Modifier dans WME","Editar en el panel WME","Im WME-Panel bearbeiten","Editar no painel WME"],
-        edit_native_hint:["Apre il pannello originale di WME: la procedura guidata non modifica restrizioni esistenti.","Opens the original WME editor; the wizard does not change existing restrictions.","Ouvre l'éditeur natif WME, sans modification guidée.","Abre el editor nativo WME, sin cambiar reglas existentes.","Öffnet den nativen WME-Editor ohne Regeländerung.","Abre o editor nativo WME sem alterar as regras."],
-        conflict_title:["Controllo preventivo conflitti (sola lettura)","Conflict preflight (read-only)","Précontrôle des conflits (lecture seule)","Comprobación de conflictos (solo lectura)","Konfliktprüfung (nur lesbar)","Verificação de conflitos (só leitura)"],
+        edit_native_hint:["Apre il pannello originale di WME.","Opens the original WME editor.","Ouvre l'éditeur natif WME.","Abre el editor nativo WME.","Öffnet den nativen WME-Editor.","Abre o editor nativo WME."],
+        conflict_title:["Controllo conflitti","Conflict check","Contrôle des conflits","Comprobación de conflictos","Konfliktprüfung","Verificação de conflitos"],
         conflict_potential:["Possibile conflitto","Potential conflict","Conflit possible","Posible conflicto","Möglicher Konflikt","Possível conflito"],
         conflict_overlap:["Sovrapposizione da valutare","Overlap requires review","Chevauchement à examiner","Solapamiento por revisar","Überlappung prüfen","Sobreposição a avaliar"],
         conflict_unknown:["Da verificare","Needs verification","À vérifier","Por verificar","Zu überprüfen","Por verificar"],
-        conflict_separate:["Nessuna sovrapposizione rilevata nel confronto verificabile","No overlap found in the verifiable comparison","Aucun chevauchement dans la comparaison vérifiable","Sin solapamiento en la comparación verificable","Keine Überschneidung im prüfbaren Vergleich","Sem sobreposição na comparação verificável"],
+        conflict_separate:["Nessuna sovrapposizione rilevata","No overlap detected","Aucun chevauchement détecté","Sin solapamiento detectado","Keine Überschneidung erkannt","Sem sobreposição detetada"],
         conflict_absent:["Nessuna restrizione esistente da confrontare","No existing restrictions to compare","Aucune restriction à comparer","No hay restricciones que comparar","Keine bestehenden Beschränkungen zum Vergleich","Sem restrições para comparar"],
-        conflict_uncertain:["Il controllo non interpreta ancora tutti i profili veicolo, pass, motori, targhe, i giorni SDK numerici o le ricorrenze. Un risultato favorevole non autorizza il salvataggio.","The check cannot yet interpret all vehicle rules, permits, engines, plates, numeric SDK weekdays or recurrences. A favorable result never permits saving.","Profils véhicule, permis, moteurs, plaques et calendriers partiellement inconnus. Aucune écriture.","Reglas de vehículo, permisos, motores, matrículas y calendarios parcialmente desconocidos. Sin guardado.","Fahrzeugregeln, Berechtigungen, Motoren, Kennzeichen und Kalender nicht vollständig geprüft. Kein Speichern.","Regras de veículos, autorizações, motores, matrículas e calendários ainda parcialmente desconhecidos. Sem gravação."],
+        conflict_uncertain:["Controlla sempre le restrizioni esistenti prima di procedere. Se sono presenti condizioni avanzate o ricorrenze particolari, verifica nel pannello nativo WME.","Always review existing restrictions before proceeding. If advanced conditions or special recurrences are present, check the native WME panel.","Vérifiez toujours les restrictions existantes avant de continuer. En cas de conditions avancées ou récurrences, vérifiez dans WME.","Revisa siempre las restricciones existentes antes de continuar. Si hay condiciones avanzadas o recurrencias, compruébalo en WME.","Prüfe bestehende Beschränkungen immer vor dem Fortfahren. Bei erweiterten Bedingungen oder Wiederholungen im WME-Panel prüfen.","Verifica sempre as restrições existentes antes de avançar. Se existirem condições avançadas ou recorrências, confirma no painel WME."],
         conflict_reason_direction:["Direzioni separate","Separate directions","Directions distinctes","Direcciones separadas","Getrennte Richtungen","Direções separadas"],
         conflict_reason_lane:["Corsie separate","Separate lanes","Voies distinctes","Carriles separados","Getrennte Fahrstreifen","Vias separadas"],
         conflict_reason_time:["Periodi non sovrapposti","Non-overlapping periods","Périodes distinctes","Periodos no superpuestos","Zeitlich getrennt","Períodos sem sobreposição"],
-        conflict_reason_common:["Direzione/corsia/orario potenzialmente coincidenti","Direction/lane/time may coincide","Direction/voie/horaire peuvent coïncider","Dirección/carril/horario pueden coincidir","Richtung/Spur/Zeit können übereinstimmen","Direção/via/horário podem coincidir"],
-        conflict_reason_unknown:["Dati o condizioni SDK insufficienti per escludere sovrapposizioni","SDK data or conditions insufficient to exclude overlaps","Données SDK insuffisantes","Datos SDK insuficientes","SDK-Daten reichen nicht aus","Dados SDK insuficientes"],
+        conflict_reason_common:["Direzione, corsia o orario potenzialmente coincidenti","Direction, lane or time may coincide","Direction, voie ou horaire peuvent coïncider","Dirección, carril u horario pueden coincidir","Richtung, Spur oder Zeit können übereinstimmen","Direção, via ou horário podem coincidir"],
+        conflict_reason_unknown:["Dati o condizioni non verificabili automaticamente: controlla nel pannello WME","Conditions could not be verified automatically: check the WME panel","Conditions non vérifiables automatiquement : vérifiez dans WME","Condiciones no verificables automáticamente: revisa en WME","Bedingungen nicht automatisch prüfbar: im WME-Panel prüfen","Condições não verificáveis automaticamente: verifica no painel WME"],
         conflict_reason_vehicle:["Possibili effetti diversi per uno o più tipi di veicolo","Potentially different effects for one or more vehicle classes","Effets potentiellement différents selon le véhicule","Posibles efectos diferentes por tipo de vehículo","Möglicherweise unterschiedliche Wirkungen je Fahrzeugart","Possíveis efeitos diferentes por tipo de veículo"],
-        vehicle_conflict_title:["Confronto per tipo di veicolo (anteprima)","Vehicle-by-vehicle comparison (preview)","Comparaison par véhicule (aperçu)","Comparación por vehículo (vista previa)","Fahrzeugvergleich (Vorschau)","Comparação por tipo de veículo (prévia)"],
+        vehicle_conflict_title:["Dettaglio per tipo di veicolo","Details by vehicle type","Détail par type de véhicule","Detalle por tipo de vehículo","Details nach Fahrzeugtyp","Detalhe por tipo de veículo"],
         vehicle_existing_effect:["Regola presente","Existing effect","Effet existant","Efecto existente","Bestehende Wirkung","Efeito existente"],
         vehicle_proposed_effect:["Nuova regola","Proposed effect","Nouvel effet","Nuevo efecto","Neue Regelwirkung","Nova regra"],
-        vehicle_same:["Stesso effetto previsto","Same proposed effect","Même effet prévu","Mismo efecto previsto","Gleiche vorgesehene Wirkung","Mesmo efeito previsto"],
+        vehicle_same:["Stesso effetto","Same effect","Même effet","Mismo efecto","Gleiche Wirkung","Mesmo efeito"],
         vehicle_different:["Possibile incompatibilità","Potential incompatibility","Incompatibilité possible","Posible incompatibilidad","Mögliche Unvereinbarkeit","Possível incompatibilidade"],
         vehicle_conditional:["Condizioni ulteriori da verificare","Additional conditions need verification","Conditions supplémentaires à vérifier","Condiciones adicionales por verificar","Zusätzliche Bedingungen prüfen","Condições adicionais a verificar"],
         vehicle_unknown:["Regola veicolo non interpretabile","Vehicle rule not interpretable","Règle véhicule non interprétable","Regla de vehículo no interpretable","Fahrzeugregel nicht interpretierbar","Regra de veículo não interpretável"],
-        vehicle_compare_caution:["Il confronto riguarda solo le quattro categorie, senza garantire che siano mutuamente esclusive (es. Auto private ed elettriche). Non interpreta ancora combinazioni AND/OR, pass, motori, targhe o precedenza fra restrizioni. Nessun esito autorizza il salvataggio.","Only four categories are compared, without assuming they are mutually exclusive (e.g., private and electric). AND/OR conditions, permits, engines, plates and rule precedence remain unverified. No result authorizes saving.","Quatre catégories comparées, sans présumer de leur exclusivité ; conditions et priorité non vérifiées.","Se comparan cuatro categorías sin asumir que son excluyentes; condiciones y precedencia no verificadas.","Vier Kategorien ohne Annahme ihrer Exklusivität; Bedingungen und Vorrang ungeprüft.","Quatro categorias sem assumir exclusividade; condições e precedência não verificadas."],
-        vehicle_compare_unmodeled:["Sono presenti categorie native diverse dalle quattro selezionabili: il confronto non può escludere interazioni.","Existing native rules include other vehicle types: interactions cannot be excluded.","D’autres catégories natives sont présentes ; interactions inconnues.","Existen otras categorías nativas; interacciones desconocidas.","Andere native Fahrzeugarten vorhanden; Wechselwirkungen ungeklärt.","Existem outras categorias nativas; interações desconhecidas."],
-        native_conditions_title:["Dettaglio condizioni native (diagnostica)","Native condition details (diagnostic)","Détail des conditions natives (diagnostic)","Detalle de condiciones nativas (diagnóstico)","Native Bedingungsdetails (Diagnose)","Detalhes das condições nativas (diagnóstico)"],
+        vehicle_compare_caution:["Il confronto riguarda le quattro categorie del wizard. Per combinazioni avanzate o altre categorie di veicoli verifica nel pannello nativo WME.","Comparison covers the four wizard categories. For advanced combinations or other vehicle categories, check the native WME panel.","La comparaison porte sur les quatre catégories de l’assistant. Pour d’autres catégories ou règles avancées, vérifiez dans WME.","La comparación cubre las cuatro categorías del asistente. Para otras categorías o reglas avanzadas, revisa en WME.","Der Vergleich umfasst die vier Assistenten-Kategorien. Für weitere Kategorien oder erweiterte Regeln im WME-Panel prüfen.","A comparação abrange as quatro categorias do assistente. Para outras categorias ou regras avançadas, verifica no painel WME."],
+        vehicle_compare_unmodeled:["Sono presenti altre categorie di veicoli oltre alle quattro del wizard: verifica nel pannello WME.","Other vehicle categories beyond the four wizard ones are present: check the WME panel.","D’autres catégories de véhicules sont présentes : vérifiez dans WME.","Existen otras categorías de vehículos: revisa en WME.","Andere Fahrzeugarten sind vorhanden: im WME-Panel prüfen.","Existem outras categorias de veículos: verifica no painel WME."],
+        native_conditions_title:["Condizioni aggiuntive rilevate","Additional conditions detected","Conditions supplémentaires détectées","Condiciones adicionales detectadas","Zusätzliche Bedingungen erkannt","Condições adicionais detetadas"],
         native_conditions_intro:["Lettura di campi già presenti nel modello SDK. Non deduce precedenze AND/OR o autorizzazioni reali: i valori dei pass e delle targhe non vengono mostrati.","Reading fields already in the SDK model. Does not infer AND/OR precedence or actual permission. Permit IDs and plate values are not displayed.","Champs SDK observés, sans déduire les priorités ; valeurs de permis et plaques masquées.","Campos SDK observados, sin deducir precedencia; permisos y matrículas ocultos.","SDK-Felder ohne Ableitung von Prioritäten; Ausweise und Kennzeichen verborgen.","Campos SDK observados, sem inferir prioridades; autorizações e matrículas ocultadas."],
         native_group:["Gruppo regola","Rule group","Groupe de règle","Grupo de regla","Regelgruppe","Grupo de regra"],
         native_types:["Categorie rilevate","Observed vehicle categories","Catégories observées","Categorías observadas","Beobachtete Fahrzeugarten","Categorias observadas"],
@@ -311,17 +322,17 @@
         blocked_selected_base:["Transito consentito agli altri veicoli per impostazione predefinita","Other vehicle types allowed by default","Les autres véhicules sont autorisés par défaut","Otros vehículos permitidos por defecto","Andere Fahrzeugarten standardmäßig erlaubt","Outros veículos permitidos por predefinição"],
         blocked_only_selected:["Transito vietato esclusivamente ai tipi di veicolo selezionati; gli altri restano autorizzati.","Only selected vehicle types are blocked; others remain allowed.","Seuls les types sélectionnés sont interdits ; les autres sont autorisés.","Solo se prohíben los tipos seleccionados; el resto está permitido.","Nur gewählte Fahrzeugarten gesperrt; andere erlaubt.","Apenas os tipos selecionados proibidos; os restantes permitidos."],
         motor_ban_all:["Tutte le motociclette selezionate sono vietate, senza distinzioni di motore.","All selected motorcycles are prohibited regardless of engine.","Toutes les motos sélectionnées sont interdites, sans condition moteur.","Todas las motos seleccionadas están prohibidas, sin condición de motor.","Alle gewählten Motorräder sind unabhängig vom Motor gesperrt.","Todas as motas selecionadas são proibidas independentemente do motor."],
-        motor_ban_conditional:["Solo le motociclette che soddisfano le condizioni motore indicate saranno vietate (anteprima sperimentale).","Only motorcycles matching engine conditions are prohibited (experimental preview).","Seules les motos correspondant aux conditions moteur sont interdites (aperçu).","Solo motos con las condiciones de motor indicadas están prohibidas (vista previa).","Nur Motorräder mit den Motorbedingungen sind gesperrt (Vorschau).","Só as motas com as condições do motor são proibidas (pré-visualização)."],
+        motor_ban_conditional:["Solo le motociclette che soddisfano le condizioni motore indicate saranno vietate.","Only motorcycles matching engine conditions are prohibited.","Seules les motos correspondant aux conditions moteur sont interdites.","Solo motos con las condiciones de motor indicadas están prohibidas.","Nur Motorräder mit den Motorbedingungen sind gesperrt.","Só as motas com as condições do motor são proibidas."],
         toll_preview:["Veicoli esentati dal pedaggio","Vehicles exempt from toll","Véhicules exonérés de péage","Vehículos exentos de peaje","Von der Maut ausgenommene Fahrzeuge","Veículos isentos de portagem"],
         toll_vehicle_step:["Quali veicoli vuoi esentare dal pedaggio?","Which vehicles should be exempt from tolls?","Quels véhicules exempter du péage ?","¿Qué vehículos quieres eximir del peaje?","Welche Fahrzeuge sollen von der Maut befreit werden?","Que veículos pretende isentar da portagem?"],
         toll_schedule:["Date e fasce orarie dell'esenzione dal pedaggio","Toll exemption dates and times","Dates et horaires d'exemption de péage","Fechas y horarios de exención del peaje","Daten und Uhrzeiten der Mautbefreiung","Datas e horários da isenção de portagem"],
         green_schedule:["Date e fasce orarie del transito consentito","Dates and times of permitted traffic","Dates et horaires de circulation autorisée","Fechas y horarios del tráfico permitido","Zeiten der erlaubten Durchfahrt","Datas e horários da circulação autorizada"],
         green_schedule_intro:["Imposta date, giorni e fasce orarie per i veicoli autorizzati e le loro condizioni (pass, occupanti).","Set dates, weekdays and time ranges for authorized vehicles and their conditions (permits, occupancy).","Définissez les dates, jours et horaires pour les véhicules autorisés et leurs conditions (permis, occupants).","Indica fechas, días y horarios para los vehículos autorizados y sus condiciones (permisos, ocupantes).","Lege Daten, Wochentage und Zeiten für zugelassene Fahrzeuge und deren Bedingungen (Ausweis, Insassen) fest.","Define datas, dias e horários para os veículos autorizados e respetivas condições (autorizações, ocupantes)."],
-        budget_heading:["Controllo preliminare SAFE20","Preliminary SAFE20 check","Vérification préliminaire SAFE20","Comprobación preliminar SAFE20","Vorläufige SAFE20-Prüfung","Verificação preliminar SAFE20"],
-        before_after_title:["Prima/Dopo (bozza in sola lettura)","Before/After (read-only draft)","Avant/Après (brouillon en lecture seule)","Antes/Después (borrador de solo lectura)","Vorher/Nachher (Entwurf im Lesemodus)","Antes/Depois (rascunho só de leitura)"],
+        budget_heading:["Controllo SAFE20","SAFE20 check","Vérification SAFE20","Comprobación SAFE20","SAFE20-Prüfung","Verificação SAFE20"],
+        before_after_title:["Riepilogo Prima/Dopo","Before/After summary","Résumé Avant/Après","Resumen Antes/Después","Vorher/Nachher-Übersicht","Resumo Antes/Depois"],
         before_after_before:["Prima","Before","Avant","Antes","Vorher","Antes"],
-        before_after_after:["Dopo previsto","Proposed after","Après prévu","Después previsto","Geplantes Nachher","Depois previsto"],
-        before_after_retained:["Restrizioni da conservare nella bozza","Restrictions to retain in the draft","Restrictions à conserver dans le brouillon","Restricciones que se conservarían en el borrador","Im Entwurf zu erhaltende Beschränkungen","Restrições a conservar no rascunho"],
+        before_after_after:["Dopo","After","Après","Después","Nachher","Depois"],
+        before_after_retained:["Restrizioni mantenute","Kept restrictions","Restrictions conservées","Restricciones conservadas","Erhaltene Beschränkungen","Restrições mantidas"],
         before_after_unknown:["Elenco delle restrizioni da conservare non disponibile.","List of restrictions to retain unavailable.","Liste des restrictions à conserver indisponible.","Lista de restricciones que se conservarían no disponible.","Liste der zu erhaltenden Beschränkungen nicht verfügbar.","Lista de restrições a conservar indisponível."],
         before_after_addition:["Aggiunta prevista","Proposed addition","Ajout prévu","Adición prevista","Geplanter Zusatz","Adição prevista"],
         plan_title:["Verifica prima di applicare","Pre-apply check","Vérification avant application","Comprobación antes de aplicar","Prüfung vor dem Anwenden","Verificação antes de aplicar"],
@@ -395,29 +406,29 @@
         calendar_read_different:["Differenze nei campi del calendario","Calendar fields differ","Les champs du calendrier diffèrent","Los campos del calendario difieren","Kalenderfelder unterscheiden sich","Os campos do calendário diferem"],
         calendar_read_unknown:["Confronto del calendario incompleto","Calendar comparison incomplete","Comparaison du calendrier incomplète","Comparación del calendario incompleta","Kalendervergleich unvollständig","Comparação do calendário incompleta"],
         calendar_recorded_zone:["Fuso orario registrato nelle fasce esistenti","Time zone recorded in existing periods","Fuseau horaire enregistré dans les plages existantes","Zona horaria registrada en los intervalos existentes","Gespeicherte Zeitzone der vorhandenen Zeitfenster","Fuso horário registado nos períodos existentes"],
-        calendar_draft_zone:["Fuso orario della bozza","Draft time zone","Fuseau horaire du brouillon","Zona horaria del borrador","Zeitzone des Entwurfs","Fuso horário do rascunho"],
-        calendar_zone_unset:["Non impostato","Unset","Non défini","Sin definir","Nicht eingestellt","Por definir"],
+        calendar_draft_zone:["Fuso orario","Time zone","Fuseau horaire","Zona horaria","Zeitzone","Fuso horário"],
+        calendar_zone_unset:["Predefinito di WME","WME default","Par défaut WME","Predeterminada de WME","WME-Standard","Predefinido do WME"],
         budget_existing:["Restrizioni già presenti","Existing restrictions","Restrictions existantes","Restricciones existentes","Bestehende Beschränkungen","Restrições existentes"],
         budget_existing_frames:["Definizioni temporali già presenti","Existing time-frame definitions","Définitions horaires existantes","Definiciones temporales existentes","Bestehende Zeitdefinitionen","Definições temporais existentes"],
         budget_new:["Restrizioni proposte","Proposed restrictions","Restrictions proposées","Restricciones propuestas","Vorgeschlagene Beschränkungen","Restrições propostas"],
         budget_total:["Totale previsto restrizioni / fasce","Projected total restrictions / frames","Total prévu restrictions / plages","Total previsto restricciones / intervalos","Geplante Gesamtzahl Beschränkungen / Zeitfenster","Total previsto restrições / intervalos"],
         budget_within:["La stima rientra nel limite SAFE20 (max 20).","Estimate is within SAFE20 (max 20).","Estimation dans la limite SAFE20 (max 20).","Estimación dentro de SAFE20 (máx. 20).","Schätzung innerhalb SAFE20 (max. 20).","Estimativa dentro de SAFE20 (máx. 20)."],
         budget_over:["La stima supera SAFE20 (max 20): prima dell'applicazione occorre ridurre gli elementi o rivedere l'operazione.","Estimate exceeds SAFE20 (max 20); reduce elements or revise the operation before applying.","Estimation au-dessus de SAFE20 (max 20) : réduire les éléments.","Estimación supera SAFE20 (máx. 20): reduce elementos.","SAFE20 (max. 20) überschritten: Elemente reduzieren.","Estimativa ultrapassa SAFE20 (máx. 20): reduza os elementos."],
-        budget_unknown:["Stima non disponibile: dati delle restrizioni esistenti assenti o incompleti. Nessuna ipotesi sui valori mancanti.","Estimate unavailable: existing restriction data missing or incomplete. No assumptions about missing values.","Estimation indisponible : données des restrictions incomplètes.","Estimación no disponible: faltan datos.","Schätzung nicht verfügbar: Bestandsdaten fehlen.","Estimativa indisponível: dados existentes incompletos."],
-        budget_assumption:["Conteggio conservativo: si mantengono le restrizioni presenti e si ipotizza una nuova restrizione per ogni fascia. I limiti vanno ricontrollati sul piano di modifica completo della stabile.","Conservative assumption: retain existing restrictions and add one new restriction per time frame. Recheck against the stable full-operation plan.","Hypothèse prudente : conserver les restrictions et ajouter une restriction par plage.","Supuesto conservador: conservar restricciones y añadir una por franja.","Vorsichtige Annahme: bestehende Regeln plus eine neue Regel je Zeitfenster.","Hipótese prudente: manter restrições e adicionar uma por intervalo."],
+        budget_unknown:["Stima non disponibile: dati delle restrizioni esistenti assenti o incompleti.","Estimate unavailable: existing restriction data missing or incomplete.","Estimation indisponible : données des restrictions incomplètes.","Estimación no disponible: faltan datos.","Schätzung nicht verfügbar: Bestandsdaten fehlen.","Estimativa indisponível: dados existentes incompletos."],
+        budget_assumption:["Conteggio prudente: si mantengono le restrizioni presenti e si aggiunge una nuova restrizione per ogni fascia.","Conservative count: retain existing restrictions and add one new restriction per time frame.","Comptage prudent : conserver les restrictions et ajouter une restriction par plage.","Conteo prudente: conservar restricciones y añadir una por franja.","Vorsichtige Zählung: bestehende Regeln plus eine neue Regel je Zeitfenster.","Contagem prudente: manter restrições e adicionar uma por intervalo."],
         toll_schedule_intro:["Le fasce orarie si applicano all'esenzione dei veicoli scelti. Gli altri restano soggetti al pedaggio.","Time ranges apply to the selected exempt vehicles. All other vehicles remain subject to toll.","Les plages horaires s’appliquent aux véhicules exemptés. Les autres restent soumis au péage.","Las franjas horarias se aplican a los vehículos exentos. Los demás siguen sujetos al peaje.","Die Zeitfenster gelten für die befreiten Fahrzeuge. Alle anderen bleiben mautpflichtig.","Os horários aplicam-se aos veículos isentos. Os restantes continuam sujeitos a portagem."],
         toll_auto_flag:["Strada a pedaggio: attivazione prevista automaticamente","Toll road: automatic activation planned","Route à péage : activation automatique prévue","Vía de peaje: activación automática prevista","Mautstraße: automatische Aktivierung vorgesehen","Estrada com portagem: ativação automática prevista"],
         toll_both_directions:["L'attributo Strada a pedaggio sarà impostato su ENTRAMBE le direzioni del segmento, anche se l'esenzione riguarda un solo senso.","The toll-road flag will apply to BOTH segment directions, even if the exemption is one-way.","Le péage s'appliquera aux DEUX sens du segment, même si l'exemption est unidirectionnelle.","El peaje se aplicará a AMBOS sentidos, incluso con exención unidireccional.","Das Maut-Attribut gilt für BEIDE Fahrtrichtungen, selbst bei einseitiger Befreiung.","A portagem aplica-se aos DOIS sentidos do segmento, mesmo com isenção num sentido."],
-        toll_activation_pending:["Anteprima: hasToll = true. Verrà predisposto insieme all'esenzione al momento dell'applicazione guidata; questa Alpha non modifica WME.","Preview: hasToll = true. Intended for guided application together with exemption; this Alpha does not edit WME.","Aperçu : hasToll = true ; aucune modification dans cette Alpha.","Vista previa: hasToll = true; esta Alpha no modifica WME.","Vorschau: hasToll = true; diese Alpha bearbeitet WME nicht.","Pré-visualização: hasToll = true; esta Alpha não altera o WME."],
+        toll_activation_pending:["Opzione strada a pedaggio da verificare nel pannello WME.","Toll-road option to verify in the WME panel.","Option route à péage à vérifier dans WME.","Opción de vía de peaje por verificar en WME.","Mautstraßen-Option im WME-Panel prüfen.","Opção de estrada com portagem a verificar no painel WME."],
         toll_nonexempt:["Gli altri veicoli restano soggetti al pedaggio.","All other vehicles remain subject to toll.","Les autres véhicules restent soumis au péage.","Los demás vehículos pagan peaje.","Andere Fahrzeuge bleiben mautpflichtig.","Os outros veículos continuam sujeitos a portagem."],
         others_blocked:["Ogni altro traffico rimane vietato.","All other traffic remains prohibited.","Toute autre circulation reste interdite.","El resto del tráfico sigue prohibido.","Alle anderen Fahrzeuge bleiben gesperrt.","Todo o restante tráfego continua proibido."],
-        criteria_unverified:["La combinazione tra categorie, pass e occupanti è ancora una bozza: AND/OR e compatibilità locali non verificati.","Combining vehicle types, permits and occupancy is still a draft: AND/OR and local eligibility are unverified.","Combinaison des critères à vérifier (ET/OU et règles locales).","Combinación de criterios sin verificar (Y/O y normas locales).","Kombination der Kriterien noch ungeprüft (UND/ODER, Länderregeln).","Combinação de critérios por verificar (E/OU e regras locais)."],
+        criteria_unverified:["Verifica le combinazioni di categorie, pass e occupanti prima di applicare.","Review vehicle category, permit and occupancy combinations before applying.","Vérifiez les combinaisons de catégories, permis et occupants avant d’appliquer.","Revisa las combinaciones de categorías, permisos y ocupantes antes de aplicar.","Prüfe Fahrzeug-, Berechtigungs- und Insassenkombinationen vor dem Anwenden.","Verifica as combinações de categorias, autorizações e ocupantes antes de aplicar."],
         vehicles_toll:["Seleziona almeno un tipo di veicolo esente dal pedaggio.","Select at least one vehicle type to exempt from the toll.","Choisissez au moins un type de véhicule exempté du péage.","Selecciona al menos un tipo de vehículo exento del peaje.","Wähle mindestens eine von der Maut befreite Fahrzeugart.","Seleciona pelo menos um tipo de veículo isento da portagem."],
-        vehicles_unknown:["Elenco limitato a quattro categorie: Auto private, Veicoli elettrici, Motociclette e Taxi. La disponibilità locale delle combinazioni resta da verificare. Nessuna modifica alla mappa.","List limited to four categories: private cars, electric vehicles, motorcycles and taxis. Local rule eligibility is unverified. No map changes.","Liste limitée à quatre catégories : voitures privées, véhicules électriques, motos et taxis. Compatibilité locale non vérifiée. Aucune modification.","Lista limitada a cuatro categorías: coches particulares, vehículos eléctricos, motocicletas y taxis. Compatibilidad local sin verificar. Sin cambios.","Liste auf vier Kategorien begrenzt: private Pkw, Elektrofahrzeuge, Motorräder und Taxis. Lokale Zulässigkeit ungeprüft. Keine Änderungen.","Lista limitada a quatro categorias: automóveis particulares, veículos elétricos, motociclos e táxis. Disponibilidade local por verificar. Sem alterações."],
+        vehicles_unknown:["Categorie disponibili: Auto private, Veicoli elettrici, Motociclette e Taxi.","Available categories: private cars, electric vehicles, motorcycles and taxis.","Catégories disponibles : voitures privées, véhicules électriques, motos et taxis.","Categorías disponibles: coches particulares, vehículos eléctricos, motocicletas y taxis.","Verfügbare Kategorien: private Pkw, Elektrofahrzeuge, Motorräder und Taxis.","Categorias disponíveis: automóveis particulares, veículos elétricos, motociclos e táxis."],
         select_vehicle:["Seleziona almeno un veicolo per questo tipo di restrizione.","Select at least one vehicle for this restriction type.","Sélectionnez au moins un véhicule pour ce type de restriction.","Selecciona al menos un vehículo para este tipo de restricción.","Wähle mindestens eine Fahrzeugart für diese Beschränkung.","Seleciona pelo menos um veículo para este tipo de restrição."],
         rule_preview:["Regola principale","Default behavior","Règle principale","Regla principal","Grundregel","Regra principal"],
-        summary:["Riepilogo di prova","Test summary","Résumé de test","Resumen de prueba","Testübersicht","Resumo de teste"],
-        advanced:["Condizioni avanzate (anteprima)","Advanced conditions (preview)","Conditions avancées (aperçu)","Condiciones avanzadas (vista previa)","Erweiterte Bedingungen (Vorschau)","Condições avançadas (pré-visualização)"],
+        summary:["Riepilogo","Summary","Résumé","Resumen","Übersicht","Resumo"],
+        advanced:["Condizioni aggiuntive","Additional conditions","Conditions supplémentaires","Condiciones adicionales","Zusätzliche Bedingungen","Condições adicionais"],
         advanced_allowed_intro:["Per ogni tipo di veicolo scegli se sono necessari un pass o un numero minimo di occupanti. Senza condizioni aggiuntive, il veicolo è autorizzato direttamente.","For each vehicle type, choose whether a permit or minimum occupancy is required. With neither selected, access is unconditional.","Pour chaque véhicule, choisissez permis ou occupants. Sans condition, accès direct.","Para cada tipo de vehículo, selecciona permiso u ocupantes. Sin condiciones, acceso directo.","Für jeden Fahrzeugtyp Berechtigung oder Insassen wählen. Ohne Bedingungen direkte Zulassung.","Para cada veículo, selecione autorização ou ocupantes. Sem condições, acesso direto."],
         requires_pass:["Richiede un pass","Requires a permit","Permis obligatoire","Requiere un permiso","Berechtigung erforderlich","Requer autorização"],
         requires_occupancy:["Richiede un numero minimo di occupanti","Requires minimum occupancy","Occupants minimum requis","Requiere ocupantes mínimos","Mindestinsassen erforderlich","Requer ocupação mínima"],
@@ -426,16 +437,16 @@
         missing_vehicle_pass:["Seleziona almeno un pass per questo veicolo.","Select at least one permit for this vehicle.","Sélectionnez au moins un permis pour ce véhicule.","Selecciona al menos un permiso para este vehículo.","Wähle mindestens eine Berechtigung für dieses Fahrzeug.","Selecione pelo menos uma autorização para este veículo."],
         missing_vehicle_occupancy:["Indica almeno 2 occupanti per questo veicolo.","Enter at least 2 occupants for this vehicle.","Saisissez au moins 2 occupants pour ce véhicule.","Indica al menos 2 ocupantes para este vehículo.","Mindestens 2 Insassen für dieses Fahrzeug eingeben.","Indique pelo menos 2 ocupantes para este veículo."],
         vehicle_rules_summary:["Condizioni per ciascun veicolo autorizzato","Conditions for each authorized vehicle","Conditions pour chaque véhicule autorisé","Condiciones para cada vehículo autorizado","Bedingungen für jedes zugelassene Fahrzeug","Condições por veículo autorizado"],
-        both_conditions:["Per questo veicolo sono richiesti sia il pass sia il numero minimo di occupanti (combinazione da verificare in WME).","Both permit and occupancy are required for this vehicle (verify in WME).","Permis et occupants requis pour ce véhicule (à vérifier dans WME).","Permiso y ocupantes requeridos para este vehículo (verificar en WME).","Berechtigung und Insassen erforderlich (in WME prüfen).","Autorização e ocupação exigidas para este veículo (verificar no WME)."],
-        country_permits:["Pass disponibili nell'elenco del Paese","Permits listed for the segment country","Permis listés pour ce pays","Permisos listados para el país","Berechtigungen des Landes","Autorizações listadas para o país"],
+        both_conditions:["Per questo veicolo sono richiesti sia il pass sia il numero minimo di occupanti.","Both permit and minimum occupancy are required for this vehicle.","Permis et nombre minimal d’occupants requis pour ce véhicule.","Se requieren permiso y ocupantes mínimos para este vehículo.","Für dieses Fahrzeug sind Berechtigung und Mindestinsassen erforderlich.","São exigidos autorização e ocupação mínima para este veículo."],
+        country_permits:["Pass disponibili per questo Paese","Permits available for this country","Permis disponibles pour ce pays","Permisos disponibles para este país","Verfügbare Berechtigungen für dieses Land","Autorizações disponíveis para este país"],
         permit_search:["Cerca un pass","Search for a permit","Rechercher un permis","Buscar un permiso","Berechtigung suchen","Pesquisar uma autorização"],
         permit_search_placeholder:["Digita il nome del pass...","Type a permit name...","Saisissez un nom de permis...","Escribe el nombre del permiso...","Name der Berechtigung eingeben...","Introduza o nome da autorização..."],
         permit_search_empty:["Nessun pass corrispondente","No matching permits","Aucun permis correspondant","No se encontraron permisos","Keine passenden Berechtigungen","Nenhuma autorização correspondente"],
         permit_selected_count:["Pass selezionati","Selected permits","Permis sélectionnés","Permisos seleccionados","Ausgewählte Berechtigungen","Autorizações selecionadas"],
-        permits_missing:["Elenco pass non disponibile tramite SDK.","SDK permit list unavailable.","Liste de permis SDK indisponible.","Lista SDK no disponible.","SDK-Liste nicht verfügbar.","Lista SDK indisponível."],
-        permits_empty:["Nessun pass restituito dallo SDK.","No permits returned by the SDK.","Aucun permis retourné.","El SDK no devuelve permisos.","Keine Berechtigungen gefunden.","Nenhuma autorização devolvida."],
-        permit_note:["La presenza nell'elenco non prova che il pass sia utilizzabile nella restrizione.","Listing does not prove the permit can be used here.","La liste ne garantit pas l'admissibilité.","La lista no garantiza compatibilidad.","Listeneintrag garantiert keine Verwendbarkeit.","A lista não garante elegibilidade."],
-        plate_note:["Regole sulle targhe: non selezionabili in questa Alpha; verificare disponibilità per Paese e opzioni native.","License plate rules: unavailable in this Alpha pending country and native WME verification.","Plaques : indisponibles avant vérification par pays dans WME.","Matrículas: no disponibles hasta verificar el país en WME.","Kennzeichenregeln: bis zur Prüfung des Landes in WME nicht verfügbar.","Regras de matrícula: indisponíveis até verificação por país no WME."],
+        permits_missing:["Elenco pass non disponibile.","Permit list unavailable.","Liste de permis indisponible.","Lista de permisos no disponible.","Berechtigungsliste nicht verfügbar.","Lista de autorizações indisponível."],
+        permits_empty:["Nessun pass disponibile per questo Paese.","No permits available for this country.","Aucun permis disponible pour ce pays.","No hay permisos disponibles para este país.","Keine Berechtigungen für dieses Land verfügbar.","Nenhuma autorização disponível para este país."],
+        permit_note:["Seleziona il pass corretto per la zona interessata.","Select the appropriate permit for this area.","Sélectionnez le permis adapté à cette zone.","Selecciona el permiso adecuado para esta zona.","Wähle die passende Berechtigung für diesen Bereich.","Seleciona a autorização adequada para esta zona."],
+        plate_note:["Regole sulle targhe disponibili solo nei Paesi supportati da Waze.","License plate rules are available only in Waze-supported countries.","Règles de plaques disponibles uniquement dans les pays pris en charge par Waze.","Reglas de matrículas disponibles solo en países compatibles con Waze.","Kennzeichenregeln sind nur in von Waze unterstützten Ländern verfügbar.","Regras de matrícula disponíveis apenas nos países suportados pelo Waze."],
         no_condition:["Nessuna","None","Aucune","Ninguna","Keine","Nenhuma"],
         motorcycle_step:["Condizioni motore per motociclette","Motorcycle engine conditions","Conditions moteur pour motos","Condiciones de motor para motocicletas","Motorrad-Motorbedingungen","Condições de motor para motociclos"],
         motor_select_fuel:["Carburante","Fuel powered","À carburant","Combustible","Verbrennungsmotor","Combustível"],
@@ -507,7 +518,7 @@
         preset_name_placeholder:["Nome del preset...","Preset name...","Nom du préréglage...","Nombre del preajuste...","Name der Vorlage...","Nome da predefinição..."],
         preset_none_saved:["Nessun preset locale salvato.","No local presets saved.","Aucun préréglage local enregistré.","No hay preajustes locales guardados.","Keine lokalen Vorlagen gespeichert.","Nenhuma predefinição local guardada."],
         preset_save_segment_btn:["Salva dal segmento","Save from segment","Enregistrer du segment","Guardar del segmento","Vom Segment speichern","Guardar do segmento"],
-        preset_save_draft_title:["Salva questa bozza come preset locale","Save this draft as a local preset","Enregistrer ce brouillon en préréglage local","Guardar este borrador como preajuste local","Diesen Entwurf als lokale Vorlage speichern","Guardar este rascunho como predefinição local"],
+        preset_save_draft_title:["Salva questa configurazione come preset locale","Save this configuration as a local preset","Enregistrer cette configuration en préréglage local","Guardar esta configuración como preajuste local","Diese Konfiguration als lokale Vorlage speichern","Guardar esta configuração como predefinição local"],
         preset_save_draft_btn:["Salva preset","Save preset","Enregistrer préréglage","Guardar preajuste","Vorlage speichern","Guardar predefinição"],
         preset_preview_apply_btn:["Anteprima e applica","Preview and apply","Aperçu et appliquer","Vista previa y aplicar","Vorschau und anwenden","Pré-visualizar e aplicar"],
         preset_rename_btn:["Rinomina","Rename","Renommer","Renombrar","Umbenennen","Renomear"],
@@ -5122,31 +5133,84 @@
     const node = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     function button(text, handler) { const b = node("button",text); b.type="button"; b.addEventListener("click",handler); b.style.cssText="padding:8px 12px;border:1px solid #9ca3af;border-radius:6px;background:#eff6ff;color:#174c86;cursor:pointer;font:inherit;"; return b; }
     const panelSectionOpen = { presets: false, calendars: false, backup: false };
+    let floatTipEl = null;
+    let floatTipBound = false;
+    function hideFloatingTooltip() {
+        if (!floatTipEl) return;
+        floatTipEl.dataset.visible = "false";
+        floatTipEl.style.left = "-9999px";
+        floatTipEl.style.top = "-9999px";
+    }
+    function showFloatingTooltip(target) {
+        const text = target?.getAttribute?.("data-rm-tip") || target?.dataset?.rmTip;
+        if (!text || typeof target?.getBoundingClientRect !== "function") return;
+        ensureGuidedStyles();
+        if (!floatTipEl) {
+            floatTipEl = node("div");
+            floatTipEl.id = ID + "-tooltip";
+            floatTipEl.className = "rmg-float-tip";
+            floatTipEl.setAttribute("role", "tooltip");
+        }
+        const host = target.closest?.("dialog") || document.body;
+        if (host && floatTipEl.parentElement !== host) host.append(floatTipEl);
+        floatTipEl.textContent = text;
+        floatTipEl.dataset.pos = "bottom";
+        floatTipEl.style.left = "8px";
+        floatTipEl.style.top = "8px";
+        floatTipEl.dataset.visible = "true";
+        const rect = target.getBoundingClientRect();
+        const tipRect = typeof floatTipEl.getBoundingClientRect === "function"
+            ? floatTipEl.getBoundingClientRect()
+            : { width: 220, height: 48 };
+        const vw = Math.max(240, Number(page?.innerWidth || (typeof window !== "undefined" ? window.innerWidth : 1024)) || 1024);
+        const vh = Math.max(240, Number(page?.innerHeight || (typeof window !== "undefined" ? window.innerHeight : 768)) || 768);
+        const tipW = Math.min(260, Math.max(120, tipRect.width || 220));
+        const tipH = Math.max(28, tipRect.height || 44);
+        const centerX = rect.left + (rect.width || 0) / 2;
+        const left = Math.max(8, Math.min(vw - tipW - 8, centerX - tipW / 2));
+        let pos = "bottom";
+        let top = rect.bottom + 9;
+        if (top + tipH > vh - 8 && rect.top - tipH - 9 >= 8) {
+            pos = "top";
+            top = rect.top - tipH - 9;
+        } else if (top + tipH > vh - 8) {
+            top = Math.max(8, vh - tipH - 8);
+        }
+        const arrowX = Math.max(12, Math.min(tipW - 12, centerX - left));
+        floatTipEl.dataset.pos = pos;
+        floatTipEl.style.left = Math.round(left) + "px";
+        floatTipEl.style.top = Math.round(top) + "px";
+        if (typeof floatTipEl.style?.setProperty === "function") {
+            floatTipEl.style.setProperty("--rmg-arrow-x", Math.round(arrowX) + "px");
+        }
+    }
     function ensureGuidedStyles() {
-        if (document.getElementById(ID + "-styles")) return;
-        const st = node("style");
-        st.id = ID + "-styles";
-        st.textContent =
-            `.rmg-tip{position:relative;}`+
-            `.rmg-tip::before{content:"";position:absolute;left:12px;top:calc(100% + 2px);border:5px solid transparent;`+
-            `border-bottom-color:#1e293b;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s ease;z-index:10000;}`+
-            `.rmg-tip::after{content:attr(data-rm-tip);position:absolute;left:0;top:calc(100% + 12px);`+
-            `min-width:170px;max-width:245px;width:max-content;padding:7px 10px;border-radius:8px;background:#1e293b;color:#f8fafc;`+
-            `font:500 11.5px/1.38 system-ui,sans-serif;white-space:normal;text-align:left;box-shadow:0 6px 16px rgba(15,23,42,.3);`+
-            `pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s ease;z-index:10000;}`+
-            `.rmg-tip:hover::before,.rmg-tip:focus-visible::before,.rmg-tip:hover::after,.rmg-tip:focus-visible::after{opacity:1;visibility:visible;}`+
-            `.rmg-help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;`+
-            `border-radius:50%;background:#e2e8f0;color:#334155;font:700 11px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;}`+
-            `.rmg-help::before{left:3px;}`+
-            `.rmg-help::after{left:-12px;}`+
-            `.rmg-accordion>summary .rmg-help::before{left:auto;right:3px;}`+
-            `.rmg-accordion>summary .rmg-help::after{left:auto;right:-4px;}`+
-            `.rmg-help:hover,.rmg-help:focus-visible{background:#2563eb;color:#fff;outline:none;}`+
-            `.rmg-accordion{margin-top:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;}`+
-            `.rmg-accordion>summary{padding:8px 10px;font-weight:700;font-size:13px;color:#1e293b;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;}`+
-            `.rmg-accordion>summary::-webkit-details-marker{display:none;}`+
-            `.rmg-accordion-body{padding:0 10px 10px;}`;
-        (document.head || document.body)?.append(st);
+        if (!document.getElementById(ID + "-styles")) {
+            const st = node("style");
+            st.id = ID + "-styles";
+            st.textContent =
+                `.rmg-float-tip{position:fixed;z-index:2147483647;min-width:150px;max-width:260px;padding:8px 10px;border-radius:8px;`+
+                `background:#1e293b;color:#f8fafc;font:500 12px/1.4 system-ui,sans-serif;white-space:normal;text-align:left;`+
+                `box-shadow:0 8px 20px rgba(15,23,42,.34);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .1s ease;}`+
+                `.rmg-float-tip[data-visible="true"]{opacity:1;visibility:visible;}`+
+                `.rmg-float-tip::before{content:"";position:absolute;left:var(--rmg-arrow-x,16px);transform:translateX(-50%);`+
+                `border:6px solid transparent;pointer-events:none;}`+
+                `.rmg-float-tip[data-pos="bottom"]::before{bottom:100%;border-bottom-color:#1e293b;}`+
+                `.rmg-float-tip[data-pos="top"]::before{top:100%;border-top-color:#1e293b;}`+
+                `.rmg-help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;`+
+                `border-radius:50%;background:#e2e8f0;color:#334155;font:700 11px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;}`+
+                `.rmg-help:hover,.rmg-help:focus-visible{background:#2563eb;color:#fff;outline:none;}`+
+                `.rmg-accordion{margin-top:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;}`+
+                `.rmg-accordion>summary{padding:8px 10px;font-weight:700;font-size:13px;color:#1e293b;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;}`+
+                `.rmg-accordion>summary::-webkit-details-marker{display:none;}`+
+                `.rmg-accordion-body{padding:0 10px 10px;}`;
+            (document.head || document.body)?.append(st);
+        }
+        if (!floatTipBound && typeof document.addEventListener === "function") {
+            floatTipBound = true;
+            document.addEventListener("scroll", hideFloatingTooltip, true);
+            document.addEventListener("keydown", ev => { if (ev?.key === "Escape") hideFloatingTooltip(); });
+        }
     }
     function attachTooltip(el, tipKey) {
         if (!el || !tipKey) return el;
@@ -5154,6 +5218,13 @@
         el.dataset.rmTip = text;
         el.setAttribute("data-rm-tip", text);
         el.className = el.className ? el.className + " rmg-tip" : "rmg-tip";
+        if (typeof el.addEventListener === "function") {
+            el.addEventListener("mouseenter", () => showFloatingTooltip(el));
+            el.addEventListener("focusin", () => showFloatingTooltip(el));
+            el.addEventListener("mouseleave", hideFloatingTooltip);
+            el.addEventListener("focusout", hideFloatingTooltip);
+            el.addEventListener("click", hideFloatingTooltip);
+        }
         return el;
     }
     function infoTipBadge(tipKey) {
@@ -5168,6 +5239,78 @@
         const h = node(tag, titleText);
         if (tipKey) h.append(infoTipBadge(tipKey));
         return h;
+    }
+    function formatDefaultRuleLabel(code) {
+        if (code === "BLOCKED") return tr("rule_default_blocked");
+        if (code === "FREE") return tr("rule_default_free");
+        if (code === "TOLL") return tr("rule_default_toll");
+        return code || tr("unknown");
+    }
+    function formatDirectionLabel(code) {
+        if (code === "FWD" || code === "REV" || code === "BOTH") return tr(code);
+        return code || tr("unknown");
+    }
+    function formatLaneScopeLabel(code) {
+        if (code === "WHOLE_SEGMENT" || code === "ALL") return tr("segment");
+        if (code === "LEFT_LANE" || code === "LEFT") return tr("left");
+        if (code === "MIDDLE_LANE" || code === "MIDDLE") return tr("center");
+        if (code === "RIGHT_LANE" || code === "RIGHT") return tr("right");
+        return code || tr("unknown");
+    }
+    function formatLaneTypeLabel(code) {
+        const uiKey = LANE_TYPE_FROM_SDK[code];
+        return uiKey ? tr(uiKey) : (code || tr("unknown"));
+    }
+    function formatVehicleRuleGroupLabel(code) {
+        if (code === "FREE") return tr("rule_group_free");
+        if (code === "BLOCKED") return tr("rule_group_blocked");
+        if (code === "TOLL") return tr("rule_group_toll");
+        return code || tr("unknown");
+    }
+    function formatVehicleEffectLabel(code) {
+        if (code === "BLOCKED") return tr("rule_default_blocked");
+        if (code === "FREE") return tr("rule_default_free");
+        if (code === "TOLL") return tr("rule_default_toll");
+        if (code === "UNKNOWN") return tr("unknown");
+        return code || tr("unknown");
+    }
+    function formatConditionStatusLabel(status) {
+        if (status === "UNCONDITIONAL") return tr("cond_status_unconditional");
+        if (status === "CONDITIONAL") return tr("cond_status_conditional");
+        return tr("cond_status_unknown");
+    }
+    function formatExistingWeekdays(weekdays) {
+        if (Array.isArray(weekdays)) {
+            if (!weekdays.length) return tr("unknown");
+            const known = weekdays.filter(d => WEEKDAYS.includes(d));
+            if (known.length === WEEKDAYS.length && new Set(known).size === WEEKDAYS.length) {
+                return tr("existing_every_day");
+            }
+            if (known.length === weekdays.length) {
+                return WEEKDAYS.filter(d => known.includes(d)).map(tr).join(", ");
+            }
+            return weekdays.map(d => WEEKDAYS.includes(d) ? tr(d) : String(d)).join(", ");
+        }
+        return weekdays ? String(weekdays) : tr("unknown");
+    }
+    function formatExistingTimeFrame(frame) {
+        const parts = [];
+        if (frame.startDate || frame.endDate) {
+            parts.push((frame.startDate || "…") + " → " + (frame.endDate || "…"));
+        } else {
+            parts.push(tr("existing_all_dates"));
+        }
+        if (frame.fromTime || frame.toTime) {
+            parts.push((frame.fromTime || "…") + " – " + (frame.toTime || "…"));
+        } else {
+            parts.push(tr("schedule_all_day"));
+        }
+        parts.push(tr("existing_weekdays") + ": " + formatExistingWeekdays(frame.weekdays));
+        if (frame.timeZone) parts.push(frame.timeZone);
+        if (frame.repeatYearly) parts.push(tr("existing_repeat_yearly"));
+        if (frame.dayAlternation) parts.push(tr("existing_day_alternation") + ": " + frame.dayAlternation);
+        if (frame.reviewRequired) parts.push(tr("existing_calendar_review"));
+        return parts.join(" · ");
     }
     function removeNative() { nativeButton?.remove(); nativeButton = null; }
     function findNativeAnchor(allowHidden=false) {
@@ -5269,8 +5412,8 @@
                 "padding:8px;margin:7px 0;background:#fff;";
             const title=node("summary",
                 tr("existing_rule")+" "+entry.index+" · "+
-                (entry.defaultType||tr("unknown"))+" · "+
-                (entry.direction||tr("unknown")));
+                formatDefaultRuleLabel(entry.defaultType)+" · "+
+                formatDirectionLabel(entry.direction));
             title.style.cssText="font-weight:600;cursor:pointer;";
             item.append(title);
             const field=(label,value)=>{
@@ -5280,12 +5423,11 @@
                 p.style.cssText="margin:5px 0;overflow-wrap:anywhere;";
                 item.append(p);
             };
-            field("existing_kind",entry.defaultType);
-            field("existing_direction",entry.direction);
-            field("existing_scope",entry.laneScope);
+            field("existing_kind",formatDefaultRuleLabel(entry.defaultType));
+            field("existing_direction",formatDirectionLabel(entry.direction));
+            field("existing_scope",formatLaneScopeLabel(entry.laneScope));
             if(entry.laneType){
-                const uiKey=LANE_TYPE_FROM_SDK[entry.laneType];
-                field("existing_lane",uiKey?tr(uiKey)+" ("+entry.laneType+")":entry.laneType);
+                field("existing_lane",formatLaneTypeLabel(entry.laneType));
             }
             field("existing_editability",entry.editable===null?null:
                 tr(entry.editable?"existing_yes":"existing_no"));
@@ -5299,7 +5441,7 @@
             if(diagnostics.rows.length){
                 for(const rule of diagnostics.rows){
                     const names=rule.types.map(t=>vehicleLabels[t]?.[LANGS.indexOf(lang)]||t);
-                    const parts=[rule.group+": "+(names.join(", ")||tr("unknown"))];
+                    const parts=[formatVehicleRuleGroupLabel(rule.group)+": "+(names.join(", ")||tr("unknown"))];
                     if(rule.passCount!==null&&rule.passCount>0)
                         parts.push(tr("native_passes")+": "+rule.passCount);
                     if(rule.occupancyStatus==="MINIMUM")
@@ -5312,7 +5454,7 @@
                     item.append(p);
                 }
             }else if(entry.ruleGroups.length){
-                field("existing_rules",entry.ruleGroups.join(", "));
+                field("existing_rules",entry.ruleGroups.map(formatVehicleRuleGroupLabel).join(", "));
             }
             if(motorInfo?.status==="MATCH"&&motorInfo.count>0){
                 const mp=node("p",tr("native_engine_row_count")+": "+motorInfo.count+" · "+tr("motor_preserved_auto"));
@@ -5333,16 +5475,7 @@
                 subtitle.style.cssText="font-weight:600;margin:8px 0 4px;";
                 item.append(subtitle);
                 for(const [i,frame] of entry.frames.entries()){
-                    const dates=(frame.startDate||"…")+" → "+(frame.endDate||"…");
-                    const times=(frame.fromTime||"…")+" – "+(frame.toTime||"…");
-                    const weekdays=Array.isArray(frame.weekdays)?
-                        frame.weekdays.join(", "):frame.weekdays;
-                    const p=node("p",(i+1)+". "+dates+" · "+times+
-                        " · "+tr("existing_weekdays")+": "+(weekdays||tr("unknown"))+
-                        " · "+(frame.timeZone||tr("unknown"))+
-                        (frame.repeatYearly?" · "+tr("existing_repeat_yearly"):"")+
-                        (frame.dayAlternation?" · "+tr("existing_day_alternation")+": "+frame.dayAlternation:"")+
-                        (frame.reviewRequired?" · "+tr("existing_calendar_review"):""));
+                    const p=node("p",(i+1)+". "+formatExistingTimeFrame(frame));
                     p.style.cssText="margin:4px 0 4px 10px;overflow-wrap:anywhere;font-size:12px;";
                     item.append(p);
                 }
@@ -5445,8 +5578,8 @@
                         result.relation==="CONDITIONAL"?"vehicle_conditional":
                         "vehicle_unknown";
                     const line=node("p",name+" — "+
-                        tr("vehicle_existing_effect")+": "+result.existingEffect+
-                        " · "+tr("vehicle_proposed_effect")+": "+result.proposedEffect+
+                        tr("vehicle_existing_effect")+": "+formatVehicleEffectLabel(result.existingEffect)+
+                        " · "+tr("vehicle_proposed_effect")+": "+formatVehicleEffectLabel(result.proposedEffect)+
                         " · "+tr(description));
                     line.style.cssText="padding:5px 0;margin:4px 0;"+
                         "border-bottom:1px solid #f1f5f9;font-size:12px;";
@@ -5458,8 +5591,8 @@
                    nativeData.legacyComparison==="DIFFERENT"||
                    nativeData.legacyComparison==="UNKNOWN"){
                     const summary=node("p",tr("native_conditions_title")+": "+
-                        nativeData.rows.map(row=>row.group+" #"+row.index+
-                            " ("+row.status+")").join(", "));
+                        nativeData.rows.map(row=>formatVehicleRuleGroupLabel(row.group)+" #"+row.index+
+                            " ("+formatConditionStatusLabel(row.status)+")").join(", "));
                     summary.style.cssText="font-size:12px;color:#92400e;";
                     details.append(summary);
                 }
@@ -7152,7 +7285,8 @@
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
-        dialog.style.cssText="width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        dialog.style.cssText="width:min(480px,90vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid #9ca3af;border-radius:14px;padding:20px;background:#fff;color:#202938;font:14px/1.5 system-ui;";
+        dialog.addEventListener("close",hideFloatingTooltip);
         for(const eventType of ["keydown","keyup","keypress"]){
             // Keep keyboard input (including numpad digits/arrows) inside the
             // modal wizard so WME map panning/shortcuts cannot hijack typing.
@@ -7530,11 +7664,11 @@
             const additions=node("ol");
             const design=[conversion.restrictionIntent,conversion.directionDesign,
                 conversion.laneScopeDesign,conversion.laneTypeDesign].map(tr).join(" · ");
-            details.append(node("p",tr("before_after_addition")+" · "+design+" · SDK "+conversion.defaultType));
+            details.append(node("p",tr("before_after_addition")+" · "+design));
             if(conversion.overrideType){
                 const types=conversion.vehicleConditionRows.map(row=>
                     vehicleLabels[row.vehicleType]?.[LANGS.indexOf(lang)]||row.vehicleType);
-                details.append(node("p",tr("conversion_overrides")+" · "+conversion.overrideType+" · "+types.join(", ")));
+                details.append(node("p",tr("conversion_overrides")+" · "+formatVehicleRuleGroupLabel(conversion.overrideType)+": "+types.join(", ")));
             }
             if(split){
                 for(const entry of normalizeDirectionalSchedules(draft,redSchedule,split)){
@@ -7803,6 +7937,7 @@
             dialog.scrollTop=0;
         }
         function render(){
+            hideFloatingTooltip();
             const headingText=isMulti?
                 tr("launch")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":
                 tr(actionMode==="EDIT"?"launch_existing":launchButtonLabelKey(current.segment));
@@ -8577,7 +8712,7 @@
         sdk=page.getWmeSdk({scriptId:ID,scriptName:"Restriction Manager Guided Alpha",mode:"async"});
         ensureGuidedStyles();
         const tab=await sdk.Sidebar.registerScriptTab();
-        pane=tab.tabPane;tab.tabLabel.textContent="RM Guided Alpha";
+        pane=tab.tabPane;tab.tabLabel.textContent="RM 4.0 Beta";
         const root=node("div");root.id=ID+"-root";root.style.padding="12px";pane.append(root);
         await refresh();
         setInterval(refresh,1200);

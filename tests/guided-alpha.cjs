@@ -3719,10 +3719,10 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.ok(lDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'));
  assert.equal(vmUpdates[0].restrictions[0].laneScope,'RIGHT_LANE');
  assert.equal(vmUpdates[0].restrictions[0].laneType,'BUS');
- // Refresh sidebar: verify card displays "Mezzi pubblici (BUS)" and click Guided Edit -> jump via Step 2 ("Tipo corsia") -> switch to HOV!
+ // Refresh sidebar: verify card displays clean localized "Mezzi pubblici" (without raw SDK code) and click Guided Edit -> jump via Step 2 ("Tipo corsia") -> switch to HOV!
  await refreshCb();
- assert.ok(rootEl.textContent.includes('Mezzi pubblici (BUS)'),
-  'Existing restriction card must show localized lane type name + SDK code');
+ assert.ok(rootEl.textContent.includes('Mezzi pubblici') && !rootEl.textContent.includes('(BUS)'),
+  'Existing restriction card must show clean localized lane type name without raw SDK code');
  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
  await new Promise(r=>setTimeout(r,20));
  const leDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
@@ -5435,10 +5435,10 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5E backup flows');
  }
 
- // Phase 6A (4.0.0-beta.6): UI cleanup, hover tooltips, collapsible sidebar panels,
- // optional "Informazioni aggiuntive" (description), and SAFE20 (cap = 20).
+ // Phase 6A / 6A-bis (4.0.0-beta.7): UI cleanup, viewport-safe floating tooltips, localized cards,
+ // collapsible sidebar panels, optional "Informazioni aggiuntive" (description), and SAFE20 (cap = 20).
  {
-  assert.equal(a.VERSION,'4.0.0-beta.6');
+  assert.equal(a.VERSION,'4.0.0-beta.7');
   assert.equal(a.MAX_DRAFT_TIME_FRAMES,20);
 
   // 1. Optional description ("Informazioni aggiuntive") pure logic
@@ -5661,6 +5661,125 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,40));
   assert.equal(vmUpdates6A.length,2);
   assert.equal(vmUpdates6A[1].restrictions[0].description,'ZTL Sera');
+
+  // 5. Phase 6A-bis checks: zero SDK/read-only/draft jargon in active UI labels across all 6 languages
+  const activeUiKeys=[
+   'conflict_title','conflict_uncertain','conflict_reason_unknown','vehicle_conflict_title',
+   'vehicle_compare_caution','existing_weekdays','before_after_title','before_after_retained',
+   'summary','advanced','permits_missing','permits_empty','inspection_toll_state',
+   'toll_state_not_toll','existing_alert_unknown','inspection_changed','motor_ban_conditional',
+   'native_conditions_title','preset_save_draft_title'
+  ];
+  for(const k of activeUiKeys){
+   for(const text of a.labels[k]){
+    assert.ok(!/\bSDK\b|isTollSegment|hasToll|sola lettura|read-only|di prova/i.test(text),
+     `Active label ${k} must not contain technical jargon: ${text}`);
+   }
+  }
+  assert.ok(!src.includes('· SDK "+conversion.defaultType'),'Before/After preview must not print raw SDK defaultType');
+
+  // 6. Phase 6A-bis fake-DOM check: existing restriction card fully localized in Italian (zero raw English/SDK enums)
+  //    + floating tooltip clamped inside viewport at both left edge (sidebar) and right edge (dialog).
+  let tabLabelEl=null;
+  const cssVars={};
+  const mkElTip=(tag)=>{
+   const el=mkEl(tag);
+   el.style={
+    cssText:'',
+    setProperty(k,v){cssVars[k]=String(v);}
+   };
+   el._rect={left:10,top:40,right:26,bottom:56,width:16,height:16};
+   el.getBoundingClientRect=()=>el.id==='rm-guided-alpha-tooltip'?{left:0,top:0,right:220,bottom:52,width:220,height:52}:el._rect;
+   el.closest=sel=>{
+    if(sel==='dialog'){let p=el.parentElement;while(p){if(p.tagName==='DIALOG')return p;p=p.parentElement;}}
+    return null;
+   };
+   return el;
+  };
+  const docTip={
+   hidden:false,head:null,body:null,listeners:{},
+   createElement(t){return mkElTip(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  docTip.head=mkElTip('head');
+  docTip.body=mkElTip('body');
+  const paneTip=docTip.createElement('div');
+  docTip.body.append(paneTip);
+  const segLocalized={
+   id:1080,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   restrictions:[{
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'BUS',editable:true,
+    description:'Corsia preferenziale',
+    vehicleRules:{FREE:[{vehicleTypes:['TAXI'],minPassengers:0,licensePlateRule:null,subscriptions:[]}]},
+    timeFrames:[{weekdays:['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'],
+     startDate:null,endDate:null,fromTime:null,toTime:null,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]
+   }]
+  };
+  const sdkTip={
+   Sidebar:{registerScriptTab:async()=>{tabLabelEl=docTip.createElement('span');return {tabLabel:tabLabelEl,tabPane:paneTip};}},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{getSelection:async()=>({objectType:'segment',ids:[1080]}),undo:async()=>{}},
+   DataModel:{
+    Segments:{
+     getById:async()=>segLocalized,
+     getAddress:async()=>({country:{id:1,name:'Italy',abbr:'IT'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async()=>{}
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  const tipWarnings=[];
+  const sbTip={
+   window:{},document:docTip,
+   unsafeWindow:{
+    innerWidth:1024,innerHeight:768,
+    getWmeSdk:()=>sdkTip,
+    localStorage:vmStorage,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>tipWarnings.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sbTip.window=sbTip.unsafeWindow;
+  vm.runInNewContext(src,sbTip,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+  assert.equal(tabLabelEl.textContent,'RM 4.0 Beta','Tab label must be clean RM 4.0 Beta');
+  const rootTip=docTip.getElementById('rm-guided-alpha-root');
+  const cardTexts=rootTip.querySelectorAll('summary,p').map(n=>n.textContent).join('\n');
+  assert.ok(cardTexts.includes('Transito vietato'),'Existing card must localize BLOCKED');
+  assert.ok(cardTexts.includes('Da A verso B'),'Existing card must localize FWD');
+  assert.ok(cardTexts.includes('Intero Segmento'),'Existing card must localize WHOLE_SEGMENT');
+  assert.ok(cardTexts.includes('Mezzi pubblici'),'Existing card must localize BUS');
+  assert.ok(cardTexts.includes('Consentiti: Taxi'),'Existing card must localize FREE: Taxi');
+  assert.ok(cardTexts.includes('Tutte le date'),'Existing card must localize open date range');
+  assert.ok(cardTexts.includes('Tutto il giorno'),'Existing card must localize all-day time range');
+  assert.ok(cardTexts.includes('Tutti i giorni'),'Existing card must localize all 7 weekdays');
+  assert.ok(cardTexts.includes('Informazioni aggiuntive: Corsia preferenziale'),'Existing card must show Informazioni aggiuntive');
+  for(const raw of ['BLOCKED','FWD','WHOLE_SEGMENT','FREE:','Giorni SDK','MONDAY','SUNDAY','(BUS)']){
+   assert.ok(!cardTexts.includes(raw),`Existing card must not contain raw technical token "${raw}"`);
+  }
+
+  // Test viewport clamping on left edge (sidebar) and right edge (dialog)
+  const helpBadge=rootTip.querySelectorAll('span').find(s=>s.className.includes('rmg-help'));
+  assert.ok(helpBadge,'Sidebar must render ? help badge');
+  helpBadge._rect={left:10,top:40,right:26,bottom:56,width:16,height:16};
+  for(const fn of (helpBadge.listeners.mouseenter||[]))fn({});
+  const tipNode=docTip.getElementById('rm-guided-alpha-tooltip');
+  assert.ok(tipNode&&tipNode.dataset.visible==='true','Floating tooltip must appear on mouseenter');
+  assert.ok(parseInt(tipNode.style.left,10)>=8,'Tooltip must clamp >= 8px on left edge');
+  assert.ok(cssVars['--rmg-arrow-x'],'Tooltip arrow X custom property must be set');
+  helpBadge._rect={left:990,top:40,right:1006,bottom:56,width:16,height:16};
+  for(const fn of (helpBadge.listeners.mouseenter||[]))fn({});
+  assert.ok(parseInt(tipNode.style.left,10)<=1024-220-8,'Tooltip must clamp inside right viewport edge');
+  for(const fn of (helpBadge.listeners.mouseleave||[]))fn({});
+  assert.equal(tipNode.dataset.visible,'false','Floating tooltip must hide on mouseleave');
+  assert.equal(tipWarnings.length,0,'No warnings allowed during Phase 6A-bis checks');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 6A flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
