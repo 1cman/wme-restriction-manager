@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.7
-// @description  Guided segment and lane restrictions (Phase 6A-bis: clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-beta.8
+// @description  Guided segment and lane restrictions (Phase 6B: Green-path license plate rules in the 8 Waze-enabled countries, clean localized editor UI, viewport-safe floating tooltips, collapsible panels, Additional info description field, SAFE20 limit, JSON backup, advanced calendars, local presets, multi-segment, separate A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -20,7 +20,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.7";
+    const VERSION = "4.0.0-beta.8";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -83,6 +83,20 @@
     // The published write contract includes types beyond the wizard shortlist.
     const SDK_ADDABLE_VEHICLE_TYPES = ["PRIVATE","EV","MOTORCYCLE","TAXI","PUBLIC_TRANSPORTATION"];
     const SDK_MIN_PASSENGERS = [0,2,3,4];
+    const LICENSE_PLATE_RULES = Object.freeze([
+        "ENDS_WITH_EVEN","ENDS_WITH_ODD",
+        "ENDS_WITH_0","ENDS_WITH_1","ENDS_WITH_2","ENDS_WITH_3","ENDS_WITH_4",
+        "ENDS_WITH_5","ENDS_WITH_6","ENDS_WITH_7","ENDS_WITH_8","ENDS_WITH_9"
+    ]);
+    // 8 countries where Waze supports license-plate-based restrictions:
+    // Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru.
+    const LICENSE_PLATE_COUNTRIES = Object.freeze(["BR","CO","CR","EC","PH","ID","MX","PE"]);
+    const LICENSE_PLATE_COUNTRY_NAMES = Object.freeze([
+        "brazil","brasil","colombia","costa rica","ecuador",
+        "philippines","filippine","filipinas","philippinen",
+        "indonesia","indonesie","indonesien",
+        "mexico","messico","mexique","mexiko","peru","perou"
+    ]);
     const SDK_TIME_FRAME_FIELDS = ["startDate","endDate","fromTime","toTime","weekdays","timeZone",
         "repeatYearly","dayAlternation"];
     const SDK_RESTRICTION_FIELDS = ["defaultType","description","direction","laneScope","laneType",
@@ -447,6 +461,15 @@
         permits_empty:["Nessun pass disponibile per questo Paese.","No permits available for this country.","Aucun permis disponible pour ce pays.","No hay permisos disponibles para este país.","Keine Berechtigungen für dieses Land verfügbar.","Nenhuma autorização disponível para este país."],
         permit_note:["Seleziona il pass corretto per la zona interessata.","Select the appropriate permit for this area.","Sélectionnez le permis adapté à cette zone.","Selecciona el permiso adecuado para esta zona.","Wähle die passende Berechtigung für diesen Bereich.","Seleciona a autorização adequada para esta zona."],
         plate_note:["Regole sulle targhe disponibili solo nei Paesi supportati da Waze.","License plate rules are available only in Waze-supported countries.","Règles de plaques disponibles uniquement dans les pays pris en charge par Waze.","Reglas de matrículas disponibles solo en países compatibles con Waze.","Kennzeichenregeln sind nur in von Waze unterstützten Ländern verfügbar.","Regras de matrícula disponíveis apenas nos países suportados pelo Waze."],
+        requires_plate:["Richiede una regola sul numero di targa","Requires a license plate rule","Requiert une règle de plaque d’immatriculation","Requiere una regla de matrícula","Erfordert eine Kennzeichenregel","Requer uma regra de matrícula"],
+        vehicle_plate:["Regola sul numero di targa","License plate rule","Règle de plaque d’immatriculation","Regla de matrícula","Kennzeichenregel","Regra de matrícula"],
+        plate_select_placeholder:["-- Seleziona regola targa --","-- Select plate rule --","-- Choisir une règle de plaque --","-- Selecciona regla de matrícula --","-- Kennzeichenregel wählen --","-- Seleciona regra de matrícula --"],
+        missing_vehicle_plate:["Seleziona una regola sulla targa per questo veicolo.","Select a license plate rule for this vehicle.","Sélectionnez une règle de plaque pour ce véhicule.","Selecciona una regla de matrícula para este vehículo.","Wähle eine Kennzeichenregel für dieses Fahrzeug.","Seleciona uma regra de matrícula para este veículo."],
+        plate_even:["Cifra finale pari","Ends with even digit","Se termine par un chiffre pair","Termina en dígito par","Endet auf gerade Ziffer","Termina em dígito par"],
+        plate_odd:["Cifra finale dispari","Ends with odd digit","Se termine par un chiffre impair","Termina en dígito impar","Endet auf ungerade Ziffer","Termina em dígito ímpar"],
+        plate_ends_with:["Termina con","Ends with","Se termine par","Termina en","Endet auf","Termina em"],
+        tip_vehicle_plate:["Disponibile solo nei Paesi abilitati da Waze (Brasile, Colombia, Costa Rica, Ecuador, Filippine, Indonesia, Messico, Perù): consente il transito solo ai veicoli la cui targa rispetta la regola scelta.","Available only in Waze-enabled countries (Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru): allows traffic only when the license plate matches the selected rule.","Disponible uniquement dans les pays pris en charge par Waze (Brésil, Colombie, Costa Rica, Équateur, Philippines, Indonésie, Mexique, Pérou) : autorise la circulation selon le dernier chiffre de la plaque.","Disponible solo en los países habilitados por Waze (Brasil, Colombia, Costa Rica, Ecuador, Filipinas, Indonesia, México, Perú): permite circular según el último dígito de la matrícula.","Nur in von Waze unterstützten Ländern verfügbar (Brasilien, Kolumbien, Costa Rica, Ecuador, Philippinen, Indonesien, Mexiko, Peru): erlaubt Durchfahrt nach letzter Kennzeichenziffer.","Disponível apenas nos países suportados pelo Waze (Brasil, Colômbia, Costa Rica, Equador, Filipinas, Indonésia, México, Peru): permite a circulação conforme o último dígito da matrícula."],
+        serializer_plate_country_blocked:["Le regole sul numero di targa non sono abilitate nel Paese di questo segmento.","License plate rules are not enabled in this segment’s country.","Les règles de plaque ne sont pas activées dans le pays de ce segment.","Las reglas de matrícula no están habilitadas en el país de este segmento.","Kennzeichenregeln sind im Land dieses Segments nicht aktiviert.","As regras de matrícula não estão ativadas no país deste segmento."],
         no_condition:["Nessuna","None","Aucune","Ninguna","Keine","Nenhuma"],
         motorcycle_step:["Condizioni motore per motociclette","Motorcycle engine conditions","Conditions moteur pour motos","Condiciones de motor para motocicletas","Motorrad-Motorbedingungen","Condições de motor para motociclos"],
         motor_select_fuel:["Carburante","Fuel powered","À carburant","Combustible","Verbrennungsmotor","Combustível"],
@@ -681,7 +704,28 @@
     function countryIdentity(address) {
         const c = address?.country;
         if (!c || (typeof c.id !== "number" && typeof c.id !== "string")) return null;
-        return {id:c.id, name:typeof c.name === "string" ? c.name : String(c.id), code:typeof c.code === "string" ? c.code : null};
+        const rawCode = typeof c.code === "string" && c.code.trim()
+            ? c.code.trim().toUpperCase()
+            : (typeof c.abbr === "string" && c.abbr.trim() ? c.abbr.trim().toUpperCase() : null);
+        return {id:c.id, name:typeof c.name === "string" ? c.name : String(c.id), code:rawCode};
+    }
+    function isLicensePlateCountry(country) {
+        if (!country || typeof country !== "object") return false;
+        const code = typeof country.code === "string" && country.code.trim()
+            ? country.code.trim().toUpperCase()
+            : (typeof country.abbr === "string" && country.abbr.trim() ? country.abbr.trim().toUpperCase() : null);
+        if (code) return LICENSE_PLATE_COUNTRIES.includes(code);
+        if (typeof country.name === "string" && country.name.trim()) {
+            const norm = country.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+            return LICENSE_PLATE_COUNTRY_NAMES.includes(norm);
+        }
+        return false;
+    }
+    function isLicensePlateAllowedForEntries(target) {
+        if (Array.isArray(target)) {
+            return target.length > 0 && target.every(entry => isLicensePlateCountry(entry?.country ?? entry));
+        }
+        return isLicensePlateCountry(target);
     }
     function selectedVehicleTypes(types) {
         if (!Array.isArray(types) || types.some(type => !VEHICLE_TYPES.includes(type))) throw new Error("Invalid vehicle selection");
@@ -1322,10 +1366,13 @@
         const validPermits=new Set((permits||[]).map(p=>p.id));
         const vehicles=chosen.map(vehicleType=>{
             const rule=rules[vehicleType]??{
-                requiresPass:false,requiresOccupancy:false,permitIds:[],minPassengers:null
+                requiresPass:false,requiresOccupancy:false,requiresPlate:false,
+                permitIds:[],minPassengers:null,licensePlateRule:null
             };
             if(typeof rule.requiresPass!=="boolean"||typeof rule.requiresOccupancy!=="boolean"||
+               (rule.requiresPlate!==undefined&&typeof rule.requiresPlate!=="boolean")||
                !Array.isArray(rule.permitIds))throw Error("Invalid vehicle conditions");
+            const requiresPlate=rule.requiresPlate===true;
             const permitIds=[...new Set(rule.permitIds)];
             if(permitIds.some(id=>typeof id!=="string"||!validPermits.has(id)))
                 throw Error("Unrecognized vehicle permit");
@@ -1335,10 +1382,15 @@
             if(rule.requiresOccupancy&&(!Number.isSafeInteger(minPassengers)||minPassengers<2))
                 throw Error("Invalid vehicle occupancy");
             if(!rule.requiresOccupancy&&minPassengers!==null)throw Error("Inactive occupancy has value");
+            const licensePlateRule=rule.licensePlateRule??null;
+            if(requiresPlate&&!isSdkPlateRule(licensePlateRule))
+                throw Error("Invalid vehicle license plate");
+            if(!requiresPlate&&licensePlateRule!==null)
+                throw Error("Inactive license plate has value");
             return {vehicleType,
-                access:rule.requiresPass||rule.requiresOccupancy?"CONDITIONAL":"DIRECT",
-                requiresPass:rule.requiresPass,requiresOccupancy:rule.requiresOccupancy,
-                permitIds,minPassengers};
+                access:rule.requiresPass||rule.requiresOccupancy||requiresPlate?"CONDITIONAL":"DIRECT",
+                requiresPass:rule.requiresPass,requiresOccupancy:rule.requiresOccupancy,requiresPlate,
+                permitIds,minPassengers,licensePlateRule};
         });
         return {vehicles,verified:false};
     }
@@ -1655,9 +1707,9 @@
                     const rule=proposal.vehicleRules?.[type];
                     if(!rule||typeof rule!=="object"){
                         planned[type]="UNKNOWN";
-                    }else if(rule.requiresPass===true||rule.requiresOccupancy===true){
+                    }else if(rule.requiresPass===true||rule.requiresOccupancy===true||rule.requiresPlate===true){
                         planned[type]="CONDITIONAL";
-                    }else if(rule.requiresPass===false&&rule.requiresOccupancy===false){
+                    }else if(rule.requiresPass===false&&rule.requiresOccupancy===false&&rule.requiresPlate!==true){
                         planned[type]="FREE";
                     }else planned[type]="UNKNOWN";
                 }
@@ -2286,6 +2338,7 @@
         }
         if(normalized.restrictionIntent==="ALLOWED"){
             const rows=normalizeVehicleRules(normalized.vehicleTypes,vehicleRules,permits);
+            const plateAllowed=options?.plateAllowed===true||isLicensePlateCountry(options?.country);
             const freeRules=[];
             for(const row of rows.vehicles){
                 const minPassengers=row.requiresOccupancy?row.minPassengers:0;
@@ -2295,8 +2348,13 @@
                     warnings.push("conversion_conditions");
                 const subscriptions=row.requiresPass?[...row.permitIds]:[];
                 if(subscriptions.length)hasSensitiveValues=true;
+                const licensePlateRule=row.requiresPlate?row.licensePlateRule:null;
+                if(row.requiresPlate){
+                    hasSensitiveValues=true;
+                    if(!plateAllowed)blockers.push("serializer_plate_country_blocked");
+                }
                 freeRules.push({
-                    licensePlateRule:null,
+                    licensePlateRule,
                     minPassengers,
                     subscriptions,
                     vehicleTypes:[row.vehicleType]
@@ -2551,9 +2609,10 @@
             }else{
                 restrictionType="ALLOWED";
                 const permitSet=Array.isArray(permits)?new Set(permits.map(p=>p.id)):null;
+                const plateAllowed=options?.plateAllowed===true||isLicensePlateCountry(options?.country);
                 const seen=new Set();
                 for(const rule of freeRules){
-                    if(rule.licensePlateRule!==null){
+                    if(rule.licensePlateRule!==null&&(!plateAllowed||!isSdkPlateRule(rule.licensePlateRule))){
                         blockers.push("edit_preload_vehicle_rules");continue;
                     }
                     if(!rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
@@ -2571,8 +2630,10 @@
                         vehicleRules[type]={
                             requiresPass:rule.subscriptions.length>0,
                             requiresOccupancy:rule.minPassengers>=2,
+                            requiresPlate:rule.licensePlateRule!==null,
                             permitIds:[...rule.subscriptions],
-                            minPassengers:rule.minPassengers>=2?rule.minPassengers:null
+                            minPassengers:rule.minPassengers>=2?rule.minPassengers:null,
+                            licensePlateRule:rule.licensePlateRule??null
                         };
                     }
                 }
@@ -3412,10 +3473,16 @@
         const blockers=[];
         for(const entry of segmentEntries){
             const seg=entry?.segment;
+            const entryCountry=entry?.country??options?.country??null;
+            const entryPlateAllowed=entry?.country!==undefined?
+                isLicensePlateCountry(entry.country):
+                (options?.plateAllowed===true||isLicensePlateCountry(entryCountry));
             const plan=buildStructuredBeforeAfterPlan(
                 draft,seg,schedule,vehicleRules,permits,motorDraft,
                 {
                     ...options,
+                    country:entryCountry,
+                    plateAllowed:entryPlateAllowed,
                     access:entry?.access??options?.access,
                     isTollSegment:entry?.isTollSegment??null,
                     roadTollFlags:entry?.roadTollFlags??null,
@@ -5123,7 +5190,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -5312,6 +5379,13 @@
         if (frame.reviewRequired) parts.push(tr("existing_calendar_review"));
         return parts.join(" · ");
     }
+    function formatLicensePlateRuleLabel(code) {
+        if (code === "ENDS_WITH_EVEN") return tr("plate_even");
+        if (code === "ENDS_WITH_ODD") return tr("plate_odd");
+        const m = /^ENDS_WITH_([0-9])$/.exec(String(code || ""));
+        if (m) return tr("plate_ends_with") + " " + m[1];
+        return code || tr("unknown");
+    }
     function removeNative() { nativeButton?.remove(); nativeButton = null; }
     function findNativeAnchor(allowHidden=false) {
         // The native panel uses "Add restrictions" when empty, "Edit restrictions"
@@ -5494,7 +5568,9 @@
                     try{
                         preload=preloadExistingRestrictionToWizard(
                             nativeRow,segment,permits??context?.permits??null,
-                            {engineCheck:motorInfo,preserveMotorsWithInternal:true}
+                            {engineCheck:motorInfo,preserveMotorsWithInternal:true,
+                                country:context?.country??null,
+                                plateAllowed:isLicensePlateCountry(context?.country)}
                         );
                     }catch(_){
                         preload={editableInWizard:false,blockers:["preservation_unknown"],
@@ -7326,6 +7402,9 @@
         };
         const activeDirectionalSchedules=()=>
             !selectedSavedCalendarId&&draft.direction==="BOTH"&&directionalSchedules.enabled?directionalSchedules:null;
+        const plateAllowed=isMulti?
+            isLicensePlateAllowedForEntries(current.segments):
+            isLicensePlateCountry(current.country);
         let preservedMotorSpec=null;
         let preservedVehicleTypes=[];
         if(targetIndex!==null){
@@ -7343,7 +7422,8 @@
                 const pre=preloadExistingRestrictionToWizard(
                     targetRow,current.segment,current.permits,
                     {engineCheck:targetMotorChecks?.get(targetIndex)??null,
-                        preserveMotorsWithInternal:true,decodeMotorsForEdit:true}
+                        preserveMotorsWithInternal:true,decodeMotorsForEdit:true,
+                        country:current.country??null,plateAllowed}
                 );
                 if(!pre.editableInWizard||!pre.preloaded){
                     dialog.replaceChildren(
@@ -7384,7 +7464,8 @@
             return {...seg,restrictions:seg.restrictions.filter((_,idx)=>idx!==targetIndex-1)};
         };
         const emptyRule=()=>({
-            requiresPass:false,requiresOccupancy:false,permitIds:[],minPassengers:null
+            requiresPass:false,requiresOccupancy:false,requiresPlate:false,
+            permitIds:[],minPassengers:null,licensePlateRule:null
         });
         const options = (keys,value,onChange) => {
             const box=node("div");
@@ -7496,7 +7577,8 @@
                     batchPlan=buildMultiSegmentBeforeAfterPlan(
                         draft,current.segments,redSchedule,vehicleRules,current.permits,motorDraft,
                         {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
-                            directionalSchedules:split,savedCalendarFrames}
+                            directionalSchedules:split,savedCalendarFrames,
+                            country:current.country??null,plateAllowed}
                     );
                 }catch(_){batchPlan=null;}
                 if(!batchPlan){
@@ -7575,6 +7657,7 @@
                                 engineChecks,preserveMotorsWithInternal:true,
                                 allowInternalMotorCreation:true,
                                 directionalSchedules:split,savedCalendarFrames,
+                                country:current.country??null,plateAllowed,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
@@ -7582,7 +7665,8 @@
                             {access:current.access,
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
-                                directionalSchedules:split,savedCalendarFrames}
+                                directionalSchedules:split,savedCalendarFrames,
+                                country:current.country??null,plateAllowed}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));
@@ -8238,25 +8322,31 @@
                         const title=node("h4",vehicleLabels[type]?.[LANGS.indexOf(lang)]||type);
                         title.style.cssText="margin:0 0 8px;color:#243447;";
                         card.append(title);
-                        function toggleRequirement(key,text){
+                        function toggleRequirement(key,text,tipKey){
                             const label=node("label"),check=node("input");
                             label.style.cssText="display:flex;align-items:center;gap:8px;"+
                                 "margin:7px 0;cursor:pointer;";
-                            check.type="checkbox";check.checked=rule[key];
+                            check.type="checkbox";check.checked=Boolean(rule[key]);
+                            if(key==="requiresPlate")check.dataset.guidedPlateToggle=type;
                             check.addEventListener("change",()=>{
                                 rule[key]=check.checked;
                                 if(key==="requiresPass")rule.permitIds=[];
                                 if(key==="requiresOccupancy")rule.minPassengers=null;
+                                if(key==="requiresPlate")rule.licensePlateRule=null;
                                 render();
                             });
                             label.append(check,document.createTextNode(text));
+                            if(tipKey)label.append(infoTipBadge(tipKey));
                             return label;
                         }
                         card.append(
                             toggleRequirement("requiresPass",tr("requires_pass")),
                             toggleRequirement("requiresOccupancy",tr("requires_occupancy"))
                         );
-                        if(!rule.requiresPass&&!rule.requiresOccupancy){
+                        if(plateAllowed){
+                            card.append(toggleRequirement("requiresPlate",tr("requires_plate"),"tip_vehicle_plate"));
+                        }
+                        if(!rule.requiresPass&&!rule.requiresOccupancy&&!rule.requiresPlate){
                             const info=node("p",tr("direct_access"));
                             info.style.cssText="color:#17603c;font-weight:600;margin:8px 0;";
                             card.append(info);
@@ -8286,6 +8376,34 @@
                             input.addEventListener("change",updateOccupancy);
                             label.append(input);card.append(label,warning);
                             updateOccupancy();
+                        }
+                        if(plateAllowed&&rule.requiresPlate){
+                            const label=node("label",tr("vehicle_plate"));
+                            label.style.cssText="display:block;margin-top:10px;font-weight:600;";
+                            const sel=node("select");
+                            sel.dataset.guidedPlateRule=type;
+                            sel.style.cssText="display:block;width:100%;max-width:260px;padding:7px;"+
+                                "margin:5px 0;border:1px solid #9ca3af;border-radius:6px;background:#fff;font:inherit;";
+                            const ph=node("option",tr("plate_select_placeholder"));
+                            ph.value="";
+                            sel.append(ph);
+                            for(const code of LICENSE_PLATE_RULES){
+                                const opt=node("option",formatLicensePlateRuleLabel(code));
+                                opt.value=code;
+                                sel.append(opt);
+                            }
+                            sel.value=isSdkPlateRule(rule.licensePlateRule)?rule.licensePlateRule:"";
+                            const warning=node("p",tr("missing_vehicle_plate"));
+                            warning.style.cssText="color:#b91c1c;font-weight:600;";
+                            warning.setAttribute("role","alert");
+                            const updatePlate=()=>{
+                                rule.licensePlateRule=isSdkPlateRule(sel.value)?sel.value:null;
+                                warning.hidden=isSdkPlateRule(rule.licensePlateRule);
+                                refreshNext();
+                            };
+                            sel.addEventListener("change",updatePlate);
+                            label.append(sel);card.append(label,warning);
+                            updatePlate();
                         }
                         if(rule.requiresPass&&rule.requiresOccupancy)
                             card.append(node("p",tr("both_conditions")));
@@ -8615,6 +8733,11 @@
                         }
                         if(rule.requiresOccupancy)
                             box.append(node("p",tr("vehicle_occupancy")+": "+rule.minPassengers));
+                        if(rule.requiresPlate){
+                            const pl=node("p",tr("vehicle_plate")+": "+formatLicensePlateRuleLabel(rule.licensePlateRule));
+                            pl.dataset.guidedSummaryPlate="true";
+                            box.append(pl);
+                        }
                         if(rule.requiresPass&&rule.requiresOccupancy)
                             box.append(node("p",tr("both_conditions")));
                         dialog.append(box);

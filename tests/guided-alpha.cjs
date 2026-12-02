@@ -246,7 +246,7 @@ assert.deepEqual(vehicleRules.PRIVATE.permitIds,['zone'],'Validation must not mu
 assert.equal(a.normalizeDraft({...whitelist,vehicleTypes:selectedVehicles},{isAtoB:true}).defaultType,'BLOCKED');
 assert.deepEqual(a.normalizeVehicleRules(['EV'],{},null).vehicles[0],{
   vehicleType:'EV',access:'DIRECT',requiresPass:false,
-  requiresOccupancy:false,permitIds:[],minPassengers:null
+  requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null
 });
 const minOnly={PRIVATE:{requiresPass:false,requiresOccupancy:true,permitIds:[],minPassengers:3}};
 assert.equal(a.normalizeVehicleRules(['PRIVATE','EV'],minOnly,null).vehicles.find(v=>v.vehicleType==='EV').access,'DIRECT');
@@ -2403,10 +2403,10 @@ assert.equal(f2PreGreen.editableInWizard,true);
 assert.equal(f2PreGreen.preloaded.draft.restrictionType,'ALLOWED');
 assert.deepEqual(f2PreGreen.preloaded.draft.vehicleTypes,['PRIVATE','EV']);
 assert.deepEqual(f2PreGreen.preloaded.vehicleRules.PRIVATE,{
- requiresPass:true,requiresOccupancy:true,permitIds:['sub-secret-1'],minPassengers:3
+ requiresPass:true,requiresOccupancy:true,requiresPlate:false,permitIds:['sub-secret-1'],minPassengers:3,licensePlateRule:null
 });
 assert.deepEqual(f2PreGreen.preloaded.vehicleRules.EV,{
- requiresPass:false,requiresOccupancy:false,permitIds:[],minPassengers:null
+ requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null
 });
 // Preload fail-closed checks: editable:false, motorcycle, description, PUBLIC_TRANSPORTATION, unknown pass, TOLL, special lane, advanced schedule, overnight, unavailable direction.
 assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({editable:false}),f2SegTwoWay,f2Permits).editableInWizard,false);
@@ -5435,10 +5435,9 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5E backup flows');
  }
 
- // Phase 6A / 6A-bis (4.0.0-beta.7): UI cleanup, viewport-safe floating tooltips, localized cards,
+ // Phase 6A / 6A-bis: UI cleanup, viewport-safe floating tooltips, localized cards,
  // collapsible sidebar panels, optional "Informazioni aggiuntive" (description), and SAFE20 (cap = 20).
  {
-  assert.equal(a.VERSION,'4.0.0-beta.7');
   assert.equal(a.MAX_DRAFT_TIME_FRAMES,20);
 
   // 1. Optional description ("Informazioni aggiuntive") pure logic
@@ -5781,6 +5780,240 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(tipNode.dataset.visible,'false','Floating tooltip must hide on mouseleave');
   assert.equal(tipWarnings.length,0,'No warnings allowed during Phase 6A-bis checks');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 6A flows');
+ }
+
+ // Phase 6B (4.0.0-beta.8): License plate rules (Green path only, 8 Waze-enabled countries only)
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.8');
+  assert.equal(a.LICENSE_PLATE_RULES.length,12);
+  assert.deepEqual([...a.LICENSE_PLATE_COUNTRIES],['BR','CO','CR','EC','PH','ID','MX','PE']);
+
+  // 1. Country identity & strict 8-country gating
+  assert.deepEqual(a.countryIdentity({country:{id:30,name:'Brazil',abbr:'BR'}}),{id:30,name:'Brazil',code:'BR'});
+  for(const code of ['BR','CO','CR','EC','PH','ID','MX','PE']){
+   assert.equal(a.isLicensePlateCountry({id:1,name:'Any',code}),true,`Country code ${code} must be enabled`);
+  }
+  for(const name of ['Brazil','Brasil','Colombia','Costa Rica','Ecuador','Philippines','Indonesia','México','Perú']){
+   assert.equal(a.isLicensePlateCountry({id:1,name,code:null}),true,`Country name ${name} must be enabled when code absent`);
+  }
+  for(const code of ['IT','US','FR','DE','ES','PT','GB']){
+   assert.equal(a.isLicensePlateCountry({id:1,name:'Other',code}),false,`Country code ${code} must stay disabled`);
+  }
+  assert.equal(a.isLicensePlateCountry(null),false);
+  assert.equal(a.isLicensePlateAllowedForEntries([{country:{code:'BR'}},{country:{code:'MX'}}]),true);
+  assert.equal(a.isLicensePlateAllowedForEntries([{country:{code:'BR'}},{country:{code:'IT'}}]),false,'Mixed BR+IT selection must disable plates fail-closed');
+
+  // 2. normalizeVehicleRules plate validation
+  const vrPlate=a.normalizeVehicleRules(['PRIVATE','EV'],{
+   PRIVATE:{requiresPass:false,requiresOccupancy:false,requiresPlate:true,permitIds:[],minPassengers:null,licensePlateRule:'ENDS_WITH_EVEN'},
+   EV:{requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null}
+  },[]);
+  assert.equal(vrPlate.vehicles[0].access,'CONDITIONAL');
+  assert.equal(vrPlate.vehicles[0].licensePlateRule,'ENDS_WITH_EVEN');
+  assert.equal(vrPlate.vehicles[1].access,'DIRECT');
+  assert.throws(()=>a.normalizeVehicleRules(['PRIVATE'],{
+   PRIVATE:{requiresPass:false,requiresOccupancy:false,requiresPlate:true,permitIds:[],minPassengers:null,licensePlateRule:null}
+  },[]),/Invalid vehicle license plate/);
+  assert.throws(()=>a.normalizeVehicleRules(['PRIVATE'],{
+   PRIVATE:{requiresPass:false,requiresOccupancy:false,requiresPlate:true,permitIds:[],minPassengers:null,licensePlateRule:'LAST_2_99'}
+  },[]),/Invalid vehicle license plate/);
+  assert.throws(()=>a.normalizeVehicleRules(['PRIVATE'],{
+   PRIVATE:{requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:'ENDS_WITH_0'}
+  },[]),/Inactive license plate has value/);
+
+  // 3. serializeDraftForSdk + multi-segment country gate + Guided Edit preload + post-write verification
+  const segBR={id:3001,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const segIT={id:3002,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const greenDraft={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'ALLOWED',vehicleTypes:['PRIVATE']};
+  const sched6B={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'07:00',toTime:'10:00'}]};
+  const plateVR={PRIVATE:{requiresPass:false,requiresOccupancy:false,requiresPlate:true,permitIds:[],minPassengers:null,licensePlateRule:'ENDS_WITH_EVEN'}};
+
+  const serBR=a.serializeDraftForSdk(greenDraft,segBR,sched6B,plateVR,[],{enabled:false,conditions:[]},{country:{id:30,name:'Brazil',code:'BR'}});
+  assert.equal(serBR.status,'CANDIDATE_READY');
+  assert.equal(serBR.summary.hasSensitiveValues,true);
+  assert.equal(serBR.candidateRestrictions[0].vehicleRules.FREE[0].licensePlateRule,'ENDS_WITH_EVEN');
+
+  const serIT=a.serializeDraftForSdk(greenDraft,segIT,sched6B,plateVR,[],{enabled:false,conditions:[]},{country:{id:1,name:'Italy',code:'IT'}});
+  assert.equal(serIT.status,'BLOCKED');
+  assert.ok(serIT.blockers.includes('serializer_plate_country_blocked'));
+
+  const mixedMulti=a.buildMultiSegmentBeforeAfterPlan(
+   greenDraft,
+   [
+    {segment:segBR,country:{id:30,name:'Brazil',code:'BR'},access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}},
+    {segment:segIT,country:{id:1,name:'Italy',code:'IT'},access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+   ],
+   sched6B,plateVR,[],{enabled:false,conditions:[]}
+  );
+  assert.equal(mixedMulti.status,'BLOCKED');
+  assert.ok(mixedMulti.blockers.includes('serializer_plate_country_blocked'));
+
+  const existingPlateRow={...serBR.candidateRestrictions[0],editable:true};
+  const preMX=a.preloadExistingRestrictionToWizard(existingPlateRow,segBR,[],{country:{id:145,name:'Mexico',code:'MX'}});
+  assert.equal(preMX.editableInWizard,true);
+  assert.equal(preMX.preloaded.vehicleRules.PRIVATE.requiresPlate,true);
+  assert.equal(preMX.preloaded.vehicleRules.PRIVATE.licensePlateRule,'ENDS_WITH_EVEN');
+  const preIT=a.preloadExistingRestrictionToWizard(existingPlateRow,segIT,[],{country:{id:1,name:'Italy',code:'IT'}});
+  assert.equal(preIT.editableInWizard,false);
+  assert.ok(preIT.blockers.includes('edit_preload_vehicle_rules'));
+
+  assert.equal(a.verifyAppliedSegmentRestrictions(serBR.candidateRestrictions,{restrictions:[existingPlateRow]}).ok,true);
+  assert.equal(a.verifyAppliedSegmentRestrictions(serBR.candidateRestrictions,{
+   restrictions:[{...existingPlateRow,vehicleRules:{FREE:[{...existingPlateRow.vehicleRules.FREE[0],licensePlateRule:'ENDS_WITH_ODD'}]}}]
+  }).ok,false,'Post-write verification must detect altered licensePlateRule');
+
+  // 4. Fake-DOM end-to-end test: hidden in Italy (IT), active & editable in Brazil (BR)
+  const runPlateDomTest=async(countryObj)=>{
+   const storeMap=new Map();
+   const storage={
+    get length(){return storeMap.size;},key:i=>Array.from(storeMap.keys())[i]??null,
+    getItem:k=>storeMap.has(k)?storeMap.get(k):null,setItem:(k,v)=>storeMap.set(k,String(v)),removeItem:k=>storeMap.delete(k)
+   };
+   const mkEl=(tag)=>{
+    const el={
+     tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+     textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get isConnected(){let p=this;while(p){if(p===fakeDoc.body||p===fakeDoc.head)return true;p=p.parentElement;}return false;},
+     append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+     closest(){return null;},getClientRects(){return [];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+     showModal(){this.open=true;},close(){this.open=false;},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){
+       if(c.tagName==='TEXT')continue;
+       const m=sel.split(',').some(p=>{
+        const s=p.trim();
+        if(s.startsWith('#'))return c.id===s.slice(1);
+        if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+        if(s==='[data-guided-edit-step="6"]')return c.dataset?.guidedEditStep==='6';
+        return c.tagName===s.toUpperCase();
+       });
+       if(m)out.push(c);walk(c);
+      }};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fakeDoc={
+    hidden:false,head:null,body:null,
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+   };
+   fakeDoc.head=mkEl('head');fakeDoc.body=mkEl('body');
+   const paneEl=fakeDoc.createElement('div');fakeDoc.body.append(paneEl);
+   let activeSeg={id:3050,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+   const updates=[];
+   const fakeSdk={
+    Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc.createElement('span'),tabPane:paneEl})},
+    Settings:{getLocale:async()=>({localeCode:'it'})},
+    Editing:{getSelection:async()=>({objectType:'segment',ids:[3050]}),undo:async()=>{}},
+    DataModel:{
+     Segments:{
+      getById:async()=>activeSeg,
+      getAddress:async()=>({country:countryObj}),
+      hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+      updateSegment:async({segmentId,restrictions})=>{
+       updates.push({segmentId,restrictions});
+       activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true}))};
+      }
+     },
+     Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+    }
+   };
+   let refreshCb=null;
+   const warns=[];
+   const sb={
+    window:{},document:fakeDoc,
+    unsafeWindow:{
+     getWmeSdk:()=>fakeSdk,localStorage:storage,confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshCb=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,30));
+   const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+   rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+   await new Promise(r=>setTimeout(r,20));
+   const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+   const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 1
+   const segR=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+   segR.checked=true;for(const fn of (segR.listeners.change||[]))fn({});
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 1 -> 2
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 2 -> 3
+   const greenR=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
+   greenR.checked=true;for(const fn of (greenR.listeners.change||[]))fn({});
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+   const privCb=dlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='PRIVATE');
+   privCb.checked=true;for(const fn of (privCb.listeners.change||[]))fn({});
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 5
+   return {fakeDoc,rootEl,dlg,nextBtn,updates,warns,refreshCb};
+  };
+
+  // Italy: plate controls MUST NOT appear
+  const itRun=await runPlateDomTest({id:1,name:'Italy',abbr:'IT'});
+  assert.equal(itRun.dlg.querySelectorAll('input').some(i=>i.dataset?.guidedPlateToggle==='PRIVATE'),false,
+   'License plate checkbox must NEVER appear in Italy');
+  assert.equal(itRun.warns.length,0);
+  itRun.dlg.close();
+
+  // Brazil: plate controls appear -> create with ENDS_WITH_ODD -> Guided Edit to ENDS_WITH_0
+  const brRun=await runPlateDomTest({id:30,name:'Brazil',abbr:'BR'});
+  const plateCb=brRun.dlg.querySelectorAll('input').find(i=>i.dataset?.guidedPlateToggle==='PRIVATE');
+  assert.ok(plateCb,'License plate checkbox must appear in Brazil on Green path');
+  plateCb.checked=true;for(const fn of (plateCb.listeners.change||[]))fn({});
+  assert.equal(brRun.nextBtn().disabled,true,'Next must stay disabled until plate rule is chosen');
+  const plateSel=brRun.dlg.querySelectorAll('select').find(s=>s.dataset?.guidedPlateRule==='PRIVATE');
+  assert.ok(plateSel,'Plate rule selector must appear when checkbox is checked');
+  plateSel.value='ENDS_WITH_ODD';
+  for(const fn of (plateSel.listeners.change||[]))fn({});
+  assert.equal(brRun.nextBtn().disabled,false,'Selecting ENDS_WITH_ODD must enable Next');
+  brRun.nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 5 -> 7
+  brRun.nextBtn().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
+  const sumPlate=brRun.dlg.querySelectorAll('p').find(p=>p.dataset?.guidedSummaryPlate==='true');
+  assert.ok(sumPlate&&sumPlate.textContent.includes('Cifra finale dispari'),'Step 6 must display localized plate rule');
+  const c1=brRun.dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  c1.checked=true;for(const fn of (c1.listeners.change||[]))fn({});
+  brRun.dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(brRun.updates.length,1);
+  assert.equal(brRun.updates[0].restrictions[0].vehicleRules.FREE[0].licensePlateRule,'ENDS_WITH_ODD');
+  brRun.dlg.close();
+
+  // Refresh sidebar in BR -> Guided Edit -> Step 5 preloaded ENDS_WITH_ODD -> change to ENDS_WITH_0 -> apply
+  await brRun.refreshCb();
+  const editBrBtn=brRun.rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
+  assert.ok(editBrBtn,'Guided Edit button must be available for plate rule in Brazil');
+  editBrBtn.click();await new Promise(r=>setTimeout(r,20));
+  const eDlg=brRun.fakeDoc.getElementById('rm-guided-alpha-dialog');
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='5').click();
+  await new Promise(r=>setTimeout(r,20));
+  const editPlateSel=eDlg.querySelectorAll('select').find(s=>s.dataset?.guidedPlateRule==='PRIVATE');
+  assert.equal(editPlateSel.value,'ENDS_WITH_ODD','Guided Edit must preload existing licensePlateRule');
+  editPlateSel.value='ENDS_WITH_0';
+  for(const fn of (editPlateSel.listeners.change||[]))fn({});
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+  await new Promise(r=>setTimeout(r,30));
+  const c2=eDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  c2.checked=true;for(const fn of (c2.listeners.change||[]))fn({});
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(brRun.updates.length,2);
+  assert.equal(brRun.updates[1].restrictions[0].vehicleRules.FREE[0].licensePlateRule,'ENDS_WITH_0');
+  assert.equal(brRun.warns.length,0,'No warnings allowed during Phase 6B flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

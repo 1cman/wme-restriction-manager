@@ -932,7 +932,25 @@ For an associated restriction, the diagnostic compares engine conditions from th
 - **Full 6-language localization of existing restriction cards & conflict details:** added localized formatters (`formatDefaultRuleLabel`, `formatDirectionLabel`, `formatLaneScopeLabel`, `formatLaneTypeLabel`, `formatVehicleRuleGroupLabel`, `formatVehicleEffectLabel`, `formatConditionStatusLabel`, `formatExistingWeekdays`, `formatExistingTimeFrame`) + 11 new 6-language keys (`rule_default_*`, `rule_group_*`, `existing_all_dates`, `existing_every_day`, `cond_status_*`).
 - **Complete audit & removal of residual SDK/read-only/draft/Alpha jargon** across all active UI labels in all 6 languages (`conflict_title`, `conflict_uncertain`, `vehicle_conflict_title`, `vehicle_compare_caution`, `before_after_title`, `summary`, `advanced`, `permits_*`, `inspection_toll_state`, `existing_description` → `Informazioni aggiuntive`, etc.) and updated WME script tab label to **`RM 4.0 Beta`**.
 
-**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including automated regex check banning `SDK`/`isTollSegment`/`hasToll`/`sola lettura`/`di prova` from all active UI labels, fake-DOM Italian card check verifying zero raw tokens, and fake-DOM left/right edge viewport-clamping tooltip tests) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including automated regex check banning `SDK`/`isTollSegment`/`hasToll`/`sola lettura`/`di prova` from all active UI labels, fake-DOM Italian card check verifying zero raw tokens, and fake-DOM left/right edge viewport-clamping tooltip tests) pass cleanly.
+
+**Live confirmation (2026-12-02):** Confirmed live by the maintainer in WME (*"perfetto adesso funziona tutto corettamente, possiamo procedere con la fase successiva"*), closing **Phase 6A / 6A-bis**.
+
+## Beta 8 (`4.0.0-beta.8`) — Fase 6B: License Plate Rules on Green Path in the 8 Waze-Enabled Countries (2026-12-02)
+
+**Implemented in `4.0.0-beta.8` (Fase 6B):**
+- **Strict 8-country geographic gate (`LICENSE_PLATE_COUNTRIES`, `isLicensePlateCountry`, `isLicensePlateAllowedForEntries`):**
+  - Enabled **exclusively** on segments in **Brazil (`BR`), Colombia (`CO`), Costa Rica (`CR`), Ecuador (`EC`), Philippines (`PH`), Indonesia (`ID`), Mexico (`MX`), Peru (`PE`)**, matched from `Segments.getAddress` (`country.code` / `country.abbr`, with accent-folded `country.name` fallback when code is absent).
+  - Outside these 8 countries (e.g. Italy, France, USA, Portugal), or on mixed-country multi-segment selections containing any non-enabled country, license plate controls are completely hidden in UI and blocked fail-closed in serialization (`serializer_plate_country_blocked`) and Guided Edit preload (`edit_preload_vehicle_rules`).
+- **Official public SDK `LicensePlateRule` support (Green «Transito consentito» path only):**
+  - Supports all 12 official SDK enum values (`ENDS_WITH_EVEN`, `ENDS_WITH_ODD`, `ENDS_WITH_0`..`ENDS_WITH_9`) in `normalizeVehicleRules`, `serializeDraftForSdk` (`vehicleRules.FREE[].licensePlateRule`, marking `hasSensitiveValues: true`), `preloadExistingRestrictionToWizard` (lossless Guided Edit inside the 8 countries), `reviewVehicleConflictEffects` (`CONDITIONAL`), and `verifyAppliedSegmentRestrictions` (with automatic `sdk.Editing.undo()` rollback on mismatch).
+  - Red (`BLOCKED`) and Blue (`TOLL`) paths never emit or expose license plate controls.
+- **Localized UI & 6 languages (`it/en/fr/es/de/pt`, 9 new keys):**
+  - Step 5 (Green path, only when `plateAllowed === true`) shows **«Richiede una regola sul numero di targa»** (with floating hover tooltip) and a 12-option dropdown (`Cifra finale pari`, `Cifra finale dispari`, `Termina con 0..9`).
+  - Step 6 displays the chosen rule cleanly (`data-guided-summary-plate="true"`), while sidebar diagnostics/logs continue to redact plate values (`Condizione targa presente`).
+- **Safety invariants preserved:** single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, `GM_xmlhttpRequest` restricted solely to `fetchPublicHolidays`, stable `3.2.0` untouched (`0` bytes diff vs `main`).
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 9 new 6-language keys, 8-country code/name gating, mixed-country fail-closed blocking, `normalizeVehicleRules` validation, `serializeDraftForSdk` & `preloadExistingRestrictionToWizard` BR/MX vs IT checks, post-write mismatch detection, and fake-DOM end-to-end IT hidden vs BR create & Guided Edit with 0 warnings) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing
 

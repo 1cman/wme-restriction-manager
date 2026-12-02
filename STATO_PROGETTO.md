@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 2 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** `4.0.0-beta.7` (**Fase 6A / 6A-bis** implementata e testata in CI, in attesa di collaudo live; **Fasi 0–4 e Fasi 5A–5E** `4.0.0-beta.1–5` confermate live)
+> **Versione attiva su branch sviluppo:** `4.0.0-beta.8` (**Fase 6B** implementata e testata in CI, in attesa di collaudo live; **Fasi 0–4, 5A–5E e 6A/6A-bis** `4.0.0-beta.1–7` confermate live)
 > **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
@@ -14,7 +14,7 @@ Questo documento riassume lo stato attuale del progetto per consentire di ripren
 
 Evolvere lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** dalla versione stabile `3.2.0` alla nuova **`4.0.0`**, unendo:
 
-- Il nuovo **Guided Creator** (procedura guidata intuitiva passo-passo, pulita per utenti finali con fumetti esplicativi al passaggio del mouse, 3 tipologie colorate, blocco preventivo dei conflitti, campo facoltativo **Informazioni aggiuntive**, anteprima Prima/Dopo, modifica/eliminazione guidata delle restrizioni esistenti, verifica post-scrittura e annullamento automatico `undo()` in caso di discrepanza);
+- Il nuovo **Guided Creator** (procedura guidata intuitiva passo-passo, pulita per utenti finali con fumetti flottanti al passaggio del mouse, 3 tipologie colorate, blocco preventivo dei conflitti, campo facoltativo **Informazioni aggiuntive**, anteprima Prima/Dopo, modifica/eliminazione guidata delle restrizioni esistenti, verifica post-scrittura e annullamento automatico `undo()` in caso di discrepanza);
 - Tutte le funzionalità avanzate della stabile **`3.2.0`** (senza pannello diagnostica, come richiesto dall'editor):
   - Gestione **multi-segmento** con limite **SAFE20** sull'intera operazione (max **20** restrizioni e max **20** fasce temporali);
   - **Orari separati per direzione `A→B` e `B→A`** (Issue #3);
@@ -30,7 +30,7 @@ Fino a quando la `4.0.0` non sarà completa, collaudata e approvata esplicitamen
 
 ## 2. Tutto ciò che abbiamo già realizzato e che funziona
 
-Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)** e tutte le **Fasi 5A–5E (`4.0.0-beta.1–5`)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6A (`4.0.0-beta.6`)** è implementata e pronta per il collaudo live.
+Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)** e **Fase 6A / 6A-bis (`4.0.0-beta.6–7`)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6B (`4.0.0-beta.8`)** è implementata e pronta per il collaudo live.
 
 ### Fasi completate e confermate live
 - **Fasi 0–4 (`alpha.43–53`)**: pulizia repo e 6 lingue, serializzatore puro SDK + round-trip lossless, Modifica/Elimina/Ricrea guidata per `editable: true`, scrittura controllata singolo segmento (`executeControlledSegmentWrite` + `undo()`), motori moto (creazione/modifica/conservazione), tutti i 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre (`TOLL` senza mutare `hasToll`), fasce notturne (`22:00–06:00`).
@@ -39,12 +39,12 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)** e tutte le **Fasi 5A–5E (`4.0.
 - **Fase 5C (`4.0.0-beta.3`) — Preset locali (`rtmgr:`):** salvataggio, applicazione multi-segmento con anteprima Prima/Dopo ed eliminazione, formato `FORMAT = 5` retrocompatibile con `3.2.0`.
 - **Fase 5D (`4.0.0-beta.4`) — Calendari avanzati (`rmcal:`):** Nager.Holidays, festività locali, esclusioni, ricorrenze mensili/Pasqua, rinnovo assistito, collegamento a preset, selettore calendario allo Step 7 e funzione sicura **«Applica solo calendario»**.
 - **Fase 5E (`4.0.0-beta.5`) — Backup JSON 100% compatibile `3.2.0`:** export `wme-restrictions-calendars.json` (`rmBackupVersion: 1`) e import con validazione atomica all-or-nothing (supporto anche al formato legacy piatto).
+- **Fase 6A / 6A-bis (`4.0.0-beta.6–7`) — Pulizia UI, fumetti flottanti, «Informazioni aggiuntive» e SAFE20:** rimosso ogni gergo tecnico/SDK, pannelli laterali richiudibili, fumetti flottanti `position: fixed` mai tagliati, card restrizioni esistenti 100% tradotte, campo descrittivo `description` in creazione e Modifica guidata, limite operativo innalzato a **SAFE20 (max 20)**, linguetta `RM 4.0 Beta`.
 
-### In collaudo live — Fase 6A (`4.0.0-beta.6`)
-- **Pulizia interfaccia per utenti finali:** rimossi testi tecnici/Alpha/SDK (`(SDK BLOCKED)`, `(SDK FREE)`, `(SDK TOLL)`, avvisi tecnici ripetitivi); sezioni laterali **Preset**, **Calendari** e **Backup** richiudibili (`<details class="rmg-accordion">`) con contatore elementi (Calendari si apre automaticamente se ci sono avvisi di scadenza).
-- **Fumetti esplicativi al passaggio del mouse (pure CSS):** tooltip con freccetta su pulsanti principali, titoli di sezione e ogni passaggio del wizard (`?`), in tutte e 6 le lingue.
-- **Campo facoltativo «Informazioni aggiuntive» (`description`):** disponibile allo Step 7 (creazione e Modifica guidata lossless), mostrato al riepilogo Step 6 e verificato post-scrittura; puramente descrittivo, non incide mai su tipo o conflitti.
-- **Limite innalzato da SAFE12 a SAFE20 (max 20):** esteso in modo coerente a fasce singole, multi-segmento, ricorrenze speciali, finestra mensile, applica solo calendario e validazione backup.
+### In collaudo live — Fase 6B (`4.0.0-beta.8`)
+- **Regole sul numero di targa (`licensePlateRule`) nel percorso Verde («Transito consentito»), SOLO negli 8 Paesi Waze abilitati:**
+  - Attive **esclusivamente** in **Brasile (`BR`), Colombia (`CO`), Costa Rica (`CR`), Ecuador (`EC`), Filippine (`PH`), Indonesia (`ID`), Messico (`MX`), Perù (`PE`)**; completamente nascoste e bloccate fail-closed in tutti gli altri Paesi (es. Italia, Europa, USA) e nelle selezioni miste.
+  - Tutte le 12 regole ufficiali SDK (`ENDS_WITH_EVEN`, `ENDS_WITH_ODD`, `ENDS_WITH_0..9`) tradotte in 6 lingue, disponibili in creazione e Modifica guidata, con verifica post-scrittura e rollback `undo()`.
 
 ### Evidenze live verificate in WME (fatti acquisiti — non rinegoziare né re-inventare)
 1. **Condizioni motore moto (modello interno WME):** `vehicleType: "MOTORCYCLE"`, `engineType: "GAS" | "ELECTRIC"`, `operator: "ANY" | "LESS_THAN" | "LESS_THAN_OR_EQUAL"` (`capacityThreshold` omesso quando `operator === "ANY"`), `driveProfiles.BLOCKED[].vehicleTypes: [1024]`.
@@ -60,25 +60,23 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)** e tutte le **Fasi 5A–5E (`4.0.
 
 | File | Ruolo |
 |---|---|
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.6`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati, backup JSON, `description`, fumetti hover, 6 lingue ed export Node per i test. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.8`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati, backup JSON, `description`, targhe (8 Paesi), fumetti flottanti, 6 lingue ed export Node per i test. |
 | `tests/guided-alpha.cjs` | **Suite di test della Beta** (Node built-in `assert` + `vm`): testa tutte le funzioni pure, l'integrità delle 6 lingue, invarianti di sicurezza, scritture + rollback `undo()`, e flussi end-to-end su DOM simulato. |
 | `dist/Restriction_Manager.user.js` | **Versione stabile `3.2.0` (NON MODIFICARE)**: userscript in produzione, intoccato. |
 | `tests/validate.cjs` | **Suite di test della stabile `3.2.0`**. |
 | `STATO_PROGETTO.md` | **Questo documento**: riassunto ordinato in italiano dello stato del progetto. |
 | `AGENTS.md` | **Istruzioni operative per gli agenti**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–6**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–8**. |
 | `.github/workflows/checks.yml` | **CI GitHub Actions** (Node 22). |
 
 ---
 
 ## 4. I prossimi passi esatti (Fase 6 → RC `4.0.0`)
 
-1. **Collaudo live Fase 6A (`4.0.0-beta.6`)** su WME Standard e Beta (fumetti hover, sezioni richiudibili, *Informazioni aggiuntive* in creazione e Modifica guidata, SAFE20 fino a 20).
-2. **Fase 6B (`4.0.0-beta.7`) — Numero di targa (solo percorso verde, solo 8 Paesi):**
-   - Abilitato esclusivamente sui segmenti in **Brasile (`BR`), Colombia (`CO`), Costa Rica (`CR`), Ecuador (`EC`), Filippine (`PH`), Indonesia (`ID`), Messico (`MX`), Perù (`PE`)**, preceduto da una rapida verifica live in sola lettura su uno di questi Paesi per confermare i valori SDK esatti (`ENDS_WITH_0..9`, `ENDS_WITH_EVEN`, `ENDS_WITH_ODD`).
-3. **Fase 6C (`4.0.0-beta.8`) — Gestione scadenze + backup facoltativo Google Sheets + notifiche WME:**
+1. **Collaudo live Fase 6B (`4.0.0-beta.8`)** su WME Standard e Beta (in Italia assente; in Brasile/Messico/Colombia presente sul percorso Verde con creazione + Modifica guidata + verifica nel pannello nativo WME, senza salvare).
+2. **Fase 6C (`4.0.0-beta.9`) — Gestione scadenze + backup facoltativo Google Sheets + notifiche WME:**
    - Registro locale + sincronizzazione **100% facoltativa** verso un Foglio Google personale dell'editor tramite Google Apps Script Web App (`@connect script.google.com` / `script.googleusercontent.com`), sincronizzato solo dopo il salvataggio reale in WME (`wme-save-finished` o pulsante *Sincronizza ora*), con badge `RM (N)` sulla scheda WME e banner scadenze con pulsante *Vai al segmento*.
-4. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo e approvazione esplicita dell'editor).
+3. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo e approvazione esplicita dell'editor).
 
 ---
 
