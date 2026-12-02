@@ -6360,7 +6360,6 @@ assert.equal(a.labels.launch_existing.length,6);
  // Phase 6D (4.0.0-beta.10): In-WME floating notification card, wme-map-data-loaded wait,
  // auto-selection, direct Step 7 Guided Edit, zone-by-zone batch renewal & auto-resolution on WME Save
  {
-  assert.equal(a.VERSION,'4.0.0-beta.10');
   const notifKeys=Object.keys(a.labels).filter(k=>k.startsWith('notif_')||k.startsWith('tip_notif_'));
   assert.equal(notifKeys.length,18,'Phase 6D must provide all 18 localized notif_* / tip_notif_* keys');
   for(const k of notifKeys){
@@ -6673,6 +6672,288 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(applyZ2Dlg&&applyZ2Dlg.dataset?.guidedCalendarApplyPreview==='true',
    'Zone 2 must automatically open Calendar-Only Apply Preview for Rome segment');
   assert.equal(warns6D.length,0,'No warnings allowed during Phase 6D flows');
+ }
+
+ // Phase 6E (4.0.0-beta.11): Native WME bell & snackbar integration via WME Alert System with automatic fallback
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.11');
+  assert.equal(a.WAS_MAX_NOTIFICATIONS,15);
+  assert.equal(a.WAS_UPDATE_ACTION,'rm-expiry-update');
+  assert.ok(/\/\/\s*@require\s+https:\/\/update\.greasyfork\.org\/scripts\/602363\/1986340\/WME%20Alert%20System\.js$/m.test(src),
+   'Phase 6E must declare pinned GreasyFork @require for WME Alert System');
+  assert.ok(/\/\/\s*@grant\s+GM_getValue$/m.test(src),'Phase 6E must declare @grant GM_getValue');
+  assert.ok(/\/\/\s*@grant\s+GM_setValue$/m.test(src),'Phase 6E must declare @grant GM_setValue');
+  assert.ok(/\/\/\s*@grant\s+GM_addValueChangeListener$/m.test(src),'Phase 6E must declare @grant GM_addValueChangeListener');
+  assert.ok(/\/\/\s*@license\s+GPL-3\.0-or-later$/m.test(src),'Beta userscript license must be GPLv3-compatible');
+
+  // 1. Pure payload formatting & idempotent bell sync (cap 15, add/update/remove, no sensitive data)
+  const trIt=k=>a.labels[k]?.[0]||k;
+  const sampleCalItem={
+   id:'cal:cal-1',kind:'CALENDAR',title:'ZTL Mercato',subtitle:'Via Roma, Milano',
+   date:'2026-12-10',daysLeft:8,expired:false,totalSegments:3,totalZones:2
+  };
+  const payload=a.buildBellNotificationPayload(sampleCalItem,{tr:trIt});
+  assert.equal(payload.id,'cal:cal-1');
+  assert.equal(payload.title,'Calendario · ZTL Mercato');
+  assert.ok(payload.message.includes('2026-12-10')&&payload.message.includes('3 segmenti')&&payload.message.includes('2 zona'));
+  assert.equal(payload.buttonText,'Aggiorna');
+  assert.equal(payload.action,'rm-expiry-update');
+  assert.deepEqual(payload.data,{itemId:'cal:cal-1'});
+
+  const bellMap=new Map([['stale:old',{id:'stale:old',title:'Old',message:'Old',action:'rm-expiry-update'}]]);
+  const addCalls=[],rmCalls=[];
+  const mockClient={
+   notification:{
+    list:()=>Array.from(bellMap.values()),
+    add:p=>{addCalls.push(p);bellMap.set(p.id,p);},
+    remove:id=>{rmCalls.push(id);bellMap.delete(id);}
+   }
+  };
+  const fp=new Map();
+  const manyItems=Array.from({length:18},(_,i)=>({
+   id:'res:e'+i,kind:'RESTRICTION',title:'Via '+i,subtitle:'',date:'2026-12-10',daysLeft:i,expired:false,totalSegments:1,totalZones:1
+  }));
+  const r1=a.syncBellNotifications(mockClient,manyItems,{tr:trIt},fp);
+  assert.equal(r1.synced,15,'Bell notifications must be capped at WAS_MAX_NOTIFICATIONS (15)');
+  assert.equal(r1.added,15);
+  assert.equal(r1.removed,1,'Stale orphan notification must be removed');
+  assert.deepEqual(rmCalls,['stale:old']);
+  // Second sync with identical items must NOT re-add (respects user dismissal & avoids flicker)
+  const r2=a.syncBellNotifications(mockClient,manyItems,{tr:trIt},fp);
+  assert.equal(r2.added,0,'Identical items must not be re-added on subsequent sync');
+  assert.equal(r2.removed,0);
+  // Resolving 14 items removes them from bell automatically
+  const r3=a.syncBellNotifications(mockClient,manyItems.slice(0,1),{tr:trIt},fp);
+  assert.equal(r3.removed,14);
+  assert.equal(bellMap.size,1);
+
+  // 2. Fake-DOM end-to-end with mocked WmeAlertSystem:
+  //    - registers client, removes orphan bell notice, adds expiring restriction #8001 to native bell
+  //    - does NOT mount fallback floating card #rm-guided-alpha-notifier
+  //    - clicking "Aggiorna" in native bell -> snackbar.show -> setMapCenter -> wme-map-data-loaded ->
+  //      setSelection([8001]) -> opens Step 7 directly -> extend & WME Save -> removes old bell notice!
+  const mkDateOffset6E=days=>{
+   const d=new Date(Date.now()+days*86400000);
+   return a.calYmdUTC(d.getFullYear(),d.getMonth()+1,d.getDate());
+  };
+  const d4=mkDateOffset6E(4);
+  const d95=mkDateOffset6E(95);
+  const store6E=new Map();
+  const vmStorage6E={
+   get length(){return store6E.size;},
+   key(i){return Array.from(store6E.keys())[i]??null;},
+   getItem(k){return store6E.has(k)?store6E.get(k):null;},
+   setItem(k,v){store6E.set(k,String(v));},
+   removeItem(k){store6E.delete(k);}
+  };
+  a.writeExpiryEntries(vmStorage6E,[
+   {entryId:'exp-8001-'+d4,segmentId:'8001',permalink:'https://www.waze.com/editor?env=row&lon=9.19000&lat=45.46420&zoomLevel=18&segments=8001',streetCity:'Via Manzoni, Milano',country:'Italy',summary:'BLOCKED · FWD',calendarName:'',expirationDate:d4,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:'Cantiere'}
+  ]);
+
+  const mkEl6E=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc6E.body||p===fakeDoc6E.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc6E={
+   hidden:false,head:null,body:null,listeners:{},
+   createElement(t){return mkEl6E(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc6E.head=mkEl6E('head');fakeDoc6E.body=mkEl6E('body');
+  const pane6E=fakeDoc6E.createElement('div');
+  fakeDoc6E.body.append(pane6E);
+
+  let seg8001={
+   id:8001,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:[[9.19,45.464],[9.191,45.465]]},
+   restrictions:[{
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+    description:'Cantiere',vehicleRules:{},
+    timeFrames:[{weekdays:[...a.WEEKDAYS],startDate:null,endDate:d4,fromTime:null,toTime:null,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]
+   }]
+  };
+  let seg8001Loaded=false;
+  let sel6E=[];
+  const ev6E={};
+  const wasBellStore=new Map([['res:orphan-old',{id:'res:orphan-old',title:'Old',message:'Old',action:'rm-expiry-update'}]]);
+  const wasActions={};
+  const wasSnackbars=[];
+  let wasRegistered=null;
+  const mockWmeAlertSystem={
+   ready:async()=>({
+    register:opts=>{
+     wasRegistered=opts;
+     return {
+      notification:{
+       list:()=>Array.from(wasBellStore.values()),
+       add:p=>{wasBellStore.set(p.id,p);},
+       remove:id=>{wasBellStore.delete(id);},
+       onAction:(act,fn)=>{wasActions[act]=fn;}
+      },
+      snackbar:{show:msg=>{wasSnackbars.push(msg);}}
+     };
+    }
+   })
+  };
+  const fakeSdk6E={
+   Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc6E.createElement('span'),tabPane:pane6E})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Events:{
+    on:({eventName,eventHandler})=>{
+     (ev6E[eventName]=ev6E[eventName]||[]).push(eventHandler);
+     return ()=>{ev6E[eventName]=(ev6E[eventName]||[]).filter(h=>h!==eventHandler);};
+    }
+   },
+   Map:{
+    setMapCenter:async()=>{
+     setTimeout(()=>{
+      seg8001Loaded=true;
+      for(const fn of [...(ev6E['wme-map-data-loaded']||[])])fn();
+     },15);
+    }
+   },
+   Editing:{
+    getSelection:async()=>sel6E.length?{objectType:'segment',ids:[...sel6E]}:null,
+    setSelection:async({selection})=>{sel6E=[...(selection?.ids||[])];},
+    undo:async()=>{}
+   },
+   DataModel:{
+    Segments:{
+     getById:async({segmentId})=>segmentId===8001&&seg8001Loaded?seg8001:null,
+     getAddress:async()=>({street:{name:'Via Manzoni'},city:{name:'Milano'},country:{id:1,name:'Italy',abbr:'IT'}}),
+     hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+     updateSegment:async({restrictions})=>{seg8001={...seg8001,restrictions:restrictions.map(r=>({...r,editable:true}))};}
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  const warns6E=[];
+  const sandbox6E={
+   window:{},document:fakeDoc6E,
+   WmeAlertSystem:mockWmeAlertSystem,
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>fakeSdk6E,
+    localStorage:vmStorage6E,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warns6E.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox6E.window=sandbox6E.unsafeWindow;
+  vm.runInNewContext(src,sandbox6E,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+
+  assert.equal(wasRegistered?.scriptId,'rm-guided-alpha','Must register with WME Alert System');
+  assert.equal(wasBellStore.has('res:orphan-old'),false,'Orphan bell notification must be cleaned up on init');
+  const bellRec=wasBellStore.get('res:exp-8001-'+d4);
+  assert.ok(bellRec,'Expiring restriction must appear in native WME bell');
+  assert.equal(bellRec.buttonText,'Aggiorna');
+  assert.equal(fakeDoc6E.getElementById('rm-guided-alpha-notifier'),null,
+   'Fallback floating card must stay hidden when native WME bell is active');
+
+  // Simulate clicking "Aggiorna" inside native WME bell
+  wasActions['rm-expiry-update']({id:bellRec.id,data:bellRec.data});
+  await new Promise(r=>setTimeout(r,70));
+  assert.ok(wasSnackbars.some(m=>m.includes('Spostamento mappa')),'Must show native WME snackbar while focusing map');
+  assert.deepEqual(sel6E,[8001],'Native bell Update must select segment #8001 after wme-map-data-loaded');
+  const dlg6E=fakeDoc6E.getElementById('rm-guided-alpha-dialog');
+  assert.ok(dlg6E&&dlg6E.open,'Native bell Update must open Guided Edit directly');
+  const dIns6E=dlg6E.querySelectorAll('input').filter(i=>i.type==='date');
+  assert.equal(dIns6E.length,2,'Must jump directly to Step 7');
+  dIns6E[1].value=d95;
+  for(const fn of (dIns6E[1].listeners.input||[]))fn({});
+  dlg6E.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();
+  await new Promise(r=>setTimeout(r,25));
+  const cb6E=dlg6E.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cb6E.checked=true;for(const fn of (cb6E.listeners.change||[]))fn({});
+  dlg6E.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  dlg6E.close();
+  // Fire WME Save -> removes old bell notification automatically!
+  for(const fn of [...(ev6E['wme-save-finished']||[])])fn();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(wasBellStore.size,0,'Resolved notification must be removed automatically from native WME bell on WME Save');
+  assert.equal(warns6E.length,0,'No warnings allowed during Phase 6E flows');
+
+  // 3. Fallback verification when WmeAlertSystem.ready() rejects -> floating card automatically appears
+  const fakeDocFb=mkEl6E('div');
+  const fbDoc={
+   hidden:false,head:mkEl6E('head'),body:fakeDocFb,listeners:{},
+   createElement(t){return mkEl6E(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  const paneFb=fbDoc.createElement('div');
+  fbDoc.body.append(paneFb);
+  const storeFb=new Map();
+  const vmStorageFb={
+   get length(){return storeFb.size;},
+   key(i){return Array.from(storeFb.keys())[i]??null;},
+   getItem(k){return storeFb.has(k)?storeFb.get(k):null;},
+   setItem(k,v){storeFb.set(k,String(v));},
+   removeItem(k){storeFb.delete(k);}
+  };
+  a.writeExpiryEntries(vmStorageFb,[
+   {entryId:'exp-8002-'+d4,segmentId:'8002',permalink:'https://www.waze.com/editor?env=row&lon=9.19000&lat=45.46420&zoomLevel=18&segments=8002',streetCity:'Via Test',country:'Italy',summary:'BLOCKED',calendarName:'',expirationDate:d4,status:'ACTIVE',updatedAt:'2026-12-01T10:00:00Z',note:'Fallback'}
+  ]);
+  const sbFb={
+   window:{},document:fbDoc,
+   WmeAlertSystem:{ready:async()=>{throw Error('unavailable');}},
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:fbDoc.createElement('span'),tabPane:paneFb})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{getSelection:async()=>null,undo:async()=>{}},
+     DataModel:{Segments:{},Countries:{getById:async()=>({restrictionSubscriptions:[]})}}
+    }),
+    localStorage:vmStorageFb,
+    confirm:()=>true
+   },
+   console:{warn:()=>{}},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sbFb.window=sbFb.unsafeWindow;
+  vm.runInNewContext(src,sbFb,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+  assert.ok(fbDoc.getElementById('rm-guided-alpha-notifier'),
+   'When WmeAlertSystem.ready() fails, built-in floating notification card must mount automatically as fallback');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
