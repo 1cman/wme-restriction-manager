@@ -897,7 +897,28 @@ For an associated restriction, the diagnostic compares engine conditions from th
   - Sidebar **JSON Backup (v3.2 compatible)** section (`renderBackupSection`) mounted across all panel states with **⬇️ Export JSON** and **⬆️ Import JSON** (hidden `<input type="file" accept=".json,application/json">`) and localized status feedback.
   - All safety invariants preserved: single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, `GM_xmlhttpRequest` restricted solely to `fetchPublicHolidays`, stable `3.2.0` untouched.
 
-**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 13 new 6-language keys, bundle v1 round-trip, legacy flat import, atomic rejection of corrupt/empty/`*Clipboard*`/missing-ID/duplicate-ID/over-SAFE12 backups, conflict inspection, and fake-DOM end-to-end export → clear → import with 0 warnings) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 13 new 6-language keys, bundle v1 round-trip, legacy flat import, atomic rejection of corrupt/empty/`*Clipboard*`/missing-ID/duplicate-ID/over-SAFE12 backups, conflict inspection, and fake-DOM end-to-end export → clear → import with 0 warnings) pass cleanly.
+
+**Live confirmation (2026-12-02):** Confirmed live by the maintainer in WME (*"il collaudo è andato bene"*), closing **Phase 5** (Fasi 5A–5E).
+
+## Beta 6 (`4.0.0-beta.6`) — Fase 6A: UI Cleanup, Hover Tooltips, «Informazioni aggiuntive» (`description`) & SAFE20 (2026-12-02)
+
+**Approved Phase 6 Roadmap (before RC `4.0.0`):**
+- **No diagnostics panel:** maintainer explicitly requested keeping the sidebar clean without the v3.2.0 diagnostics log panel.
+- **3 sequential releases:** **6A** (`4.0.0-beta.6` — UI cleanup, hover tooltips, collapsible panels, `description`, SAFE20) → **6B** (`4.0.0-beta.7` — license plate rules on Green path only in `BR`, `CO`, `CR`, `EC`, `PH`, `ID`, `MX`, `PE`, preceded by a read-only live check) → **6C** (`4.0.0-beta.8` — expiration tracker + opt-in Google Sheets via Apps Script Web App + WME tab/banner alerts).
+
+**Implemented in `4.0.0-beta.6` (Fase 6A):**
+- **SAFE12 → SAFE20 (`20`):** raised operational cap from `12` to `20` across single-segment schedules (`MAX_DRAFT_TIME_FRAMES = 20`), special recurrences (`MAX_SPECIAL_OCCURRENCES = 20`), monthly windows (`MAX_MONTHLY_MONTHS = 20`), multi-segment selection & global operation budget, calendar-only apply, and JSON backup validation; updated all 6 languages (`it/en/fr/es/de/pt`) consistently.
+- **Optional «Informazioni aggiuntive» (`description`):**
+  - Matches WME's native descriptive field (`SegmentRestrictionData.description`, trimmed, max 200 chars, optional, purely descriptive — never affects restriction type, vehicle rules, or conflict classification).
+  - Exposed as a focus-safe `<textarea data-guided-description="true">` in Step 7, shown clearly in Step 6 (`data-guided-summary-description="true"`), verified post-write by `verifyAppliedSegmentRestrictions`, and losslessly preloaded/editable in **Modifica guidata** (no longer blocked by `edit_preload_description`).
+- **End-user UI cleanup, pure-CSS hover tooltips & collapsible sidebar accordions:**
+  - Removed technical/debug/Alpha/SDK jargon (`(SDK BLOCKED)`, `(SDK FREE)`, `(SDK TOLL)`, stacked technical disclaimers, `rmcal:` / `(compatibili v3.2)` labels) from user-facing screens.
+  - Added pure-CSS hover/focus speech-bubble tooltips (`ensureGuidedStyles`, `attachTooltip`, `infoTipBadge`, `headingWithTip`, 17 localized `tip_*` keys across all 6 languages) with pointer arrows and safe downward/edge-aware placement inside both WME's narrow sidebar and `<dialog>` modals (no duplicate native browser `title` tooltip).
+  - Wrapped sidebar **Preset**, **Calendari** (auto-opens when expiry alerts exist), and **Backup JSON** inside collapsible `<details class="rmg-accordion">` panels with item counters and session open-state memory.
+- **Safety invariants preserved:** single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, `GM_xmlhttpRequest` restricted solely to `fetchPublicHolidays`, stable `3.2.0` untouched (`0` bytes diff vs `main`).
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including all 6-language keys, SAFE20=20 cap checks across single/multi-segment/split/calendar/backup paths, `description` pure logic + conflict neutrality + post-write verification, absence of `(SDK ...)` jargon, and fake-DOM end-to-end creation & Guided Edit with tooltips and 3 collapsible accordions with 0 warnings) pass cleanly. **Pending live confirmation in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing
 

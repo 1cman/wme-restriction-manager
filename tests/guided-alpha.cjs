@@ -100,7 +100,7 @@ assert.throws(()=>a.normalizeDraft({direction:'FWD',scope:'scope_none',lane:'lan
 assert.throws(()=>a.normalizeDraft({direction:'FWD',scope:null,lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},{isAtoB:true}));
 assert.deepEqual(a.normalizeDraft({direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},{isAtoB:true}),{
   direction:'FWD',scope:'segment',lane:'lane_none',restrictionIntent:'BLOCKED',
-  defaultType:'BLOCKED',overrideType:'FREE',vehicleTypes:[],verified:false
+  defaultType:'BLOCKED',overrideType:'FREE',vehicleTypes:[],description:null,verified:false
 });
 const redBase={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED'};
 const redAll=a.normalizeDraft({...redBase,vehicleTypes:[]},{isAtoB:true});
@@ -114,7 +114,7 @@ const redTwo=a.normalizeDraft({...redBase,vehicleTypes:['MOTORCYCLE','PRIVATE']}
 assert.equal(redTwo.defaultType,'FREE');
 assert.equal(redTwo.overrideType,'BLOCKED');
 assert.deepEqual(redTwo.vehicleTypes,['PRIVATE','MOTORCYCLE']);
-assert.ok(src.includes('tr("blocked_everyone")+" (SDK BLOCKED)"'), 'All forbidden summary must be explicit');
+assert.ok(src.includes('node("p",tr("blocked_everyone"))'), 'All forbidden summary must be explicit without SDK jargon');
 assert.ok(src.includes('tr("blocked_only_selected")'), 'Selective red prohibition must preserve other vehicle access');
 assert.ok(src.includes('"FREE":DEFAULT_TYPES[draft.restrictionType]'), 'Selective red default must switch to FREE');
 assert.ok(src.includes('"BLOCKED":OVERRIDE_TYPES[draft.restrictionType]'), 'Selective red vehicle rules must be BLOCKED');
@@ -141,7 +141,7 @@ for (const restrictionType of ['ALLOWED','TOLL']) {
 const whitelist={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'ALLOWED',vehicleTypes:['PRIVATE','EV']};
 assert.deepEqual(a.normalizeDraft(whitelist,{isAtoB:true}),{
  direction:'FWD',scope:'segment',lane:'lane_none',restrictionIntent:'ALLOWED',
- defaultType:'BLOCKED',overrideType:'FREE',vehicleTypes:['PRIVATE','EV'],verified:false
+ defaultType:'BLOCKED',overrideType:'FREE',vehicleTypes:['PRIVATE','EV'],description:null,verified:false
 });
 const passOnly={...whitelist,vehicleTypes:[]};
 assert.equal(a.hasAllowedCriteria(passOnly,{minPassengers:null,permitIds:['pass1']}),false);
@@ -164,7 +164,7 @@ assert.ok(src.includes('if (step === 1 && !SCOPES.includes(draft.scope)) return;
   'Programmatic progression must enforce scope selection');
 assert.ok(src.includes('warning.setAttribute("role","alert")'),
   'Missing selection must display an accessible warning');
-assert.ok(src.includes('const draft={direction:availableDirections(current.segment).at(-1),scope:null,lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[]};'),
+assert.ok(src.includes('const draft={direction:availableDirections(current.segment).at(-1),scope:null,lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};'),
   'The wizard must never preselect an arbitrary scope');
 assert.ok(src.includes('(draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")'),
   'Both ALLOWED and TOLL steps must require at least one selected vehicle');
@@ -389,8 +389,8 @@ assert.equal(a.normalizeRedSchedule({...overnightDraft,slots:[
 const nightBudget=a.estimateSafe12Budget([],overnightFrames);
 assert.equal(nightBudget.projectedRestrictions,1);
 assert.equal(nightBudget.projectedFrames,1);
-assert.equal(a.normalizeRedSchedule({...overnightDraft,slots:Array(12).fill(overnightDraft.slots[0])})
- .timeFrames.length,12);
+assert.equal(a.normalizeRedSchedule({...overnightDraft,slots:Array(20).fill(overnightDraft.slots[0])})
+ .timeFrames.length,20);
 for(const slot of [null,{}, {fromTime:'24:00',toTime:'06:00'},
  {fromTime:'22:00',toTime:'06:60'}, {fromTime:'22:00',toTime:['06:00']}]){
  assert.throws(()=>a.normalizeRedSchedule({...overnightDraft,slots:[slot]}),/Invalid time range/);
@@ -399,7 +399,7 @@ assert.throws(()=>a.normalizeRedSchedule({...overnightDraft,slots:Array(1)}),/In
 assert.throws(()=>a.normalizeRedSchedule({...redSchedule,
  slots:[{fromTime:'09:00',toTime:'09:00'}]}),/Invalid time range/);
 assert.throws(()=>a.normalizeRedSchedule({...redSchedule,
- slots:Array(13).fill(overnightDraft.slots[0])}),/SAFE12/);
+ slots:Array(21).fill(overnightDraft.slots[0])}),/SAFE12/);
 assert.throws(()=>a.normalizeRedSchedule({...redSchedule,
  allDay:false,slots:[]}),/SAFE12/);
 assert.deepEqual(a.normalizeMotorDraft({enabled:false,conditions:[]},true),
@@ -686,7 +686,7 @@ assert.ok(src.includes('(step===7&&!isScheduleValid())'),
 assert.ok(src.includes('normalizeMotorDraft(motorDraft,draft.vehicleTypes.includes("MOTORCYCLE"));'),
  'Optional motor guard must be checked before advancing');
 assert.ok(src.includes('if(draft.restrictionType==="BLOCKED"){') &&
- src.includes('node("h3",tr("motorcycle_step"))'),
+ src.includes('headingWithTip("h3",tr("motorcycle_step"),"tip_step_conditions")'),
  'Red motorcycle path must not show permit/occupancy controls');
 // Alpha 12: read-only SDK inspection must never be mistaken for geographic eligibility.
 const observedSegment={
@@ -781,7 +781,7 @@ const emptyBudget=a.estimateSafe12Budget([],proposedFrames);
 assert.deepEqual(emptyBudget,{
  status:'WITHIN_ESTIMATE',existingRestrictions:0,existingFrames:0,
  proposedRestrictions:2,proposedFrames:2,projectedRestrictions:2,projectedFrames:2,
- limit:12,verified:false
+ limit:20,verified:false
 });
 const existingRestrictions=[
  {timeFrames:[{fromTime:'09:00',toTime:'10:00'}]},
@@ -796,20 +796,20 @@ assert.equal(within.projectedFrames,5);
 assert.equal(within.verified,false,'An estimate must never be marked verified');
 assert.equal(existingRestrictions[0].timeFrames.length,1,'Inspector must never mutate SDK restrictions');
 const overByRules=a.estimateSafe12Budget(
- Array.from({length:11},()=>({timeFrames:[]})),proposedFrames);
+ Array.from({length:19},()=>({timeFrames:[]})),proposedFrames);
 assert.equal(overByRules.status,'OVER');
-assert.equal(overByRules.projectedRestrictions,13);
+assert.equal(overByRules.projectedRestrictions,21);
 const overByFrames=a.estimateSafe12Budget(
- [{timeFrames:Array.from({length:11},()=>({weekdays:['TUESDAY']}))}],
+ [{timeFrames:Array.from({length:19},()=>({weekdays:['TUESDAY']}))}],
  proposedFrames);
 assert.equal(overByFrames.status,'OVER');
 assert.equal(overByFrames.projectedRestrictions,3);
-assert.equal(overByFrames.projectedFrames,13);
+assert.equal(overByFrames.projectedFrames,21);
 const exactLimit=a.estimateSafe12Budget(
- Array.from({length:10},()=>({timeFrames:[{}]})),proposedFrames);
+ Array.from({length:18},()=>({timeFrames:[{}]})),proposedFrames);
 assert.equal(exactLimit.status,'WITHIN_ESTIMATE');
-assert.equal(exactLimit.projectedRestrictions,12);
-assert.equal(exactLimit.projectedFrames,12);
+assert.equal(exactLimit.projectedRestrictions,20);
+assert.equal(exactLimit.projectedFrames,20);
 for(const unknown of [
  a.estimateSafe12Budget(null,proposedFrames),
  a.estimateSafe12Budget([{description:'no-frames'}],proposedFrames),
@@ -830,39 +830,39 @@ assert.deepEqual(a.countSafe12Operation([[allDayRule],[]]),{
  restrictions:1,timeFrames:1,overLimit:false
 });
 assert.deepEqual(a.countSafe12Operation([
- Array(7).fill(allDayRule),Array(5).fill(allDayRule)
-]),{restrictions:12,timeFrames:12,overLimit:false});
+ Array(12).fill(allDayRule),Array(8).fill(allDayRule)
+]),{restrictions:20,timeFrames:20,overLimit:false});
 assert.deepEqual(a.countSafe12Operation([
- Array(7).fill({timeFrames:[]}),Array(6).fill(allDayRule)
-]),{restrictions:13,timeFrames:6,overLimit:true},'Restriction cap applies across all segments');
+ Array(11).fill({timeFrames:[]}),Array(10).fill(allDayRule)
+]),{restrictions:21,timeFrames:10,overLimit:true},'Restriction cap applies across all segments');
 assert.deepEqual(a.countSafe12Operation([
- [{timeFrames:Array(7).fill({})}],[{timeFrames:Array(6).fill({})}]
-]),{restrictions:2,timeFrames:13,overLimit:true},'Frame cap applies across all segments');
-assert.equal(a.countSafe12Operation([Array(13).fill(allDayRule),[{timeFrames:[null]}]]),null,
+ [{timeFrames:Array(11).fill({})}],[{timeFrames:Array(10).fill({})}]
+]),{restrictions:2,timeFrames:21,overLimit:true},'Frame cap applies across all segments');
+assert.equal(a.countSafe12Operation([Array(21).fill(allDayRule),[{timeFrames:[null]}]]),null,
  'A malformed segment cannot produce an authoritative aggregate even when another exceeds the cap');
 const oneNewFrame=[proposedFrames[0]];
 const budgetForCounts=(left,right)=>a.estimateGuidedOperationBudget([
  {existingRestrictions:left,proposedTimeFrames:oneNewFrame},
  {existingRestrictions:right,proposedTimeFrames:oneNewFrame}
 ]);
-const operationWithin=budgetForCounts(Array(5).fill(allDayRule),Array(5).fill(allDayRule));
+const operationWithin=budgetForCounts(Array(9).fill(allDayRule),Array(9).fill(allDayRule));
 assert.deepEqual(operationWithin,{
- status:'WITHIN_ESTIMATE',existingRestrictions:10,existingFrames:10,
- proposedRestrictions:2,proposedFrames:2,projectedRestrictions:12,projectedFrames:12,
- limit:12,verified:false
+ status:'WITHIN_ESTIMATE',existingRestrictions:18,existingFrames:18,
+ proposedRestrictions:2,proposedFrames:2,projectedRestrictions:20,projectedFrames:20,
+ limit:20,verified:false
 });
-const operationOverRules=budgetForCounts(Array(5).fill({timeFrames:[]}),Array(6).fill({timeFrames:[]}));
+const operationOverRules=budgetForCounts(Array(9).fill({timeFrames:[]}),Array(10).fill({timeFrames:[]}));
 assert.equal(operationOverRules.status,'OVER');
-assert.equal(operationOverRules.projectedRestrictions,13);
+assert.equal(operationOverRules.projectedRestrictions,21);
 assert.equal(operationOverRules.projectedFrames,2);
-const operationOverFrames=budgetForCounts([{timeFrames:Array(5).fill({})}],[{timeFrames:Array(6).fill({})}]);
+const operationOverFrames=budgetForCounts([{timeFrames:Array(9).fill({})}],[{timeFrames:Array(10).fill({})}]);
 assert.equal(operationOverFrames.status,'OVER');
 assert.equal(operationOverFrames.projectedRestrictions,4);
-assert.equal(operationOverFrames.projectedFrames,13);
-assert.equal(budgetForCounts(Array(12).fill(allDayRule),[{}]).status,'UNKNOWN');
+assert.equal(operationOverFrames.projectedFrames,21);
+assert.equal(budgetForCounts(Array(20).fill(allDayRule),[{}]).status,'UNKNOWN');
 assert.equal(a.estimateGuidedOperationBudget(Array(1)).status,'UNKNOWN');
 assert.ok(src.includes('tr("budget_total")+": "') && !src.includes('const budgetBox=node("section");'),
- 'Step 6 shows SAFE12 total directly in the Before/After plan without the redundant legacy budgetBox');
+ 'Step 6 shows SAFE20 total directly in the Before/After plan without the redundant legacy budgetBox');
 const previewSchedule=a.normalizeRedSchedule({...overnightDraft,slots:[
  ...overnightDraft.slots,{fromTime:'08:00',toTime:'09:00'}
 ]});
@@ -1065,10 +1065,10 @@ assert.equal(unknownExisting.budgetStatus,'UNKNOWN');
 assert.equal(unknownExisting.budget.status,'UNKNOWN');
 const overConversion=a.reviewSdkConversion({...baseConversion,
  restrictionType:'TOLL',vehicleTypes:['TAXI']},
- {...conversionSegment,restrictions:Array.from({length:12},()=>({timeFrames:[]}))},
+ {...conversionSegment,restrictions:Array.from({length:20},()=>({timeFrames:[]}))},
  conversionSchedule,{},[],noMotor,localeCountry);
 assert.equal(overConversion.budgetStatus,'OVER');
-assert.equal(overConversion.budget.projectedRestrictions,12+overConversion.proposedFrameCount);
+assert.equal(overConversion.budget.projectedRestrictions,20+overConversion.proposedFrameCount);
 assert.ok(overConversion.blockers.includes('conversion_overbudget'));
 assert.equal(overConversion.saveAllowed,false);
 assert.throws(()=>a.reviewSdkConversion({...baseConversion,
@@ -2318,7 +2318,7 @@ assert.equal(f1MotoPlanTwo.status,'BLOCKED');
 assert.ok(f1MotoPlanTwo.blockers.includes('serializer_engine_gap'));
 const f1OverSafe12Seg={
  id:47,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,
- restrictions:Array.from({length:11},()=>makeLiveSdkRestriction({direction:'FWD'}))
+ restrictions:Array.from({length:19},()=>makeLiveSdkRestriction({direction:'FWD'}))
 };
 const f1OverPlan=a.buildStructuredBeforeAfterPlan(
  {direction:'REV',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]},
@@ -2367,7 +2367,7 @@ assert.equal(f2PreRedAll.editableInWizard,true);
 assert.equal(f2PreRedAll.saveAllowed,false);
 assert.equal(f2PreRedAll.verified,false);
 assert.deepEqual(f2PreRedAll.preloaded.draft,{
- direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]
+ direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[],description:''
 });
 assert.equal(f2PreRedAll.preloaded.redSchedule.allDay,true);
 assert.deepEqual(f2PreRedAll.preloaded.redSchedule.weekdays,['MONDAY','FRIDAY']);
@@ -2384,7 +2384,7 @@ const f2RedSelRes=makeLiveSdkRestriction({
 const f2PreRedSel=a.preloadExistingRestrictionToWizard(f2RedSelRes,f2SegTwoWay,f2Permits);
 assert.equal(f2PreRedSel.editableInWizard,true);
 assert.deepEqual(f2PreRedSel.preloaded.draft,{
- direction:'REV',scope:'right',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['PRIVATE','TAXI']
+ direction:'REV',scope:'right',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['PRIVATE','TAXI'],description:''
 });
 assert.equal(f2PreRedSel.preloaded.redSchedule.allDay,false);
 assert.deepEqual(f2PreRedSel.preloaded.redSchedule.slots,[{fromTime:'08:00',toTime:'12:00'},{fromTime:'14:00',toTime:'18:00'}]);
@@ -2413,7 +2413,9 @@ assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({editab
 assert.ok(a.preloadExistingRestrictionToWizard(motoExisting,f2SegTwoWay,f2Permits).blockers.includes('native_engine_review'));
 assert.equal(a.preloadExistingRestrictionToWizard(motoExisting,f2SegTwoWay,f2Permits,{engineCheck:{status:'MATCH',count:0}}).editableInWizard,true);
 assert.ok(a.preloadExistingRestrictionToWizard(motoExisting,f2SegTwoWay,f2Permits,{engineCheck:{status:'MATCH',count:2}}).blockers.includes('serializer_engine_gap'));
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({description:'Custom note'}),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_description'));
+const f2PreDesc=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({description:'Custom note'}),f2SegTwoWay,f2Permits);
+assert.equal(f2PreDesc.editableInWizard,true,'Custom description is now editable in wizard');
+assert.equal(f2PreDesc.preloaded.draft.description,'Custom note');
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PUBLIC_TRANSPORTATION']})]}
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_vehicle_rules'));
@@ -2507,7 +2509,7 @@ assert.ok(a.buildExistingActionPlan('REPLACE',1,{
 },f2EditDraftState).blockers.includes('edit_target_not_editable'));
 assert.ok(a.buildExistingActionPlan('REPLACE',1,{
  ...f2SegTwoWay,
- restrictions:[f2RedAllRes,...Array.from({length:11},()=>makeLiveSdkRestriction({direction:'REV'}))]
+ restrictions:[f2RedAllRes,...Array.from({length:19},()=>makeLiveSdkRestriction({direction:'REV'}))]
 },{
  ...f2EditDraftState,
  schedule:{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'08:00',toTime:'10:00'},{fromTime:'12:00',toTime:'14:00'}]}
@@ -2761,7 +2763,7 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.ok(jumpSchedule,'Guided Edit quick-nav must expose direct jump to Dates & times');
  jumpSchedule.click();
  await new Promise(r=>setTimeout(r,20));
- assert.ok(geDialog.querySelectorAll('h3').some(h=>h.textContent===a.labels.red_schedule[0]),
+ assert.ok(geDialog.querySelectorAll('h3').some(h=>h.textContent.includes(a.labels.red_schedule[0])),
   'Clicking Dates & times shortcut must jump directly to Step 7');
  const jumpSummary=geDialog.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6');
  assert.ok(jumpSummary&&!jumpSummary.disabled,'Summary & apply shortcut must be enabled when edit draft is valid');
@@ -3158,7 +3160,7 @@ assert.equal(a.labels.launch_existing.length,6);
  );
  assert.equal(a50Pre.editableInWizard,true);
  assert.deepEqual(a50Pre.preloaded.draft,{
-  direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['MOTORCYCLE']
+  direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['MOTORCYCLE'],description:''
  });
  assert.equal(a50Pre.preloaded.preservedMotorSpec.count,1);
  assert.equal(a50Pre.preloaded.preservedMotorSpec.motorStamp,a50Check1.motorStamp);
@@ -4074,14 +4076,14 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal(mixedCountryCtx.multiCountryMismatch,true);
  assert.equal(mixedCountryCtx.country,null);
  assert.equal(mixedCountryCtx.permits,null);
- // >12 segments -> fast overSafe12Selection without calling getById.
+ // >20 segments -> fast overSafe12Selection without calling getById.
  let getByIdCalls=0;
  multiSdk.DataModel.Segments.getById=async()=>{getByIdCalls++;return segA;};
- multiSdk.Editing.getSelection=async()=>({objectType:'segment',ids:[1,2,3,4,5,6,7,8,9,10,11,12,13]});
+ multiSdk.Editing.getSelection=async()=>({objectType:'segment',ids:Array.from({length:21},(_,i)=>i+1)});
  const overCtx=await a.readContext(multiSdk);
  assert.equal(overCtx.overSafe12Selection,true);
- assert.equal(overCtx.selectedCount,13);
- assert.equal(getByIdCalls,0,'Over-SAFE12 selection must fail fast without querying 13+ segments');
+ assert.equal(overCtx.selectedCount,21);
+ assert.equal(getByIdCalls,0,'Over-SAFE20 selection must fail fast without querying 21+ segments');
 
  // Phase 5A pure helpers: common directions, existing notice, conflicts, toll compatibility.
  assert.deepEqual(a.availableDirectionsForSegments([segA,segB]),['FWD']);
@@ -4132,19 +4134,21 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal(gateOk.allowed,true);
  assert.equal(gateOk.totalRestrictions,7);
  assert.equal(gateOk.totalFrames,7);
- // 3 segments * 4 slots = 12 + 1 existing = 13 > 12 -> global SAFE12 block!
- const fourSlots={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[
-  {fromTime:'08:00',toTime:'09:00'},{fromTime:'10:00',toTime:'11:00'},
-  {fromTime:'12:00',toTime:'13:00'},{fromTime:'14:00',toTime:'15:00'}
+ // 3 segments * 7 slots = 21 + 1 existing = 22 > 20 -> global SAFE20 block!
+ const sevenSlots={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[
+  {fromTime:'08:00',toTime:'09:00'},{fromTime:'09:30',toTime:'10:30'},
+  {fromTime:'11:00',toTime:'12:00'},{fromTime:'12:30',toTime:'13:30'},
+  {fromTime:'14:00',toTime:'15:00'},{fromTime:'15:30',toTime:'16:30'},
+  {fromTime:'17:00',toTime:'18:00'}
  ]};
  const batchOver=a.buildMultiSegmentBeforeAfterPlan(
   p5Draft,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)],
-  fourSlots,{},[],{enabled:false,conditions:[]},
+  sevenSlots,{},[],{enabled:false,conditions:[]},
   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
  );
  assert.equal(batchOver.status,'BLOCKED');
  assert.ok(batchOver.blockers.includes('conversion_overbudget'));
- assert.equal(batchOver.safe12.restrictions,13);
+ assert.equal(batchOver.safe12.restrictions,22);
  assert.equal(a.evaluateControlledBatchWriteGate(batchOver,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]).allowed,false);
  // 1 segment missing permissions blocks the entire group (all-or-nothing).
  const noPermEntries=[mkEntry(segClean),{...mkEntry(segClean2),access:{hasPermissions:false,isRoadTypeDrivable:true}}];
@@ -4369,10 +4373,10 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(vmUpdates.length,3,'Batch apply must update all 3 selected segments');
   assert.deepEqual(vmUpdates.map(u=>u.segmentId),[501,502,503]);
   dlg.close();
-  // Select 13 segments -> sidebar shows overSafe12 alert without launching.
-  selIds=[1,2,3,4,5,6,7,8,9,10,11,12,13];
+  // Select 21 segments -> sidebar shows overSafe12 alert without launching.
+  selIds=Array.from({length:21},(_,i)=>i+1);
   await refreshCb();
-  assert.ok(rootEl.querySelectorAll('div').some(d=>d.dataset?.guidedOverSafe12==='true'),'Sidebar must warn immediately when >12 segments are selected');
+  assert.ok(rootEl.querySelectorAll('div').some(d=>d.dataset?.guidedOverSafe12==='true'),'Sidebar must warn immediately when >20 segments are selected');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5A multi-segment flows');
  }
 
@@ -4385,7 +4389,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const eveningSched={startDate:'',endDate:'',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'17:00',toTime:'20:00'}]};
   const splitSpec={enabled:true,fwd:morningSched,rev:eveningSched};
 
-  // 1) normalizeDirectionalSchedules: valid split, non-BOTH fallback, and >12 SAFE12 overflow.
+  // 1) normalizeDirectionalSchedules: valid split, non-BOTH fallback, and >20 SAFE20 overflow.
   const normSplit=a.normalizeDirectionalSchedules(bothDraft,morningSched,splitSpec);
   assert.equal(normSplit.length,2);
   assert.equal(normSplit[0].direction,'FWD');
@@ -4395,10 +4399,10 @@ assert.equal(a.labels.launch_existing.length,6);
   const normSingle=a.normalizeDirectionalSchedules({...bothDraft,direction:'FWD'},morningSched,splitSpec);
   assert.equal(normSingle.length,1);
   assert.equal(normSingle[0].direction,'FWD');
-  const sevenSlots={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:Array.from({length:7},(_,i)=>({
+  const elevenSlots={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:Array.from({length:11},(_,i)=>({
    fromTime:String(8+i).padStart(2,'0')+':00',toTime:String(9+i).padStart(2,'0')+':00'
   }))};
-  assert.throws(()=>a.normalizeDirectionalSchedules(bothDraft,morningSched,{enabled:true,fwd:sevenSlots,rev:sevenSlots}),/SAFE12/);
+  assert.throws(()=>a.normalizeDirectionalSchedules(bothDraft,morningSched,{enabled:true,fwd:elevenSlots,rev:elevenSlots}),/SAFE20|SAFE12/);
 
   // 2) serializeDraftForSdk emits FWD + REV rows with BOTH_SPLIT summary.
   const serSplit=a.serializeDraftForSdk(bothDraft,twoWaySeg,morningSched,{},[],{enabled:false,conditions:[]},{directionalSchedules:splitSpec});
@@ -4443,7 +4447,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(editSplitPlan.candidateRestrictions.length,2);
   assert.deepEqual(editSplitPlan.candidateRestrictions.map(r=>r.direction),['FWD','REV']);
 
-  // 5) Multi-segment + split schedules: 2 segments * (1 FWD + 1 REV) = 4/12 OK; 2 segments * (4 FWD + 3 REV) = 14 > 12 blocked.
+  // 5) Multi-segment + split schedules: 2 segments * (1 FWD + 1 REV) = 4/20 OK; 2 segments * (6 FWD + 5 REV) = 22 > 20 blocked.
   const mkE=seg=>({segment:seg,access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}});
   const multiSplitOk=a.buildMultiSegmentBeforeAfterPlan(
    bothDraft,[mkE(twoWaySeg),mkE(twoWaySeg2)],morningSched,{},[],{enabled:false,conditions:[]},
@@ -4451,20 +4455,23 @@ assert.equal(a.labels.launch_existing.length,6);
   );
   assert.equal(multiSplitOk.status,'CANDIDATE_COMPLETE');
   assert.deepEqual(multiSplitOk.safe12,{restrictions:4,timeFrames:4,overLimit:false});
-  const fourS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
-   {fromTime:'08:00',toTime:'09:00'},{fromTime:'09:30',toTime:'10:30'},
-   {fromTime:'11:00',toTime:'12:00'},{fromTime:'12:30',toTime:'13:30'}
+  const sixS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
+   {fromTime:'06:00',toTime:'07:00'},{fromTime:'07:30',toTime:'08:30'},
+   {fromTime:'09:00',toTime:'10:00'},{fromTime:'10:30',toTime:'11:30'},
+   {fromTime:'12:00',toTime:'13:00'},{fromTime:'13:30',toTime:'14:30'}
   ]};
-  const threeS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
-   {fromTime:'14:00',toTime:'15:00'},{fromTime:'15:30',toTime:'16:30'},{fromTime:'17:00',toTime:'18:00'}
+  const fiveS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
+   {fromTime:'15:00',toTime:'16:00'},{fromTime:'16:30',toTime:'17:30'},
+   {fromTime:'18:00',toTime:'19:00'},{fromTime:'19:30',toTime:'20:30'},
+   {fromTime:'21:00',toTime:'22:00'}
   ]};
   const multiSplitOver=a.buildMultiSegmentBeforeAfterPlan(
    bothDraft,[mkE(twoWaySeg),mkE(twoWaySeg2)],morningSched,{},[],{enabled:false,conditions:[]},
-   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:{enabled:true,fwd:fourS,rev:threeS}}
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:{enabled:true,fwd:sixS,rev:fiveS}}
   );
   assert.equal(multiSplitOver.status,'BLOCKED');
   assert.ok(multiSplitOver.blockers.includes('conversion_overbudget'));
-  assert.equal(multiSplitOver.safe12.restrictions,14);
+  assert.equal(multiSplitOver.safe12.restrictions,22);
 
   // 6) Fake-DOM end-to-end test: toggle split A->B / B->A on Step 7, set 07:00-10:00 and 17:00-20:00, apply pending.
   const mkEl=(tag,doc)=>{
@@ -4882,8 +4889,8 @@ assert.equal(a.labels.launch_existing.length,6);
     {kind:'monthly_day',dayOfMonth:15,allDay:true}
    ],
    monthlyWindowStart:'2026-01',
-   monthlyWindowMonths:7
-  }),/conversion_overbudget/,'14 generated frames must be rejected by SAFE12');
+   monthlyWindowMonths:11
+  }),/conversion_overbudget/,'22 generated frames must be rejected by SAFE20');
 
   // 5. Expiry alerts & assisted monthly renewal
   const alerts=a.collectCalendarExpiryAlerts([monthlyCal],'2026-03-25');
@@ -4962,7 +4969,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(presetCalPlan.segmentPlans[0].plan.addition.candidateRestrictions.length,3,
    'Linked calendar must expand its 3 frames into 3 restrictions matching v3.2.0');
 
-  // 9. buildCalendarOnlyApplyPlan (fail-closed on editable:false, 2 editable segments, empty segment block, SAFE12 global block)
+  // 9. buildCalendarOnlyApplyPlan (fail-closed on editable:false, 2 editable segments, empty segment block, SAFE20 global block)
   const segEditableAndLocked={
    id:910,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,
    restrictions:[mkRule('FWD','08:00','10:00',true,['MONDAY']),mkLockedRule('REV')]
@@ -4996,15 +5003,15 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(emptyCalOnly.status,'BLOCKED');
   assert.ok(emptyCalOnly.blockers.includes('cal_empty_segment_error'));
 
-  // Global SAFE12 block: 4 frames x 4 segments = 16 > 12
-  const fourSegEntries=[1,2,3,4].map(n=>({
+  // Global SAFE20 block: 4 frames x 6 segments = 24 > 20
+  const sixSegEntries=[1,2,3,4,5,6].map(n=>({
    segment:{...segEditable2,id:920+n},
    access:{hasPermissions:true,isRoadTypeDrivable:true},
    isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}
   }));
-  const overSafe12CalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,fourSegEntries);
-  assert.equal(overSafe12CalOnly.status,'BLOCKED');
-  assert.ok(overSafe12CalOnly.safe12.overLimit,'16 total frames must exceed SAFE12');
+  const overSafe20CalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,sixSegEntries);
+  assert.equal(overSafe20CalOnly.status,'BLOCKED');
+  assert.ok(overSafe20CalOnly.safe12.overLimit,'24 total frames must exceed SAFE20');
 
   // 10. serializeDraftForSdk & previewRestrictionConflicts with savedCalendarFrames
   const draftWithCal=a.serializeDraftForSdk(
@@ -5237,7 +5244,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 5E (4.0.0-beta.5): 100% v3.2.0-compatible JSON backup export/import
  {
-  assert.equal(a.VERSION,'4.0.0-beta.5');
   assert.equal(a.BACKUP_VERSION,1);
   assert.equal(a.BACKUP_FILENAME,'wme-restrictions-calendars.json');
 
@@ -5306,7 +5312,7 @@ assert.equal(a.labels.launch_existing.length,6);
   a.applyParsedBackup(dstStore,legacyParsed);
   assert.ok(a.listLocalPresets(dstStore).includes('LegacyRule'));
 
-  // 4. Atomic rejection tests (invalid JSON, empty, *Clipboard*, missing/duplicate cal id, SAFE12 overflow)
+  // 4. Atomic rejection tests (invalid JSON, empty, *Clipboard*, missing/duplicate cal id, SAFE20 overflow)
   assert.throws(()=>a.parseBackupPayload('{bad json'),/backup_invalid_json/);
   assert.throws(()=>a.parseBackupPayload('[]'),/backup_invalid_json/);
   assert.throws(()=>a.parseBackupPayload(JSON.stringify({rmBackupVersion:1,presets:{},calendars:[]})),/backup_empty_error/);
@@ -5319,9 +5325,9 @@ assert.equal(a.labels.launch_existing.length,6);
   })),/backup_duplicate_calendar_id/);
   assert.throws(()=>a.parseBackupPayload(JSON.stringify({
    rmBackupVersion:1,presets:{},calendars:[{
-    id:'cal-over12',name:'Over12',timeZone:'Europe/Rome',slots:[],
+    id:'cal-over20',name:'Over20',timeZone:'Europe/Rome',slots:[],
     specialRules:[{kind:'monthly_day',dayOfMonth:1,allDay:true},{kind:'monthly_day',dayOfMonth:15,allDay:true}],
-    monthlyWindowStart:'2026-01',monthlyWindowMonths:7
+    monthlyWindowStart:'2026-01',monthlyWindowMonths:11
    }]
   })),/backup_invalid_calendar/);
 
@@ -5427,6 +5433,235 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(a.listLocalCalendars(vmStore).length,1);
   assert.equal(a.readLocalPreset(vmStore,'Preset_5E').calendarId,'cal-5e-test01');
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5E backup flows');
+ }
+
+ // Phase 6A (4.0.0-beta.6): UI cleanup, hover tooltips, collapsible sidebar panels,
+ // optional "Informazioni aggiuntive" (description), and SAFE20 (cap = 20).
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.6');
+  assert.equal(a.MAX_DRAFT_TIME_FRAMES,20);
+
+  // 1. Optional description ("Informazioni aggiuntive") pure logic
+  const seg6A={id:1001,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const baseDraft={direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[]};
+  assert.equal(a.normalizeDraft({...baseDraft,description:'   '},seg6A).description,null);
+  assert.equal(a.normalizeDraft({...baseDraft,description:'  ZTL Centro  '},seg6A).description,'ZTL Centro');
+  const longDesc='A'.repeat(250);
+  assert.equal(a.normalizeDraft({...baseDraft,description:longDesc},seg6A).description.length,200);
+
+  const sched6A={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'08:00',toTime:'12:00'}]};
+  const serWithDesc=a.serializeDraftForSdk({...baseDraft,description:'ZTL Centro'},seg6A,sched6A,{},[],{enabled:false,conditions:[]});
+  assert.equal(serWithDesc.status,'CANDIDATE_READY');
+  assert.equal(serWithDesc.candidateRestrictions[0].description,'ZTL Centro');
+
+  // Preload lossless description in Guided Edit
+  const pre6A=a.preloadExistingRestrictionToWizard(
+   {...serWithDesc.candidateRestrictions[0],editable:true},
+   seg6A,[]
+  );
+  assert.equal(pre6A.editableInWizard,true);
+  assert.equal(pre6A.preloaded.draft.description,'ZTL Centro');
+
+  // Description is purely descriptive and must not alter conflict classification
+  const existingSameWindow={...serWithDesc.candidateRestrictions[0],editable:true,description:'Vecchia nota'};
+  const segWithExisting={...seg6A,restrictions:[existingSameWindow]};
+  const cWithDesc=a.previewRestrictionConflicts({...baseDraft,description:'Nuova nota'},segWithExisting,sched6A);
+  const cWithoutDesc=a.previewRestrictionConflicts({...baseDraft,description:''},segWithExisting,sched6A);
+  assert.equal(cWithDesc.status,cWithoutDesc.status,'Description must never change conflict classification');
+
+  // Post-write verification must detect description mismatch
+  const verOk=a.verifyAppliedSegmentRestrictions(
+   serWithDesc.candidateRestrictions,
+   {restrictions:[{...serWithDesc.candidateRestrictions[0],editable:true}]}
+  );
+  assert.equal(verOk.ok,true);
+  const verDiff=a.verifyAppliedSegmentRestrictions(
+   serWithDesc.candidateRestrictions,
+   {restrictions:[{...serWithDesc.candidateRestrictions[0],description:'Altra nota',editable:true}]}
+  );
+  assert.equal(verDiff.ok,false,'Post-write verification must detect altered description');
+
+  // 2. SAFE20 allows 15 and 20 segments/frames, blocks 21
+  const mkEntry6A=id=>({
+   segment:{id,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]},
+   access:{hasPermissions:true,isRoadTypeDrivable:true},isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}
+  });
+  const plan15=a.buildMultiSegmentBeforeAfterPlan(
+   baseDraft,Array.from({length:15},(_,i)=>mkEntry6A(2000+i)),sched6A,{},[],{enabled:false,conditions:[]},
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+  );
+  assert.equal(plan15.status,'CANDIDATE_COMPLETE','15 segments must succeed under SAFE20');
+  assert.equal(plan15.safe12.overLimit,false);
+  const plan20=a.buildMultiSegmentBeforeAfterPlan(
+   baseDraft,Array.from({length:20},(_,i)=>mkEntry6A(2100+i)),sched6A,{},[],{enabled:false,conditions:[]},
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+  );
+  assert.equal(plan20.status,'CANDIDATE_COMPLETE','20 segments must succeed under SAFE20');
+  const plan21=a.buildMultiSegmentBeforeAfterPlan(
+   baseDraft,Array.from({length:21},(_,i)=>mkEntry6A(2200+i)),sched6A,{},[],{enabled:false,conditions:[]},
+   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+  );
+  assert.equal(plan21.status,'BLOCKED','21 segments must be blocked by SAFE20');
+  assert.ok(plan21.blockers.includes('conversion_overbudget'));
+
+  // 3. UI cleanliness static check: no raw (SDK ...) jargon in Step 6 summary
+  assert.ok(!src.includes('(SDK BLOCKED)') && !src.includes('(SDK FREE)') && !src.includes('(SDK TOLL)'),
+   'Step 6 summary must not expose raw (SDK ...) internal jargon');
+
+  // 4. Fake-DOM end-to-end test: styles, 3 collapsible accordions, hover tooltips,
+  // create with "Informazioni aggiuntive" -> Guided Edit -> update description -> apply pending.
+  const vmStoreMap=new Map();
+  const vmStorage={
+   get length(){return vmStoreMap.size;},
+   key:i=>Array.from(vmStoreMap.keys())[i]??null,
+   getItem:k=>vmStoreMap.has(k)?vmStoreMap.get(k):null,
+   setItem:(k,v)=>vmStoreMap.set(k,String(v)),
+   removeItem:k=>vmStoreMap.delete(k)
+  };
+  const mkEl=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc.body||p===fakeDoc.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},
+    getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},
+    getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},
+    close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       if(s==='[data-guided-edit-step="6"]')return c.dataset?.guidedEditStep==='6';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc={
+   hidden:false,head:null,body:null,
+   createElement(t){return mkEl(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc.head=mkEl('head');
+  fakeDoc.body=mkEl('body');
+  const paneEl=fakeDoc.createElement('div');
+  fakeDoc.body.append(paneEl);
+  let activeSeg6A={id:1050,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const vmUpdates6A=[];
+  const fakeSdk={
+   Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc.createElement('span'),tabPane:paneEl})},
+   Settings:{getLocale:async()=>({localeCode:'it'})},
+   Editing:{
+    getSelection:async()=>({objectType:'segment',ids:[1050]}),
+    undo:async()=>{}
+   },
+   DataModel:{
+    Segments:{
+     getById:async()=>activeSeg6A,
+     getAddress:async()=>({country:{id:1,name:'Italy',abbr:'IT'}}),
+     hasPermissions:async()=>true,
+     isTollSegment:async()=>false,
+     isRoadTypeDrivable:async()=>true,
+     updateSegment:async({segmentId,restrictions})=>{
+      vmUpdates6A.push({segmentId,restrictions});
+      activeSeg6A={...activeSeg6A,restrictions:restrictions.map(r=>({...r,editable:true}))};
+     }
+    },
+    Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+   }
+  };
+  let refreshCb=null;
+  const warnings=[];
+  const sandbox={
+   window:{},document:fakeDoc,
+   unsafeWindow:{
+    getWmeSdk:()=>fakeSdk,
+    localStorage:vmStorage,
+    confirm:()=>true,
+    W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+   },
+   console:{warn:(...args)=>warnings.push(args.join(' '))},
+   setTimeout,clearTimeout,
+   setInterval:fn=>{refreshCb=fn;return 1;},
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sandbox.window=sandbox.unsafeWindow;
+  vm.runInNewContext(src,sandbox,{filename:file});
+  await new Promise(r=>setTimeout(r,30));
+
+  // Styles injected + 3 collapsible sidebar accordions + hover tooltips present
+  assert.ok(fakeDoc.getElementById('rm-guided-alpha-styles'),'Tooltip & accordion <style> must be injected');
+  const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+  const accordions=rootEl.querySelectorAll('details').filter(d=>d.className==='rmg-accordion');
+  assert.equal(accordions.length,3,'Sidebar must render 3 collapsible accordions (Preset, Calendari, Backup)');
+  assert.ok(rootEl.querySelectorAll('button,span').some(el=>el.getAttribute('data-rm-tip')),
+   'Sidebar controls must expose data-rm-tip hover tooltips');
+
+  // Create restriction with "Informazioni aggiuntive" = 'ZTL Centro'
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 1
+  const segRadio=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  segRadio.checked=true;for(const fn of (segRadio.listeners.change||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 1 -> 2
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 2 -> 3
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
+  const descArea=dlg.querySelectorAll('textarea').find(t=>t.dataset?.guidedDescription==='true');
+  assert.ok(descArea,'Step 7 must render optional Informazioni aggiuntive textarea');
+  descArea.value='ZTL Centro';
+  for(const fn of (descArea.listeners.input||[]))fn({});
+  nextBtn().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
+  const sumDesc=dlg.querySelectorAll('p').find(p=>p.dataset?.guidedSummaryDescription==='true');
+  assert.ok(sumDesc&&sumDesc.textContent.includes('ZTL Centro'),'Step 6 must display Informazioni aggiuntive');
+  const cb1=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cb1.checked=true;for(const fn of (cb1.listeners.change||[]))fn({});
+  dlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(vmUpdates6A.length,1);
+  assert.equal(vmUpdates6A[0].restrictions[0].description,'ZTL Centro');
+  dlg.close();
+
+  // Refresh sidebar, open Guided Edit, verify preloaded 'ZTL Centro', update to 'ZTL Sera', apply
+  await refreshCb();
+  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const eDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+  await new Promise(r=>setTimeout(r,20));
+  const editDescArea=eDlg.querySelectorAll('textarea').find(t=>t.dataset?.guidedDescription==='true');
+  assert.equal(editDescArea.value,'ZTL Centro','Guided Edit must preload existing Informazioni aggiuntive');
+  editDescArea.value='ZTL Sera';
+  for(const fn of (editDescArea.listeners.input||[]))fn({});
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+  await new Promise(r=>setTimeout(r,30));
+  const cb2=eDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  cb2.checked=true;for(const fn of (cb2.listeners.change||[]))fn({});
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,40));
+  assert.equal(vmUpdates6A.length,2);
+  assert.equal(vmUpdates6A[1].restrictions[0].description,'ZTL Sera');
+  assert.equal(warnings.length,0,'No warnings allowed during Phase 6A flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
