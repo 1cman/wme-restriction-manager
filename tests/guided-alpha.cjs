@@ -6676,7 +6676,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 6E (4.0.0-beta.11): Native WME bell & snackbar integration via WME Alert System with automatic fallback
  {
-  assert.equal(a.VERSION,'4.0.0-beta.11');
   assert.equal(a.WAS_MAX_NOTIFICATIONS,15);
   assert.equal(a.WAS_UPDATE_ACTION,'rm-expiry-update');
   assert.ok(/\/\/\s*@require\s+https:\/\/update\.greasyfork\.org\/scripts\/602363\/1986340\/WME%20Alert%20System\.js$/m.test(src),
@@ -6954,6 +6953,283 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,50));
   assert.ok(fbDoc.getElementById('rm-guided-alpha-notifier'),
    'When WmeAlertSystem.ready() fails, built-in floating notification card must mount automatically as fallback');
+ }
+
+ // Phase 6F (4.0.0-beta.12): Advanced Calendar parity with 3.2.0 (ISO country/region autocomplete, visible exclusions & monthly recurrences, Step 7 quick-create)
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.12');
+  const phase6FKeys=[
+   'cal_ord_1','cal_ord_2','cal_ord_3','cal_ord_4','cal_ord_5','cal_ord_last',
+   'cal_month_1','cal_month_2','cal_month_3','cal_month_4','cal_month_5','cal_month_6',
+   'cal_month_7','cal_month_8','cal_month_9','cal_month_10','cal_month_11','cal_month_12',
+   'cal_holiday_locality','cal_holiday_regions_count','cal_holiday_select_country_first',
+   'cal_excluded_section_title','cal_excluded_intro','cal_excluded_ranges_title',
+   'cal_exclusion_reason_ph','cal_local_name_ph','cal_month_label','cal_day_label',
+   'cal_special_intro','cal_special_only_btn','cal_slots_optional_hint',
+   'cal_create_from_step7_btn','cal_renew_inline_btn','cal_offset_days_label'
+  ];
+  for(const k of phase6FKeys){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   for(const txt of a.labels[k]){
+    assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
+    assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum)\b/i.test(txt),'No technical jargon in Phase 6F label '+k+': '+txt);
+   }
+  }
+
+  // 1. ISO 3166-1 & ISO 3166-2 catalog & pure helpers
+  assert.ok(a.ISO_COUNTRIES&&typeof a.ISO_COUNTRIES==='object'&&Object.keys(a.ISO_COUNTRIES).length>=240,'ISO_COUNTRIES must contain full ISO 3166-1 catalog');
+  for(const code of ['IT','DE','PT','BR','US','FR','ES']){
+   assert.ok(Boolean(a.ISO_COUNTRIES[code]),'ISO_COUNTRIES must include '+code);
+  }
+  assert.equal(a.ISO_SUBDIVISIONS.IT.length,20,'Italy must have 20 ISO 3166-2 regions');
+  assert.ok(a.ISO_SUBDIVISIONS.IT.some(([c,n])=>c==='25'&&n==='Lombardia'));
+  assert.equal(a.ISO_SUBDIVISIONS.DE.length,16,'Germany must have 16 ISO 3166-2 Länder');
+  assert.ok(a.ISO_SUBDIVISIONS.DE.some(([c,n])=>c==='BY'&&n==='Bayern'));
+
+  const countryOpts=a.holidayCountryOptions('it');
+  assert.ok(countryOpts.length>=240,'holidayCountryOptions must list all ISO countries');
+  const itOpt=countryOpts.find(o=>o.code==='IT');
+  assert.ok(itOpt&&itOpt.name==='Italia','Country option must localize IT name for Italian locale');
+
+  const itRegs=a.holidayRegionOptions('IT');
+  assert.equal(itRegs.length,20);
+  assert.ok(itRegs.some(r=>r.code==='IT-25'&&r.name==='Lombardia'));
+  const deRegs=a.holidayRegionOptions('de');
+  assert.equal(deRegs.length,16);
+  assert.ok(deRegs.some(r=>r.code==='DE-BY'&&r.name==='Bayern'));
+  assert.deepEqual(a.holidayRegionOptions(''),[]);
+  assert.equal(a.sanitizeHolidayRegionForCountry('DE','IT-25'),'','Switching country IT->DE must reset stale IT region');
+  assert.equal(a.sanitizeHolidayRegionForCountry('IT','IT-25'),'IT-25','Valid region for current country must be preserved');
+  assert.equal(a.sanitizeHolidayRegionForCountry('','IT-25'),'','Empty country must clear region');
+  assert.equal(a.sanitizeHolidayRegionForCountry('IT','FR-IDF'),'','Cross-country region prefix must be cleared');
+
+  // 2. Fake-DOM end-to-end:
+  //    A) ISO Country/Region datalists & dynamic region reset on country change
+  //    B) Directly visible custom excluded periods (school holidays) without closed <details>
+  //    C) Step 7 quick-create stacked dialog -> monthly-only "2nd Monday" calendar -> auto-selected in Step 7 -> Step 6 apply!
+  const store6F=new Map();
+  const vmStorage6F={
+   get length(){return store6F.size;},
+   key(i){return Array.from(store6F.keys())[i]??null;},
+   getItem(k){return store6F.has(k)?store6F.get(k):null;},
+   setItem(k,v){store6F.set(k,String(v));},
+   removeItem(k){store6F.delete(k);}
+  };
+  const mkEl6F=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc6F.body||p===fakeDoc6F.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc6F={
+   hidden:false,head:null,body:null,listeners:{},
+   createElement(t){return mkEl6F(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc6F.head=mkEl6F('head');fakeDoc6F.body=mkEl6F('body');
+  const pane6F=fakeDoc6F.createElement('div');
+  fakeDoc6F.body.append(pane6F);
+
+  let seg9001={
+   id:9001,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:[[9.19,45.464],[9.191,45.465]]},
+   restrictions:[]
+  };
+  let written6F=null;
+  const warns6F=[];
+  const sb6F={
+   window:{},document:fakeDoc6F,
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc6F.createElement('span'),tabPane:pane6F})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{
+      getSelection:async()=>({objectType:'segment',ids:[9001]}),
+      undo:async()=>{}
+     },
+     DataModel:{
+      Segments:{
+       getById:async({segmentId})=>segmentId===9001?JSON.parse(JSON.stringify(seg9001)):null,
+       getAddress:async()=>({street:{name:'Via Mercato'},city:{name:'Milano'},country:{id:106,name:'Italy',abbr:'IT'}}),
+       hasPermissions:async()=>true,
+       isRoadTypeDrivable:async()=>true,
+       isTollSegment:async()=>false,
+       updateSegment:async({segmentId,restrictions})=>{
+        if(segmentId===9001){
+         written6F=JSON.parse(JSON.stringify(restrictions));
+         seg9001.restrictions=restrictions.map(r=>({...r,editable:true}));
+        }
+       }
+      },
+      Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+     }
+    }),
+    localStorage:vmStorage6F,
+    confirm:()=>true
+   },
+   console:{warn:(...args)=>warns6F.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sb6F.window=sb6F.unsafeWindow;
+  vm.runInNewContext(src,sb6F,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+
+  // A & B: Open Calendar Editor from sidebar -> test ISO datalists, dynamic region update, and visible custom exclusion
+  const newCalBtn6F=pane6F.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true');
+  assert.ok(newCalBtn6F,'Sidebar must expose New Calendar button');
+  newCalBtn6F.click();
+  const calDlgA=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgA&&calDlgA.open&&calDlgA.dataset?.guidedCalendarEditor==='true','Calendar editor dialog must open');
+
+  // Toggle holidays checkbox -> ISO country & region datalists appear immediately
+  const holChk=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidaysToggle==='true');
+  assert.ok(holChk,'Holidays toggle must be visible inside exclusions section');
+  holChk.checked=true;for(const fn of (holChk.listeners.change||[]))fn({});
+
+  const cList=calDlgA.querySelectorAll('datalist').find(d=>d.dataset?.guidedCalCountriesList==='true');
+  const rList=calDlgA.querySelectorAll('datalist').find(d=>d.dataset?.guidedCalRegionsList==='true');
+  assert.ok(cList&&cList.children.length>=240,'Country datalist must list all ISO countries');
+  assert.ok(cList.children.some(o=>o.value==='IT')&&cList.children.some(o=>o.value==='DE')&&cList.children.some(o=>o.value==='PT'),
+   'Country datalist must contain IT, DE, PT');
+  assert.ok(rList&&rList.children.length===20&&rList.children.some(o=>o.value==='IT-25'),
+   'Region datalist must populate 20 Italian regions including IT-25 for default IT country');
+
+  // Set IT-25, then switch country to DE -> region must clear and datalist must switch to 16 German Länder incl. DE-BY
+  const ccInp=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidayCountry==='true');
+  const regInp=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidayRegion==='true');
+  regInp.value='IT-25';for(const fn of (regInp.listeners.input||[]))fn({});
+  ccInp.value='DE';for(const fn of (ccInp.listeners.input||[]))fn({});
+  assert.equal(regInp.value,'','Changing country IT->DE must automatically clear incompatible IT-25 region');
+  assert.equal(rList.children.length,16,'Region datalist must dynamically update to 16 German regions');
+  assert.ok(rList.children.some(o=>o.value==='DE-BY'),'German region datalist must include DE-BY');
+
+  // Disable holidays again so we can save purely with custom school-holiday exclusion (no network fetch needed)
+  holChk.checked=false;for(const fn of (holChk.listeners.change||[]))fn({});
+
+  // Directly visible custom exclusion button (not hidden in a closed <details>)
+  const addExclBtn=calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalAddExclusion==='true');
+  assert.ok(addExclBtn,'Add custom excluded period button must be directly visible');
+  addExclBtn.click();
+  const exclStart=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclStart==='0');
+  const exclEnd=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclEnd==='0');
+  const exclLbl=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclLabel==='0');
+  assert.ok(exclStart&&exclEnd&&exclLbl,'Custom exclusion inputs must render immediately');
+  exclStart.value='2026-12-23';for(const fn of (exclStart.listeners.change||[]))fn({});
+  exclEnd.value='2027-01-06';for(const fn of (exclEnd.listeners.change||[]))fn({});
+  exclLbl.value='Vacanze scolastiche';for(const fn of (exclLbl.listeners.input||[]))fn({});
+  // Enable ranged dates so exclusion splits work cleanly
+  const rangedChk=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalRanged==='true');
+  rangedChk.checked=true;for(const fn of (rangedChk.listeners.change||[]))fn({});
+  const dStart=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalDate==='startDate');
+  const dEnd=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalDate==='endDate');
+  dStart.value='2026-12-01';for(const fn of (dStart.listeners.change||[]))fn({});
+  dEnd.value='2027-01-31';for(const fn of (dEnd.listeners.change||[]))fn({});
+  const calNameA=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
+  calNameA.value='Scuola inverno';for(const fn of (calNameA.listeners.input||[]))fn({});
+  calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  assert.equal(calDlgA.open,false,'Calendar editor must close after saving');
+  const savedCalsA=a.listLocalCalendars(vmStorage6F);
+  assert.equal(savedCalsA.length,1);
+  assert.equal(savedCalsA[0].excludedRanges.length,1);
+  assert.equal(savedCalsA[0].excludedRanges[0].startDate,'2026-12-23');
+  assert.equal(savedCalsA[0].excludedRanges[0].endDate,'2027-01-06');
+  assert.equal(savedCalsA[0].excludedRanges[0].label,'Vacanze scolastiche');
+  const expandedSchool=a.expandCalendarFrames(savedCalsA[0]);
+  assert.equal(expandedSchool.length,2,'2026-12-01..2027-01-31 excluding 2026-12-23..2027-01-06 must split into 2 intervals');
+
+  // C: Open Wizard -> navigate to Step 7 -> click "Crea calendario avanzato" -> stacked dialog opens!
+  const openWiz6F=pane6F.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]);
+  assert.ok(openWiz6F,'Sidebar must have Create Guided Restriction button');
+  openWiz6F.click();
+  await new Promise(r=>setTimeout(r,30));
+  const wizDlg6F=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
+  assert.ok(wizDlg6F&&wizDlg6F.open,'Wizard dialog must open');
+  const wNext6F=()=>wizDlg6F.querySelector('[data-guided-next="true"]');
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 0 -> 1
+  const wSeg6F=wizDlg6F.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  wSeg6F.checked=true;for(const fn of (wSeg6F.listeners.change||[]))fn({});
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 1 -> 2
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 2 -> 3
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 3 -> 4 (BLOCKED)
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 4 -> 7 (schedule)
+
+  const step7CreateBtn=wizDlg6F.querySelectorAll('button').find(b=>b.dataset?.guidedStep7CreateCal==='true');
+  assert.ok(step7CreateBtn,'Wizard Step 7 must expose quick-create Advanced Calendar button');
+  step7CreateBtn.click();
+
+  const stackedCalDlg=fakeDoc6F.getElementById('rm-guided-alpha-cal-dialog');
+  assert.ok(stackedCalDlg&&stackedCalDlg.open,'Stacked calendar dialog must open with dedicated id');
+  assert.equal(wizDlg6F.open,true,'Underlying Wizard dialog must remain open while stacked calendar editor is active');
+
+  // Add monthly recurrence (default 2nd Monday of the month) & click "Use monthly recurrences only"
+  const addSpBtn=stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalAddSpecial==='true');
+  assert.ok(addSpBtn,'Add monthly recurrence button must be directly visible');
+  addSpBtn.click();
+  const ordSel=stackedCalDlg.querySelectorAll('select').find(s=>s.dataset?.guidedCalSpecialOrdinal==='0');
+  assert.ok(ordSel&&ordSel.children.some(o=>o.textContent===a.labels.cal_ord_2[0]),'Ordinal select must use localized label for 2nd');
+  const onlyMonthlyBtn=stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalOnlySpecial==='true');
+  assert.ok(onlyMonthlyBtn,'1-click "Use monthly recurrences only" button must appear when both weekly & monthly exist');
+  onlyMonthlyBtn.click();
+  const mwInp=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalMonthlyStart==='true');
+  const mmInp=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalMonthlyMonths==='true');
+  assert.ok(mwInp&&mwInp.type==='month'&&mmInp,'Monthly window month picker and months count must appear');
+  mwInp.value='2027-01';for(const fn of (mwInp.listeners.change||[]))fn({});
+  mmInp.value='3';for(const fn of (mmInp.listeners.input||[]))fn({});
+  const calNameM=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
+  calNameM.value='Mercato 2° Lunedì';for(const fn of (calNameM.listeners.input||[]))fn({});
+  stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+
+  assert.equal(fakeDoc6F.getElementById('rm-guided-alpha-cal-dialog'),null,'Stacked calendar dialog must be removed after save');
+  assert.equal(wizDlg6F.open,true,'Wizard must stay open on Step 7 after stacked calendar save');
+  const step7CalSel=wizDlg6F.querySelectorAll('select').find(s=>s.dataset?.guidedStep7Calendar==='true');
+  assert.ok(step7CalSel&&step7CalSel.children.some(o=>o.selected&&o.textContent==='Mercato 2° Lunedì'),
+   'Newly created monthly calendar must be auto-selected in Wizard Step 7');
+
+  // Advance to Step 6 and apply the 3 generated monthly occurrences (2nd Monday of Jan, Feb, Mar 2027)
+  wizDlg6F.querySelector('[data-guided-next="true"]').click(); // Step 7 -> 6
+  await new Promise(r=>setTimeout(r,35));
+  const cb6F=wizDlg6F.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  assert.ok(cb6F,'Step 6 confirmation checkbox must be available for monthly calendar restriction');
+  cb6F.checked=true;for(const fn of (cb6F.listeners.change||[]))fn({});
+  wizDlg6F.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,45));
+  assert.ok(Array.isArray(written6F)&&written6F.length===3,'3-month window for 2nd Monday must write 3 monthly restrictions to segment 9001');
+  assert.deepEqual(
+   written6F.map(r=>r.timeFrames[0].startDate),
+   ['2027-01-11','2027-02-08','2027-03-08'],
+   '2nd Monday of Jan, Feb, Mar 2027 must be 2027-01-11, 2027-02-08, 2027-03-08'
+  );
+  assert.equal(warns6F.length,0,'No warnings allowed during Phase 6F flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

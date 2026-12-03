@@ -1,9 +1,9 @@
 # STATO_PROGETTO.md — Restriction Manager (WME) / Verso la 4.0
 
-> **Ultimo aggiornamento:** 2 dicembre 2026
+> **Ultimo aggiornamento:** 3 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** `4.0.0-beta.11` (**Fase 6E** implementata e testata in CI — notifiche nella campanella nativa WME + snackbar via *WME Alert System* con fallback automatico — in attesa di collaudo live; **Fasi 0–4, 5A–5E, 6A/6A-bis e 6C** confermate live; **Fase 6B** confermata in Italia)
+> **Versione attiva su branch sviluppo:** `4.0.0-beta.12` (**Fase 6F** implementata e testata in CI — parità completa Calendari Avanzati con 3.2.0: autocompletamento Paesi/Regioni ISO, periodi esclusi e ricorrenze mensili sempre visibili, creazione rapida da Step 7 — in attesa di collaudo live; **Fasi 0–4, 5A–5E, 6A/6A-bis, 6C, 6D e 6E** confermate live; **Fase 6B** confermata in Italia)
 > **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
@@ -19,7 +19,7 @@ Evolvere lo userscript Tampermonkey **Restriction Manager** per **Waze Map Edito
   - Gestione **multi-segmento** con limite **SAFE20** sull'intera operazione (max **20** restrizioni e max **20** fasce temporali);
   - **Orari separati per direzione `A→B` e `B→A`** (Issue #3);
   - **Preset locali** (`rtmgr:`);
-  - **Calendari avanzati** (`rmcal:`) con festività pubbliche/territoriali (Nager.Holidays), esclusioni, ricorrenze mensili e rinnovo assistito;
+  - **Calendari avanzati** (`rmcal:`) con autocompletamento Paesi/Regioni ISO, festività pubbliche/territoriali (Nager.Holidays), periodi esclusi (vacanze scolastiche) e festività locali sempre visibili, ricorrenze mensili (es. *2° Lunedì del mese*), rinnovo assistito e creazione rapida direttamente allo Step 7;
   - **Import/Export backup JSON** retrocompatibile al 100% con i backup della `3.2.0`;
   - Supporto **targhe** nel percorso verde nei soli 8 Paesi Waze abilitati (Fase 6B), **gestione scadenze + Foglio Google personale facoltativo** (Fase 6C) e **notifiche nella campanella nativa WME + snackbar con aggiornamento guidato in 1 clic e per zone** (Fasi 6D–6E);
   - Supporto completo alle **6 lingue** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale** (mai auto-Save).
@@ -30,9 +30,9 @@ Fino a quando la `4.0.0` non sarà completa, collaudata e approvata esplicitamen
 
 ## 2. Tutto ciò che abbiamo già realizzato e che funziona
 
-Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fase 6A / 6A-bis (`4.0.0-beta.6–7`)** e **Fase 6C (`4.0.0-beta.9`, incluso Foglio Google personale)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6B (`4.0.0-beta.8`)** è stata confermata in Italia (collaudo negli 8 Paesi esteri delegato agli editor locali). Le **Fasi 6D–6E (`4.0.0-beta.10–11`)** sono implementate e pronte per il collaudo live.
+Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fase 6A / 6A-bis (`4.0.0-beta.6–7`)**, **Fase 6C (`4.0.0-beta.9`, incluso Foglio Google personale)** e **Fasi 6D–6E (`4.0.0-beta.10–11`, notifiche nella campanella nativa WME + snackbar + aggiornamento in serie per zone)** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**. La **Fase 6B (`4.0.0-beta.8`)** è stata confermata in Italia (collaudo negli 8 Paesi esteri delegato agli editor locali). La **Fase 6F (`4.0.0-beta.12`)** è implementata e pronta per il collaudo live.
 
-### Fasi completate
+### Fasi completate e confermate live
 - **Fasi 0–4 (`alpha.43–53`)**: pulizia repo e 6 lingue, serializzatore puro SDK + round-trip lossless, Modifica/Elimina/Ricrea guidata per `editable: true`, scrittura controllata singolo segmento (`executeControlledSegmentWrite` + `undo()`), motori moto (creazione/modifica/conservazione), tutti i 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre (`TOLL` senza mutare `hasToll`), fasce notturne (`22:00–06:00`).
 - **Fase 5A (`4.0.0-beta.1`) — Multi-segmento + budget globale:** selezione multi-segmento con preflight per-segmento, anteprima aggregata e rollback coerente.
 - **Fase 5B (`4.0.0-beta.2`) — Orari separati `A→B` / `B→A` (Issue #3):** fasce e calendari distinti per direzione su segmenti bidirezionali.
@@ -42,14 +42,13 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Fase 6A / 6A-bis (`4.0.0-beta.6–7`) — Pulizia UI, fumetti flottanti, «Informazioni aggiuntive» e SAFE20:** rimosso ogni gergo tecnico/SDK, pannelli laterali richiudibili, fumetti flottanti `position: fixed` mai tagliati, card restrizioni esistenti 100% tradotte, campo descrittivo `description` in creazione e Modifica guidata, limite operativo innalzato a **SAFE20 (max 20)**, linguetta `RM 4.0 Beta`.
 - **Fase 6B (`4.0.0-beta.8`) — Regole sul numero di targa (`licensePlateRule`) SOLO negli 8 Paesi Waze abilitati (`BR`, `CO`, `CR`, `EC`, `PH`, `ID`, `MX`, `PE`):** confermata in Italia, collaudo nei Paesi esteri delegato a editor locali con permessi.
 - **Fase 6C (`4.0.0-beta.9`) — Gestione scadenze + backup facoltativo su Foglio Google personale (Apps Script):** confermata live (inclusa creazione e sincronizzazione con Foglio Google personale).
+- **Fasi 6D–6E (`4.0.0-beta.10–11`) — Notifiche nella campanella nativa WME + snackbar nativo (`WME Alert System`, GreasyFork `#602363`, GPLv3) con fallback automatico e aggiornamento guidato per zone:** confermate live.
 
-### In collaudo live — Fasi 6D–6E (`4.0.0-beta.10–11`)
-- **Notifiche nella campanella nativa WME + snackbar nativo (`WME Alert System`, GreasyFork `#602363`, GPLv3) con fallback automatico:**
-  - Le scadenze di calendari e restrizioni (max 15 più urgenti, zero dati sensibili) appaiono **direttamente nella campanella nativa di WME** (sincronizzate tra WME Standard e Beta tramite `GM_getValue`/`GM_setValue`/`GM_addValueChangeListener`) lasciando la mappa completamente libera.
-  - Cliccando **«Aggiorna»** dentro la notifica WME: mostra lo **snackbar nativo** in basso, sposta la mappa, attende il caricamento reale dei segmenti (`wme-map-data-loaded`), seleziona automaticamente il segmento o i segmenti e apre subito **Step 7** in Modifica guidata (restrizioni singole) oppure **Editor Calendario → Applica solo calendario** (calendari).
-  - **Raggruppamento automatico per zone geografiche** (~1,5 km) con pulsante **«▶ Aggiorna zona successiva»** per aggiornare in serie eventuali segmenti lontani.
-  - Al salvataggio manuale in WME (`wme-save-finished`), le vecchie scadenze vengono chiuse automaticamente (`DONE`), rimosse dalla campanella e sincronizzate sul Foglio Google.
-  - Se *WME Alert System* non dovesse essere disponibile, subentra automaticamente la card flottante interna della Fase 6D come riserva.
+### In collaudo live — Fase 6F (`4.0.0-beta.12`)
+- **Parità completa dei Calendari Avanzati con la `3.2.0`:**
+  1. **Autocompletamento Paesi e Regioni ISO** (`249` Paesi ISO 3166-1 con nomi localizzati + elenco dinamico delle Regioni ISO 3166-2 del Paese selezionato, es. `IT-25 — Lombardia`, `DE-BY — Bayern`, con azzeramento automatico cambiando Paese e campo facoltativo *Località*).
+  2. **Sezione «🚫 Giorni e periodi esclusi» sempre visibile** (non nascosta in pannelli chiusi): festività pubbliche + **periodi esclusi personalizzati** (es. *Vacanze scolastiche*) con pulsante diretto `+ Aggiungi periodo escluso` + **festività locali annuali** (es. *Santo Patrono*) con mesi tradotti nelle 6 lingue.
+  3. **Sezione «📆 Ricorrenze mensili e date mobili» sempre visibile + creazione rapida allo Step 7:** ordinali tradotti (`1° (Primo)`..`Ultimo`), selettore mese `<input type="month">`, pulsante 1 clic **«Usa solo ricorrenze mensili»**, rinnovo mensile inline e pulsante **«➕ Crea calendario avanzato»** direttamente allo **Step 7** del wizard (apre un dialog sovrapposto `#rm-guided-alpha-cal-dialog` senza chiudere il wizard e preseleziona subito il calendario salvato).
 
 ### Evidenze live verificate in WME (fatti acquisiti — non rinegoziare né re-inventare)
 1. **Condizioni motore moto (modello interno WME):** `vehicleType: "MOTORCYCLE"`, `engineType: "GAS" | "ELECTRIC"`, `operator: "ANY" | "LESS_THAN" | "LESS_THAN_OR_EQUAL"` (`capacityThreshold` omesso quando `operator === "ANY"`), `driveProfiles.BLOCKED[].vehicleTypes: [1024]`.
@@ -65,21 +64,21 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.11`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati, backup JSON, `description`, targhe (8 Paesi), tracker scadenze + Foglio Google opzionale + notifiche nella campanella nativa WME (`WME Alert System`) con fallback automatico e aggiornamento guidato per zone, fumetti flottanti, 6 lingue ed export Node per i test. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Codice attivo di sviluppo (`4.0.0-beta.12`)**: userscript autonomo con ID `rm-guided-alpha`, wizard guidato completo, multi-segmento SAFE20, orari separati A→B/B→A, preset, calendari avanzati con parità completa `3.2.0` (autocompletamento ISO Paesi/Regioni, esclusioni vacanze e ricorrenze mensili sempre visibili, creazione rapida da Step 7), backup JSON, `description`, targhe (8 Paesi), tracker scadenze + Foglio Google opzionale + notifiche nella campanella nativa WME (`WME Alert System`) con fallback automatico e aggiornamento guidato per zone, fumetti flottanti, 6 lingue ed export Node per i test. |
 | `tests/guided-alpha.cjs` | **Suite di test della Beta** (Node built-in `assert` + `vm`): testa tutte le funzioni pure, l'integrità delle 6 lingue, invarianti di sicurezza, scritture + rollback `undo()`, e flussi end-to-end su DOM simulato. |
 | `dist/Restriction_Manager.user.js` | **Versione stabile `3.2.0` (NON MODIFICARE)**: userscript in produzione, intoccato. |
 | `tests/validate.cjs` | **Suite di test della stabile `3.2.0`**. |
 | `STATO_PROGETTO.md` | **Questo documento**: riassunto ordinato in italiano dello stato del progetto. |
 | `AGENTS.md` | **Istruzioni operative per gli agenti**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–11**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53 e Beta 1–12**. |
 | `.github/workflows/checks.yml` | **CI GitHub Actions** (Node 22). |
 
 ---
 
-## 4. I prossimi passi esatti (Fase 6E → RC `4.0.0`)
+## 4. I prossimi passi esatti (Fase 6F → RC `4.0.0`)
 
-1. **Collaudo live Fase 6E (`4.0.0-beta.11`)** su WME Standard e Beta (notifiche nella campanella nativa WME + snackbar in basso + pulsante **«Aggiorna»** → Step 7 / Editor Calendario → Applica solo calendario → aggiornamento in serie per zone → rimozione automatica dalla campanella al Salva WME).
-2. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo della Fase 6E e approvazione esplicita dell'editor).
+1. **Collaudo live Fase 6F (`4.0.0-beta.12`)** su WME Standard e Beta (autocompletamento Paesi/Regioni ISO + cambio Paese, periodi esclusi vacanze scolastiche direttamente visibili, creazione rapida calendario mensile "2° Lunedì del mese" dallo Step 7 del wizard).
+2. **Release Candidate `4.0.0` e promozione su `main`** (solo dopo collaudo live completo della Fase 6F e approvazione esplicita dell'editor).
 
 ---
 
