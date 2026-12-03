@@ -167,14 +167,14 @@ assert.equal(a.normalizeDraft(whitelist,{isAtoB:true}).defaultType,'BLOCKED');
 assert.throws(()=>a.normalizeDraft({...whitelist,restrictionType:'FREE'},{isAtoB:true}),/Invalid restriction intent/);
 assert.throws(()=>a.normalizeDraft({direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'FAKE',vehicleTypes:[]},{isAtoB:true}));
 assert.throws(()=>a.normalizeDraft({direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['FAKE']},{isAtoB:true}));
-assert.ok(src.includes('next.disabled=(step===1&&!SCOPES.includes(draft.scope))'),
-  'User cannot progress from scope step until an explicit valid choice');
-assert.ok(src.includes('if (step === 1 && !SCOPES.includes(draft.scope)) return;'),
+assert.ok(src.includes('next.disabled=(step===0&&(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)))'),
+  'User cannot progress from Step 0 without valid scope and lane');
+assert.ok(src.includes('if ((step === 0 || step === 1) && !SCOPES.includes(draft.scope)) return;'),
   'Programmatic progression must enforce scope selection');
 assert.ok(src.includes('warning.setAttribute("role","alert")'),
   'Missing selection must display an accessible warning');
-assert.ok(src.includes('const draft={direction:availableDirections(current.segment).at(-1),scope:null,lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};'),
-  'The wizard must never preselect an arbitrary scope');
+assert.ok(src.includes('const draft={direction:availableDirections(current.segment).at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};'),
+  'Unified Step 0 preselects whole segment and regular lane defaults');
 assert.ok(src.includes('(draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")'),
   'Both ALLOWED and TOLL steps must require at least one selected vehicle');
 assert.ok(src.includes('if (step===4 && (draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")'),
@@ -217,8 +217,8 @@ assert.ok(src.includes('matches=filterPermits(current.permits,search.value,lang)
   'Visible pass list must be sorted and filtered by WME locale via filterPermits');
 assert.ok(src.includes('rule.permitIds=rule.permitIds.includes(id)?'),
   'Autocomplete and checkboxes must share a persistent per-vehicle selection');
-assert.ok(src.includes('next.disabled=(step===1&&!SCOPES.includes(draft.scope))'),
-  'Next button must still guard scope');
+assert.ok(src.includes('next.disabled=(step===0&&(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)))'),
+  'Next button must still guard scope and lane');
 // Alpha 15: only the four editor-requested categories are valid in a new draft.
 assert.ok(src.includes('const VEHICLE_TYPES = Object.freeze(["PRIVATE", "EV", "MOTORCYCLE", "TAXI"]);'));
 assert.ok(src.includes('for (const type of VEHICLE_TYPES)'),
@@ -3530,12 +3530,8 @@ assert.equal(a.labels.launch_existing.length,6);
  await new Promise(r=>setTimeout(r,20));
  const cDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
  const clickNext=async()=>{cDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();await new Promise(r=>setTimeout(r,20));};
- // Step 0 -> Step 1
- await clickNext();
- const scopeSeg=cDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
- scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
- // Step 1 -> Step 2 -> Step 3 -> Step 4
- await clickNext();await clickNext();await clickNext();
+ // Step 0 (Direction + Whole segment + Regular lane preselected) -> Step 3 -> Step 4
+ await clickNext();await clickNext();
  const motoChk=cDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='MOTORCYCLE');
  motoChk.checked=true;for(const fn of (motoChk.listeners.change||[]))fn({});
  // Step 4 -> Step 5 (Motorcycle engine conditions)
@@ -3694,25 +3690,21 @@ assert.equal(a.labels.launch_existing.length,6);
  await new Promise(r=>setTimeout(r,20));
  const lDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
  const lNext=async()=>{lDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true').click();await new Promise(r=>setTimeout(r,20));};
- // Step 0 -> Step 1: check whole-segment warning appears on 'segment' and disappears on 'right'.
- await lNext();
- const lSegRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
- lSegRadio.checked=true;for(const fn of (lSegRadio.listeners.change||[]))fn({});
+ // Unified Step 0: whole-segment warning is immediately visible on default 'segment' and disappears on 'right'.
  assert.ok(lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedWholeSegmentWarn==='true'),
-  'Step 1 must display native-style whole-segment routing warning when Entire segment is selected');
+  'Step 0 must display native-style whole-segment routing warning when Entire segment is selected');
  const lRightRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='right');
  lRightRadio.checked=true;for(const fn of (lRightRadio.listeners.change||[]))fn({});
  assert.ok(!lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedWholeSegmentWarn==='true'));
- // Step 1 -> Step 2: check HOT note appears on carpool_toll_free, then pick public_transport (BUS).
- await lNext();
+ // Still on Step 0: check HOT note appears on carpool_toll_free, then pick public_transport (BUS).
  const lHotRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='carpool_toll_free');
  lHotRadio.checked=true;for(const fn of (lHotRadio.listeners.change||[]))fn({});
  assert.ok(lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedHotTollNote==='true'),
-  'Step 2 must show informational HOT toll note when carpool_toll_free is selected');
+  'Step 0 must show informational HOT toll note when carpool_toll_free is selected');
  const lBusRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='public_transport');
  lBusRadio.checked=true;for(const fn of (lBusRadio.listeners.change||[]))fn({});
  assert.ok(!lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedHotTollNote==='true'));
- // Step 2 -> Step 3 (ALLOWED) -> Step 4 (TAXI) -> Step 5 -> Step 7 -> Step 6 -> Apply!
+ // Step 0 -> Step 3 (ALLOWED) -> Step 4 (TAXI) -> Step 5 -> Step 7 -> Step 6 -> Apply!
  await lNext();
  const lAllowed=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
  lAllowed.checked=true;for(const fn of (lAllowed.listeners.change||[]))fn({});
@@ -3735,13 +3727,13 @@ assert.equal(a.labels.launch_existing.length,6);
  rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]).click();
  await new Promise(r=>setTimeout(r,20));
  const leDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
- const jumpLaneType=leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='2');
- assert.ok(jumpLaneType&&jumpLaneType.textContent===a.labels.edit_nav_lane_type[0],
-  'Guided Edit quick-nav must include direct jump to Step 2 (Lane type)');
+ const jumpLaneType=leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='0');
+ assert.ok(jumpLaneType&&jumpLaneType.textContent===a.labels.edit_nav_where[0],
+  'Guided Edit quick-nav must include unified Step 0 (Where) button');
  jumpLaneType.click();await new Promise(r=>setTimeout(r,20));
  const leHov=leDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='hov');
  assert.ok(leDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='public_transport').checked,
-  'Guided Edit Step 2 must pre-select existing BUS lane type');
+  'Guided Edit Step 0 must pre-select existing BUS lane type');
  leHov.checked=true;for(const fn of (leHov.listeners.change||[]))fn({});
  leDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
  await new Promise(r=>setTimeout(r,30));
@@ -3915,11 +3907,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,20));
   const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  // Step 0 -> Step 1 (segment) -> Step 2 (none) -> Step 3 (TOLL) -> Step 4 (EV) -> Step 7 (22:00-06:00) -> Step 6.
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  // Step 0 (segment & regular lane preselected) -> Step 3 (TOLL) -> Step 4 (EV) -> Step 7 (22:00-06:00) -> Step 6.
   nextBtn().click();await new Promise(r=>setTimeout(r,20));
   const kindToll=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='TOLL');
   kindToll.checked=true;for(const fn of (kindToll.listeners.change||[]))fn({});
@@ -3986,11 +3974,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,20));
   const blkDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const blkNext=()=>blkDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  blkNext().click();await new Promise(r=>setTimeout(r,20));
-  const blkSeg=blkDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  blkSeg.checked=true;for(const fn of (blkSeg.listeners.change||[]))fn({});
-  blkNext().click();await new Promise(r=>setTimeout(r,20));
-  blkNext().click();await new Promise(r=>setTimeout(r,20));
+  blkNext().click();await new Promise(r=>setTimeout(r,20)); // Step 0 -> 3
   const blkToll=blkDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='TOLL');
   blkToll.checked=true;for(const fn of (blkToll.listeners.change||[]))fn({});
   assert.ok(blkDlg.querySelectorAll('p').some(p=>p.dataset?.guidedTollRoadWarn==='true'),'Global toll road must show warning at Step 3');
@@ -4362,14 +4346,10 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(dlg&&dlg.open,'Multi-segment wizard dialog must open');
   assert.ok(dlg.querySelectorAll('div').some(d=>d.dataset?.guidedMultiBanner==='true'),'Wizard must show multi-segment banner');
   const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  // Step 0 -> 1 -> 2 -> 3 -> 4 -> 7 -> 6
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  // Step 0 (Direction + Scope + Lane Type preselected) -> 3 -> 4 -> 7 -> 6
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
   assert.ok(dlg.querySelectorAll('p').some(p=>p.dataset?.guidedMultiSafe12Live==='true'),'Step 7 must show live global SAFE12 estimate');
   nextBtn().click();await new Promise(r=>setTimeout(r,30));
   assert.ok(dlg.querySelectorAll('section').some(s=>s.dataset?.guidedBatchApplyBox==='true'),'Step 6 must render batch apply box');
@@ -4564,14 +4544,10 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,30));
   const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  // Step 0 (BOTH default) -> Step 1 -> Step 2 -> Step 3 -> Step 4 -> Step 7
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  const scopeSeg=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  scopeSeg.checked=true;for(const fn of (scopeSeg.listeners.change||[]))fn({});
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
-  nextBtn().click();await new Promise(r=>setTimeout(r,20));
+  // Step 0 (BOTH + segment + regular lane default) -> Step 3 -> Step 4 -> Step 7
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
   // Step 7: enable split toggle, uncheck allDay on both FWD & REV, set 07:00-10:00 and 17:00-20:00.
   const splitCb=dlg.querySelectorAll('input').find(i=>i.dataset?.guidedSplitToggle==='true');
   assert.ok(splitCb,'Step 7 must render split A->B / B->A checkbox when direction is BOTH');
@@ -5222,11 +5198,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,20));
   const wDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const wNext=()=>wDlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 0 -> 1
-  const wSeg=wDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  wSeg.checked=true;for(const fn of (wSeg.listeners.change||[]))fn({});
-  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 1 -> 2
-  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 2 -> 3
+  wNext().click();await new Promise(r=>setTimeout(r,20)); // step 0 -> 3
   wNext().click();await new Promise(r=>setTimeout(r,20)); // step 3 -> 4 (BLOCKED)
   wNext().click();await new Promise(r=>setTimeout(r,20)); // step 4 -> 7
   const step7Sel=wDlg.querySelectorAll('select').find(s=>s.dataset?.guidedStep7Calendar==='true');
@@ -5628,11 +5600,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,20));
   const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 1
-  const segRadio=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  segRadio.checked=true;for(const fn of (segRadio.listeners.change||[]))fn({});
-  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 1 -> 2
-  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 2 -> 3
+  nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
   const descArea=dlg.querySelectorAll('textarea').find(t=>t.dataset?.guidedDescription==='true');
@@ -5957,11 +5925,7 @@ assert.equal(a.labels.launch_existing.length,6);
    await new Promise(r=>setTimeout(r,20));
    const dlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
    const nextBtn=()=>dlg.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 1
-   const segR=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-   segR.checked=true;for(const fn of (segR.listeners.change||[]))fn({});
-   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 1 -> 2
-   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 2 -> 3
+   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
    const greenR=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
    greenR.checked=true;for(const fn of (greenR.listeners.change||[]))fn({});
    nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
@@ -6294,11 +6258,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,20));
   const dlg6C=fakeDoc6C.getElementById('rm-guided-alpha-dialog');
   const next6C=()=>dlg6C.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
-  next6C().click();await new Promise(r=>setTimeout(r,15)); // 0 -> 1
-  const segR=dlg6C.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  segR.checked=true;for(const fn of (segR.listeners.change||[]))fn({});
-  next6C().click();await new Promise(r=>setTimeout(r,15)); // 1 -> 2
-  next6C().click();await new Promise(r=>setTimeout(r,15)); // 2 -> 3
+  next6C().click();await new Promise(r=>setTimeout(r,15)); // 0 -> 3
   next6C().click();await new Promise(r=>setTimeout(r,15)); // 3 -> 4
   next6C().click();await new Promise(r=>setTimeout(r,15)); // 4 -> 7
   const dateInputs=dlg6C.querySelectorAll('input').filter(i=>i.type==='date');
@@ -6957,7 +6917,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 6F (4.0.0-beta.12): Advanced Calendar parity with 3.2.0 (ISO country/region autocomplete, visible exclusions & monthly recurrences, Step 7 quick-create)
  {
-  assert.equal(a.VERSION,'4.0.0-beta.12');
   const phase6FKeys=[
    'cal_ord_1','cal_ord_2','cal_ord_3','cal_ord_4','cal_ord_5','cal_ord_last',
    'cal_month_1','cal_month_2','cal_month_3','cal_month_4','cal_month_5','cal_month_6',
@@ -7175,11 +7134,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const wizDlg6F=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
   assert.ok(wizDlg6F&&wizDlg6F.open,'Wizard dialog must open');
   const wNext6F=()=>wizDlg6F.querySelector('[data-guided-next="true"]');
-  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 0 -> 1
-  const wSeg6F=wizDlg6F.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
-  wSeg6F.checked=true;for(const fn of (wSeg6F.listeners.change||[]))fn({});
-  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 1 -> 2
-  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 2 -> 3
+  wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 0 -> 3
   wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 3 -> 4 (BLOCKED)
   wNext6F().click();await new Promise(r=>setTimeout(r,15)); // Step 4 -> 7 (schedule)
 
@@ -7230,6 +7185,287 @@ assert.equal(a.labels.launch_existing.length,6);
    '2nd Monday of Jan, Feb, Mar 2027 must be 2027-01-11, 2027-02-08, 2027-03-08'
   );
   assert.equal(warns6F.length,0,'No warnings allowed during Phase 6F flows');
+ }
+
+ // Phase 6G (4.0.0-beta.13): Pre-RC UX refinements, Dark Mode, Bulk Delete, Single-Restriction Preset Save & Manual Notification Refresh
+ {
+  assert.equal(a.VERSION,'4.0.0-beta.13');
+  const phase6GKeys=[
+   'step_where','step_progress','step_of','edit_nav_where',
+   'days_all','days_weekdays','days_weekend',
+   'multi_delete_btn','multi_delete_title','multi_delete_intro',
+   'multi_delete_summary_removed','multi_delete_summary_kept',
+   'multi_delete_seg_line','multi_delete_apply_btn','multi_delete_none_editable',
+   'save_single_preset_btn','save_single_preset_saved',
+   'expiry_refresh_notif_btn','expiry_refresh_notif_done'
+  ];
+  for(const k of phase6GKeys){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   for(const txt of a.labels[k]){
+    assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
+    assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in Phase 6G label '+k+': '+txt);
+   }
+  }
+  // Dead legacy Alpha labels must be removed
+  for(const deadKey of ['inspection_scope','preservation_title','native_engine_sdk_gap','lane_special_pending','toll_activation_pending','serializer_toll_pending']){
+   assert.equal(a.labels[deadKey],undefined,'Removed legacy dead label must not remain: '+deadKey);
+  }
+
+  // 1. Pure helpers: wizardStepSequence, detectWmeDarkMode, buildPresetFromSingleRestriction, buildMultiSegmentDeletePlan
+  assert.deepEqual(a.wizardStepSequence('BLOCKED',[]),[0,3,4,7,6]);
+  assert.deepEqual(a.wizardStepSequence('BLOCKED',['MOTORCYCLE']),[0,3,4,5,7,6]);
+  assert.deepEqual(a.wizardStepSequence('ALLOWED',['PRIVATE']),[0,3,4,5,7,6]);
+  assert.deepEqual(a.wizardStepSequence('TOLL',['EV']),[0,3,4,7,6]);
+  assert.equal(a.nextWizardStep(0,'BLOCKED',[]),3);
+  assert.equal(a.previousWizardStep(3,'BLOCKED',[]),0);
+
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'dark':null,className:''}},{}),true);
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:'wz-dark'}},{}),true);
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:true})}),true);
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'light':null,className:''}},{matchMedia:()=>({matches:true})}),false);
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:false})}),false);
+
+  const mkRow6G=(dir,from,to,editable,desc='')=>({
+   defaultType:'BLOCKED',direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,editable,description:desc,
+   timeFrames:[{startDate:null,endDate:null,fromTime:from,toTime:to,weekdays:['MONDAY'],repeatYearly:null,dayAlternation:null,timeZone:null}],
+   vehicleRules:{}
+  });
+  const segA={id:9101,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[mkRow6G('FWD','08:00','10:00',true,'Mercato'),mkRow6G('FWD','14:00','16:00',false,'Protetta')]};
+  const segB={id:9102,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[mkRow6G('FWD','07:00','09:00',true,'Scuola'),mkRow6G('FWD','18:00','20:00',true,'Sera')]};
+  const segC={id:9103,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[mkRow6G('FWD','09:00','12:00',true,'ZTL')]};
+  const singlePreset=a.buildPresetFromSingleRestriction(segA,1);
+  assert.equal(singlePreset.formatVersion,5);
+  assert.equal(singlePreset.restrictions.length,1);
+  assert.equal(singlePreset.restrictions[0].timeFrames[0].fromTime,'08:00');
+  assert.throws(()=>a.buildPresetFromSingleRestriction(segA,2),/preservation_field_permission/,
+   'Non-editable restriction must fail closed in buildPresetFromSingleRestriction');
+
+  // Fail-closed protection when a segment contains an editable:false row
+  const protPlan=a.buildMultiSegmentDeletePlan([
+   {segment:segA,access:{hasPermissions:true,isDrivable:true}},
+   {segment:segB,access:{hasPermissions:true,isDrivable:true}}
+  ]);
+  assert.equal(protPlan.status,'BLOCKED','Segments containing editable:false rows must block fail-closed to guarantee zero alteration');
+  assert.ok(protPlan.blockers.includes('preservation_field_permission'));
+  assert.equal(protPlan.totalKept,1);
+
+  // Ready bulk delete plan on segments with editable:true rows
+  const delPlan=a.buildMultiSegmentDeletePlan([
+   {segment:segB,access:{hasPermissions:true,isDrivable:true}},
+   {segment:segC,access:{hasPermissions:true,isDrivable:true}}
+  ]);
+  assert.equal(delPlan.status,'CANDIDATE_COMPLETE');
+  assert.equal(delPlan.totalRemoved,3);
+  assert.equal(delPlan.totalKept,0);
+  assert.equal(delPlan.segmentPlans[0].plan.candidateRestrictions.length,0);
+  assert.equal(delPlan.segmentPlans[1].plan.candidateRestrictions.length,0);
+
+  const noEditPlan=a.buildMultiSegmentDeletePlan([
+   {segment:{...segA,restrictions:[mkRow6G('FWD','14:00','16:00',false)]},access:{hasPermissions:true,isDrivable:true}}
+  ]);
+  assert.equal(noEditPlan.status,'BLOCKED');
+  assert.ok(noEditPlan.blockers.includes('multi_delete_none_editable'));
+
+  // 2. Fake-DOM end-to-end: Dark Mode + Unified Step 0 + Progress Bar + Weekday Quick Buttons + Schedule Preservation on Type Switch + Single-Restriction Preset Save + Multi-Segment Bulk Delete + Refresh Notifications Now
+  const store6G=new Map();
+  const vmStorage6G={
+   get length(){return store6G.size;},
+   key(i){return Array.from(store6G.keys())[i]??null;},
+   getItem(k){return store6G.has(k)?store6G.get(k):null;},
+   setItem(k,v){store6G.set(k,String(v));},
+   removeItem(k){store6G.delete(k);}
+  };
+  const mkEl6G=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===fakeDoc6G.body||p===fakeDoc6G.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const fakeDoc6G={
+   hidden:false,documentElement:mkEl6G('html'),head:null,body:null,listeners:{},
+   createElement(t){return mkEl6G(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  fakeDoc6G.documentElement.setAttribute('theme','dark');
+  fakeDoc6G.head=mkEl6G('head');fakeDoc6G.body=mkEl6G('body');
+  const pane6G=fakeDoc6G.createElement('div');
+  fakeDoc6G.body.append(pane6G);
+
+  const segMap6G=new Map([
+   [9100,{id:9100,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]}],
+   [9101,JSON.parse(JSON.stringify(segA))],
+   [9102,JSON.parse(JSON.stringify(segB))],
+   [9103,JSON.parse(JSON.stringify(segC))]
+  ]);
+  let selIds6G=[9100];
+  let refreshCb6G=null;
+  const snackbars6G=[];
+  let bellAddCount6G=0;
+  const warns6G=[];
+  const sb6G={
+   window:{},document:fakeDoc6G,
+   WmeAlertSystem:{
+    ready:async()=>({
+     register:()=>({
+      notification:{
+       list:()=>[],
+       add:()=>{bellAddCount6G++;},
+       remove:()=>{},
+       onAction:()=>{}
+      },
+      snackbar:{show:msg=>snackbars6G.push(msg)}
+     })
+    })
+   },
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc6G.createElement('span'),tabPane:pane6G})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{
+      getSelection:async()=>({objectType:'segment',ids:[...selIds6G]}),
+      undo:async()=>{}
+     },
+     DataModel:{
+      Segments:{
+       getById:async({segmentId})=>segMap6G.has(segmentId)?JSON.parse(JSON.stringify(segMap6G.get(segmentId))):null,
+       getAddress:async()=>({street:{name:'Via Test'},city:{name:'Milano'},country:{id:106,name:'Italy',abbr:'IT'}}),
+       hasPermissions:async()=>true,
+       isRoadTypeDrivable:async()=>true,
+       isTollSegment:async()=>false,
+       updateSegment:async({segmentId,restrictions})=>{
+        const cur=segMap6G.get(segmentId);
+        if(cur)cur.restrictions=restrictions.map(r=>({...r,editable:true}));
+       }
+      },
+      Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+     }
+    }),
+    localStorage:vmStorage6G,
+    confirm:()=>true
+   },
+   console:{warn:(...args)=>warns6G.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:fn=>{refreshCb6G=fn;return 1;},
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sb6G.window=sb6G.unsafeWindow;
+  vm.runInNewContext(src,sb6G,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+
+  // Verify Dark Mode synced on sidebar root
+  const root6G=fakeDoc6G.getElementById('rm-guided-alpha-root');
+  assert.equal(root6G.getAttribute('data-rmg-theme'),'dark','Sidebar root must auto-detect WME Dark Mode');
+
+  // A) Unified Step 0 + Progress Bar + Weekday Quick Buttons + Schedule Preservation on Type Switch
+  root6G.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const wiz6G=fakeDoc6G.getElementById('rm-guided-alpha-dialog');
+  assert.equal(wiz6G.getAttribute('data-rmg-theme'),'dark','Wizard dialog must auto-detect WME Dark Mode');
+  assert.ok(wiz6G.querySelectorAll('div').some(d=>d.dataset?.guidedProgressBar==='true'),'Wizard must display visual progress bar');
+  assert.ok(wiz6G.querySelectorAll('span').some(s=>s.dataset?.guidedProgressText==='true'&&s.textContent.includes('1')&&s.textContent.includes('5')),
+   'Progress bar on Step 0 RED must show Step 1 of 5');
+  assert.ok(wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment')?.checked,'Whole segment must be preselected on Step 0');
+  assert.ok(wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='lane_none')?.checked,'Regular lane must be preselected on Step 0');
+  const next6G=()=>wiz6G.querySelector('[data-guided-next="true"]');
+  assert.ok(next6G().className.includes('rmg-btn-primary'),'Next button must use primary visual variant');
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
+  // Click "Lun-Ven" quick button and set endDate = '2027-06-30'
+  const wkBtn=wiz6G.querySelectorAll('button').find(b=>b.dataset?.guidedDaysQuick==='weekdays');
+  assert.ok(wkBtn,'Step 7 must display Mon-Fri weekday quick-select button');
+  wkBtn.click();
+  const checkedDays=wiz6G.querySelectorAll('input').filter(i=>i.type==='checkbox'&&i.checked);
+  // 5 weekdays + 1 allDay checkbox = 6 checked checkboxes
+  assert.equal(checkedDays.length,6,'Mon-Fri quick button must select exactly 5 weekdays (+ allDay)');
+  const endInp6G=wiz6G.querySelectorAll('input').filter(i=>i.type==='date')[1];
+  endInp6G.value='2027-06-30';for(const fn of (endInp6G.listeners.change||[]))fn({});
+  // Jump back to Step 3 via clickable progress bar pill and switch RED -> GREEN!
+  const step3Pill=wiz6G.querySelectorAll('button').find(b=>b.dataset?.guidedProgressStep==='3');
+  assert.ok(step3Pill&&!step3Pill.disabled,'Visited Step 3 pill in progress bar must be clickable');
+  step3Pill.click();
+  const allowR=wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
+  allowR.checked=true;for(const fn of (allowR.listeners.change||[]))fn({});
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+  const privC=wiz6G.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='PRIVATE');
+  privC.checked=true;for(const fn of (privC.listeners.change||[]))fn({});
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 5
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 5 -> 7
+  assert.equal(wiz6G.querySelectorAll('input').filter(i=>i.type==='date')[1].value,'2027-06-30',
+   'Switching restriction type RED->GREEN must preserve previously entered endDate');
+  assert.equal(wiz6G.querySelectorAll('input').filter(i=>i.type==='checkbox'&&i.checked).length,6,
+   'Switching restriction type RED->GREEN must preserve previously selected Mon-Fri weekdays');
+  wiz6G.close();
+
+  // B) Single-restriction "Save as preset" from sidebar existing card on seg 9101 (only editable #1 exposes it; protected #2 does not)
+  selIds6G=[9101];
+  await refreshCb6G();
+  const spToggle=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+  assert.ok(spToggle,'Editable restriction card #1 must expose Save as preset button');
+  assert.equal(root6G.querySelectorAll('button').some(b=>b.dataset?.guidedSaveSinglePreset==='2'),false,
+   'Protected editable:false card #2 must not expose Save as preset button');
+  spToggle.click();
+  const spInp=root6G.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
+  spInp.value='Singola_6G';
+  const spConfirm=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1');
+  spConfirm.click();
+  const savedSingle=a.readLocalPreset(vmStorage6G,'Singola_6G');
+  assert.ok(savedSingle&&savedSingle.restrictions.length===1&&savedSingle.restrictions[0].timeFrames[0].fromTime==='08:00',
+   'Single-restriction Save as preset must save only restriction #1');
+
+  // C) Multi-segment guided bulk delete (seg 9102 + seg 9103 -> removes all 3 editable restrictions safely!)
+  selIds6G=[9102,9103];
+  await refreshCb6G();
+  const bulkDelBtn=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedMultiDeleteBtn==='true');
+  assert.ok(bulkDelBtn&&bulkDelBtn.textContent.includes('(3)'),'Multi-segment sidebar must show bulk delete button with editable count (3)');
+  bulkDelBtn.click();
+  await new Promise(r=>setTimeout(r,30));
+  const delDlg=fakeDoc6G.getElementById('rm-guided-alpha-dialog');
+  assert.ok(delDlg&&delDlg.open&&delDlg.dataset?.guidedMultiDeleteDialog==='true','Bulk delete preview dialog must open');
+  const delCb=delDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+  delCb.checked=true;for(const fn of (delCb.listeners.change||[]))fn({});
+  delDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,50));
+  assert.ok(delDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWriteOutcome==='APPLIED_PENDING'),'Bulk delete must complete with APPLIED_PENDING');
+  assert.equal(segMap6G.get(9102).restrictions.length,0,'All editable restrictions on 9102 must be removed');
+  assert.equal(segMap6G.get(9103).restrictions.length,0,'All editable restrictions on 9103 must be removed');
+  delDlg.close();
+
+  // D) "Refresh notifications now" button in Expiry section triggers bell sync + snackbar
+  const refBtn=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedRefreshNotifs==='true');
+  assert.ok(refBtn,'Expiry section must expose Refresh notifications now button');
+  refBtn.click();
+  assert.ok(snackbars6G.some(m=>m.includes(a.labels.expiry_refresh_notif_done[0])),
+   'Clicking Refresh notifications now must show native snackbar confirmation');
+  assert.equal(warns6G.length,0,'No warnings allowed during Phase 6G flows');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
