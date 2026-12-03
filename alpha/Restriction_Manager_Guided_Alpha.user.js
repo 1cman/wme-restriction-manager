@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Restriction Manager — Guided Creator Alpha
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.13
+// @version      4.0.0-beta.14
 // @description  Guided segment and lane restrictions (Phase 6G: unified "Where it applies" Step 0 + progress bar, weekday quick-select & schedule preservation on type switch, button hierarchy & automatic WME Dark Mode, multi-segment bulk delete, single-restriction "Save as preset", "Refresh notifications now", dead-label cleanup; Phase 6F full 3.2.0 calendar parity; Phase 6E native WME bell notifications & snackbar via WME Alert System with automatic fallback; Phase 6D 1-click map focus, auto-selection & zone-by-zone batch renewal; Phase 6C expiration tracker & opt-in Google Sheets sync; Green-path license plate rules in the 8 Waze-enabled countries; SAFE20, JSON backup, presets, multi-segment, A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -26,7 +26,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.13";
+    const VERSION = "4.0.0-beta.14";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -9847,11 +9847,13 @@
             requiresPass:false,requiresOccupancy:false,requiresPlate:false,
             permitIds:[],minPassengers:null,licensePlateRule:null
         });
-        const options = (keys,value,onChange) => {
+        let radioGroupSeq=0;
+        const options = (keys,value,onChange,groupName="") => {
             const box=node("div");
+            const radioName=ID+"-choice-"+(groupName||String(++radioGroupSeq));
             for(const k of keys) {
                 const label=node("label"),input=node("input");
-                input.type="radio";input.name=ID+"-choice";input.value=k;input.checked=k===value;
+                input.type="radio";input.name=radioName;input.value=k;input.checked=k===value;
                 input.addEventListener("change",()=>{onChange(k);render();});
                 const colors = keys===RESTRICTION_TYPES ? RESTRICTION_COLORS[k] : null;
                 if (colors) {
@@ -9865,9 +9867,11 @@
                     input.style.margin="0";
                     input.style.flexShrink="0";
                 } else {
-                    label.style.cssText="display:block;padding:8px 0;";
+                    label.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;";
+                    input.style.accentColor="#2563eb";
+                    input.style.margin="0";
                 }
-                label.append(input,document.createTextNode(" "+tr(k)));box.append(label);
+                label.append(input,document.createTextNode(tr(k)));box.append(label);
             }
             return box;
         };
@@ -10504,7 +10508,7 @@
                     if(multiAlert)dialog.append(multiAlert);
                     dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
                     const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
-                    dialog.append(dirHead,options(currentDirs(current),draft.direction,setDirection));
+                    dialog.append(dirHead,options(currentDirs(current),draft.direction,setDirection,"direction"));
                     dialog.append(renderMultiExistingSummary(segs,false));
                 }else{
                     if(targetIndex===null){
@@ -10514,7 +10518,7 @@
                     }
                     dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
                     const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
-                    dialog.append(dirHead,options(availableDirections(current.segment),draft.direction,setDirection));
+                    dialog.append(dirHead,options(availableDirections(current.segment),draft.direction,setDirection,"direction"));
                     if(targetIndex!==null){
                         dialog.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));
                     }
@@ -10522,7 +10526,7 @@
                 // Scope (Whole segment / Left / Middle / Right lane) — Whole segment preselected
                 const scopeHead=headingWithTip("h4",tr("scope"),"tip_step_scope");
                 scopeHead.style.cssText="margin:12px 0 4px;font-size:13px;";
-                dialog.append(scopeHead,options(SCOPES,draft.scope,v=>{draft.scope=v;}));
+                dialog.append(scopeHead,options(SCOPES,draft.scope,v=>{draft.scope=v;},"scope"));
                 if (!SCOPES.includes(draft.scope)) {
                     const warning=node("p",tr("choose_scope"));
                     warning.setAttribute("role","alert");
@@ -10537,7 +10541,7 @@
                 // Lane type (Regular / HOV / HOT / Express / Public transport / Fast) — Regular preselected
                 const laneHead=headingWithTip("h4",tr("lane"),"tip_step_lane");
                 laneHead.style.cssText="margin:12px 0 4px;font-size:13px;";
-                dialog.append(laneHead,options(LANES,draft.lane,v=>draft.lane=v));
+                dialog.append(laneHead,options(LANES,draft.lane,v=>draft.lane=v,"lane"));
                 if(draft.lane==="carpool_toll_free"){
                     const hotNote=node("p",tr("lane_hot_toll_note"));
                     hotNote.dataset.guidedHotTollNote="true";
@@ -10553,7 +10557,7 @@
                         draft.vehicleTypes=[];
                         motorDraft.enabled=false;motorDraft.conditions=[];
                         for(const key of Object.keys(vehicleRules))delete vehicleRules[key];
-                    }));
+                    },"kind"));
                 if(draft.restrictionType==="TOLL"){
                     const tollCompat=currentTollRoadCompat();
                     if(!tollCompat.compatible&&tollCompat.blocker){

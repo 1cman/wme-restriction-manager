@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 3 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** `4.0.0-beta.13` (**Fase 6G** implementata e testata in CI — Step 0 unificato «Dove si applica» + barra di avanzamento, scorciatoie giorni e conservazione orari, gerarchia pulsanti + Tema Scuro automatico WME, eliminazione in blocco multi-segmento, Salva singola restrizione come preset e Aggiorna notifiche ora — in attesa di collaudo live pre-RC; **Fasi 0–4, 5A–5E, 6A/6A-bis, 6C, 6D, 6E e 6F** confermate live; **Fase 6B** confermata in Italia)
+> **Versione attiva su branch sviluppo:** `4.0.0-beta.14` (**Fase 6G-bis** — fix dei 3 gruppi radio indipendenti su Step 0 «Dove si applica»; Test 2 Dark Mode, Test 3 Salva singola restrizione / Eliminazione in blocco e Test 4 Aggiorna notifiche già confermati live — in attesa di rapida conferma del Test 1 prima della `4.0.0-rc.1`; **Fasi 0–4, 5A–5E, 6A/6A-bis, 6C, 6D, 6E e 6F** confermate live; **Fase 6B** confermata in Italia)
 > **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.

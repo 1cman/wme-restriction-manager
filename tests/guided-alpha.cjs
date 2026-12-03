@@ -7187,9 +7187,9 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(warns6F.length,0,'No warnings allowed during Phase 6F flows');
  }
 
- // Phase 6G (4.0.0-beta.13): Pre-RC UX refinements, Dark Mode, Bulk Delete, Single-Restriction Preset Save & Manual Notification Refresh
+ // Phase 6G (4.0.0-beta.13–14): Pre-RC UX refinements, Dark Mode, Bulk Delete, Single-Restriction Preset Save & Manual Notification Refresh
  {
-  assert.equal(a.VERSION,'4.0.0-beta.13');
+  assert.equal(a.VERSION,'4.0.0-beta.14');
   const phase6GKeys=[
    'step_where','step_progress','step_of','edit_nav_where',
    'days_all','days_weekdays','days_weekend',
@@ -7392,8 +7392,14 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(wiz6G.querySelectorAll('div').some(d=>d.dataset?.guidedProgressBar==='true'),'Wizard must display visual progress bar');
   assert.ok(wiz6G.querySelectorAll('span').some(s=>s.dataset?.guidedProgressText==='true'&&s.textContent.includes('1')&&s.textContent.includes('5')),
    'Progress bar on Step 0 RED must show Step 1 of 5');
-  assert.ok(wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment')?.checked,'Whole segment must be preselected on Step 0');
-  assert.ok(wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='lane_none')?.checked,'Regular lane must be preselected on Step 0');
+  const dirRadio6G=wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='FWD');
+  const scopeRadio6G=wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+  const laneRadio6G=wiz6G.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='lane_none');
+  assert.ok(dirRadio6G?.checked,'Direction must be preselected on Step 0');
+  assert.ok(scopeRadio6G?.checked,'Whole segment must be preselected on Step 0');
+  assert.ok(laneRadio6G?.checked,'Regular lane must be preselected on Step 0');
+  assert.equal(new Set([dirRadio6G.name,scopeRadio6G.name,laneRadio6G.name]).size,3,
+   'Direction, Scope, and Lane Type radio groups on Step 0 must each have a distinct input.name');
   const next6G=()=>wiz6G.querySelector('[data-guided-next="true"]');
   assert.ok(next6G().className.includes('rmg-btn-primary'),'Next button must use primary visual variant');
   next6G().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
