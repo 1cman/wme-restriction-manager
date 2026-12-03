@@ -2,6 +2,23 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.0] — 2026-12-03
+### Added
+- **Guided Creator wizard:** step-by-step creation, direct editing (with quick step jumps), single-restriction delete/recreate, and multi-segment bulk delete for `editable: true` restrictions, with a unified "Where it applies" start screen, clickable progress bar, and clean natural-language summary card.
+- **Full restriction coverage:** Red (*No transit*, with full motorcycle engine cc/kW creation, direct editing and preservation), Green (*Allowed transit*, with per-vehicle-type rules, alphabetic permit autocomplete, min passengers, and license plate rules in the 8 Waze-enabled countries), and Blue (*Toll-exempt `TOLL`*, mutually exclusive with global *Toll road*).
+- **All 5 WME special lane types** (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), overnight time frames (`fromTime > toTime`), and optional *Additional information* (`description`).
+- **Separate `A→B` / `B→A` directional schedules** (Issue #3).
+- **Automatic WME Dark Mode**, clear button hierarchy, and floating help tooltips.
+- **Advanced Calendars & Local Presets:** 249 ISO countries + region autocomplete for Nager.Holidays, directly visible custom excluded periods (e.g. school breaks) and monthly/movable recurrences, quick-create from Step 7, single-restriction "Save as preset", and "Apply calendar only".
+- **Expiration tracker & native WME notifications:** local tracking (`rmexp:*`), optional personal Google Sheet sync via Apps Script, and native WME bell notifications + snackbar via **WME Alert System** (GPL-3.0) with 1-click zone-grouped guided renewal.
+### Changed
+- **SAFE20 guardrail:** operational limit raised to 20 restrictions and 20 time frames across an entire operation (single- or multi-segment), strictly fail-closed with post-write verification and automatic `undo()` rollback on mismatch.
+- **License updated to `GPL-3.0-or-later`** (previous releases `<= 3.2.0` were MIT) for full compatibility with *WME Alert System* (GPL-3.0).
+### Compatibility & Safety
+- Seamless Tampermonkey update from `3.2.0` (`@name`, `@namespace`, `scriptId`, `rtmgr:`, `rmcal:` and JSON backup `rmBackupVersion: 1` 100% preserved).
+- Manual WME Save only (`Editing.save` is never called); existing non-editable (`editable: false`) restrictions and conflicting configurations are strictly protected.
+- Full live validation confirmed on WME Standard and Beta; 6 languages (`it`, `en`, `fr`, `es`, `de`, `pt`).
+
 ## [3.2.0] — 2026-11-21
 ### Added
 - Monthly nth-weekday and numerical day-of-month occurrences, with a configurable 1–12 month window.

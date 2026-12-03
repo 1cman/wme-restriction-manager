@@ -1,6 +1,7 @@
-# Restriction Manager 4.0.0 — Note di rilascio (Bozza RC)
+# Restriction Manager 4.0.0 — Note di rilascio
 
-> **Stato:** Release Candidate **`4.0.0-rc.1`** sul branch `develop/v4-guided-restrictions` (la versione stabile `3.2.0` su `main` rimane intoccata fino al rilascio definitivo `4.0.0`).
+> **Versione:** **`4.0.0`** (stabile, su `main` / `dist/Restriction_Manager.user.js`, collaudata dal vivo su **WME Standard e Beta**).
+> **Compatibilità:** aggiorna automaticamente la versione `3.2.0` in Tampermonkey conservando integralmente preset (`rtmgr:`), calendari (`rmcal:`) e backup JSON (`wme-restrictions-calendars.json`).
 > **Licenza:** **`GPL-3.0-or-later`** (aggiornata dalla precedente licenza MIT delle versioni `<= 3.2.0` per piena conformità con l'integrazione di *WME Alert System*, distribuito sotto GPL-3.0).
 
 ---

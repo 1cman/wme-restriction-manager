@@ -1,45 +1,30 @@
-# STATO_PROGETTO.md — Restriction Manager (WME) / Verso la 4.0
+# STATO_PROGETTO.md — Restriction Manager (WME) 4.0.0
 
 > **Ultimo aggiornamento:** 3 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Branch di sviluppo attivo:** `develop/v4-guided-restrictions` *(NON `main`)*
-> **Versione attiva su branch sviluppo:** **`4.0.0-rc.1`** (**Release Candidate 1** — Riepilogo Step 6 pulito in linguaggio naturale, licenza aggiornata a **`GPL-3.0-or-later`**, linguetta `RM 4.0 RC`, bozza `docs/RELEASE_NOTES_4.0.0.md` — in attesa dell'ultimo collaudo live prima del rilascio definitivo `4.0.0`; **Fasi 0–4, 5A–5E, 6A/6A-bis, 6C, 6D, 6E, 6F e 6G/6G-bis** tutte confermate live; **Fase 6B** confermata in Italia)
-> **Versione Stabile in produzione (intoccata):** `3.2.0` su `main` (`dist/Restriction_Manager.user.js`)
+> **Versione Stabile promossa:** **`4.0.0`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — collaudata dal vivo in **WME Standard e Beta** dall'editor fino a `4.0.0-rc.1` (*"controlli effettuati tutto regolare, non ho notato errori, possiamo promuovere questa versione"*).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.0-rc.1`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
 ---
 
-## 1. L'obiettivo finale del progetto
+## 1. Traguardo raggiunto: Restriction Manager 4.0.0 stabile
 
-Evolvere lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** dalla versione stabile `3.2.0` alla nuova **`4.0.0`** (sotto licenza **`GPL-3.0-or-later`**), unendo:
+Lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** è stato promosso dalla versione `3.2.0` alla **`4.0.0`** stabile (sotto licenza **`GPL-3.0-or-later`**), mantenendo `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"` e tutte le chiavi `localStorage` (`rtmgr:`, `rmcal:`, `rmexp:*`) per aggiornare automaticamente gli utenti `3.2.0` senza perdita di dati.
 
-- Il nuovo **Guided Creator** (procedura guidata snella con Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti al passaggio del mouse, 3 tipologie colorate, blocco preventivo dei conflitti, campo facoltativo **Informazioni aggiuntive**, anteprima Prima/Dopo, modifica/eliminazione guidata delle restrizioni esistenti, eliminazione guidata in blocco multi-segmento, verifica post-scrittura e annullamento automatico `undo()` in caso di discrepanza);
-- Tutte le funzionalità avanzate della stabile **`3.2.0`** (senza pannello diagnostica, come richiesto dall'editor):
-  - Gestione **multi-segmento** con limite **SAFE20** sull'intera operazione (max **20** restrizioni e max **20** fasce temporali);
-  - **Orari separati per direzione `A→B` e `B→A`** (Issue #3);
-  - **Preset locali** (`rtmgr:`), incluso salvataggio rapido da singola restrizione esistente;
-  - **Calendari avanzati** (`rmcal:`) con autocompletamento Paesi/Regioni ISO, festività pubbliche/territoriali (Nager.Holidays), periodi esclusi (vacanze scolastiche) e festività locali sempre visibili, ricorrenze mensili (es. *2° Lunedì del mese*), rinnovo assistito e creazione rapida direttamente allo Step 7;
-  - **Import/Export backup JSON** retrocompatibile al 100% con i backup della `3.2.0`;
-  - Supporto **targhe** nel percorso verde nei soli 8 Paesi Waze abilitati (Fase 6B), **gestione scadenze + Foglio Google personale facoltativo** (Fase 6C) e **notifiche nella campanella nativa WME + snackbar con aggiornamento guidato in 1 clic e per zone** (Fasi 6D–6E);
-  - Supporto completo alle **6 lingue** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale** (mai auto-Save).
-
-Fino al rilascio finale `4.0.0`, la stabile `3.2.0` resta intoccata e la **`4.0.0-rc.1`** continua a vivere separata con ID e namespace distinti (installabile insieme alla `3.2.0` in Tampermonkey).
+Funzionalità incluse nella `4.0.0` stabile:
+- **Guided Creator** completo: Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti, 3 tipologie colorate (Rosso con motori moto cc/kW, Verde con pass/occupanti/targhe, Azzurro esenzione pedaggio `TOLL`), 5 tipi di corsia speciali (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), fasce notturne, campo *Informazioni aggiuntive*, blocco conflitti, modifica/eliminazione guidata e eliminazione in blocco multi-segmento, verifica post-scrittura e `undo()` automatico;
+- **Multi-segmento SAFE20** (max **20** restrizioni e **20** fasce temporali per operazione) e **orari separati `A→B` / `B→A`** (Issue #3);
+- **Preset locali (`rtmgr:`)** e **Calendari avanzati (`rmcal:`)** con 249 Paesi/Regioni ISO (Nager.Holidays), periodi esclusi, festività locali, ricorrenze mensili/Pasqua, rinnovo assistito, creazione rapida da Step 7 e backup JSON 100% retrocompatibile con la `3.2.0`;
+- **Gestione scadenze + Foglio Google personale facoltativo + Notifiche nella campanella nativa WME e snackbar** tramite *WME Alert System* (GPL-3.0) con aggiornamento guidato in 1 clic e raggruppamento per zone;
+- **6 lingue complete** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale**.
 
 ---
 
-## 2. Tutto ciò che abbiamo già realizzato e che funziona
+## 2. Storico collaudi live confermati
 
-Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fasi 6A–6G (`4.0.0-beta.6–14`)** (con **Fase 6B** confermata in Italia e collaudo negli 8 Paesi esteri delegato agli editor locali) sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**.
-
-### In collaudo live finale — Release Candidate `4.0.0-rc.1`
-- **Nuovo Riepilogo Step 6 pulito e leggibile:**
-  - Eliminato `"Nessuna → Nessuna"` ovunque: sostituito con etichette chiare in tutte le 6 lingue (*Sempre attiva (senza scadenza)*, *Dal … (senza scadenza)*, *Fino al …*, *Solo il …*, *Dal … al …*).
-  - Giorni compatti (*Tutti i giorni*, *Lun–Ven*, *Weekend*, oppure elenco breve).
-  - Eliminato `"· Nessuno"` per le corsie normali (il tipo corsia compare solo per le 5 corsie speciali).
-  - Rimossa la frase fuori posto *"Imposta date, giorni della settimana..."* dallo Step 6; scheda riepilogo colorata con righe ordinate (`Dove`, `Regola`, `Periodo`, `Informazioni aggiuntive`) e compatibilità Tema Scuro sul box Prima/Dopo.
-- **Licenza aggiornata a `GPL-3.0-or-later`:** aggiornato `LICENSE` sul branch di sviluppo al testo ufficiale GNU GPL v3.0, `@license GPL-3.0-or-later` nello script e attribuzione esplicita a *WME Alert System* (`LuanTavares127/WME-Alert-System`, GPLv3) + bozza `docs/RELEASE_NOTES_4.0.0.md`.
-- **Identità RC:** `@name Restriction Manager 4.0 RC`, linguetta `RM 4.0 RC`, log `[Restriction Manager]`.
+Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fasi 6A–6G (`4.0.0-beta.6–14`)** (con **Fase 6B** confermata in Italia e collaudo negli 8 Paesi esteri delegato agli editor locali) e la **Release Candidate `4.0.0-rc.1`** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**.
 
 ### Evidenze live verificate in WME (fatti acquisiti — non rinegoziare né re-inventare)
 1. **Condizioni motore moto (modello interno WME):** `vehicleType: "MOTORCYCLE"`, `engineType: "GAS" | "ELECTRIC"`, `operator: "ANY" | "LESS_THAN" | "LESS_THAN_OR_EQUAL"` (`capacityThreshold` omesso quando `operator === "ANY"`), `driveProfiles.BLOCKED[].vehicleTypes: [1024]`.
@@ -55,21 +40,21 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Release Candidate (`4.0.0-rc.1`)**: userscript completo pronto al collaudo finale pre-rilascio (`GPL-3.0-or-later`, linguetta `RM 4.0 RC`, co-installabile con la `3.2.0`). |
-| `tests/guided-alpha.cjs` | **Suite di test della 4.0** (Node built-in `assert` + `vm`). |
-| `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)** sul branch `develop/v4-guided-restrictions`. |
-| `docs/RELEASE_NOTES_4.0.0.md` | **Bozza note di rilascio `4.0.0`** (novità, retrocompatibilità `3.2.0`, cambio licenza e attribuzioni). |
-| `dist/Restriction_Manager.user.js` | **Versione stabile `3.2.0` (NON MODIFICARE fino al rilascio finale `4.0.0`)**. |
-| `tests/validate.cjs` | **Suite di test della stabile `3.2.0`**. |
+| `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.0`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
+| `tests/validate.cjs` | **Suite di validazione della stabile `4.0.0`** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`) per futuri esperimenti `4.x`. |
+| `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato**. |
+| `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
+| `docs/RELEASE_NOTES_4.0.0.md` | **Note ufficiali di rilascio `4.0.0`**. |
 | `STATO_PROGETTO.md` | **Questo documento**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53, Beta 1–14 e RC 1**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53, Beta 1–14, RC 1 e promozione `4.0.0`**. |
 
 ---
 
-## 4. Il prossimo passo esatto (`4.0.0-rc.1` → Rilascio finale `4.0.0`)
+## 4. Stato rilascio `v4.0.0`
 
-1. **Collaudo rapido live di `4.0.0-rc.1`** (verifica del nuovo Riepilogo Step 6 in Tema Chiaro e Scuro).
-2. **Promozione finale a `4.0.0` su `dist/Restriction_Manager.user.js` + `main` + GitHub Release `v4.0.0`** (solo dopo conferma esplicita dell'editor, mantenendo `@namespace` e chiavi `rtmgr:`/`rmcal:`/`rmexp:` per aggiornare senza perdita di dati tutti gli utenti della `3.2.0`).
+- Codice promosso in `dist/Restriction_Manager.user.js` (`4.0.0`) e unito su `main` tramite PR #5.
+- Bozza GitHub Release `v4.0.0` creata con asset `Restriction_Manager.user.js` e note ufficiali da `docs/RELEASE_NOTES_4.0.0.md`, pronta per la pubblicazione definitiva (che attiva l'auto-aggiornamento Tampermonkey degli utenti `3.2.0`).
 
 ---
 

@@ -1,17 +1,17 @@
-# AGENTS.md — Restriction Manager (WME) / Guided Creator 4.0
+# AGENTS.md — Restriction Manager (WME) 4.0
 
-> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **1° dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
+> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **3 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
 >
-> **Stabile:** `3.2.0` su `main`. **Sviluppo attivo:** `4.0.0-alpha.53` su `develop/v4-guided-restrictions` (**Fase 4 completata e confermata live**). La Alpha è separata dalla stabile `3.2.0` e applica modifiche **in sospeso** verificate su singolo segmento (perimetro SDK pubblico completo: 5 tipi di corsia speciali verificati live `HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`, percorso azzurro `TOLL` esente da pedaggio, fasce orarie notturne `22:00–06:00`, più creazione, modifica diretta e conservazione sicura via `W.model`/`ActionManager` delle condizioni motore moto, conferma esplicita, verifica post-scrittura, rollback `undo` e **Save manuale WME**).
+> **Stabile promossa:** **`4.0.0`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**, confermata live su **WME Standard e Beta**). Include il Guided Creator completo, 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre `TOLL`, fasce notturne, motori moto cc/kW, multi-segmento **SAFE20** + eliminazione in blocco, orari separati `A→B`/`B→A`, preset locali (`rtmgr:`), calendari avanzati (`rmcal:`) con 249 Paesi/Regioni ISO + ricorrenze mensili + backup JSON 100% compatibile con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + Foglio Google opzionale, notifiche native WME tramite *WME Alert System* (GPL-3.0), Tema Scuro automatico e **Save manuale WME**.
 
 ## Fonti da leggere prima di toccare codice
 
-1. **`STATO_PROGETTO.md`** — riassunto esecutivo in italiano di obiettivo, stato confermato live, file principali, prossimo passo esatto (**Fase 5**) e regole/preferenze chiave per riprendere subito in una nuova sessione.
-2. **`docs/GUIDED_CREATOR_ROADMAP.md`** — storia *integrale* delle Alpha 4–53, screenshot/evidenze native, decisioni, rischi, collaudi, backlog e attività successive. Conservare questo documento: contiene molti più dettagli del presente sommario. Le sezioni storiche possono riportare comportamenti successivamente corretti (in particolare la semantica del rosso e del pedaggio azzurro `TOLL`): prevalgono codice corrente e ultime sezioni della roadmap.
-3. **`alpha/Restriction_Manager_Guided_Alpha.user.js`** — implementazione reale del wizard (e base dell'evoluzione verso Restriction Manager 4.0).
-4. **`tests/guided-alpha.cjs`** — test isolati delle funzioni pure, integrità delle 6 lingue, smoke test DOM simulato e verifiche dei gate di scrittura controllata / motori moto / corsie speciali / `TOLL` / fasce notturne.
-5. **`dist/Restriction_Manager.user.js`**, **`README.md`**, **`tests/validate.cjs`**, **`docs/RELEASE_NOTES_3.2.0.md`** — funzionalità, API e invarianti della stabile.
-6. **`docs/CODEX_HANDOFF_PROMPT.md`** — prompt di continuità per nuove sessioni.
+1. **`STATO_PROGETTO.md`** — riassunto esecutivo in italiano di obiettivo, stato confermato live, file principali e regole/preferenze chiave per riprendere subito in una nuova sessione.
+2. **`docs/GUIDED_CREATOR_ROADMAP.md`** — storia *integrale* delle Alpha 4–53, Beta 1–14, RC 1 e promozione `4.0.0`, screenshot/evidenze native, decisioni, rischi e collaudi. Conservare questo documento: contiene molti più dettagli del presente sommario.
+3. **`dist/Restriction_Manager.user.js`** — userscript stabile **`4.0.0`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`).
+4. **`tests/validate.cjs`** e **`tests/guided-alpha.cjs`** — suite di test automatici (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità `3.2.0` e smoke test DOM).
+5. **`README.md`**, **`CHANGELOG.md`**, **`docs/RELEASE_NOTES_4.0.0.md`**, **`LICENSE`** — documentazione pubblica e licenza `GPL-3.0-or-later`.
+6. **`alpha/Restriction_Manager_Guided_Alpha.user.js`** — canale separato di sviluppo/test per future iterazioni `4.x`.
 
 ## Architettura e dipendenze
 
