@@ -1,0 +1,103 @@
+# STATO_PROGETTO.md — Restriction Manager (WME) 4.0.0
+
+> **Ultimo aggiornamento:** 3 dicembre 2026
+> **Repository:** https://github.com/1cman/wme-restriction-manager
+> **Versione Stabile promossa:** **`4.0.0`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — collaudata dal vivo in **WME Standard e Beta** dall'editor fino a `4.0.0-rc.1` (*"controlli effettuati tutto regolare, non ho notato errori, possiamo promuovere questa versione"*).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.0-rc.1`, suite completa `tests/guided-alpha.cjs`).
+
+Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
+
+---
+
+## 1. Traguardo raggiunto: Restriction Manager 4.0.0 stabile
+
+Lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** è stato promosso dalla versione `3.2.0` alla **`4.0.0`** stabile (sotto licenza **`GPL-3.0-or-later`**), mantenendo `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"` e tutte le chiavi `localStorage` (`rtmgr:`, `rmcal:`, `rmexp:*`) per aggiornare automaticamente gli utenti `3.2.0` senza perdita di dati.
+
+Funzionalità incluse nella `4.0.0` stabile:
+- **Guided Creator** completo: Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti, 3 tipologie colorate (Rosso con motori moto cc/kW, Verde con pass/occupanti/targhe, Azzurro esenzione pedaggio `TOLL`), 5 tipi di corsia speciali (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), fasce notturne, campo *Informazioni aggiuntive*, blocco conflitti, modifica/eliminazione guidata e eliminazione in blocco multi-segmento, verifica post-scrittura e `undo()` automatico;
+- **Multi-segmento SAFE20** (max **20** restrizioni e **20** fasce temporali per operazione) e **orari separati `A→B` / `B→A`** (Issue #3);
+- **Preset locali (`rtmgr:`)** e **Calendari avanzati (`rmcal:`)** con 249 Paesi/Regioni ISO (Nager.Holidays), periodi esclusi, festività locali, ricorrenze mensili/Pasqua, rinnovo assistito, creazione rapida da Step 7 e backup JSON 100% retrocompatibile con la `3.2.0`;
+- **Gestione scadenze + Foglio Google personale facoltativo + Notifiche nella campanella nativa WME e snackbar** tramite *WME Alert System* (GPL-3.0) con aggiornamento guidato in 1 clic e raggruppamento per zone;
+- **6 lingue complete** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale**.
+
+---
+
+## 2. Storico collaudi live confermati
+
+Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1–5`)**, **Fasi 6A–6G (`4.0.0-beta.6–14`)** (con **Fase 6B** confermata in Italia e collaudo negli 8 Paesi esteri delegato agli editor locali) e la **Release Candidate `4.0.0-rc.1`** sono state **implementate, testate in CI (Node 22) e confermate dal vivo dall'editor su WME Standard e Beta**.
+
+### Evidenze live verificate in WME (fatti acquisiti — non rinegoziare né re-inventare)
+1. **Condizioni motore moto (modello interno WME):** `vehicleType: "MOTORCYCLE"`, `engineType: "GAS" | "ELECTRIC"`, `operator: "ANY" | "LESS_THAN" | "LESS_THAN_OR_EQUAL"` (`capacityThreshold` omesso quando `operator === "ANY"`), `driveProfiles.BLOCKED[].vehicleTypes: [1024]`.
+2. **Ambiti e tipi di corsia speciali (SDK pubblico):** `WHOLE_SEGMENT=1`, `LEFT_LANE=2`, `MIDDLE_LANE=3`, `RIGHT_LANE=4`; `HOV=1`, `HOT=2` (*No pedaggio per carpool*), `EXPRESS=3`, `BUS=4` (*Mezzi pubblici*), `FAST=5`. Selezionabili anche su *Intero Segmento* (con avviso di impatto sul routing).
+3. **Esenzione pedaggio azzurra (`TOLL`) vs `Strada a pedaggio` globale:** sono **mutualmente esclusive** in WME nativo.
+4. **Fasce notturne (`22:00–06:00`):** WME salva una fascia notturna come **1 singola fascia** `{ fromTime: "22:00", toTime: "06:00" }`.
+5. **Pass PRIVATE ≠ EV:** un pass assegnato a `PRIVATE` non si applica automaticamente a `EV`; ogni categoria nel percorso verde ha condizioni proprie.
+6. **Informazioni aggiuntive (`description`):** campo descrittivo nativo SDK (`SegmentRestrictionData.description`).
+
+---
+
+## 3. I file principali del repository e a cosa servono
+
+| File | Ruolo |
+|---|---|
+| `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.0`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
+| `tests/validate.cjs` | **Suite di validazione della stabile `4.0.0`** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`) per futuri esperimenti `4.x`. |
+| `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato**. |
+| `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
+| `docs/RELEASE_NOTES_4.0.0.md` | **Note ufficiali di rilascio `4.0.0`**. |
+| `STATO_PROGETTO.md` | **Questo documento**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53, Beta 1–14, RC 1 e promozione `4.0.0`**. |
+
+---
+
+## 4. Stato rilascio `v4.0.0`
+
+- Codice promosso in `dist/Restriction_Manager.user.js` (`4.0.0`) e unito su `main` tramite PR #5.
+- Bozza GitHub Release `v4.0.0` creata con asset `Restriction_Manager.user.js` e note ufficiali da `docs/RELEASE_NOTES_4.0.0.md`, pronta per la pubblicazione definitiva (che attiva l'auto-aggiornamento Tampermonkey degli utenti `3.2.0`).
+
+---
+
+## 5. Regole e preferenze importanti da ricordare
+
+### Branch e protezione della stabile
+- Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
+- **NON modificare mai** `main` né `dist/Restriction_Manager.user.js` (`3.2.0`), e non cambiare il formato backup/preset senza richiesta esplicita.
+
+### Regole di sicurezza non negoziabili
+- **Unico punto di scrittura:** `sdk.DataModel.Segments.updateSegment` può essere chiamato **esclusivamente** da `executeControlledSegmentWrite`, dopo `evaluateControlledWriteGate`, conferma esplicita via checkbox Prima/Dopo, rilettura freschezza, verifica post-scrittura e rollback chirurgico `sdk.Editing.undo()`.
+- **Salvataggio WME sempre manuale:** `sdk.Editing.save` è severamente vietato.
+- **Zero perdita dati:** mai eliminare né alterare restrizioni `editable: false`, categorie SDK fuori dalle 4 del wizard, campi sconosciuti o formati legacy. Se qualcosa non è interpretabile → **UNKNOWN / blocco** (fail-closed).
+- **Conflitti sempre bloccati:** vietato aggiungere restrizioni potenzialmente in conflitto o sovrapposte; occorre prima modificare o eliminare/ricreare quelle esistenti.
+- **Privacy/redazione:** non stampare né loggare ID dei pass, valori di targhe o dettagli motore riservati.
+- **Nessuna ipotesi su WME:** prima di implementare comportamenti o enum WME non ancora osservati, fare sempre un rapido rilievo live (di sola lettura, senza salvare) su WME.
+
+### Scelte funzionali consolidate (da non regredire)
+- **4 sole categorie veicolo selezionabili** nel wizard, nell'ordine: `PRIVATE`, `EV`, `MOTORCYCLE`, `TAXI` (preservando comunque tutte le altre categorie native già presenti sui segmenti).
+- **3 tipologie colorate:** Rosso (*Transito vietato*: nessuna selezione = tutti vietati `BLOCKED`; con selezione = base `FREE` + `BLOCKED` solo ai selezionati), Verde (*Transito consentito*: base `BLOCKED` + `FREE` con pass/occupanti indipendenti per veicolo), Azzurro (*Transito esente da pedaggio*: base `TOLL` + `FREE`, senza mutare `hasToll`, bloccata se *Strada a pedaggio* globale è già attiva).
+- **6 lingue obbligatorie:** `it`, `en`, `fr`, `es`, `de`, `pt`, tutte coperte dai test automatici; `@version` sempre identico a `VERSION`.
+
+### Preferenze di lavoro e formato di consegna
+- Rispondere sempre in **italiano**, in modo chiaro e semplice (evitando tecnicismi superflui quando si spiegano i piani).
+- Usare `/plan` per approvare il piano prima di avviare ogni nuova sotto-fase.
+- Prima di consegnare ogni iterazione, eseguire sempre i 4 controlli locali e verificare il verde di **GitHub Actions CI**:
+  ```sh
+  node --check alpha/Restriction_Manager_Guided_Alpha.user.js
+  node --check dist/Restriction_Manager.user.js
+  node tests/validate.cjs
+  node tests/guided-alpha.cjs
+  ```
+- Ogni consegna deve includere i **6 elementi standard**: (1) cosa è stato modificato e perché, (2) test superati locali + CI, (3) cosa rimane da verificare (distinguendo fatti SDK, evidenze live e ipotesi), (4) link GitHub a commit e file, (5) URL raw per aggiornare l'Alpha in Tampermonkey, (6) checklist di collaudo manuale su WME Standard e Beta (senza salvare, poi `Ctrl+Z`).
+- **URL raw di aggiornamento Alpha:**
+  https://raw.githubusercontent.com/1cman/wme-restriction-manager/develop/v4-guided-restrictions/alpha/Restriction_Manager_Guided_Alpha.user.js
+
+---
+
+### Prompt rapido pronto da incollare nella nuova chat
+
+```text
+/plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
+Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
+La Fase 4 (4.0.0-alpha.53) è completata e confermata live in WME Standard e Beta.
+Preparami il piano della Fase 5 (partendo da Fase 5A: supporto multi-segmento con limite SAFE12 globale), spiegato in italiano chiaro e semplice, rispettando tutte le regole di sicurezza in AGENTS.md.
+```
