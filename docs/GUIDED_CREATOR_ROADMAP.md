@@ -1045,7 +1045,23 @@ For an associated restriction, the diagnostic compares engine conditions from th
 - **Safety invariants preserved:** single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, stable `3.2.0` untouched (`0` bytes diff vs `main`), `rmBackupVersion: 1` JSON backup and Google Apps Script untouched.
 
 **Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta tests (`tests/guided-alpha.cjs`, including Phase 6G 6-language jargon audit, dead-label removal check, `wizardStepSequence`/`detectWmeDarkMode`/`buildPresetFromSingleRestriction`/`buildMultiSegmentDeletePlan` unit tests, and fake-DOM end-to-end tests for automatic Dark Mode, unified Step 0 + distinct radio group names + progress bar + `Mon-Fri` quick button + `RED→GREEN` schedule preservation, single-restriction preset save, editable multi-segment bulk delete with fail-closed protection on `editable: false`, and manual notification refresh with snackbar confirmation, 0 warnings) pass cleanly.
-- **Hotfix `4.0.0-beta.14` (2026-12-03):** live testing confirmed Test 2, 3 & 4 (Dark Mode, single-restriction preset save, multi-segment bulk delete, notification refresh) and caught a shared `input.name` across the 3 radio groups on unified Step 0 (*Direction*, *Scope*, *Lane Type*), causing browsers to visually uncheck the first two groups. Fixed by assigning distinct explicit `name` attributes (`direction`, `scope`, `lane`, `kind`) plus blue `accentColor` and regression test assertion. **Pending quick live re-check of Test 1 before `4.0.0-rc.1`.**
+- **Hotfix `4.0.0-beta.14` (2026-12-03):** live testing confirmed Test 2, 3 & 4 (Dark Mode, single-restriction preset save, multi-segment bulk delete, notification refresh) and caught a shared `input.name` across the 3 radio groups on unified Step 0 (*Direction*, *Scope*, *Lane Type*), causing browsers to visually uncheck the first two groups. Fixed by assigning distinct explicit `name` attributes (`direction`, `scope`, `lane`, `kind`) plus blue `accentColor` and regression test assertion. **Confirmed live in WME Standard and Beta** (*"adesso funziona correttamente"*).
+
+## Release Candidate 1 (`4.0.0-rc.1`) — Clean Human-Readable Step 6 Summary, GPL-3.0-or-later License & RC Identity (2026-12-03)
+
+**Implemented in `4.0.0-rc.1`:**
+- **Clean, human-readable Step 6 Summary & Calendar Previews (`formatReadableDateSpan`, `formatReadableWeekdays`, `formatWhereLine`):**
+  - Replaced confusing `"Nessuna → Nessuna"` date spans across Step 6, Before/After preview, and calendar previews with natural localized phrases in all 6 languages: *Sempre attiva (senza scadenza)*, *Dal YYYY-MM-DD (senza scadenza)*, *Fino al YYYY-MM-DD*, *Solo il YYYY-MM-DD*, *Dal … al …*.
+  - Compacted weekday lists (*Tutti i giorni*, *Lun–Ven*, *Weekend*, or short list for custom days).
+  - Omitted trailing `"· Nessuno"` when lane type is regular (`lane_none`), displaying lane type only for special lanes (`HOV`, `HOT`, `Express`, `Mezzi pubblici`, `Corsia veloce`).
+  - Redesigned Step 6 into a color-coded structured summary card (`Dove` / `Regola` / `Periodo` / `Informazioni aggiuntive`), removed misplaced Step 7 instruction text (`*_schedule_intro`), and updated Before/After card backgrounds to `--rmg-*` CSS variables for full Dark Mode readability.
+- **License upgrade to `GPL-3.0-or-later`:**
+  - Updated repository `LICENSE` (on `develop/v4-guided-restrictions`) to the official **GNU General Public License Version 3 (29 June 2007)**, aligning with `@license GPL-3.0-or-later` in the userscript and providing full compliance and attribution for `@require WME Alert System` (`LuanTavares127/WME-Alert-System`, GPL-3.0).
+  - Added draft release notes in `docs/RELEASE_NOTES_4.0.0.md`.
+- **RC identity (still co-installable alongside stable `3.2.0`):**
+  - Updated `@name` to `Restriction Manager 4.0 RC`, `@version` & `VERSION` to `4.0.0-rc.1`, sidebar tab label to `RM 4.0 RC`, and console log prefix to `[Restriction Manager]`, while keeping `@namespace`, `ID`, and `dist/Restriction_Manager.user.js` (`3.2.0`) untouched until final `4.0.0` promotion.
+
+**Verification.** Syntax checks (`node --check`), stable tests (`tests/validate.cjs`, `0` bytes diff vs `main`), and Guided Alpha/Beta/RC tests (`tests/guided-alpha.cjs`, including `4.0.0-rc.1` version & `GPL-3.0-or-later` / `LICENSE` assertions, 6-language jargon audit on all 9 new keys, unit tests on `formatReadableDateSpan` / `formatReadableWeekdays` / `formatWhereLine`, and fake-DOM Step 6 verification confirming presence of `Sempre attiva (senza scadenza)` + `Tutti i giorni` + clean `Dove` line and complete absence of `"Nessuna → Nessuna"`, `"· Nessuno"`, and misplaced Step 7 instructions with 0 warnings) pass cleanly. **Pending final live check in WME Standard and Beta before `4.0.0` release.**
 
 ## Acceptance criteria before real editing
 

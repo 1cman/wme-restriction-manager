@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Restriction Manager — Guided Creator Alpha
+// @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.0-beta.14
-// @description  Guided segment and lane restrictions (Phase 6G: unified "Where it applies" Step 0 + progress bar, weekday quick-select & schedule preservation on type switch, button hierarchy & automatic WME Dark Mode, multi-segment bulk delete, single-restriction "Save as preset", "Refresh notifications now", dead-label cleanup; Phase 6F full 3.2.0 calendar parity; Phase 6E native WME bell notifications & snackbar via WME Alert System with automatic fallback; Phase 6D 1-click map focus, auto-selection & zone-by-zone batch renewal; Phase 6C expiration tracker & opt-in Google Sheets sync; Green-path license plate rules in the 8 Waze-enabled countries; SAFE20, JSON backup, presets, multi-segment, A->B/B->A schedules, TOLL, overnight, special lanes & motorcycle engine rules, manual Save). Separate from stable 3.2.0.
+// @version      4.0.0-rc.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (Release Candidate 4.0.0-rc.1: unified "Where it applies" wizard + progress bar, clean human-readable summary, automatic WME Dark Mode, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable 3.2.0 until final 4.0.0 release.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -23,10 +23,12 @@
 // @run-at       document-idle
 // @license      GPL-3.0-or-later
 // ==/UserScript==
+// Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
+// Integrates WME Alert System (https://github.com/LuanTavares127/WME-Alert-System, GPL-3.0).
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0-beta.14";
+    const VERSION = "4.0.0-rc.1";
     const ID = "rm-guided-alpha";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
@@ -702,7 +704,16 @@
         save_single_preset_btn:["💾 Salva come preset","💾 Save as preset","💾 Enregistrer en préréglage","💾 Guardar como ajuste","💾 Als Vorlage speichern","💾 Guardar como predefinição"],
         save_single_preset_saved:["Preset salvato da questa restrizione.","Preset saved from this restriction.","Préréglage enregistré depuis cette restriction.","Ajuste guardado desde esta restricción.","Vorlage aus dieser Beschränkung gespeichert.","Predefinição guardada desta restrição."],
         expiry_refresh_notif_btn:["🔄 Aggiorna notifiche ora","🔄 Refresh notifications now","🔄 Actualiser les notifications","🔄 Actualizar notificaciones ahora","🔄 Benachrichtigungen jetzt aktualisieren","🔄 Atualizar notificações agora"],
-        expiry_refresh_notif_done:["Notifiche scadenze aggiornate.","Expiration notifications refreshed.","Notifications d’échéance actualisées.","Notificaciones de vencimiento actualizadas.","Ablauf-Benachrichtigungen aktualisiert.","Notificações de validade atualizadas."]
+        expiry_refresh_notif_done:["Notifiche scadenze aggiornate.","Expiration notifications refreshed.","Notifications d’échéance actualisées.","Notificaciones de vencimiento actualizadas.","Ablauf-Benachrichtigungen aktualisiert.","Notificações de validade atualizadas."],
+        date_always_active:["Sempre attiva (senza scadenza)","Always active (no date limit)","Toujours active (sans date limite)","Siempre activa (sin fecha límite)","Immer aktiv (ohne Enddatum)","Sempre ativa (sem data limite)"],
+        date_from_open:["Dal {start} (senza scadenza)","From {start} (no end date)","À partir du {start} (sans fin)","Desde el {start} (sin fin)","Ab {start} (ohne Enddatum)","Desde {start} (sem fim)"],
+        date_until:["Fino al {end}","Until {end}","Jusqu’au {end}","Hasta el {end}","Bis {end}","Até {end}"],
+        date_single_day:["Solo il {date}","Only on {date}","Uniquement le {date}","Solo el {date}","Nur am {date}","Apenas em {date}"],
+        date_range:["Dal {start} al {end}","From {start} to {end}","Du {start} au {end}","Del {start} al {end}","Vom {start} bis {end}","De {start} a {end}"],
+        days_every_day:["Tutti i giorni","Every day","Tous les jours","Todos los días","Jeden Tag","Todos os dias"],
+        summary_where_label:["Dove","Where","Où","Dónde","Wo","Onde"],
+        summary_rule_label:["Regola","Rule","Règle","Regla","Regel","Regra"],
+        summary_period_label:["Periodo","Period","Période","Periodo","Zeitraum","Período"]
     };
     // Labels for the four user-selected wizard options, in UI order.
     const vehicleLabels = {
@@ -6089,9 +6100,38 @@
         } catch (_) {}
         return false;
     }
+    // RC 4.0.0: Pure human-readable formatters for Step 6 Summary & Calendar previews (no "Nessuna -> Nessuna" or trailing "Nessuno").
+    function formatReadableDateSpan(startDate, endDate, trFn) {
+        const fmt = typeof trFn === "function" ? trFn : (k => labels[k]?.[0] || k);
+        const s = typeof startDate === "string" && startDate.trim() ? startDate.trim() : "";
+        const e = typeof endDate === "string" && endDate.trim() ? endDate.trim() : "";
+        if (!s && !e) return fmt("date_always_active");
+        if (s && !e) return fmt("date_from_open").replace("{start}", s);
+        if (!s && e) return fmt("date_until").replace("{end}", e);
+        if (s === e) return fmt("date_single_day").replace("{date}", s);
+        return fmt("date_range").replace("{start}", s).replace("{end}", e);
+    }
+    function formatReadableWeekdays(weekdays, trFn) {
+        const fmt = typeof trFn === "function" ? trFn : (k => labels[k]?.[0] || k);
+        const list = Array.isArray(weekdays) ? WEEKDAYS.filter(d => weekdays.includes(d)) : [];
+        if (!list.length) return "";
+        if (list.length === 7) return fmt("days_every_day");
+        const wk = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
+        if (list.length === 5 && wk.every(d => list.includes(d))) return fmt("days_weekdays");
+        if (list.length === 2 && list.includes("SATURDAY") && list.includes("SUNDAY")) return fmt("days_weekend");
+        return list.map(d => fmt(d)).join(", ");
+    }
+    function formatWhereLine(direction, scope, lane, trFn) {
+        const fmt = typeof trFn === "function" ? trFn : (k => labels[k]?.[0] || k);
+        const parts = [];
+        if (direction) parts.push(fmt(direction));
+        if (scope) parts.push(fmt(scope));
+        if (lane && lane !== "lane_none") parts.push(fmt(lane));
+        return parts.join(" · ");
+    }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeDarkMode,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeDarkMode,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7169,8 +7209,8 @@
         return wrap;
     }
     function formatCalendarFrameLine(frame) {
-        const dates = (frame.startDate || tr("no_condition")) + " → " + (frame.endDate || tr("no_condition"));
-        const days = Array.isArray(frame.weekdays) ? frame.weekdays.map(day => tr(day)).join(", ") : "";
+        const dates = formatReadableDateSpan(frame.startDate, frame.endDate, tr);
+        const days = formatReadableWeekdays(frame.weekdays, tr);
         const hours = frame.fromTime === null ? tr("schedule_all_day") :
             frame.fromTime + "–" + frame.toTime + (crossesMidnight(frame) ? " (" + tr("schedule_next_day") + ")" : "");
         return dates + (days ? " · " + days : "") + " · " + hours + (frame.repeatYearly ? " ↻" : "");
@@ -8313,7 +8353,7 @@
         const items = getCurrentNotificationItems();
         const total = items.length;
         if (tabLabelNode) {
-            tabLabelNode.textContent = total > 0 ? ("RM 4.0 Beta (" + total + ")") : "RM 4.0 Beta";
+            tabLabelNode.textContent = total > 0 ? ("RM 4.0 RC (" + total + ")") : "RM 4.0 RC";
         }
         renderNotificationCenter(items);
     }
@@ -9308,7 +9348,7 @@
                         restrictionSnapshot(context?.segment,true),injected,canEditNative]);
             if (key!==lastKey) { lastKey=key; renderPanel(); }
         } catch (err) {
-            console.warn("[RM Guided Alpha] Refresh error:", err?.message || "Unavailable");
+            console.warn("[Restriction Manager] Refresh error:", err?.message || "Unavailable");
             context=null; removeNative(); if(lastKey!=="error"){lastKey="error";renderPanel();}
         }
         finally { refreshing=false; }
@@ -9896,24 +9936,28 @@
             }catch(_){return false;}
         }
         function formatScheduleFrame(frame){
-            const dates=(frame.startDate||tr("no_condition"))+" → "+
-                (frame.endDate||tr("no_condition"));
-            const days=frame.weekdays.map(day=>tr(day)).join(", ");
+            const dates=formatReadableDateSpan(frame.startDate,frame.endDate,tr);
+            const days=formatReadableWeekdays(frame.weekdays,tr);
             const hours=frame.fromTime===null?tr("schedule_all_day"):
                 frame.fromTime+"–"+frame.toTime+
                 (crossesMidnight(frame)?" ("+tr("schedule_next_day")+")":"");
-            return dates+" · "+days+" · "+hours;
+            return [dates,days,hours].filter(Boolean).join(" · ");
         }
-        function renderScheduleSummary(schedule,intro){
-            dialog.append(node("h4",tr("schedule_summary")));
+        function renderScheduleSummary(schedule,target=dialog){
+            const periodHead=node("strong",tr("summary_period_label")+":");
+            periodHead.style.cssText="display:block;margin:8px 0 3px;font-size:12.5px;color:var(--rmg-muted,#475569);";
+            target.append(periodHead);
             const savedFrames=activeSavedCalendarFrames();
             if(savedFrames){
                 const badge=node("p",tr("cal_step7_using_note"));
                 badge.dataset.guidedSavedCalSummary="true";
-                badge.style.cssText="font-weight:600;color:#1e3a8a;";
-                dialog.append(badge);
-                for(const frame of savedFrames)dialog.append(node("p",formatCalendarFrameLine(frame)));
-                dialog.append(node("p",tr(intro)));
+                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:#2563eb;";
+                target.append(badge);
+                for(const frame of savedFrames){
+                    const fp=node("p",formatCalendarFrameLine(frame));
+                    fp.style.cssText="margin:2px 0;";
+                    target.append(fp);
+                }
                 return;
             }
             const split=activeDirectionalSchedules();
@@ -9921,18 +9965,25 @@
                 const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
                 const badge=node("p",tr("schedule_split_summary_badge"));
                 badge.dataset.guidedSplitSummary="true";
-                badge.style.cssText="font-weight:600;color:#1e3a8a;";
-                dialog.append(badge);
+                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:#2563eb;";
+                target.append(badge);
                 for(const entry of entries){
                     const sub=node("p",tr(entry.direction==="FWD"?"schedule_split_fwd":"schedule_split_rev"));
                     sub.style.cssText="font-weight:700;margin:6px 0 2px;";
-                    dialog.append(sub);
-                    for(const frame of entry.schedule.timeFrames)dialog.append(node("p",formatScheduleFrame(frame)));
+                    target.append(sub);
+                    for(const frame of entry.schedule.timeFrames){
+                        const fp=node("p",formatScheduleFrame(frame));
+                        fp.style.cssText="margin:2px 0;";
+                        target.append(fp);
+                    }
                 }
             }else{
-                for(const frame of schedule.timeFrames)dialog.append(node("p",formatScheduleFrame(frame)));
+                for(const frame of schedule.timeFrames){
+                    const fp=node("p",formatScheduleFrame(frame));
+                    fp.style.cssText="margin:2px 0;";
+                    target.append(fp);
+                }
             }
-            dialog.append(node("p",tr(intro)));
         }
         let step6ApplyBox=null;
         function renderBeforeAfterPreview(schedule,conversion){
@@ -9942,14 +9993,14 @@
                 const details=node("details");
                 details.open=true;
                 details.dataset.guidedMultiBeforeAfter="true";
-                details.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;"+
-                    "margin-top:12px;background:#f8fafc;";
+                details.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;"+
+                    "margin-top:12px;background:var(--rmg-surface,#f8fafc);";
                 const heading=node("summary",tr("before_after_title")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
                 heading.style.cssText="font-weight:600;cursor:pointer;";
                 details.append(heading);
                 const planBox=node("div");
                 planBox.dataset.guidedPlanStatus="true";
-                planBox.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;";
+                planBox.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;background:var(--rmg-bg,#fff);";
                 planBox.append(node("h5",tr("plan_title")));
                 const engineChecksBySegment=new Map();
                 for(const entry of current.segments){
@@ -10016,8 +10067,8 @@
             const preview=previewDraftBeforeAfter(current.segment,schedule);
             const details=node("details");
             details.open=true;
-            details.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;"+
-                "margin-top:12px;background:#f8fafc;";
+            details.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;"+
+                "margin-top:12px;background:var(--rmg-surface,#f8fafc);";
             const heading=node("summary",tr("before_after_title"));
             heading.style.cssText="font-weight:600;cursor:pointer;";
             details.append(heading,node("h4",tr("before_after_before")));
@@ -10026,8 +10077,8 @@
             }
             const planBox=node("div");
             planBox.dataset.guidedPlanStatus="true";
-            planBox.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;"+
-                "border-radius:6px;background:#fff;";
+            planBox.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);"+
+                "border-radius:6px;background:var(--rmg-bg,#fff);";
             const initialEngineChecks=autoEngineChecksForSegment(current.segment,targetIndex);
             const renderPlanStatus=(engineChecks=initialEngineChecks)=>{
                 planBox.replaceChildren(node("h5",tr("plan_title")));
@@ -10132,8 +10183,8 @@
                     node("p",tr(conversion.preservation.status==="UNKNOWN"?"preservation_unknown":"preservation_roundtrip")));
             }
             const additions=node("ol");
-            const design=[conversion.restrictionIntent,conversion.directionDesign,
-                conversion.laneScopeDesign,conversion.laneTypeDesign].map(tr).join(" · ");
+            const whereSummary=formatWhereLine(conversion.directionDesign,conversion.laneScopeDesign,conversion.laneTypeDesign,tr);
+            const design=[tr(conversion.restrictionIntent),whereSummary].filter(Boolean).join(" · ");
             details.append(node("p",tr("before_after_addition")+" · "+design));
             if(conversion.overrideType){
                 const types=conversion.vehicleConditionRows.map(row=>
@@ -11135,30 +11186,44 @@
                     current.permits,motorDraft,current.country,
                     {access:current.access,isTollSegment:current.isTollSegment}
                 );
+                const accent=RESTRICTION_COLORS[draft.restrictionType]?.border||"#2563eb";
+                const summaryCard=node("div");
+                summaryCard.dataset.guidedSummaryCard="true";
+                summaryCard.style.cssText="margin:8px 0 10px;padding:12px 14px;border:1px solid var(--rmg-border,#cbd5e1);"+
+                    "border-left:5px solid "+accent+";border-radius:8px;background:var(--rmg-surface,#f8fafc);";
+                const addField=(labelKey,valueText)=>{
+                    const row=node("p");
+                    row.style.cssText="margin:4px 0;";
+                    const lbl=node("strong",tr(labelKey)+": ");
+                    lbl.style.color="var(--rmg-muted,#475569)";
+                    row.append(lbl,document.createTextNode(valueText));
+                    summaryCard.append(row);
+                    return row;
+                };
                 const appendDescriptionSummary=checked=>{
                     if(checked?.description){
                         const dp=node("p",tr("existing_description")+": "+checked.description);
                         dp.dataset.guidedSummaryDescription="true";
-                        dp.style.cssText="padding:6px 8px;border-left:3px solid #64748b;background:#f8fafc;border-radius:5px;font-size:13px;";
-                        dialog.append(dp);
+                        dp.style.cssText="margin:8px 0 0;padding:6px 8px;border-left:3px solid #64748b;background:var(--rmg-bg,#fff);border-radius:5px;font-size:13px;";
+                        summaryCard.append(dp);
                     }
                 };
+                dialog.append(headingWithTip("h3",tr("summary"),"tip_step_summary"));
                 if(draft.restrictionType==="ALLOWED"){
                     const checked=normalizeDraft(draft,current.segment);
                     const conditions=normalizeVehicleRules(
                         checked.vehicleTypes,vehicleRules,current.permits
                     );
-                    dialog.append(
-                        headingWithTip("h3",tr("summary"),"tip_step_summary"),
-                        node("p",tr(checked.direction)+" · "+tr(checked.scope)+" · "+tr(checked.lane)),
-                        node("p",tr("rule_preview")+": "+tr("allowed_default")),
-                        node("h4",tr("vehicle_rules_summary"))
-                    );
+                    addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
+                    addField("summary_rule_label",tr("allowed_default"));
+                    const vTitle=node("strong",tr("vehicle_rules_summary"));
+                    vTitle.style.cssText="display:block;margin:8px 0 4px;font-size:12.5px;color:var(--rmg-muted,#475569);";
+                    summaryCard.append(vTitle);
                     for(const rule of conditions.vehicles){
                         const box=node("div");
-                        box.style.cssText="padding:8px 10px;margin:6px 0;border-radius:6px;"+
+                        box.style.cssText="padding:7px 9px;margin:5px 0;border-radius:6px;"+
                             "border-left:4px solid "+(rule.access==="DIRECT"?"#258B4C":"#1E7ACD")+";"+
-                            "background:#f1f5f9;";
+                            "background:var(--rmg-bg,#fff);";
                         box.append(node("strong",vehicleLabels[rule.vehicleType]?.[LANGS.indexOf(lang)]||rule.vehicleType));
                         if(rule.access==="DIRECT")box.append(node("p",tr("direct_access")));
                         if(rule.requiresPass){
@@ -11175,38 +11240,39 @@
                         }
                         if(rule.requiresPass&&rule.requiresOccupancy)
                             box.append(node("p",tr("both_conditions")));
-                        dialog.append(box);
+                        summaryCard.append(box);
                     }
-                    dialog.append(node("p",tr("others_blocked")));
+                    const oth=node("p",tr("others_blocked"));
+                    oth.style.cssText="margin:4px 0;font-size:12.5px;color:var(--rmg-muted,#475569);";
+                    summaryCard.append(oth);
+                    renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
-                    renderScheduleSummary(schedule,"green_schedule_intro");
                 }else if(draft.restrictionType==="BLOCKED"){
                     const checked=normalizeDraft(draft,current.segment);
                     const motor=normalizeMotorDraft(motorDraft,
                         checked.vehicleTypes.includes("MOTORCYCLE"));
-                    dialog.append(headingWithTip("h3",tr("summary"),"tip_step_summary"),
-                        node("p",tr(checked.direction)+" · "+tr(checked.scope)+" · "+tr(checked.lane)));
+                    addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
                     if(!checked.vehicleTypes.length){
-                        dialog.append(node("p",tr("blocked_everyone")));
+                        addField("summary_rule_label",tr("blocked_everyone"));
                     }else{
-                        dialog.append(
-                            node("p",tr("rule_preview")+": "+tr("blocked_selected_base")),
-                            node("p",tr("blocked_preview")+": "+
-                                checked.vehicleTypes.map(type=>
-                                    vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", ")),
-                            node("p",tr("blocked_only_selected")));
+                        addField("summary_rule_label",tr("blocked_preview")+": "+
+                            checked.vehicleTypes.map(type=>
+                                vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", "));
+                        const onlyP=node("p",tr("blocked_only_selected"));
+                        onlyP.style.cssText="margin:2px 0 4px;font-size:12.5px;color:var(--rmg-muted,#475569);";
+                        summaryCard.append(onlyP);
                     }
                     if(checked.vehicleTypes.includes("MOTORCYCLE")){
                         const preserved=activeReplacementMotorSpec();
                         if(motor.mode==="ALL_MOTORCYCLES"&&preserved){
                             const note=node("p",tr("native_engine_row_count")+": "+preserved.count+" · "+tr("motor_edit_preserve_note"));
                             note.dataset.guidedMotorEditPreserve="true";
-                            note.style.cssText="padding:8px 10px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:12px;font-weight:600;";
-                            dialog.append(note);
+                            note.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:12px;font-weight:600;";
+                            summaryCard.append(note);
                         }else if(motor.mode==="ALL_MOTORCYCLES"){
-                            dialog.append(node("p",tr("motor_ban_all")));
+                            summaryCard.append(node("p",tr("motor_ban_all")));
                         }else{
-                            dialog.append(node("p",tr("motor_ban_conditional")));
+                            summaryCard.append(node("p",tr("motor_ban_conditional")));
                             for(const entry of motor.conditions){
                                 const engine=tr(entry.engineType==="FUEL"?"motor_select_fuel":"motor_select_electric");
                                 const cmp=entry.operator==="ALL"?tr("motor_compare_all"):
@@ -11214,30 +11280,28 @@
                                 const unit=entry.engineType==="FUEL"?"cc":"kW";
                                 const description=entry.operator==="ALL"?engine+" · "+cmp:
                                     engine+" · "+cmp+" "+entry.capacityThreshold+" "+unit;
-                                dialog.append(node("p",description));
+                                summaryCard.append(node("p",description));
                             }
                         }
                     }
+                    renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
-                    renderScheduleSummary(schedule,"red_schedule_intro");
                 }else if(draft.restrictionType==="TOLL"){
                     const checked=normalizeDraft(draft,current.segment);
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
-                    tollNote.style.cssText="padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
-                    dialog.append(
-                        headingWithTip("h3",tr("summary"),"tip_step_summary"),
-                        node("p",tr(checked.direction)+" · "+tr(checked.scope)+" · "+tr(checked.lane)),
-                        node("p",tr("rule_preview")+": "+tr("toll_default")),
-                        node("p",tr("toll_preview")+": "+
-                            checked.vehicleTypes.map(type=>
-                                vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", ")),
-                        node("p",tr("toll_nonexempt")),
-                        tollNote
-                    );
+                    tollNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
+                    addField("summary_rule_label",tr("toll_preview")+": "+
+                        checked.vehicleTypes.map(type=>
+                            vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", "));
+                    const nonEx=node("p",tr("toll_nonexempt"));
+                    nonEx.style.cssText="margin:2px 0 4px;font-size:12.5px;color:var(--rmg-muted,#475569);";
+                    summaryCard.append(nonEx,tollNote);
+                    renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
-                    renderScheduleSummary(schedule,"toll_schedule_intro");
                 }
+                dialog.append(summaryCard);
                 step6ApplyBox=node("section");
                 dialog.append(renderBeforeAfterPreview(schedule,conversion));
                 dialog.append(step6ApplyBox);
@@ -11266,12 +11330,12 @@
     async function start(){
         for(let i=0;i<120 && typeof page.getWmeSdk!=="function";i++)await new Promise(r=>setTimeout(r,500));
         if(typeof page.getWmeSdk!=="function")return;
-        sdk=page.getWmeSdk({scriptId:ID,scriptName:"Restriction Manager Guided Alpha",mode:"async"});
+        sdk=page.getWmeSdk({scriptId:ID,scriptName:"Restriction Manager 4.0 RC",mode:"async"});
         ensureGuidedStyles();
         const tab=await sdk.Sidebar.registerScriptTab();
         pane=tab.tabPane;
         tabLabelNode=tab.tabLabel;
-        tabLabelNode.textContent="RM 4.0 Beta";
+        tabLabelNode.textContent="RM 4.0 RC";
         const root=node("div");root.id=ID+"-root";root.style.padding="12px";pane.append(root);
         if(typeof sdk?.Events?.on==="function"){
             try{
@@ -11297,5 +11361,5 @@
         }
         setInterval(refresh,1200);
     }
-    start().catch(e=>console.warn("[RM Guided Alpha] Startup failed:",e?.message || "Unavailable"));
+    start().catch(e=>console.warn("[Restriction Manager] Startup failed:",e?.message || "Unavailable"));
 })();

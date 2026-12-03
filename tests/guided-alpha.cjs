@@ -123,7 +123,7 @@ const redTwo=a.normalizeDraft({...redBase,vehicleTypes:['MOTORCYCLE','PRIVATE']}
 assert.equal(redTwo.defaultType,'FREE');
 assert.equal(redTwo.overrideType,'BLOCKED');
 assert.deepEqual(redTwo.vehicleTypes,['PRIVATE','MOTORCYCLE']);
-assert.ok(src.includes('node("p",tr("blocked_everyone"))'), 'All forbidden summary must be explicit without SDK jargon');
+assert.ok(src.includes('addField("summary_rule_label",tr("blocked_everyone"))'), 'All forbidden summary must be explicit without SDK jargon');
 assert.ok(src.includes('tr("blocked_only_selected")'), 'Selective red prohibition must preserve other vehicle access');
 assert.ok(src.includes('"FREE":DEFAULT_TYPES[draft.restrictionType]'), 'Selective red default must switch to FREE');
 assert.ok(src.includes('"BLOCKED":OVERRIDE_TYPES[draft.restrictionType]'), 'Selective red vehicle rules must be BLOCKED');
@@ -294,7 +294,7 @@ assert.ok(src.includes('vehiclePermitPicker(type,rule)') &&
   src.includes('search.setAttribute("role","combobox")'),
   'Vehicles requiring permits must retain searchable autocomplete');
 assert.ok(src.includes('const conditions=normalizeVehicleRules(') &&
-  src.includes('node("h4",tr("vehicle_rules_summary"))'),
+  src.includes('node("strong",tr("vehicle_rules_summary"))'),
   'Summary must distinguish vehicle-by-vehicle rules');
 assert.ok(src.includes('if(rule.access==="DIRECT")box.append(node("p",tr("direct_access")))'),
   'Summary must clearly label direct access');
@@ -776,10 +776,8 @@ assert.ok(src.includes('if(step===7&&RESTRICTION_TYPES.includes(intent))return 6
  'Every restriction type must go from calendar to summary');
 assert.ok(src.includes('if(step===7&&intent==="ALLOWED")return 5;'),
  'Back from green schedule must return to per-vehicle rules');
-for(const intent of ['red','green','toll']){
- assert.ok(src.includes(`renderScheduleSummary(schedule,"${intent}_schedule_intro");`),
-  'All summaries must display the same overnight semantics');
-}
+assert.equal((src.match(/renderScheduleSummary\(schedule,summaryCard\);/g)||[]).length,3,
+ 'All 3 restriction type summaries (ALLOWED/BLOCKED/TOLL) must share renderScheduleSummary');
 assert.ok(src.includes('tr("schedule_overnight")')&&src.includes('tr("schedule_next_day")'),
  'The calendar editor and summary must identify the next-day ending');
 const proposedFrames=[
@@ -5725,7 +5723,7 @@ assert.equal(a.labels.launch_existing.length,6);
   sbTip.window=sbTip.unsafeWindow;
   vm.runInNewContext(src,sbTip,{filename:file});
   await new Promise(r=>setTimeout(r,30));
-  assert.equal(tabLabelEl.textContent,'RM 4.0 Beta','Tab label must be clean RM 4.0 Beta');
+  assert.equal(tabLabelEl.textContent,'RM 4.0 RC','Tab label must be clean RM 4.0 RC');
   const rootTip=docTip.getElementById('rm-guided-alpha-root');
   const cardTexts=rootTip.querySelectorAll('summary,p').map(n=>n.textContent).join('\n');
   assert.ok(cardTexts.includes('Transito vietato'),'Existing card must localize BLOCKED');
@@ -6136,7 +6134,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
   // 6. Fake-DOM end-to-end test: apply pending restriction with endDate -> PENDING_SAVE ->
   //    wme-save-finished -> promoted ACTIVE + auto-synced to Google Sheet -> tab badge (1) ->
-  //    click Goto -> click Done -> badge cleared back to RM 4.0 Beta
+  //    click Goto -> click Done -> badge cleared back to RM 4.0 RC
   const futureObj=new Date(Date.now()+5*86400000);
   const futureDate=a.calYmdUTC(futureObj.getFullYear(),futureObj.getMonth()+1,futureObj.getDate());
   const store6C=new Map();
@@ -6247,7 +6245,7 @@ assert.equal(a.labels.launch_existing.length,6);
   vm.runInNewContext(src,sandbox6C,{filename:file});
   await new Promise(r=>setTimeout(r,40));
 
-  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta','Initially 0 alerts -> clean tab label');
+  assert.equal(tabLabel6C.textContent,'RM 4.0 RC','Initially 0 alerts -> clean tab label');
   assert.equal(sheetRequests.length,1,'Startup pull should list remote sheet when configured');
   assert.equal(sheetRequests[0].action,'list');
   assert.equal(typeof saveFinishedHandler,'function','wme-save-finished listener must be registered');
@@ -6296,7 +6294,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(sheetRequests[1].action,'sync');
   assert.equal(sheetRequests[1].entries.length,1);
   assert.equal(sheetRequests[1].entries[0].segmentId,'6060');
-  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta (1)','Tab badge must show (1) urgent expiration');
+  assert.equal(tabLabel6C.textContent,'RM 4.0 RC (1)','Tab badge must show (1) urgent expiration');
 
   // Click Goto button -> calls sdk.Map.setMapCenter and sdk.Editing.setSelection
   const gotoBtn=root6C.querySelectorAll('button').find(b=>b.dataset?.guidedExpGotoBtn);
@@ -6306,14 +6304,14 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(setCenterCalls.length,1,'Goto must center map on segment coordinates');
   assert.equal(setSelectionCalls.length,1,'Goto must select segment in WME');
 
-  // Click Done button -> marks DONE, syncs to sheet, clears tab badge back to RM 4.0 Beta
+  // Click Done button -> marks DONE, syncs to sheet, clears tab badge back to RM 4.0 RC
   const doneBtn=root6C.querySelectorAll('button').find(b=>b.dataset?.guidedExpDoneBtn);
   assert.ok(doneBtn,'Alert row must render Done button');
   doneBtn.click();
   await new Promise(r=>setTimeout(r,40));
   assert.equal(a.readExpiryEntries(vmStorage6C)[0].status,'DONE');
   assert.equal(sheetRequests.length,3,'Marking DONE must sync status update to Google Sheet');
-  assert.equal(tabLabel6C.textContent,'RM 4.0 Beta','Tab badge must clear once all alerts are DONE');
+  assert.equal(tabLabel6C.textContent,'RM 4.0 RC','Tab badge must clear once all alerts are DONE');
   assert.equal(warns6C.length,0,'No warnings allowed during Phase 6C flows');
  }
 
@@ -6560,7 +6558,7 @@ assert.equal(a.labels.launch_existing.length,6);
   await new Promise(r=>setTimeout(r,45));
 
   // a) Compact openable floating card appears immediately on startup with 2 items
-  assert.equal(tabLabel6D.textContent,'RM 4.0 Beta (2)');
+  assert.equal(tabLabel6D.textContent,'RM 4.0 RC (2)');
   const notifier6D=fakeDoc6D.getElementById('rm-guided-alpha-notifier');
   assert.ok(notifier6D,'Floating in-WME notification center must mount automatically');
   assert.ok(notifier6D.querySelectorAll('div').some(d=>d.dataset?.guidedNotifCard==='card'),
@@ -6597,7 +6595,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const entriesAfterSave=a.readExpiryEntries(vmStorage6D);
   assert.equal(entriesAfterSave.find(e=>e.entryId==='exp-7001-'+d3).status,'DONE','Old expiring entry must auto-resolve on WME Save');
   assert.equal(entriesAfterSave.find(e=>e.entryId==='exp-7001-'+d90).status,'ACTIVE','New renewed entry must become ACTIVE');
-  assert.equal(tabLabel6D.textContent,'RM 4.0 Beta (1)','Badge must drop to (1) after resolving restriction');
+  assert.equal(tabLabel6D.textContent,'RM 4.0 RC (1)','Badge must drop to (1) after resolving restriction');
 
   // c) Click Update on calendar "ZTL Mercato" (2 zones: Milan [7010,7011] -> Rome [7020])
   const updCalBtn=notifier6D.querySelectorAll('button').find(b=>b.dataset?.guidedNotifUpdate==='cal:cal-6d-ztl');
@@ -7189,7 +7187,6 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Phase 6G (4.0.0-beta.13–14): Pre-RC UX refinements, Dark Mode, Bulk Delete, Single-Restriction Preset Save & Manual Notification Refresh
  {
-  assert.equal(a.VERSION,'4.0.0-beta.14');
   const phase6GKeys=[
    'step_where','step_progress','step_of','edit_nav_where',
    'days_all','days_weekdays','days_weekend',
@@ -7472,6 +7469,146 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(snackbars6G.some(m=>m.includes(a.labels.expiry_refresh_notif_done[0])),
    'Clicking Refresh notifications now must show native snackbar confirmation');
   assert.equal(warns6G.length,0,'No warnings allowed during Phase 6G flows');
+ }
+
+ // Release Candidate 4.0.0-rc.1: Clean Human-Readable Step 6 Summary, GPL-3.0-or-later License & RC Identity
+ {
+  assert.equal(a.VERSION,'4.0.0-rc.1');
+  assert.ok(/\/\/\s*@name\s+Restriction Manager 4\.0 RC$/m.test(src),'RC userscript must use clean RC @name');
+  assert.ok(/\/\/\s*@license\s+GPL-3\.0-or-later$/m.test(src),'RC userscript must declare @license GPL-3.0-or-later');
+  const licenseTxt=fs.readFileSync(path.join(__dirname,'..','LICENSE'),'utf8');
+  assert.ok(licenseTxt.includes('GNU GENERAL PUBLIC LICENSE')&&licenseTxt.includes('Version 3, 29 June 2007'),
+   'Repository LICENSE file must be updated to official GNU GPL v3.0');
+
+  const rcKeys=[
+   'date_always_active','date_from_open','date_until','date_single_day','date_range',
+   'days_every_day','summary_where_label','summary_rule_label','summary_period_label'
+  ];
+  for(const k of rcKeys){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language RC label: '+k);
+   for(const txt of a.labels[k]){
+    assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty RC translation for '+k);
+    assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in RC label '+k+': '+txt);
+   }
+  }
+
+  // 1. Pure formatters: formatReadableDateSpan, formatReadableWeekdays, formatWhereLine
+  const trIt=k=>a.labels[k]?.[0]||k;
+  assert.equal(a.formatReadableDateSpan(null,null,trIt),'Sempre attiva (senza scadenza)');
+  assert.equal(a.formatReadableDateSpan('','',trIt),'Sempre attiva (senza scadenza)');
+  assert.equal(a.formatReadableDateSpan('2026-12-01',null,trIt),'Dal 2026-12-01 (senza scadenza)');
+  assert.equal(a.formatReadableDateSpan(null,'2026-12-31',trIt),'Fino al 2026-12-31');
+  assert.equal(a.formatReadableDateSpan('2027-01-11','2027-01-11',trIt),'Solo il 2027-01-11');
+  assert.equal(a.formatReadableDateSpan('2026-12-01','2026-12-31',trIt),'Dal 2026-12-01 al 2026-12-31');
+
+  assert.equal(a.formatReadableWeekdays(a.WEEKDAYS,trIt),'Tutti i giorni');
+  assert.equal(a.formatReadableWeekdays(['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'],trIt),'Lun–Ven');
+  assert.equal(a.formatReadableWeekdays(['SATURDAY','SUNDAY'],trIt),'Weekend');
+  assert.equal(a.formatReadableWeekdays(['MONDAY','WEDNESDAY'],trIt),'Lun, Mer');
+
+  assert.equal(a.formatWhereLine('FWD','left','lane_none',trIt),'Da A verso B · Corsia sinistra');
+  assert.ok(!a.formatWhereLine('FWD','left','lane_none',trIt).includes('Nessuno'),'Regular lane must not append trailing "Nessuno"');
+  assert.equal(a.formatWhereLine('FWD','right','public_transport',trIt),'Da A verso B · Corsia destra · Mezzi pubblici');
+
+  // 2. Fake-DOM Step 6 Summary verification: zero "Nessuna -> Nessuna", zero "· Nessuno", zero misplaced Step 7 instruction text
+  const mkElRc=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===docRc.body||p===docRc.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const collectTextRc=el=>{
+   let out=el.textContent||'';
+   for(const c of (el.children||[]))out+=' '+collectTextRc(c);
+   return out;
+  };
+  const docRc={
+   hidden:false,documentElement:mkElRc('html'),head:mkElRc('head'),body:mkElRc('body'),listeners:{},
+   createElement(t){return mkElRc(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+  };
+  const paneRc=docRc.createElement('div');
+  const tabLblRc=docRc.createElement('span');
+  docRc.body.append(paneRc);
+  const segRc={id:9200,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const warnsRc=[];
+  const sbRc={
+   window:{},document:docRc,
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:tabLblRc,tabPane:paneRc})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{getSelection:async()=>({objectType:'segment',ids:[9200]}),undo:async()=>{}},
+     DataModel:{
+      Segments:{
+       getById:async()=>JSON.parse(JSON.stringify(segRc)),
+       getAddress:async()=>({street:{name:'Via Roma'},city:{name:'Milano'},country:{id:106,name:'Italy',abbr:'IT'}}),
+       hasPermissions:async()=>true,isRoadTypeDrivable:async()=>true,isTollSegment:async()=>false
+      },
+      Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+     }
+    }),
+    localStorage:{length:0,key:()=>null,getItem:()=>null,setItem:()=>{},removeItem:()=>{}},
+    confirm:()=>true
+   },
+   console:{warn:(...args)=>warnsRc.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sbRc.window=sbRc.unsafeWindow;
+  vm.runInNewContext(src,sbRc,{filename:file});
+  await new Promise(r=>setTimeout(r,45));
+  assert.equal(tabLblRc.textContent,'RM 4.0 RC','Tab label must be RM 4.0 RC');
+  const rootRc=docRc.getElementById('rm-guided-alpha-root');
+  rootRc.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+  await new Promise(r=>setTimeout(r,20));
+  const wizRc=docRc.getElementById('rm-guided-alpha-dialog');
+  const leftScope=wizRc.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='left');
+  leftScope.checked=true;for(const fn of (leftScope.listeners.change||[]))fn({});
+  const nextRc=()=>wizRc.querySelector('[data-guided-next="true"]');
+  nextRc().click();await new Promise(r=>setTimeout(r,15)); // 0 -> 3
+  nextRc().click();await new Promise(r=>setTimeout(r,15)); // 3 -> 4
+  nextRc().click();await new Promise(r=>setTimeout(r,15)); // 4 -> 7
+  nextRc().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
+  const cardRc=wizRc.querySelectorAll('div').find(d=>d.dataset?.guidedSummaryCard==='true');
+  assert.ok(cardRc,'Step 6 must render structured summary card');
+  const fullStep6Text=collectTextRc(wizRc);
+  assert.ok(fullStep6Text.includes('Sempre attiva (senza scadenza)'),'Step 6 must show clear human-readable permanent date label');
+  assert.ok(fullStep6Text.includes('Tutti i giorni'),'Step 6 must compact 7 weekdays into "Tutti i giorni"');
+  assert.ok(fullStep6Text.includes('Da A verso B · Corsia sinistra'),'Step 6 must display clean Where line');
+  assert.equal(fullStep6Text.includes('Nessuna → Nessuna'),false,'Step 6 must NEVER show "Nessuna → Nessuna"');
+  assert.equal(fullStep6Text.includes('· Nessuno'),false,'Step 6 must NEVER show trailing "· Nessuno" for regular lane');
+  assert.equal(fullStep6Text.includes(a.labels.red_schedule_intro[0]),false,'Step 6 must NOT display misplaced Step 7 instruction text');
+  assert.equal(warnsRc.length,0,'No warnings allowed during 4.0.0-rc.1 summary test');
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});
