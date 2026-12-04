@@ -7614,7 +7614,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.1-alpha.1');
+  assert.equal(a.VERSION,'4.0.1-alpha.2');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -7728,6 +7728,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const paneS=docS.createElement('div');
   const tabLblS=docS.createElement('span');
   docS.body.append(paneS);
+  const rafQueueS=[];const flushRafS=()=>{const q=rafQueueS.splice(0);q.forEach(f=>f());return q.length;};
   const observersS=[];
   const segS={id:9300,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
    geometry:{coordinates:[[9.19,45.464],[9.191,45.465]]},restrictions:[]};
@@ -7738,6 +7739,7 @@ assert.equal(a.labels.launch_existing.length,6);
    unsafeWindow:{
     location:{href:'https://www.waze.com/it/editor?env=row'},
     innerHeight:900,
+    requestAnimationFrame:fn=>{rafQueueS.push(fn);return rafQueueS.length;},
     matchMedia:()=>({matches:true}), // OS dark mode ON: must NOT darken vanilla WME
     getComputedStyle:el=>({backgroundColor:el===docS.body?'rgb(255, 255, 255)':'rgba(0, 0, 0, 0)'}),
     addEventListener:()=>{},
@@ -7800,7 +7802,10 @@ assert.equal(a.labels.launch_existing.length,6);
   html.setAttribute('data-wme-studio-theme','black');
   html.setAttribute('data-wme-studio-compact','on');
   html.setAttribute('data-wme-studio-motion','reduced');
-  obsS.cb([]);
+  obsS.cb([]);obsS.cb([]);obsS.cb([]);
+  assert.equal(rafQueueS.length,1,'Observer must coalesce mutation bursts into a single sync per frame');
+  assert.equal(calDlgS.attrs['data-rmg-theme'],'light','Theme sync is deferred to the next frame');
+  assert.equal(flushRafS(),1);
   for(const el of [rootS,calDlgS]){
    assert.equal(el.attrs['data-rmg-theme'],'dark','Studio black must switch to dark tokens live');
    assert.equal(el.attrs['data-rmg-mode'],'black','Studio black must activate Full Black mode');
@@ -7820,17 +7825,19 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.deepEqual(rawLight,[],'Calendar editor must only use themed colours');
   // Studio paused: data-wme-studio removed (theme attribute lingers) => back to light
   html.removeAttribute('data-wme-studio');
-  obsS.cb([]);
+  obsS.cb([]);flushRafS();
   assert.equal(rootS.attrs['data-rmg-theme'],'light','Paused Studio must fall back to the script own (light) look');
   assert.equal(rootS.attrs['data-rmg-studio'],'off');
   assert.equal(rootS.attrs['data-rmg-motion'],'normal');
   // WME Dark Mode script (wz-theme) without Studio
   html.setAttribute('wz-theme','dark');
-  obsS.cb([]);
+  obsS.cb([]);flushRafS();
   assert.equal(rootS.attrs['data-rmg-theme'],'dark','wz-theme="dark" without Studio => dark');
   assert.equal(rootS.attrs['data-rmg-mode'],'dark');
   calDlgS.close();
-  assert.equal(warnsS.length,0,'No warnings allowed during 4.0.1-alpha.1 theme test: '+warnsS.join(' | '));
+  assert.equal(warnsS.length,0,'No warnings allowed during 4.0.1 theme test: '+warnsS.join(' | '));
  }
+ // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
+ require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

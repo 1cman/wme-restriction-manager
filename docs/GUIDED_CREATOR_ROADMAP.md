@@ -1091,6 +1091,17 @@ For an associated restriction, the diagnostic compares engine conditions from th
 
 **Live acceptance pending** (WME Standard and Beta, with and without WME Studio: Light / Dark / Full Black / Floating / Pause / reduced motion; script bar name and icon via Studio's *Script tabs report*).
 
+## `4.0.1-alpha.2` + stable candidate `4.0.1` — dedicated fix branch (2026-12-04)
+
+Branch **`fix/4.0.1-dark-mode-wme-studio`** (from `develop/v4-guided-restrictions` @ `1949a4c`), kept open for further fixes requested by the editor before PR/promotion. `main` and Release `v4.0.0` untouched.
+
+- **Lightweight observer:** attribute mutations on `<html>`/`<body>` are coalesced into a single `syncAllGuidedThemes()` per animation frame (class/style churn no longer triggers repeated `getComputedStyle` passes); the theme is resolved **once** per sync and stamped on every target.
+- **Contrast:** dark accent `#3b82f6` → `#2563eb` (white button text 3.7:1 → 5.2:1; also the Studio-dark fallback).
+- **Stable candidate `4.0.1`:** `dist/Restriction_Manager.user.js` regenerated from the Alpha with only the stable identity changed (`@name Restriction Manager (SDK)`, `@namespace`, `@updateURL`/`@downloadURL`, `ID = "restriction-manager-sdk"`, tab text *Restriction Manager*) plus `@icon`. `node scripts/check-release.cjs 4.0.1` passes.
+- **Tests:** new shared `tests/lib/theme-checks.cjs`, run by **both** `tests/validate.cjs` (stable) and `tests/guided-alpha.cjs` (alpha): OS dark + vanilla/white WME → light; `wz-theme` / `data-theme` / `body.dark-mode` / `theme-black`; Studio light/dark/black win and paused Studio ignored; rendered-background luminance (dark, black, light, transparent → body); no `matchMedia(prefers-color-scheme)`; all Studio variables with fallback; observer `attributeFilter`; Studio tab metadata + `@icon`; **WCAG AA ≥ 4.5:1** for text/surface, inputs, accent buttons, info/ok/warn/err/purple/teal boxes and the Red/Green/Azure cards (idle + selected) in Light, Dark and Full Black; every `--rmg-*` colour token used is defined in Light and Dark. The Alpha fake-DOM test now also asserts mutation coalescing (3 mutations → 1 frame).
+
+**Live acceptance pending** (WME Standard and Beta): OS dark mode without theme scripts → Light; *WME Dark Mode*; WME Studio Light / Dark / Full Black / Floating / Pause / reduced motion with live switching; Studio *Script tabs report* shows name and icon.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

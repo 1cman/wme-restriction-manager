@@ -2,6 +2,16 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.1] — Unreleased (branch `fix/4.0.1-dark-mode-wme-studio`)
+### Fixed
+- **Dark Mode on plain WME:** Restriction Manager no longer follows the operating system's dark mode (`prefers-color-scheme`). WME has no native dark theme, so with an OS in dark mode the sidebar showed white titles on WME's white panel. The theme now follows only explicit WME/theme-script signals (`wz-theme`, `data-theme`, exact `dark`/`light` classes) and, as a fallback, the luminance of the actually rendered page background; a white WME always keeps the Light theme.
+- **Readability in Dark Mode:** remaining hard-coded light colours (Advanced Calendar editor, wizard steps, sidebar sections) converted to theme tokens; darker accent so white button text meets WCAG AA.
+### Added
+- **Official WME Studio support:** script name and icon on Studio's script bar (`data-script-name`, `data-icon-url`, `@icon`), Light / Dark / Full Black themes from `html[data-wme-studio-theme]`, Studio colours and corner sizes (always with fallbacks), reduced motion and Floating mode placement of the notification card.
+- **Live theme switching** without reloading WME (lightweight `MutationObserver` on `<html>`/`<body>`), also for *WME Dark Mode* and future native themes.
+### Compatibility & Safety
+- No change to restrictions, presets (`rtmgr:`), calendars (`rmcal:`), JSON backup format, `@name`, `@namespace` or `scriptId`. Manual WME Save only.
+
 ## [4.0.0] — 2026-12-03
 ### Added
 - **Guided Creator wizard:** step-by-step creation, direct editing (with quick step jumps), single-restriction delete/recreate, and multi-segment bulk delete for `editable: true` restrictions, with a unified "Where it applies" start screen, clickable progress bar, and clean natural-language summary card.

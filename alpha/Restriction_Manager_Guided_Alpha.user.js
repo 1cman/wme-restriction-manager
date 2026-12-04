@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.1-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.1: official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.1-alpha.2
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.2: official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.1-alpha.1";
+    const VERSION = "4.0.1-alpha.2";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -6231,10 +6231,10 @@
         b.style.cssText = variants[variant] || variants.secondary;
         return b;
     }
-    function syncGuidedTheme(el) {
+    function syncGuidedTheme(el, state) {
         if (!el || typeof el.setAttribute !== "function") return;
-        const studio = detectWmeStudioState(document);
-        const mode = resolveWmeThemeMode(document, page);
+        const studio = state?.studio || detectWmeStudioState(document);
+        const mode = state?.mode || resolveWmeThemeMode(document, page);
         const theme = (mode === "dark" || mode === "black") ? "dark" : "light";
         const studioFlag = studio.on ? "on" : "off";
         const motion = (studio.on && studio.motion === "reduced") ? "reduced" : "normal";
@@ -6272,11 +6272,13 @@
             nativeButton,
             floatTipEl
         ];
+        // Resolve the theme once per sync (one getComputedStyle pass), then stamp every target.
+        const state = { studio: detectWmeStudioState(document), mode: resolveWmeThemeMode(document, page) };
         const seen = new Set();
         for (const el of targets) {
             if (el && !seen.has(el)) {
                 seen.add(el);
-                syncGuidedTheme(el);
+                syncGuidedTheme(el, state);
             }
         }
         if (typeof notifierEl !== "undefined" && notifierEl) {
@@ -6382,7 +6384,7 @@
                 `--rmg-text:#f1f5f9;--rmg-text-secondary:#e2e8f0;--rmg-muted:#cbd5e1;`+
                 `--rmg-border:#475569;--rmg-border-strong:#64748b;`+
                 `--rmg-btn-bg:#334155;--rmg-input-bg:#161b24;--rmg-input-text:#f8fafc;`+
-                `--rmg-accent:#3b82f6;--rmg-on-accent:#ffffff;`+
+                `--rmg-accent:#2563eb;--rmg-on-accent:#ffffff;`+
                 `--rmg-info-bg:#172554;--rmg-info-border:#3b82f6;--rmg-info-text:#dbeafe;--rmg-link:#93c5fd;`+
                 `--rmg-ok-bg:#052e16;--rmg-ok-bg-strong:#14532d;--rmg-ok-border:#22c55e;--rmg-ok-text:#bbf7d0;`+
                 `--rmg-warn-bg:#451a03;--rmg-warn-border:#f59e0b;--rmg-warn-text:#fde68a;`+
@@ -6416,7 +6418,7 @@
                 `--rmg-border:var(--wme-studio-border,#475569);--rmg-border-strong:var(--wme-studio-border-strong,#64748b);`+
                 `--rmg-btn-bg:var(--wme-studio-input,#334155);--rmg-input-bg:var(--wme-studio-input,#161b24);`+
                 `--rmg-input-text:var(--wme-studio-text,#f8fafc);`+
-                `--rmg-accent:var(--wme-studio-accent,#3b82f6);--rmg-on-accent:var(--wme-studio-on-accent,#ffffff);`+
+                `--rmg-accent:var(--wme-studio-accent,#2563eb);--rmg-on-accent:var(--wme-studio-on-accent,#ffffff);`+
                 `--rmg-panel-radius:var(--wme-studio-panel-radius,8px);--rmg-btn-radius:var(--wme-studio-button-radius,7px);`+
                 `--rmg-sm-radius:var(--wme-studio-radius,6px);--rmg-font:var(--ws-font,system-ui,sans-serif);}`+
                 `html[data-wme-studio="on"] [data-rmg-mode="black"]{`+
@@ -6485,7 +6487,14 @@
                         "data-wme-studio-corners", "data-wme-studio-motion", "data-wme-studio-addons",
                         "wz-theme", "data-theme", "theme", "class", "style"
                     ];
-                    const obs = new ObsCtor(() => syncAllGuidedThemes());
+                    // Lightweight: coalesce bursts of attribute mutations (class/style churn) into one sync per frame.
+                    let themeSyncQueued = false;
+                    const raf = typeof page?.requestAnimationFrame === "function" ? page.requestAnimationFrame.bind(page) : (fn => setTimeout(fn, 16));
+                    const obs = new ObsCtor(() => {
+                        if (themeSyncQueued) return;
+                        themeSyncQueued = true;
+                        raf(() => { themeSyncQueued = false; syncAllGuidedThemes(); });
+                    });
                     if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: attrFilter });
                     if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: attrFilter });
                 } catch (_) {}

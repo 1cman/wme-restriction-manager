@@ -56,11 +56,12 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Codice promosso in `dist/Restriction_Manager.user.js` (`4.0.0`) e unito su `main` tramite PR #5.
 - Bozza GitHub Release `v4.0.0` creata con asset `Restriction_Manager.user.js` e note ufficiali da `docs/RELEASE_NOTES_4.0.0.md`, pronta per la pubblicazione definitiva (che attiva l'auto-aggiornamento Tampermonkey degli utenti `3.2.0`).
 
-### Iterazione in corso: `4.0.1-alpha.1` (solo su `develop/v4-guided-restrictions`)
-- **Fix Tema Scuro su WME senza script di tema:** rimosso il fallback `prefers-color-scheme: dark` (WME nativo è sempre chiaro); nuovo `resolveWmeThemeMode` (`light`/`dark`/`black`) con priorità WME Studio → `wz-theme`/`data-theme`/classi esatte → luminanza sfondo opaco → chiaro.
-- **Contrasto:** tutti i colori inline chiari (editor calendari, procedura guidata, sezioni laterali) convertiti in token `--rmg-*` con fallback.
-- **Integrazione ufficiale WME Studio:** nome e icona sulla barra script (`data-script-name`, `data-icon-url`), rilevamento `html[data-wme-studio*]` con `MutationObserver` (pausa = Studio assente), variabili Studio mappate una sola volta con fallback, Full Black, movimento ridotto, modalità fluttuante (notifier sotto `#app-head`).
-- Stabile `4.0.0` in `dist/` **non toccata**; promozione `4.0.1` solo dopo le ulteriori correzioni richieste e il collaudo live. Accettazione live: **in attesa**.
+### Iterazione in corso: `4.0.1` (branch dedicato `fix/4.0.1-dark-mode-wme-studio`, da `develop/v4-guided-restrictions`)
+- **Fix Tema Scuro su WME senza script di tema:** rimosso il fallback `prefers-color-scheme: dark` (WME nativo è sempre chiaro); `resolveWmeThemeMode` (`light`/`dark`/`black`) con priorità WME Studio → `wz-theme`/`data-theme`/classi esatte → luminanza dello sfondo renderizzato (`#sidebar`/`body`/`<html>`) → chiaro.
+- **Contrasto:** colori inline chiari convertiti in token `--rmg-*` con fallback; accento scuro portato a `#2563eb` (testo bianco 5,2:1 invece di 3,7:1). Test WCAG AA (≥ 4,5:1) su tutte le coppie testo/sfondo, card Rosso/Verde/Azzurro e box informativi in Chiaro/Scuro/Full Black.
+- **Integrazione ufficiale WME Studio:** nome e icona sulla barra script (`data-script-name`, `data-icon-url`), rilevamento `html[data-wme-studio*]` con `MutationObserver` leggero (una sola sincronizzazione per frame; pausa = Studio assente), variabili Studio mappate una sola volta con fallback, Full Black, movimento ridotto, modalità fluttuante (notifier sotto `#app-head`).
+- **Alpha `4.0.1-alpha.2`** e **stabile candidata `4.0.1`** in `dist/` (stesso codice, identità stabile invariata: `@name`, `@namespace`, `ID`, testo scheda). `main` e la Release `v4.0.0` **non toccati**: il branch resta aperto per le ulteriori correzioni richieste dall'editor prima della PR/promozione.
+- Test condivisi in `tests/lib/theme-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **in attesa**.
 
 ---
 
