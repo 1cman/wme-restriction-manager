@@ -1,8 +1,10 @@
 # AGENTS.md — Restriction Manager (WME) 4.0
 
-> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **3 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
+> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **4 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
 >
-> **Stabile promossa:** **`4.0.0`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**, confermata live su **WME Standard e Beta**). Include il Guided Creator completo, 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre `TOLL`, fasce notturne, motori moto cc/kW, multi-segmento **SAFE20** + eliminazione in blocco, orari separati `A→B`/`B→A`, preset locali (`rtmgr:`), calendari avanzati (`rmcal:`) con 249 Paesi/Regioni ISO + ricorrenze mensili + backup JSON 100% compatibile con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + Foglio Google opzionale, notifiche native WME tramite *WME Alert System* (GPL-3.0), Tema Scuro automatico e **Save manuale WME**.
+> **Stabile promossa:** **`4.0.1`** (4 dicembre 2026) su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**, confermata live su **WME Standard e Beta**): calendari «Solo nei giorni festivi» (`holidayMode: "only"`), avviso «Restriction Manager aggiornato» nella campanella WME (una volta per versione; a ogni rilascio aggiornare `update_highlights` + `UPDATE_HIGHLIGHTS_VERSION`), Tema Scuro che segue WME e non il sistema operativo, supporto ufficiale a WME Studio. Note: `docs/RELEASE_NOTES_4.0.1.md`. Test condivisi stabile/Alpha in `tests/lib/*.cjs`.
+>
+> **Stabile precedente:** `4.0.0` su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**, confermata live su **WME Standard e Beta**). Include il Guided Creator completo, 5 tipi di corsia speciali (`HOV`/`HOT`/`EXPRESS`/`BUS`/`FAST`), esenzioni pedaggio azzurre `TOLL`, fasce notturne, motori moto cc/kW, multi-segmento **SAFE20** + eliminazione in blocco, orari separati `A→B`/`B→A`, preset locali (`rtmgr:`), calendari avanzati (`rmcal:`) con 249 Paesi/Regioni ISO + ricorrenze mensili + backup JSON 100% compatibile con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + Foglio Google opzionale, notifiche native WME tramite *WME Alert System* (GPL-3.0), Tema Scuro automatico e **Save manuale WME**.
 
 ## Fonti da leggere prima di toccare codice
 

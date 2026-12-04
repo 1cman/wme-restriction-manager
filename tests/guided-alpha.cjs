@@ -6762,7 +6762,7 @@ assert.equal(a.labels.launch_existing.length,6);
   let seg8001Loaded=false;
   let sel6E=[];
   const ev6E={};
-  const wasBellStore=new Map([['res:orphan-old',{id:'res:orphan-old',title:'Old',message:'Old',action:'rm-expiry-update'}]]);
+  const wasBellStore=new Map([['res:orphan-old',{id:'res:orphan-old',title:'Old',message:'Old',action:'rm-expiry-update'}],['rm-release-4.0.0-rc.1',{id:'rm-release-4.0.0-rc.1',title:'Old release',message:'Old',action:'rm-release-notes'}]]);
   const wasActions={};
   const wasSnackbars=[];
   let wasRegistered=null;
@@ -6862,7 +6862,17 @@ assert.equal(a.labels.launch_existing.length,6);
   // Fire WME Save -> removes old bell notification automatically!
   for(const fn of [...(ev6E['wme-save-finished']||[])])fn();
   await new Promise(r=>setTimeout(r,40));
-  assert.equal(wasBellStore.size,0,'Resolved notification must be removed automatically from native WME bell on WME Save');
+  assert.deepEqual([...wasBellStore.keys()].filter(k=>!k.startsWith('rm-release-')),[],'Resolved notification must be removed automatically from native WME bell on WME Save');
+  // 4.0.1: existing data + no remembered version (= update from 4.0.0) => one-time release notice kept by expiry reconciliation
+  assert.ok(wasBellStore.has('rm-release-'+a.VERSION),'Update notice must stay in the bell while expiry notifications are reconciled');
+  assert.equal(wasBellStore.has('rm-release-4.0.0-rc.1'),false,'Release notices of other versions must be pruned');
+  const relRec=wasBellStore.get('rm-release-'+a.VERSION);
+  assert.equal(relRec.action,'rm-release-notes');
+  assert.equal(relRec.buttonText,'Novità');
+  assert.ok(wasSnackbars.some(m=>m.includes('Restriction Manager aggiornato alla versione '+a.VERSION)),'Update notice must also show the native WME snackbar');
+  assert.equal(typeof wasActions['rm-release-notes'],'function','Release notice action must be registered');
+  wasActions['rm-release-notes']({id:relRec.id,data:relRec.data});
+  assert.equal(wasBellStore.has('rm-release-'+a.VERSION),false,'Clicking "Novità" in the bell must remove the notice');
   assert.equal(warns6E.length,0,'No warnings allowed during Phase 6E flows');
 
   // 3. Fallback verification when WmeAlertSystem.ready() rejects -> floating card automatically appears
@@ -7022,6 +7032,7 @@ assert.equal(a.labels.launch_existing.length,6);
   };
   let written6F=null;
   const warns6F=[];
+  const holidayReqs6F=[];
   const sb6F={
    window:{},document:fakeDoc6F,
    unsafeWindow:{
@@ -7053,6 +7064,7 @@ assert.equal(a.labels.launch_existing.length,6);
     localStorage:vmStorage6F,
     confirm:()=>true
    },
+   GM_xmlhttpRequest(opts){holidayReqs6F.push(opts.url);opts.onload({status:200,responseText:'[]'});},
    console:{warn:(...args)=>warns6F.push(args.join(' '))},
    setTimeout,clearTimeout,setInterval:()=>1,
    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
@@ -7123,6 +7135,45 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(savedCalsA[0].excludedRanges[0].label,'Vacanze scolastiche');
   const expandedSchool=a.expandCalendarFrames(savedCalsA[0]);
   assert.equal(expandedSchool.length,2,'2026-12-01..2027-01-31 excluding 2026-12-23..2027-01-06 must split into 2 intervals');
+
+  // 4.0.1: Holidays menu -> "Solo nei giorni festivi" (Jan–Dec 2027, IT)
+  newCalBtn6F.click();
+  const calDlgH=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgH&&calDlgH.open,'Calendar editor must reopen');
+  const inpH=k=>calDlgH.querySelectorAll('input').find(i=>Object.entries(i.dataset||{}).some(([kk,v])=>kk+'='+v===k));
+  const fire=(el,ev)=>{for(const fn of (el.listeners[ev]||[]))fn({});};
+  const rangedH=inpH('guidedCalRanged=true');rangedH.checked=true;fire(rangedH,'change');
+  const dsH=inpH('guidedCalDate=startDate');dsH.value='2027-01-01';fire(dsH,'change');
+  const deH=inpH('guidedCalDate=endDate');deH.value='2027-12-31';fire(deH,'change');
+  const holH=inpH('guidedCalHolidaysToggle=true');holH.checked=true;fire(holH,'change');
+  const ccH=inpH('guidedCalHolidayCountry=true');ccH.value='IT';fire(ccH,'input');
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalLoadHolidays==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  assert.ok(holidayReqs6F.some(u=>/\/IT\/2027$/.test(u)),'Load holidays must query Nager.Holidays IT/2027');
+  const modeFs=calDlgH.querySelectorAll('fieldset').find(f=>f.dataset?.guidedCalHolidayMode==='true');
+  assert.ok(modeFs,'Holiday mode menu must appear next to the holidays loader');
+  const radios=calDlgH.querySelectorAll('input').filter(i=>i.dataset?.guidedCalHolidayModeOption);
+  assert.deepEqual(radios.map(r=>r.dataset.guidedCalHolidayModeOption),['exclude','only']);
+  assert.equal(radios[0].checked,true,'Default must stay "exclude" (3.2.0 behaviour)');
+  assert.equal(radios[0].name,radios[1].name);
+  radios[1].checked=true;fire(radios[1],'change');
+  assert.ok(calDlgH.querySelectorAll('p').some(p=>p.dataset?.guidedCalHolidayOnlyHint==='true'),'Holidays-only hint must be shown');
+  assert.ok(calDlgH.querySelectorAll('h4').some(h=>h.textContent==='📅 Festività e periodi esclusi'),'Single neutral section title for both holiday modes');
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalHolidayOnlyAllDays==='true').click();
+  const nameH=inpH('guidedCalName=true');nameH.value='Solo festivi 2027';fire(nameH,'input');
+  const countH=calDlgH.querySelectorAll('p').find(p=>p.dataset?.guidedCalendarPreviewCount);
+  assert.ok(countH,'Preview must render frames: '+calDlgH.querySelectorAll('p').filter(p=>p.dataset?.guidedCalendarPreviewError).map(p=>p.textContent).join('|'));
+  const expectedH=a.expandCalendarFrames({name:'x',timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',
+   slots:[{weekdays:[...a.WEEKDAYS],allDay:true}],holidaySelectionEnabled:true,holidayMode:'only',holidayCountry:'IT',holidayRegion:'',
+   holidaySnapshot:{country:'IT',region:'',firstYear:2027,lastYear:2027,dates:a.calItalianHolidays(2027),periodStart:'2027-01-01',periodEnd:'2027-12-31'}}).length;
+  assert.equal(countH.dataset.guidedCalendarPreviewCount,String(expectedH));
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  assert.equal(calDlgH.open,false,'Holidays-only calendar must save');
+  const savedH=a.listLocalCalendars(vmStorage6F).find(c=>c.name==='Solo festivi 2027');
+  assert.ok(savedH&&savedH.holidayMode==='only'&&savedH.holidayCountry==='IT');
+  assert.ok(a.expandCalendarFrames(savedH).every(f=>savedH.holidaySnapshot.dates.includes(f.startDate)),'Every frame must start on a holiday');
+  a.deleteLocalCalendar(vmStorage6F,savedH.id);
+  assert.equal(a.listLocalCalendars(vmStorage6F).length,1);
 
   // C: Open Wizard -> navigate to Step 7 -> click "Crea calendario avanzato" -> stacked dialog opens!
   const openWiz6F=pane6F.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]);
@@ -7218,7 +7269,8 @@ assert.equal(a.labels.launch_existing.length,6);
 
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'dark':null,className:''}},{}),true);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:'wz-dark'}},{}),true);
-  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:true})}),true);
+  // 4.0.1-alpha.1 regression: vanilla WME is always light, OS prefers-color-scheme:dark must NOT darken the UI.
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:true})}),false);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'light':null,className:''}},{matchMedia:()=>({matches:true})}),false);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:false})}),false);
 
@@ -7473,7 +7525,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Release Candidate 4.0.0-rc.1: Clean Human-Readable Step 6 Summary, GPL-3.0-or-later License & RC Identity
  {
-  assert.equal(a.VERSION,'4.0.0-rc.1');
+  assert.ok(/^4\.0\./.test(a.VERSION),'RC identity retained across 4.0.x alpha iterations');
   assert.ok(/\/\/\s*@name\s+Restriction Manager 4\.0 RC$/m.test(src),'RC userscript must use clean RC @name');
   assert.ok(/\/\/\s*@license\s+GPL-3\.0-or-later$/m.test(src),'RC userscript must declare @license GPL-3.0-or-later');
   const licenseTxt=fs.readFileSync(path.join(__dirname,'..','LICENSE'),'utf8');
@@ -7610,5 +7662,302 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(fullStep6Text.includes(a.labels.red_schedule_intro[0]),false,'Step 6 must NOT display misplaced Step 7 instruction text');
   assert.equal(warnsRc.length,0,'No warnings allowed during 4.0.0-rc.1 summary test');
  }
+
+ // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
+ {
+  assert.equal(a.VERSION,'4.0.1-alpha.4');
+  assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
+  assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
+  assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
+  assert.ok(src.includes('dataset.scriptName')&&src.includes('dataset.iconUrl'),'Tab label must expose Studio script-bar metadata');
+  // Every Studio variable used in CSS must carry a fallback (var(--wme-studio-x) without fallback cancels the declaration).
+  const studioVarUses=src.match(/var\(--(?:wme-studio-[a-z-]+|ws-font)\s*\)/g)||[];
+  assert.equal(studioVarUses.length,0,'Every WME Studio CSS variable must have a fallback: '+studioVarUses.join(', '));
+  for(const v of ['--wme-studio-accent','--wme-studio-on-accent','--wme-studio-surface','--wme-studio-bg','--wme-studio-input',
+   '--wme-studio-hover','--wme-studio-text','--wme-studio-text-secondary','--wme-studio-text-muted','--wme-studio-border',
+   '--wme-studio-border-strong','--wme-studio-button-radius','--wme-studio-panel-radius','--wme-studio-radius','--ws-font']){
+   assert.ok(src.includes('var('+v+','),'Studio variable must be mapped once with fallback: '+v);
+  }
+  // No prefers-color-scheme fallback anywhere in the theme resolver.
+  const resolverSrc=src.slice(src.indexOf('function resolveWmeThemeMode'),src.indexOf('function detectWmeDarkMode'));
+  assert.ok(resolverSrc.length>0&&!resolverSrc.includes('prefers-color-scheme'),'Theme resolver must not use prefers-color-scheme');
+
+  // 1. detectWmeStudioState
+  const mkRoot=(attrs={},cls='')=>({getAttribute:k=>Object.prototype.hasOwnProperty.call(attrs,k)?attrs[k]:null,className:cls,dataset:{}});
+  const docOf=(attrs,cls,extra={})=>({documentElement:mkRoot(attrs,cls),...extra});
+  assert.deepEqual(a.detectWmeStudioState({}),{on:false,theme:null,floating:false,corners:null,motion:null,addons:false});
+  assert.equal(a.detectWmeStudioState(docOf({})).on,false,'No Studio attributes => Studio absent');
+  // Paused: data-wme-studio removed while a stale theme attribute lingers
+  const paused=docOf({'data-wme-studio-theme':'dark','data-wme-studio-compact':'on'});
+  assert.equal(a.detectWmeStudioState(paused).on,false,'Paused Studio (data-wme-studio missing) must be treated as absent');
+  assert.equal(a.detectWmeStudioState(paused).floating,false);
+  assert.equal(a.detectWmeDarkMode(paused,{matchMedia:()=>({matches:true})}),false,'Paused Studio + OS dark => light');
+  const full=a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'black','data-wme-studio-compact':'on',
+   'data-wme-studio-corners':'flat','data-wme-studio-motion':'reduced','data-wme-studio-addons':'on'}));
+  assert.deepEqual(full,{on:true,theme:'black',floating:true,corners:'flat',motion:'reduced',addons:true});
+  const std=a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'light','data-wme-studio-addons':'off'}));
+  assert.deepEqual(std,{on:true,theme:'light',floating:false,corners:null,motion:null,addons:false});
+  assert.equal(a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'neon'})).theme,null,'Unknown Studio theme => null');
+
+  // 2. resolveWmeThemeMode / parseCssRgbLuminance
+  assert.ok(Math.abs(a.parseCssRgbLuminance('rgb(255, 255, 255)')-1)<1e-9);
+  assert.equal(a.parseCssRgbLuminance('rgba(0, 0, 0, 0)'),null,'Transparent backgrounds are ignored');
+  assert.equal(a.parseCssRgbLuminance('transparent'),null);
+  assert.ok(a.parseCssRgbLuminance('rgb(24, 26, 27)')<0.35);
+  const winOS={matchMedia:()=>({matches:true})};
+  assert.equal(a.resolveWmeThemeMode(docOf({}),winOS),'light','Vanilla WME + OS dark mode => light (image-4 regression)');
+  assert.equal(a.resolveWmeThemeMode(docOf({'color-scheme':'light dark'}),winOS),'light');
+  assert.equal(a.resolveWmeThemeMode(docOf({},'map-dark-overlay something'),winOS),'light','Hyphenated class must not match dark');
+  assert.equal(a.resolveWmeThemeMode(docOf({'wz-theme':'dark'}),{}),'dark','WME Dark Mode script (wz-theme) => dark');
+  assert.equal(a.resolveWmeThemeMode(docOf({'wz-theme':'light'}),winOS),'light');
+  for(const t of ['light','dark','black']){
+   assert.equal(a.resolveWmeThemeMode(docOf({'data-wme-studio':'on','data-wme-studio-theme':t,'wz-theme':'light'}),{}),t,'Studio theme wins: '+t);
+  }
+  const sidebar={id:'sidebar'};
+  const mkCs=bg=>({getComputedStyle:el=>({backgroundColor:el===sidebar?bg:'rgba(0, 0, 0, 0)'})});
+  const docSb=docOf({},'',{querySelector:s=>s.includes('#sidebar')?sidebar:null});
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(24, 26, 27)')),'dark','Opaque dark sidebar => dark');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(5, 5, 5)')),'black','Opaque near-black sidebar => black');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(255, 255, 255)')),'light');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgba(0, 0, 0, 0)')),'light','Transparent probes => default light');
+  assert.equal(a.detectWmeDarkMode(docOf({'data-wme-studio':'on','data-wme-studio-theme':'black'}),{}),true);
+
+  // 3. computeNotifierTop (Floating mode guidance)
+  assert.equal(a.computeNotifierTop(null,false,900),64,'Standard layout without header => default 64px');
+  assert.equal(a.computeNotifierTop(null,true,900),null,'Floating mode without header => keep old position');
+  assert.equal(a.computeNotifierTop({bottom:50,width:0},true,900),null,'Zero-width header is treated as missing');
+  assert.equal(a.computeNotifierTop({bottom:56,width:800},false,900),62);
+  assert.equal(a.computeNotifierTop({bottom:120,width:600},true,900),128,'Floating header island => 8px below it');
+  assert.equal(a.computeNotifierTop({bottom:880,width:600},true,900),16,'Header near bottom => clamp to 16px');
+
+  // 4. Fake-DOM end-to-end: tab metadata, vanilla WME + OS dark stays light, live Studio switching
+  const storeS=new Map();
+  const storageS={get length(){return storeS.size;},key(i){return Array.from(storeS.keys())[i]??null;},
+   getItem(k){return storeS.has(k)?storeS.get(k):null;},setItem(k,v){storeS.set(k,String(v));},removeItem(k){storeS.delete(k);}};
+  const mkElS=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',title:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===docS.body||p===docS.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const appHead={getBoundingClientRect:()=>({top:12,bottom:70,left:300,width:900,height:58})};
+  const docS={
+   hidden:false,head:null,body:null,documentElement:null,listeners:{},
+   createElement(t){return mkElS(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+   querySelector(s){if(s==='#app-head')return appHead;return this.querySelectorAll(s)[0]||null;}
+  };
+  docS.head=mkElS('head');docS.body=mkElS('body');docS.documentElement=mkElS('html');
+  const paneS=docS.createElement('div');
+  const tabLblS=docS.createElement('span');
+  docS.body.append(paneS);
+  const rafQueueS=[];const flushRafS=()=>{const q=rafQueueS.splice(0);q.forEach(f=>f());return q.length;};
+  const observersS=[];
+  const segS={id:9300,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:[[9.19,45.464],[9.191,45.465]]},restrictions:[]};
+  const warnsS=[];
+  const sbS={
+   window:{},document:docS,
+   MutationObserver:class{constructor(cb){this.cb=cb;observersS.push(this);this.targets=[];}observe(t,o){this.targets.push({t,o});}disconnect(){}},
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    innerHeight:900,
+    requestAnimationFrame:fn=>{rafQueueS.push(fn);return rafQueueS.length;},
+    matchMedia:()=>({matches:true}), // OS dark mode ON: must NOT darken vanilla WME
+    getComputedStyle:el=>({backgroundColor:el===docS.body?'rgb(255, 255, 255)':'rgba(0, 0, 0, 0)'}),
+    addEventListener:()=>{},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:tabLblS,tabPane:paneS})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{getSelection:async()=>({objectType:'segment',ids:[9300]}),undo:async()=>{}},
+     DataModel:{
+      Segments:{
+       getById:async()=>JSON.parse(JSON.stringify(segS)),
+       getAddress:async()=>({street:{name:'Via Roma'},city:{name:'Milano'},country:{id:106,name:'Italy',abbr:'IT'}}),
+       hasPermissions:async()=>true,isRoadTypeDrivable:async()=>true,isTollSegment:async()=>false
+      },
+      Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+     }
+    }),
+    localStorage:storageS,
+    confirm:()=>true
+   },
+   console:{warn:(...args)=>warnsS.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sbS.window=sbS.unsafeWindow;
+  vm.runInNewContext(src,sbS,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+
+  // A) WME Studio script-bar metadata on the tab label
+  assert.equal(tabLblS.textContent,'RM 4.0 RC','Short tab text preserved');
+  assert.equal(tabLblS.dataset.scriptName,'Restriction Manager','Without GM_info, Studio name falls back to Restriction Manager');
+  assert.equal(tabLblS.attrs['data-script-name'],'Restriction Manager');
+  assert.equal(tabLblS.dataset.iconUrl,a.STUDIO_ICON_URL);
+  assert.equal(tabLblS.attrs['data-icon-url'],a.STUDIO_ICON_URL);
+
+  // B) Vanilla WME + OS dark => root stays light, Studio off
+  const rootS=docS.getElementById('rm-guided-alpha-root');
+  assert.ok(rootS,'Root must render');
+  assert.equal(rootS.attrs['data-rmg-theme'],'light','Vanilla WME with OS dark mode must keep light theme');
+  assert.equal(rootS.attrs['data-rmg-mode'],'light');
+  assert.equal(rootS.attrs['data-rmg-studio'],'off');
+  const styleS=docS.getElementById('rm-guided-alpha-styles');
+  assert.ok(styleS&&styleS.textContent.includes('html[data-wme-studio="on"]'),'Stylesheet must map Studio variables under html[data-wme-studio="on"]');
+  assert.ok(styleS.textContent.includes('[data-rmg-mode="black"]'),'Stylesheet must define Full Black tokens');
+  assert.ok(styleS.textContent.includes('data-wme-studio-motion="reduced"'),'Stylesheet must honour reduced motion');
+  const obsS=observersS.find(o=>o.targets.some(x=>x.t===docS.documentElement));
+  assert.ok(obsS,'A MutationObserver must watch <html> attributes');
+  const watched=obsS.targets.find(x=>x.t===docS.documentElement).o.attributeFilter;
+  for(const k of ['data-wme-studio','data-wme-studio-theme','data-wme-studio-compact','data-wme-studio-motion'])
+   assert.ok(watched.includes(k),'Observer must watch '+k);
+
+  // C) Open the Calendar Editor in light mode, then switch Studio to Full Black + Floating + reduced motion live
+  const newCalS=paneS.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true');
+  assert.ok(newCalS,'Sidebar must expose New Calendar button');
+  newCalS.click();
+  const calDlgS=docS.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgS&&calDlgS.open&&calDlgS.dataset?.guidedCalendarEditor==='true','Calendar editor must open');
+  assert.equal(calDlgS.attrs['data-rmg-theme'],'light');
+  const html=docS.documentElement;
+  html.setAttribute('data-wme-studio','on');
+  html.setAttribute('data-wme-studio-theme','black');
+  html.setAttribute('data-wme-studio-compact','on');
+  html.setAttribute('data-wme-studio-motion','reduced');
+  obsS.cb([]);obsS.cb([]);obsS.cb([]);
+  assert.equal(rafQueueS.length,1,'Observer must coalesce mutation bursts into a single sync per frame');
+  assert.equal(calDlgS.attrs['data-rmg-theme'],'light','Theme sync is deferred to the next frame');
+  assert.equal(flushRafS(),1);
+  for(const el of [rootS,calDlgS]){
+   assert.equal(el.attrs['data-rmg-theme'],'dark','Studio black must switch to dark tokens live');
+   assert.equal(el.attrs['data-rmg-mode'],'black','Studio black must activate Full Black mode');
+   assert.equal(el.attrs['data-rmg-studio'],'on');
+   assert.equal(el.attrs['data-rmg-motion'],'reduced');
+  }
+  // Calendar editor (image-3 regression): no raw light-only backgrounds/text without a theme token
+  const rawLight=[];
+  const walkS=n=>{for(const c of (n.children||[])){
+   if(c.tagName==='TEXT')continue;
+   const css=Object.values(c.style||{}).filter(v=>typeof v==='string').join(';');
+   const stripped=css.replace(/var\(--rmg-[a-z0-9-]+,[^)]*\)/g,'');
+   if(/(^|[;\s])(background|color)\s*:\s*#(?!16a34a|fff\b)/i.test(stripped))rawLight.push((c.tagName)+': '+css);
+   walkS(c);
+  }};
+  walkS(calDlgS);
+  assert.deepEqual(rawLight,[],'Calendar editor must only use themed colours');
+  // Studio paused: data-wme-studio removed (theme attribute lingers) => back to light
+  html.removeAttribute('data-wme-studio');
+  obsS.cb([]);flushRafS();
+  assert.equal(rootS.attrs['data-rmg-theme'],'light','Paused Studio must fall back to the script own (light) look');
+  assert.equal(rootS.attrs['data-rmg-studio'],'off');
+  assert.equal(rootS.attrs['data-rmg-motion'],'normal');
+  // WME Dark Mode script (wz-theme) without Studio
+  html.setAttribute('wz-theme','dark');
+  obsS.cb([]);flushRafS();
+  assert.equal(rootS.attrs['data-rmg-theme'],'dark','wz-theme="dark" without Studio => dark');
+  assert.equal(rootS.attrs['data-rmg-mode'],'dark');
+  calDlgS.close();
+  assert.equal(warnsS.length,0,'No warnings allowed during 4.0.1 theme test: '+warnsS.join(' | '));
+
+  // 4.0.1: one-time "Restriction Manager updated" notice, sidebar fallback (no WME Alert System here).
+  const runRm=async(entries,gm)=>{
+   docS.head=mkElS('head');docS.body=mkElS('body');docS.documentElement=mkElS('html');
+   const pane=docS.createElement('div');docS.body.append(pane);
+   const store=new Map(entries);
+   const opened=[];const warns=[];
+   const sb={
+    window:{},document:docS,
+    MutationObserver:sbS.MutationObserver,
+    GM_getValue:(k,d)=>gm.has(k)?gm.get(k):d,GM_setValue:(k,v)=>gm.set(k,v),
+    unsafeWindow:Object.assign({},sbS.unsafeWindow,{
+     localStorage:{get length(){return store.size;},key(i){return Array.from(store.keys())[i]??null;},
+      getItem(k){return store.has(k)?store.get(k):null;},setItem(k,v){store.set(k,String(v));},removeItem(k){store.delete(k);}},
+     open:(url,target,features)=>{opened.push([url,target,features]);return null;},
+     getWmeSdk:()=>Object.assign({},sbS.unsafeWindow.getWmeSdk(),{Sidebar:{registerScriptTab:async()=>({tabLabel:docS.createElement('span'),tabPane:pane})}})
+    }),
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:()=>1,
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,50));
+   const root=docS.getElementById('rm-guided-alpha-root');
+   const banner=()=>root.querySelectorAll('div').find(d=>d.dataset?.guidedUpdateNotice);
+   return {root,banner,opened,store,warns};
+  };
+  const textOf=n=>(n.textContent||'')+(n.children||[]).map(textOf).join('');
+  // a) Fresh install: silent, version remembered.
+  const gmFresh=new Map();
+  const fresh=await runRm([],gmFresh);
+  assert.equal(fresh.banner(),undefined,'Fresh install must not show the update notice');
+  assert.equal(gmFresh.get('rmver:lastSeen'),a.VERSION,'Fresh install must remember the current version');
+  // b) Update from 4.0.0 (data present, no remembered version) => banner once.
+  const gmUp=new Map();
+  const up=await runRm([['rtmgr:Scuola','{}']],gmUp);
+  const b=up.banner();
+  assert.ok(b,'Update from 4.0.0 with existing data must show the notice');
+  assert.equal(b.dataset.guidedUpdateNotice,'rm-release-'+a.VERSION);
+  assert.equal(b.attrs.role,'status');
+  assert.ok(textOf(b).includes('Restriction Manager aggiornato alla versione '+a.VERSION),'Italian title with version');
+  assert.ok(/var\(--rmg-info-bg/.test(b.style.cssText||''),'Banner must use theme tokens');
+  assert.equal(gmUp.get('rmver:lastSeen'),a.VERSION);
+  assert.equal(up.store.get('rmver:lastSeen:rm-guided-alpha'),a.VERSION,'localStorage fallback key must be namespaced by script ID');
+  b.querySelectorAll('button').find(x=>x.dataset?.guidedUpdateNotes==='true').click();
+  assert.equal(up.opened.length,1,'"Novità" must open the release notes');
+  assert.equal(up.opened[0][0],a.releaseNotesUrl(a.VERSION));
+  assert.equal(up.opened[0][1],'_blank');
+  assert.equal(up.banner(),undefined,'Banner must disappear after "Novità"');
+  assert.equal(up.warns.length,0,'No warnings during update notice: '+up.warns.join(' | '));
+  // c) Reload with the same remembered version => nothing.
+  const again=await runRm([['rtmgr:Scuola','{}']],gmUp);
+  assert.equal(again.banner(),undefined,'Notice must appear only once per version');
+  // d) Update from an older remembered version => "(da X)" and Close works without opening anything.
+  const gmOld=new Map([['rmver:lastSeen','4.0.0-rc.1']]);
+  const old=await runRm([],gmOld);
+  const ob=old.banner();
+  assert.ok(ob&&textOf(ob).includes('(da 4.0.0-rc.1)'),'Notice must name the previous version');
+  ob.querySelectorAll('button').find(x=>x.dataset?.guidedUpdateDismiss==='true').click();
+  assert.equal(old.banner(),undefined,'Close must hide the notice');
+  assert.equal(old.opened.length,0);
+  // e) Downgrade => silent, but remembered.
+  const gmDown=new Map([['rmver:lastSeen','9.9.9']]);
+  const down=await runRm([['rtmgr:x','{}']],gmDown);
+  assert.equal(down.banner(),undefined,'Downgrade must not show the notice');
+  assert.equal(gmDown.get('rmver:lastSeen'),a.VERSION);
+ }
+ // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
+ require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');
+ require('./lib/update-notice-checks.cjs').runUpdateNoticeChecks(a,src,'alpha');
+ require('./lib/holiday-mode-checks.cjs').runHolidayModeChecks(a,'alpha');
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

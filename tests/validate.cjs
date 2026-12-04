@@ -134,3 +134,9 @@ const gateBlocked = mod.evaluateConflictGate({ status: 'POTENTIAL_CONFLICT', rea
 assert.equal(gateBlocked.blocked, true);
 
 console.log(`PASS: stable 4.0 metadata, GPL-3.0-or-later, 6 languages, SAFE20, SDK serializer & 3.2.0 backup compatibility — v${version}`);
+
+// 4.0.1: Theme detection (OS dark + vanilla WME => light), WME Studio integration & dark dialog readability.
+require('./lib/theme-checks.cjs').runThemeChecks(mod, source, 'stable');
+require('./lib/update-notice-checks.cjs').runUpdateNoticeChecks(mod, source, 'stable');
+require('./lib/holiday-mode-checks.cjs').runHolidayModeChecks(mod, 'stable');
+console.log('PASS: stable theme detection (no OS dark fallback), WME Studio integration, Light/Dark/Black contrast, one-time update notice & holidays-only calendars');

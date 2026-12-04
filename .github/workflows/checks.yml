@@ -1,7 +1,7 @@
 name: Validate userscript
 on:
   push:
-    branches: [main, develop/v4-guided-restrictions]
+    branches: [main, develop/v4-guided-restrictions, 'fix/**']
   pull_request:
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Restriction Manager (SDK)
 // @namespace    https://github.com/community-userscripts
-// @version      4.0.0
+// @version      4.0.1
 // @updateURL    https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js
 // @downloadURL  https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js
 // @supportURL   https://github.com/1cman/wme-restriction-manager/issues
@@ -9,6 +9,7 @@
 // @description  Guided segment and lane restrictions for Waze Map Editor: presets, advanced calendars with holidays & monthly recurrences, before/after preview, Dark Mode, expiration tracker & native WME notifications
 // @author       kjg53 / SDK rewrite / community adaptation
 // @license      GPL-3.0-or-later
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -35,8 +36,9 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.0";
+    const VERSION = "4.0.1";
     const ID = "restriction-manager-sdk";
+    const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
     const PRESET_DIR = Object.freeze({ A_TO_B:"A_TO_B", B_TO_A:"B_TO_A", TWO_WAY:"TWO_WAY", UNKNOWN:"UNKNOWN" });
@@ -60,6 +62,13 @@
     ]);
     const WAS_MAX_NOTIFICATIONS = 15;
     const WAS_UPDATE_ACTION = "rm-expiry-update";
+    // 4.0.1: one-time "Restriction Manager updated" notice (bell + snackbar via WME Alert System, sidebar fallback).
+    const WAS_RELEASE_ACTION = "rm-release-notes";
+    const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
+    // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.1";
+    const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
+    const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
@@ -526,7 +535,13 @@
         cal_ranged_label:["Limita a un intervallo di date preciso","Limit to an exact date range","Limiter à une période précise","Limitar a un intervalo de fechas","Auf einen genauen Zeitraum begrenzen","Limitar a um intervalo de datas"],
         cal_repeat_yearly_label:["Ripeti ogni anno","Repeat yearly","Répéter chaque année","Repetir cada año","Jährlich wiederholen","Repetir todos os anos"],
         cal_slots_title:["Fasce settimanali","Weekly time slots","Plages hebdomadaires","Franjas semanales","Wöchentliche Zeitfenster","Horários semanais"],
-        cal_holidays_title:["Escludi festività pubbliche (Nager.Holidays)","Exclude public holidays (Nager.Holidays)","Exclure les jours fériés (Nager.Holidays)","Excluir festivos públicos (Nager.Holidays)","Gesetzliche Feiertage ausschließen (Nager.Holidays)","Excluir feriados públicos (Nager.Holidays)"],
+        cal_holidays_title:["Festività pubbliche (Nager.Holidays)","Public holidays (Nager.Holidays)","Jours fériés (Nager.Holidays)","Festivos públicos (Nager.Holidays)","Gesetzliche Feiertage (Nager.Holidays)","Feriados públicos (Nager.Holidays)"],
+        cal_holiday_mode_label:["Come usare le festività","How to use the holidays","Utilisation des jours fériés","Cómo usar los festivos","Verwendung der Feiertage","Como usar os feriados"],
+        cal_holiday_mode_exclude:["Escludi i giorni festivi (restrizione NON attiva nelle festività)","Exclude holidays (restriction NOT active on holidays)","Exclure les jours fériés (restriction NON active les jours fériés)","Excluir los festivos (restricción NO activa en festivos)","Feiertage ausschließen (Einschränkung an Feiertagen NICHT aktiv)","Excluir os feriados (restrição NÃO ativa nos feriados)"],
+        cal_holiday_mode_only:["Solo nei giorni festivi (restrizione attiva SOLO nelle festività)","Holidays only (restriction active ONLY on holidays)","Jours fériés uniquement (restriction active UNIQUEMENT les jours fériés)","Solo festivos (restricción activa SOLO en festivos)","Nur an Feiertagen (Einschränkung NUR an Feiertagen aktiv)","Apenas feriados (restrição ativa APENAS nos feriados)"],
+        cal_holiday_mode_only_hint:["Le fasce orarie si applicano solo alle festività (pubbliche e locali annuali) che cadono nei giorni della settimana selezionati; i periodi esclusi personalizzati restano esclusi.","Time slots apply only to holidays (public and local annual) falling on the selected weekdays; custom excluded periods stay excluded.","Les plages horaires ne s’appliquent qu’aux jours fériés (publics et locaux annuels) tombant les jours de semaine choisis ; les périodes exclues personnalisées restent exclues.","Las franjas horarias solo se aplican a los festivos (públicos y locales anuales) que caen en los días de la semana elegidos; los periodos excluidos personalizados siguen excluidos.","Zeitfenster gelten nur für Feiertage (gesetzliche und lokale jährliche), die auf die gewählten Wochentage fallen; eigene ausgeschlossene Zeiträume bleiben ausgeschlossen.","As faixas horárias aplicam-se apenas aos feriados (públicos e locais anuais) que caem nos dias da semana escolhidos; os períodos excluídos personalizados continuam excluídos."],
+        cal_holiday_only_all_days_btn:["Tutti i giorni · Tutto il giorno","Every day · All day","Tous les jours · Toute la journée","Todos los días · Todo el día","Jeden Tag · Ganztägig","Todos os dias · Todo o dia"],
+        cal_holiday_only_empty:["Nessuna festività nel periodo per i giorni della settimana selezionati: carica le festività o controlla le fasce orarie.","No holiday in the period on the selected weekdays: load the holidays or check the time slots.","Aucun jour férié dans la période pour les jours de semaine choisis : chargez les jours fériés ou vérifiez les plages horaires.","Ningún festivo en el periodo para los días de la semana elegidos: carga los festivos o revisa las franjas horarias.","Kein Feiertag im Zeitraum an den gewählten Wochentagen: Feiertage laden oder Zeitfenster prüfen.","Nenhum feriado no período nos dias da semana escolhidos: carrega os feriados ou verifica as faixas horárias."],
         cal_holiday_country:["Paese ISO (2 lettere, es. IT)","Country ISO (2 letters, e.g. IT)","Pays ISO (2 lettres, ex. FR)","País ISO (2 letras, ej. ES)","Land ISO (2 Buchstaben, z. B. DE)","País ISO (2 letras, ex. PT)"],
         cal_holiday_region:["Regione ISO opzionale (es. IT-25)","Optional Region ISO (e.g. DE-BY)","Région ISO facultative (ex. FR-IDF)","Región ISO opcional (ej. ES-MD)","Optionale Region ISO (z. B. DE-BY)","Região ISO opcional (ex. PT-11)"],
         cal_holiday_load_btn:["Carica festività","Load holidays","Charger les jours fériés","Cargar festivos","Feiertage laden","Carregar feriados"],
@@ -647,6 +662,18 @@
         notif_minimize_btn:["Riduci","Minimize","Réduire","Minimizar","Minimieren","Minimizar"],
         notif_dismiss_btn:["Nascondi","Hide","Masquer","Ocultar","Ausblenden","Ocultar"],
         notif_update_btn:["Aggiorna","Update","Mettre à jour","Actualizar","Aktualisieren","Atualizar"],
+        update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
+        update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
+        update_highlights:[
+            "Novità: calendari con restrizioni solo nei giorni festivi; il Tema Scuro segue WME e non il sistema operativo; supporto ufficiale a WME Studio (Chiaro, Scuro, Full Black, nome e icona nella barra script); avviso a ogni aggiornamento.",
+            "What's new: calendars with restrictions on holidays only; Dark Mode follows WME instead of the operating system; official WME Studio support (Light, Dark, Full Black, name and icon on the script bar); a notice after every update.",
+            "Nouveautés : calendriers avec restrictions uniquement les jours fériés ; le thème sombre suit WME et non le système ; prise en charge officielle de WME Studio (clair, sombre, Full Black, nom et icône) ; avis après chaque mise à jour.",
+            "Novedades: calendarios con restricciones solo en festivos; el modo oscuro sigue a WME y no al sistema operativo; soporte oficial de WME Studio (claro, oscuro, Full Black, nombre e icono); aviso tras cada actualización.",
+            "Neu: Kalender mit Einschränkungen nur an Feiertagen; der dunkle Modus folgt WME statt dem Betriebssystem; offizielle Unterstützung für WME Studio (Hell, Dunkel, Full Black, Name und Symbol); Hinweis nach jedem Update.",
+            "Novidades: calendários com restrições apenas nos feriados; o modo escuro segue o WME e não o sistema operativo; suporte oficial ao WME Studio (claro, escuro, Full Black, nome e ícone); aviso após cada atualização."
+        ],
+        update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
+        update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
         notif_type_calendar:["Calendario","Calendar","Calendrier","Calendario","Kalender","Calendário"],
         notif_type_restriction:["Restrizione","Restriction","Restriction","Restricción","Einschränkung","Restrição"],
         notif_zone_label:["Zona","Zone","Zone","Zona","Zone","Zona"],
@@ -680,8 +707,8 @@
         cal_holiday_locality:["Località (facoltativa)","Locality (optional)","Localité (facultatif)","Localidad (opcional)","Ort (optional)","Localidade (opcional)"],
         cal_holiday_regions_count:["Regioni disponibili: {count} (puoi anche scrivere il codice manualmente).","Available regions: {count} (or type a code manually).","Régions disponibles : {count} (ou saisissez un code).","Regiones disponibles: {count} (o escribe el código).","Verfügbare Regionen: {count} (oder Code manuell eingeben).","Regiões disponíveis: {count} (ou escreve o código)."],
         cal_holiday_select_country_first:["Seleziona prima un Paese (es. IT, DE, PT).","Select a country first (e.g. IT, DE, PT).","Sélectionnez d’abord un pays (ex. FR, IT, DE).","Selecciona primero un país (p. ej. ES, IT, DE).","Wähle zuerst ein Land (z. B. DE, IT, PT).","Seleciona primeiro um país (ex. PT, IT, DE)."],
-        cal_excluded_section_title:["🚫 Giorni e periodi esclusi","🚫 Excluded days and periods","🚫 Jours et périodes exclus","🚫 Días y periodos excluidos","🚫 Ausgeschlossene Tage & Zeiträume","🚫 Dias e períodos excluídos"],
-        cal_excluded_intro:["Le restrizioni NON saranno attive durante festività nazionali/regionali, vacanze scolastiche o chiusure inserite qui.","Restrictions will NOT be active during public holidays, school breaks, or custom closures listed here.","Les restrictions ne seront PAS actives pendant les jours fériés, vacances scolaires ou fermetures indiqués ici.","Las restricciones NO estarán activas durante festivos, vacaciones escolares o cierres indicados aquí.","Einschränkungen sind an Feiertagen, Schulferien oder hier eingetragenen Zeiträumen NICHT aktiv.","As restrições NÃO ficam ativas em feriados, férias escolares ou encerramentos indicados aqui."],
+        cal_excluded_section_title:["📅 Festività e periodi esclusi","📅 Holidays and excluded periods","📅 Jours fériés et périodes exclues","📅 Festivos y periodos excluidos","📅 Feiertage und ausgeschlossene Zeiträume","📅 Feriados e períodos excluídos"],
+        cal_excluded_intro:["Scegli se escludere le festività o attivare le restrizioni solo nei giorni festivi. Vacanze scolastiche e chiusure inserite qui sono sempre escluse.","Choose whether to exclude holidays or activate the restrictions only on holidays. School breaks and closures entered here are always excluded.","Choisissez d’exclure les jours fériés ou d’activer les restrictions uniquement les jours fériés. Les vacances scolaires et fermetures saisies ici sont toujours exclues.","Elige si excluir los festivos o activar las restricciones solo en festivos. Las vacaciones escolares y cierres indicados aquí siempre se excluyen.","Wähle, ob Feiertage ausgeschlossen werden oder die Einschränkungen nur an Feiertagen gelten. Hier eingetragene Schulferien und Schließungen sind immer ausgeschlossen.","Escolhe se queres excluir os feriados ou ativar as restrições apenas nos feriados. Férias escolares e encerramentos indicados aqui são sempre excluídos."],
         cal_excluded_ranges_title:["Periodi esclusi personalizzati (es. vacanze scolastiche, ferie)","Custom excluded periods (e.g. school holidays, closures)","Périodes exclues personnalisées (ex. vacances scolaires)","Periodos excluidos personalizados (p. ej. vacaciones escolares)","Benutzerdefinierte Ausschlusszeiträume (z. B. Schulferien)","Períodos excluídos personalizados (ex. férias escolares)"],
         cal_exclusion_reason_ph:["Motivo (es. Vacanze scolastiche)","Reason (e.g. School holidays)","Motif (ex. Vacances scolaires)","Motivo (p. ej. Vacaciones escolares)","Grund (z. B. Schulferien)","Motivo (ex. Férias escolares)"],
         cal_local_name_ph:["Nome (es. Santo Patrono)","Name (e.g. Local patron saint)","Nom (ex. Fête locale)","Nombre (p. ej. Fiesta local)","Name (z. B. Lokaler Feiertag)","Nome (ex. Feriado municipal)"],
@@ -4666,6 +4693,12 @@
             return { startDate: start, endDate: end, label: String(item?.label || "").trim().slice(0, 90) };
         });
         const hasExclusions = Boolean(holidayCountry) || excludedRanges.length > 0 || localAnnualHolidays.length > 0;
+        // 4.0.1: "exclude" (default, 3.2.0 behaviour) or "only" (restriction active only on holidays).
+        // An "only" calendar without a holiday source is rejected, never silently turned into "exclude".
+        const rawHolidayMode = value.holidayMode === undefined || value.holidayMode === null || value.holidayMode === "" ? "exclude" : value.holidayMode;
+        if (rawHolidayMode !== "exclude" && rawHolidayMode !== "only") throw Error("cal_invalid_error");
+        const holidayMode = rawHolidayMode;
+        if (holidayMode === "only" && !holidayCountry && !localAnnualHolidays.length) throw Error("cal_invalid_error");
         if (holidayCountry) {
             const firstYear = startDate ? Number(startDate.slice(0,4)) : 0;
             const lastYear = endDate ? Number(endDate.slice(0,4)) : 0;
@@ -4771,15 +4804,16 @@
         return {
             id: (typeof value.id === "string" && /^cal-[\w-]{6,100}$/.test(value.id)) ? value.id : null,
             name, timeZone, startDate, endDate, repeatYearly, slots,
-            holidaySelectionEnabled: Boolean(holidayCountry), excludedRanges,
+            holidaySelectionEnabled: Boolean(holidayCountry), holidayMode, excludedRanges,
             holidayCountry, holidayRegion, holidayLocality, holidaySnapshot, localAnnualHolidays,
             specialRules: normalizedSpecial, specialStartYear, specialEndYear, monthlyWindowStart, monthlyWindowMonths
         };
     }
-    function calendarExclusionSet(calendar) {
+    // Public (snapshot) + local annual holidays inside the calendar period.
+    function calendarHolidayDateSet(calendar) {
         const c = calendar;
         const result = new Set();
-        if (!c.holidayCountry && !c.excludedRanges?.length && !c.localAnnualHolidays?.length) return result;
+        if (!c?.startDate || !c?.endDate) return result;
         if (c.holidayCountry && c.holidaySnapshot) {
             for (const day of c.holidaySnapshot.dates) {
                 if (day >= c.startDate && day <= c.endDate) result.add(day);
@@ -4790,6 +4824,17 @@
                 const date = calYmdUTC(year, h.month, h.day);
                 if (isScheduleDate(date) && date >= c.startDate && date <= c.endDate) result.add(date);
             }
+        }
+        return result;
+    }
+    // Days on which the calendar is NOT active. In "only" mode holidays are the active days,
+    // so only the custom excluded periods remain exclusions.
+    function calendarExclusionSet(calendar) {
+        const c = calendar;
+        const result = new Set();
+        if (!c.holidayCountry && !c.excludedRanges?.length && !c.localAnnualHolidays?.length) return result;
+        if (c.holidayMode !== "only") {
+            for (const day of calendarHolidayDateSet(c)) result.add(day);
         }
         for (const period of (c.excludedRanges || [])) {
             const begin = period.startDate > c.startDate ? period.startDate : c.startDate;
@@ -4810,8 +4855,30 @@
         const excluded = calendarExclusionSet(cal);
         const hasExclusions = Boolean(cal.holidayCountry) || cal.excludedRanges.length > 0 || cal.localAnnualHolidays.length > 0;
         const frames = [];
+        const holidaysOnly = cal.holidayMode === "only";
+        // "only": one frame per run of consecutive holidays (e.g. 25–26 Dec) on the slot's weekdays.
+        const activeHolidays = holidaysOnly ? [...calendarHolidayDateSet(cal)].filter(d => !excluded.has(d)).sort() : [];
         for (const slot of cal.slots) {
-            if (hasExclusions) {
+            if (holidaysOnly) {
+                const days = activeHolidays.filter(d => slot.weekdays.includes(calWeekdayAt(calDateUTC(d))));
+                let run = [];
+                const flush = () => {
+                    if (!run.length) return;
+                    const wd = new Set(run.map(d => calWeekdayAt(calDateUTC(d))));
+                    frames.push({
+                        dayAlternation: null, endDate: run[run.length - 1],
+                        fromTime: slot.allDay ? null : slot.fromTime,
+                        repeatYearly: null, startDate: run[0], timeZone: cal.timeZone,
+                        toTime: slot.allDay ? null : slot.toTime, weekdays: WEEKDAYS.filter(x => wd.has(x))
+                    });
+                    run = [];
+                };
+                for (const d of days) {
+                    if (run.length && calAddDays(run[run.length - 1], 1) !== d) flush();
+                    run.push(d);
+                }
+                flush();
+            } else if (hasExclusions) {
                 const cuts = [...excluded].filter(d => slot.weekdays.includes(calWeekdayAt(calDateUTC(d)))).sort();
                 let start = cal.startDate;
                 for (const cut of cuts) {
@@ -4873,7 +4940,7 @@
                 });
             }
         }
-        if (!frames.length) throw Error("cal_invalid_error");
+        if (!frames.length) throw Error(holidaysOnly ? "cal_holiday_only_empty" : "cal_invalid_error");
         if (frames.length > MAX_DRAFT_TIME_FRAMES) throw Error("conversion_overbudget");
         return frames;
     }
@@ -5913,7 +5980,7 @@
         let removed = 0;
         if (typeof client.notification.remove === "function") {
             for (const exId of existingById.keys()) {
-                if (!wantedIds.has(exId)) {
+                if (!wantedIds.has(exId) && !exId.startsWith(RELEASE_NOTICE_ID_PREFIX)) {
                     try { client.notification.remove(exId); removed++; } catch (_) {}
                     if (pushedFingerprints) pushedFingerprints.delete(exId);
                 }
@@ -5941,6 +6008,71 @@
             } catch (_) {}
         }
         return { synced: payloads.length, added, removed };
+    }
+    // 4.0.1: Pure helpers for the one-time "Restriction Manager updated" notice (no network: local version memory only).
+    function parseVersionParts(v) {
+        const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v || "").trim());
+        if (!m) return null;
+        return { nums: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ? m[4].split(".") : [] };
+    }
+    // SemVer precedence: <0, 0, >0; null when either side is not a valid version.
+    function compareVersions(a, b) {
+        const x = parseVersionParts(a), y = parseVersionParts(b);
+        if (!x || !y) return null;
+        for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] < y.nums[i] ? -1 : 1;
+        if (!x.pre.length || !y.pre.length) return x.pre.length === y.pre.length ? 0 : (x.pre.length ? -1 : 1);
+        for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+            const p = x.pre[i], q = y.pre[i];
+            if (p === undefined) return -1;
+            if (q === undefined) return 1;
+            if (p === q) continue;
+            const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
+            if (pn && qn) return Number(p) < Number(q) ? -1 : 1;
+            if (pn !== qn) return pn ? -1 : 1;
+            return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+    // Decide whether to show the update notice. Fresh installs stay silent; installs that already hold
+    // Restriction Manager data but no remembered version (e.g. 4.0.0, which did not record it) count as updates.
+    function evaluateUpdateNotice(lastSeen, current, hasExistingData) {
+        const seen = typeof lastSeen === "string" ? lastSeen.trim() : "";
+        if (!parseVersionParts(current)) return { show: false, previous: null, store: false };
+        if (!parseVersionParts(seen)) return { show: Boolean(hasExistingData), previous: null, store: true };
+        const cmp = compareVersions(current, seen);
+        if (cmp === 0) return { show: false, previous: seen, store: false };
+        return { show: cmp > 0, previous: seen, store: true };
+    }
+    function hasExistingRmData(storage) {
+        try {
+            const n = Number(storage?.length) || 0;
+            for (let i = 0; i < n; i++) {
+                const k = String(storage.key(i) || "");
+                if (k.startsWith(PRESET_STORAGE_PREFIX) || k.startsWith(CAL_STORAGE_PREFIX) || k.startsWith("rmexp:")) return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+    function releaseNotesUrl(version) {
+        const v = String(version || "").trim();
+        const parts = parseVersionParts(v);
+        if (parts && !parts.pre.length) return REPO_URL + "/releases/tag/v" + v;
+        return REPO_URL + "/blob/develop/v4-guided-restrictions/CHANGELOG.md";
+    }
+    function buildUpdateNoticePayload(current, previous, formatters = {}) {
+        const fmt = typeof formatters.tr === "function" ? formatters.tr : (k => labels[k]?.[0] || k);
+        const v = String(current || "").trim();
+        if (!parseVersionParts(v)) return null;
+        let title = fmt("update_title").replace("{v}", v);
+        if (previous && parseVersionParts(previous)) title += " " + fmt("update_from").replace("{prev}", String(previous).trim());
+        return {
+            id: RELEASE_NOTICE_ID_PREFIX + v,
+            title: title.slice(0, 140),
+            message: fmt("update_highlights").slice(0, 260),
+            buttonText: fmt("update_notes_btn"),
+            action: WAS_RELEASE_ACTION,
+            data: { url: releaseNotesUrl(v), version: v }
+        };
     }
     // Phase 6C: Sole authorized network point for optional personal Google Sheet sync.
     function callExpirySheetApi(sheetUrl, action = "ping", entries = [], syncToken = "", gmRequestFn = null) {
@@ -6084,28 +6216,104 @@
             verified: false
         };
     }
-    // Phase 6G: Detect WME / browser dark mode cleanly (multi-signal, safe in headless/fake DOM).
-    function detectWmeDarkMode(doc, win) {
+    function readDomAttr(el, attrName, datasetKey = "") {
+        if (!el) return "";
+        const viaAttr = typeof el.getAttribute === "function" ? el.getAttribute(attrName) : null;
+        if (viaAttr !== null && viaAttr !== undefined) return String(viaAttr);
+        if (datasetKey && el.dataset && el.dataset[datasetKey] !== undefined && el.dataset[datasetKey] !== null) {
+            return String(el.dataset[datasetKey]);
+        }
+        return "";
+    }
+    // Official WME Studio state detector (html[data-wme-studio="on"]).
+    // When data-wme-studio is missing (not installed or paused), treat Studio as inactive.
+    function detectWmeStudioState(doc) {
+        const off = { on: false, theme: null, floating: false, corners: null, motion: null, addons: false };
         try {
+            const root = doc?.documentElement;
+            if (!root) return off;
+            const on = readDomAttr(root, "data-wme-studio", "wmeStudio").trim().toLowerCase() === "on";
+            if (!on) return off;
+            const rawTheme = readDomAttr(root, "data-wme-studio-theme", "wmeStudioTheme").trim().toLowerCase();
+            const theme = (rawTheme === "light" || rawTheme === "dark" || rawTheme === "black") ? rawTheme : null;
+            const floating = readDomAttr(root, "data-wme-studio-compact", "wmeStudioCompact").trim().toLowerCase() === "on";
+            const rawCorners = readDomAttr(root, "data-wme-studio-corners", "wmeStudioCorners").trim().toLowerCase();
+            const corners = (rawCorners === "soft" || rawCorners === "flat") ? rawCorners : null;
+            const rawMotion = readDomAttr(root, "data-wme-studio-motion", "wmeStudioMotion").trim().toLowerCase();
+            const motion = (rawMotion === "normal" || rawMotion === "reduced") ? rawMotion : null;
+            const addons = readDomAttr(root, "data-wme-studio-addons", "wmeStudioAddons").trim().toLowerCase() === "on";
+            return { on: true, theme, floating, corners, motion, addons };
+        } catch (_) {
+            return off;
+        }
+    }
+    function parseCssRgbLuminance(cssColor) {
+        if (typeof cssColor !== "string") return null;
+        const m = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})(?:[\s,/]+([0-9.]+))?\s*\)$/i.exec(cssColor.trim());
+        if (!m) return null;
+        const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+        const a = m[4] === undefined ? 1 : Number(m[4]);
+        if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b) || !Number.isFinite(a)) return null;
+        if (r > 255 || g > 255 || b > 255 || a < 0.5) return null;
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    }
+    // Resolve active WME visual theme ('light' | 'dark' | 'black').
+    // WME has NO native OS dark mode: never fall back to prefers-color-scheme: dark when WME itself is light,
+    // otherwise OS dark mode without WME Studio / WME Dark Mode produces unreadable dark/white UI on WME's white sidebar.
+    function resolveWmeThemeMode(doc, win) {
+        try {
+            const studio = detectWmeStudioState(doc);
+            if (studio.on && studio.theme) return studio.theme;
             const roots = [doc?.documentElement, doc?.body].filter(Boolean);
             for (const el of roots) {
                 const attrs = [
-                    el.getAttribute?.("theme"),
-                    el.getAttribute?.("data-theme"),
-                    el.getAttribute?.("wz-theme"),
-                    el.getAttribute?.("color-scheme")
-                ].filter(Boolean).map(v => String(v).toLowerCase());
-                if (attrs.some(v => v.includes("dark"))) return true;
-                if (attrs.some(v => v.includes("light"))) return false;
-                const cls = String(el.className || "").toLowerCase();
-                if (/\b(dark|dark-mode|wz-dark|theme-dark)\b/.test(cls)) return true;
-                if (/\b(light|light-mode|wz-light|theme-light)\b/.test(cls)) return false;
+                    readDomAttr(el, "wz-theme", "wzTheme"),
+                    readDomAttr(el, "data-theme", "theme"),
+                    readDomAttr(el, "theme")
+                ].map(v => v.trim().toLowerCase()).filter(Boolean);
+                for (const val of attrs) {
+                    if (val === "black" || val === "full-black" || val === "theme-black") return "black";
+                    if (val === "dark" || val === "dark-mode" || val === "wz-dark" || val === "theme-dark") return "dark";
+                    if (val === "light" || val === "light-mode" || val === "wz-light" || val === "theme-light") return "light";
+                }
+                const cls = new Set(String(el.className || "").toLowerCase().split(/\s+/).filter(Boolean));
+                if (["full-black", "theme-black", "wz-black"].some(c => cls.has(c))) return "black";
+                if (["dark", "dark-mode", "wz-dark", "theme-dark"].some(c => cls.has(c))) return "dark";
+                if (["light", "light-mode", "wz-light", "theme-light"].some(c => cls.has(c))) return "light";
             }
-            if (typeof win?.matchMedia === "function") {
-                return Boolean(win.matchMedia("(prefers-color-scheme: dark)")?.matches);
+            if (typeof win?.getComputedStyle === "function") {
+                const probes = [];
+                if (typeof doc?.querySelector === "function") {
+                    const sb = doc.querySelector("#sidebar, #edit-panel");
+                    if (sb) probes.push(sb);
+                }
+                if (doc?.body) probes.push(doc.body);
+                if (doc?.documentElement) probes.push(doc.documentElement);
+                for (const probe of probes) {
+                    const bg = win.getComputedStyle(probe)?.backgroundColor;
+                    const lum = parseCssRgbLuminance(bg);
+                    if (lum !== null) {
+                        if (lum < 0.06) return "black";
+                        if (lum < 0.35) return "dark";
+                        return "light";
+                    }
+                }
             }
         } catch (_) {}
-        return false;
+        return "light";
+    }
+    function detectWmeDarkMode(doc, win) {
+        const mode = resolveWmeThemeMode(doc, win);
+        return mode === "dark" || mode === "black";
+    }
+    // Floating notifier placement (WME Studio developer guidance): measure #app-head, never assume
+    // it sits at the top. Returns a top offset in px, or null to keep the previous position.
+    function computeNotifierTop(headRect, floating, viewportHeight) {
+        const hasHead = headRect && Number.isFinite(Number(headRect.bottom)) && Number(headRect.width) > 0;
+        if (!hasHead) return floating ? null : 64;
+        const vh = Math.max(240, Number(viewportHeight) || 768);
+        const candidate = Math.round(Number(headRect.bottom) + (floating ? 8 : 6));
+        return candidate >= 8 && candidate < vh - 100 ? candidate : 16;
     }
     // RC 4.0.0: Pure human-readable formatters for Step 6 Summary & Calendar previews (no "Nessuna -> Nessuna" or trailing "Nessuno").
     function formatReadableDateSpan(startDate, endDate, trFn) {
@@ -6138,7 +6346,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeDarkMode,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -6151,20 +6359,68 @@
         b.type = "button";
         b.addEventListener("click", handler);
         const variants = {
-            primary: "padding:8px 14px;border:1px solid #1d4ed8;border-radius:7px;background:#1d4ed8;color:#fff;cursor:pointer;font:inherit;font-weight:700;",
-            secondary: "padding:8px 12px;border:1px solid var(--rmg-border,#9ca3af);border-radius:7px;background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);cursor:pointer;font:inherit;font-weight:600;",
-            success: "padding:8px 14px;border:1px solid #15803d;border-radius:7px;background:#16a34a;color:#fff;cursor:pointer;font:inherit;font-weight:700;",
-            danger: "padding:8px 14px;border:1px solid #dc2626;border-radius:7px;background:#dc2626;color:#fff;cursor:pointer;font:inherit;font-weight:700;"
+            primary: "padding:8px 14px;border:1px solid var(--rmg-accent,#1d4ed8);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);cursor:pointer;font:inherit;font-weight:700;",
+            secondary: "padding:8px 12px;border:1px solid var(--rmg-border,#9ca3af);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);cursor:pointer;font:inherit;font-weight:600;",
+            success: "padding:8px 14px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,7px);background:#16a34a;color:#fff;cursor:pointer;font:inherit;font-weight:700;",
+            danger: "padding:8px 14px;border:1px solid #dc2626;border-radius:var(--rmg-btn-radius,7px);background:#dc2626;color:#fff;cursor:pointer;font:inherit;font-weight:700;"
         };
         b.className = "rmg-btn rmg-btn-" + (variants[variant] ? variant : "secondary");
         b.style.cssText = variants[variant] || variants.secondary;
         return b;
     }
-    function syncGuidedTheme(el) {
+    function syncGuidedTheme(el, state) {
         if (!el || typeof el.setAttribute !== "function") return;
-        const dark = detectWmeDarkMode(document, page);
-        el.setAttribute("data-rmg-theme", dark ? "dark" : "light");
-        if (el.dataset) el.dataset.rmgTheme = dark ? "dark" : "light";
+        const studio = state?.studio || detectWmeStudioState(document);
+        const mode = state?.mode || resolveWmeThemeMode(document, page);
+        const theme = (mode === "dark" || mode === "black") ? "dark" : "light";
+        const studioFlag = studio.on ? "on" : "off";
+        const motion = (studio.on && studio.motion === "reduced") ? "reduced" : "normal";
+        el.setAttribute("data-rmg-theme", theme);
+        el.setAttribute("data-rmg-mode", mode);
+        el.setAttribute("data-rmg-studio", studioFlag);
+        el.setAttribute("data-rmg-motion", motion);
+        if (el.dataset) {
+            el.dataset.rmgTheme = theme;
+            el.dataset.rmgMode = mode;
+            el.dataset.rmgStudio = studioFlag;
+            el.dataset.rmgMotion = motion;
+        }
+    }
+    function positionNotifier(box) {
+        if (!box?.style) return;
+        const studio = detectWmeStudioState(document);
+        const headEl = typeof document?.querySelector === "function" ? document.querySelector("#app-head") : null;
+        const head = typeof headEl?.getBoundingClientRect === "function" ? headEl.getBoundingClientRect() : null;
+        const vh = Number(page?.innerHeight || (typeof window !== "undefined" ? window.innerHeight : 768)) || 768;
+        const top = computeNotifierTop(head, studio.floating, vh);
+        // Header missing (Waze renamed/moved it) in Floating mode: keep the previous position.
+        if (top === null) return;
+        box.style.top = top + "px";
+        box.style.right = "18px";
+        box.style.left = "";
+    }
+    function syncAllGuidedThemes() {
+        const targets = [
+            typeof document?.getElementById === "function" ? document.getElementById(ID + "-root") : null,
+            dialog,
+            typeof document?.getElementById === "function" ? document.getElementById(ID + "-dialog") : null,
+            typeof document?.getElementById === "function" ? document.getElementById(ID + "-cal-dialog") : null,
+            typeof notifierEl !== "undefined" ? notifierEl : null,
+            nativeButton,
+            floatTipEl
+        ];
+        // Resolve the theme once per sync (one getComputedStyle pass), then stamp every target.
+        const state = { studio: detectWmeStudioState(document), mode: resolveWmeThemeMode(document, page) };
+        const seen = new Set();
+        for (const el of targets) {
+            if (el && !seen.has(el)) {
+                seen.add(el);
+                syncGuidedTheme(el, state);
+            }
+        }
+        if (typeof notifierEl !== "undefined" && notifierEl) {
+            positionNotifier(notifierEl);
+        }
     }
     function weekdayQuickBar(onSelect) {
         const bar = node("div");
@@ -6187,6 +6443,7 @@
     const panelSectionOpen = { presets: false, calendars: false, backup: false, expiry: false };
     let floatTipEl = null;
     let floatTipBound = false;
+    let themeObserverBound = false;
     function hideFloatingTooltip() {
         if (!floatTipEl) return;
         floatTipEl.dataset.visible = "false";
@@ -6203,6 +6460,7 @@
             floatTipEl.className = "rmg-float-tip";
             floatTipEl.setAttribute("role", "tooltip");
         }
+        syncGuidedTheme(floatTipEl);
         const host = target.closest?.("dialog") || document.body;
         if (host && floatTipEl.parentElement !== host) host.append(floatTipEl);
         floatTipEl.textContent = text;
@@ -6241,28 +6499,91 @@
             const st = node("style");
             st.id = ID + "-styles";
             st.textContent =
-                `:root,[data-rmg-theme="light"]{--rmg-bg:#ffffff;--rmg-surface:#f8fafc;--rmg-surface-alt:#f1f5f9;--rmg-text:#1e293b;--rmg-muted:#475569;--rmg-border:#cbd5e1;--rmg-btn-bg:#f1f5f9;--rmg-input-bg:#ffffff;--rmg-input-text:#0f172a;}`+
-                `[data-rmg-theme="dark"]{--rmg-bg:#1e2430;--rmg-surface:#262f3f;--rmg-surface-alt:#303b4f;--rmg-text:#f1f5f9;--rmg-muted:#cbd5e1;--rmg-border:#475569;--rmg-btn-bg:#334155;--rmg-input-bg:#161b24;--rmg-input-text:#f8fafc;color:var(--rmg-text);}`+
-                `.rmg-dialog{background:var(--rmg-bg,#fff)!important;color:var(--rmg-text,#202938)!important;border-color:var(--rmg-border,#9ca3af)!important;box-shadow:0 16px 40px rgba(15,23,42,.32);}`+
-                `.rmg-dialog::backdrop{background:rgba(15,23,42,.48);}`+
-                `[data-rmg-theme="dark"] input,[data-rmg-theme="dark"] select,[data-rmg-theme="dark"] textarea{background:var(--rmg-input-bg)!important;color:var(--rmg-input-text)!important;border-color:var(--rmg-border)!important;}`+
+                `:root,[data-rmg-theme="light"]{`+
+                `--rmg-bg:#ffffff;--rmg-surface:#f8fafc;--rmg-surface-alt:#f1f5f9;--rmg-hover:#e2e8f0;`+
+                `--rmg-text:#1e293b;--rmg-text-secondary:#334155;--rmg-muted:#475569;`+
+                `--rmg-border:#cbd5e1;--rmg-border-strong:#94a3b8;`+
+                `--rmg-btn-bg:#f1f5f9;--rmg-input-bg:#ffffff;--rmg-input-text:#0f172a;`+
+                `--rmg-accent:#1d4ed8;--rmg-on-accent:#ffffff;`+
+                `--rmg-panel-radius:8px;--rmg-btn-radius:7px;--rmg-sm-radius:6px;--rmg-font:system-ui,sans-serif;`+
+                `--rmg-info-bg:#eff6ff;--rmg-info-border:#60a5fa;--rmg-info-text:#1e3a8a;--rmg-link:#1d4ed8;`+
+                `--rmg-ok-bg:#f0fdf4;--rmg-ok-bg-strong:#dcfce7;--rmg-ok-border:#22c55e;--rmg-ok-text:#166534;`+
+                `--rmg-warn-bg:#fffbeb;--rmg-warn-border:#d97706;--rmg-warn-text:#92400e;`+
+                `--rmg-err-bg:#fef2f2;--rmg-err-bg-strong:#fee2e2;--rmg-err-border:#ef4444;--rmg-err-text:#991b1b;`+
+                `--rmg-purple-bg:#f5f3ff;--rmg-purple-border:#7c3aed;--rmg-purple-text:#5b21b6;`+
+                `--rmg-teal-bg:#f0fdfa;--rmg-teal-border:#0f766e;--rmg-teal-text:#115e59;`+
+                `--rmg-kind-red-bg:#FDE8E7;--rmg-kind-red-active:#F8CBC7;--rmg-kind-red-border:#D93933;--rmg-kind-red-text:#450a0a;`+
+                `--rmg-kind-green-bg:#E5F4E8;--rmg-kind-green-active:#C6E9CE;--rmg-kind-green-border:#258B4C;--rmg-kind-green-text:#052e16;`+
+                `--rmg-kind-blue-bg:#E5F2FF;--rmg-kind-blue-active:#C9E2FC;--rmg-kind-blue-border:#1E7ACD;--rmg-kind-blue-text:#0c4a6e;`+
+                `color-scheme:light;}`+
+                `[data-rmg-theme="dark"]{`+
+                `--rmg-bg:#1e2430;--rmg-surface:#262f3f;--rmg-surface-alt:#303b4f;--rmg-hover:#3b4963;`+
+                `--rmg-text:#f1f5f9;--rmg-text-secondary:#e2e8f0;--rmg-muted:#cbd5e1;`+
+                `--rmg-border:#475569;--rmg-border-strong:#64748b;`+
+                `--rmg-btn-bg:#334155;--rmg-input-bg:#161b24;--rmg-input-text:#f8fafc;`+
+                `--rmg-accent:#2563eb;--rmg-on-accent:#ffffff;`+
+                `--rmg-info-bg:#172554;--rmg-info-border:#3b82f6;--rmg-info-text:#dbeafe;--rmg-link:#93c5fd;`+
+                `--rmg-ok-bg:#052e16;--rmg-ok-bg-strong:#14532d;--rmg-ok-border:#22c55e;--rmg-ok-text:#bbf7d0;`+
+                `--rmg-warn-bg:#451a03;--rmg-warn-border:#f59e0b;--rmg-warn-text:#fde68a;`+
+                `--rmg-err-bg:#450a0a;--rmg-err-bg-strong:#5c1111;--rmg-err-border:#f87171;--rmg-err-text:#fecaca;`+
+                `--rmg-purple-bg:#2e1065;--rmg-purple-border:#a78bfa;--rmg-purple-text:#ddd6fe;`+
+                `--rmg-teal-bg:#042f2e;--rmg-teal-border:#2dd4bf;--rmg-teal-text:#99f6e4;`+
+                `--rmg-kind-red-bg:#3b1219;--rmg-kind-red-active:#5c1620;--rmg-kind-red-border:#f87171;--rmg-kind-red-text:#fee2e2;`+
+                `--rmg-kind-green-bg:#0d3321;--rmg-kind-green-active:#14492f;--rmg-kind-green-border:#4ade80;--rmg-kind-green-text:#dcfce7;`+
+                `--rmg-kind-blue-bg:#0f294a;--rmg-kind-blue-active:#173b6c;--rmg-kind-blue-border:#60a5fa;--rmg-kind-blue-text:#dbeafe;`+
+                `color:var(--rmg-text);color-scheme:dark;}`+
+                `[data-rmg-mode="black"]{`+
+                `--rmg-bg:#0a0a0c;--rmg-surface:#121318;--rmg-surface-alt:#1a1c24;--rmg-hover:#242834;`+
+                `--rmg-btn-bg:#1e222d;--rmg-input-bg:#0f1117;--rmg-border:#2e3440;--rmg-border-strong:#434c5e;}`+
+                // Official WME Studio variable mapping (write each fallback once; applies only while data-wme-studio="on").
+                `html[data-wme-studio="on"] [data-rmg-theme="light"]{`+
+                `--rmg-bg:var(--wme-studio-surface,#ffffff);--rmg-surface:var(--wme-studio-bg,#f8fafc);`+
+                `--rmg-surface-alt:var(--wme-studio-input,#f1f5f9);--rmg-hover:var(--wme-studio-hover,#e2e8f0);`+
+                `--rmg-text:var(--wme-studio-text,#1e293b);--rmg-text-secondary:var(--wme-studio-text-secondary,#334155);`+
+                `--rmg-muted:var(--wme-studio-text-muted,#475569);`+
+                `--rmg-border:var(--wme-studio-border,#cbd5e1);--rmg-border-strong:var(--wme-studio-border-strong,#94a3b8);`+
+                `--rmg-btn-bg:var(--wme-studio-input,#f1f5f9);--rmg-input-bg:var(--wme-studio-input,#ffffff);`+
+                `--rmg-input-text:var(--wme-studio-text,#0f172a);`+
+                `--rmg-accent:var(--wme-studio-accent,#1d4ed8);--rmg-on-accent:var(--wme-studio-on-accent,#ffffff);`+
+                `--rmg-panel-radius:var(--wme-studio-panel-radius,8px);--rmg-btn-radius:var(--wme-studio-button-radius,7px);`+
+                `--rmg-sm-radius:var(--wme-studio-radius,6px);--rmg-font:var(--ws-font,system-ui,sans-serif);}`+
+                `html[data-wme-studio="on"] [data-rmg-theme="dark"]{`+
+                `--rmg-bg:var(--wme-studio-surface,#1e2430);--rmg-surface:var(--wme-studio-bg,#262f3f);`+
+                `--rmg-surface-alt:var(--wme-studio-input,#303b4f);--rmg-hover:var(--wme-studio-hover,#3b4963);`+
+                `--rmg-text:var(--wme-studio-text,#f1f5f9);--rmg-text-secondary:var(--wme-studio-text-secondary,#e2e8f0);`+
+                `--rmg-muted:var(--wme-studio-text-muted,#cbd5e1);`+
+                `--rmg-border:var(--wme-studio-border,#475569);--rmg-border-strong:var(--wme-studio-border-strong,#64748b);`+
+                `--rmg-btn-bg:var(--wme-studio-input,#334155);--rmg-input-bg:var(--wme-studio-input,#161b24);`+
+                `--rmg-input-text:var(--wme-studio-text,#f8fafc);`+
+                `--rmg-accent:var(--wme-studio-accent,#2563eb);--rmg-on-accent:var(--wme-studio-on-accent,#ffffff);`+
+                `--rmg-panel-radius:var(--wme-studio-panel-radius,8px);--rmg-btn-radius:var(--wme-studio-button-radius,7px);`+
+                `--rmg-sm-radius:var(--wme-studio-radius,6px);--rmg-font:var(--ws-font,system-ui,sans-serif);}`+
+                `html[data-wme-studio="on"] [data-rmg-mode="black"]{`+
+                `--rmg-bg:var(--wme-studio-surface,#0a0a0c);--rmg-surface:var(--wme-studio-bg,#121318);`+
+                `--rmg-surface-alt:var(--wme-studio-input,#1a1c24);--rmg-btn-bg:var(--wme-studio-input,#1e222d);`+
+                `--rmg-input-bg:var(--wme-studio-input,#0f1117);--rmg-border:var(--wme-studio-border,#2e3440);`+
+                `--rmg-border-strong:var(--wme-studio-border-strong,#434c5e);}`+
+                `#${ID}-root{color:var(--rmg-text,#1e293b);font-family:var(--rmg-font,inherit);}`+
+                `.rmg-dialog{background:var(--rmg-bg,#fff)!important;color:var(--rmg-text,#202938)!important;border-color:var(--rmg-border,#9ca3af)!important;border-radius:var(--rmg-panel-radius,14px)!important;font-family:var(--rmg-font,system-ui,sans-serif);box-shadow:0 16px 40px rgba(15,23,42,.38);}`+
+                `.rmg-dialog::backdrop{background:rgba(15,23,42,.52);}`+
+                `[data-rmg-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),[data-rmg-theme] select,[data-rmg-theme] textarea{background:var(--rmg-input-bg,#fff)!important;color:var(--rmg-input-text,#0f172a)!important;border-color:var(--rmg-border-strong,#9ca3af)!important;border-radius:var(--rmg-sm-radius,6px);}`+
                 `[data-rmg-theme="dark"] .rmg-accordion{background:var(--rmg-surface)!important;border-color:var(--rmg-border)!important;}`+
                 `[data-rmg-theme="dark"] .rmg-accordion>summary{color:var(--rmg-text)!important;}`+
                 `[data-rmg-theme="dark"] .rmg-help{background:#475569;color:#f1f5f9;}`+
                 `[data-rmg-theme="dark"] .rmg-notifier-card{background:var(--rmg-bg)!important;color:var(--rmg-text)!important;}`+
                 `[data-rmg-theme="dark"] .rmg-notifier-row{background:var(--rmg-surface)!important;border-color:var(--rmg-border)!important;color:var(--rmg-text)!important;}`+
                 `.rmg-btn:disabled{opacity:.48;cursor:not-allowed!important;}`+
-                `.rmg-btn-primary:hover:not(:disabled){background:#1e40af!important;}`+
+                `.rmg-btn-primary:hover:not(:disabled){filter:brightness(0.92);}`+
                 `.rmg-btn-success:hover:not(:disabled){background:#15803d!important;}`+
                 `.rmg-btn-danger:hover:not(:disabled){background:#b91c1c!important;}`+
-                `.rmg-day-quick:hover{border-color:#2563eb!important;color:#1d4ed8!important;}`+
-                `.rmg-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 12px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;background:var(--rmg-surface,#f8fafc);}`+
+                `.rmg-day-quick:hover{border-color:var(--rmg-accent,#2563eb)!important;color:var(--rmg-link,#1d4ed8)!important;}`+
+                `.rmg-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 12px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
                 `.rmg-progress-label{font-size:11.5px;font-weight:700;color:var(--rmg-muted,#475569);margin-right:4px;}`+
                 `.rmg-step-pill{padding:3px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:999px;font-size:11.5px;font-weight:600;background:var(--rmg-bg,#fff);color:var(--rmg-muted,#475569);cursor:default;}`+
-                `.rmg-step-pill[data-state="active"]{border-color:#1d4ed8;background:#1d4ed8;color:#fff;}`+
-                `.rmg-step-pill[data-state="done"]{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;cursor:pointer;}`+
-                `.rmg-float-tip{position:fixed;z-index:2147483647;min-width:150px;max-width:260px;padding:8px 10px;border-radius:8px;`+
-                `background:#1e293b;color:#f8fafc;font:500 12px/1.4 system-ui,sans-serif;white-space:normal;text-align:left;`+
+                `.rmg-step-pill[data-state="active"]{border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);}`+
+                `.rmg-step-pill[data-state="done"]{border-color:var(--rmg-info-border,#93c5fd);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;}`+
+                `.rmg-float-tip{position:fixed;z-index:2147483647;min-width:150px;max-width:260px;padding:8px 10px;border-radius:var(--rmg-panel-radius,8px);`+
+                `background:#1e293b;color:#f8fafc;font:500 12px/1.4 var(--rmg-font,system-ui,sans-serif);white-space:normal;text-align:left;`+
                 `box-shadow:0 8px 20px rgba(15,23,42,.34);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .1s ease;}`+
                 `.rmg-float-tip[data-visible="true"]{opacity:1;visibility:visible;}`+
                 `.rmg-float-tip::before{content:"";position:absolute;left:var(--rmg-arrow-x,16px);transform:translateX(-50%);`+
@@ -6270,27 +6591,59 @@
                 `.rmg-float-tip[data-pos="bottom"]::before{bottom:100%;border-bottom-color:#1e293b;}`+
                 `.rmg-float-tip[data-pos="top"]::before{top:100%;border-top-color:#1e293b;}`+
                 `.rmg-help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;`+
-                `border-radius:50%;background:#e2e8f0;color:#334155;font:700 11px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;}`+
-                `.rmg-help:hover,.rmg-help:focus-visible{background:#2563eb;color:#fff;outline:none;}`+
-                `.rmg-accordion{margin-top:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;background:var(--rmg-surface,#f8fafc);}`+
+                `border-radius:50%;background:var(--rmg-hover,#e2e8f0);color:var(--rmg-text-secondary,#334155);font:700 11px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;}`+
+                `.rmg-help:hover,.rmg-help:focus-visible{background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);outline:none;}`+
+                `.rmg-accordion{margin-top:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
                 `.rmg-accordion>summary{padding:8px 10px;font-weight:700;font-size:13px;color:var(--rmg-text,#1e293b);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;}`+
                 `.rmg-accordion>summary::-webkit-details-marker{display:none;}`+
                 `.rmg-accordion-body{padding:0 10px 10px;}`+
-                `.rmg-notifier{position:fixed;top:64px;right:18px;z-index:999990;font:13px/1.4 system-ui,sans-serif;color:var(--rmg-text,#1e293b);max-width:min(360px,92vw);}`+
-                `.rmg-notifier-card{background:var(--rmg-bg,#fff);border:2px solid #d97706;border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.24);overflow:hidden;}`+
-                `.rmg-notifier-card[data-urgent="true"]{border-color:#dc2626;}`+
-                `.rmg-notifier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f;}`+
-                `.rmg-notifier-card[data-urgent="true"] .rmg-notifier-head{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b;}`+
+                `.rmg-notifier{position:fixed;top:64px;right:18px;z-index:999990;font:13px/1.4 var(--rmg-font,system-ui,sans-serif);color:var(--rmg-text,#1e293b);max-width:min(360px,92vw);}`+
+                `.rmg-notifier-card{background:var(--rmg-bg,#fff);border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-panel-radius,12px);box-shadow:0 10px 28px rgba(15,23,42,.28);overflow:hidden;}`+
+                `.rmg-notifier-card[data-urgent="true"]{border-color:var(--rmg-err-border,#dc2626);}`+
+                `.rmg-notifier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:var(--rmg-warn-bg,#fffbeb);border-bottom:1px solid var(--rmg-warn-border,#fde68a);color:var(--rmg-warn-text,#78350f);}`+
+                `.rmg-notifier-card[data-urgent="true"] .rmg-notifier-head{background:var(--rmg-err-bg,#fef2f2);border-bottom-color:var(--rmg-err-border,#fecaca);color:var(--rmg-err-text,#991b1b);}`+
                 `.rmg-notifier-list{max-height:55vh;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px;}`+
-                `.rmg-notifier-row{padding:8px 9px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:8px;background:var(--rmg-surface,#f8fafc);}`+
-                `.rmg-notifier-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.22);}`+
-                `.rmg-notifier-pill[data-urgent="true"]{border-color:#dc2626;background:#fef2f2;color:#991b1b;}`;
+                `.rmg-notifier-row{padding:8px 9px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
+                `.rmg-notifier-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid var(--rmg-warn-border,#d97706);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.24);}`+
+                `.rmg-notifier-pill[data-urgent="true"]{border-color:var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);}`+
+                `html[data-wme-studio-motion="reduced"] .rmg-float-tip,html[data-wme-studio-motion="reduced"] .rmg-dialog,html[data-wme-studio-motion="reduced"] .rmg-btn,[data-rmg-motion="reduced"],[data-rmg-motion="reduced"] *{transition:none!important;animation:none!important;}`;
             (document.head || document.body)?.append(st);
         }
         if (!floatTipBound && typeof document.addEventListener === "function") {
             floatTipBound = true;
             document.addEventListener("scroll", hideFloatingTooltip, true);
             document.addEventListener("keydown", ev => { if (ev?.key === "Escape") hideFloatingTooltip(); });
+        }
+        if (!themeObserverBound) {
+            themeObserverBound = true;
+            const ObsCtor = (typeof MutationObserver === "function" ? MutationObserver : null) || page?.MutationObserver || null;
+            if (typeof ObsCtor === "function") {
+                try {
+                    const attrFilter = [
+                        "data-wme-studio", "data-wme-studio-theme", "data-wme-studio-compact",
+                        "data-wme-studio-corners", "data-wme-studio-motion", "data-wme-studio-addons",
+                        "wz-theme", "data-theme", "theme", "class", "style"
+                    ];
+                    // Lightweight: coalesce bursts of attribute mutations (class/style churn) into one sync per frame.
+                    let themeSyncQueued = false;
+                    const raf = typeof page?.requestAnimationFrame === "function" ? page.requestAnimationFrame.bind(page) : (fn => setTimeout(fn, 16));
+                    const obs = new ObsCtor(() => {
+                        if (themeSyncQueued) return;
+                        themeSyncQueued = true;
+                        raf(() => { themeSyncQueued = false; syncAllGuidedThemes(); });
+                    });
+                    if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: attrFilter });
+                    if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: attrFilter });
+                } catch (_) {}
+            }
+            const winTarget = page?.addEventListener ? page : (typeof window !== "undefined" && window?.addEventListener ? window : null);
+            if (winTarget) {
+                try {
+                    winTarget.addEventListener("resize", () => {
+                        if (typeof notifierEl !== "undefined" && notifierEl) positionNotifier(notifierEl);
+                    });
+                } catch (_) {}
+            }
         }
     }
     function attachTooltip(el, tipKey) {
@@ -6441,6 +6794,7 @@
             tr(launchButtonLabelKey(context.segment));
         if (nativeButton?.isConnected && nativeButton.previousElementSibling === anchor) {
             if (nativeButton.textContent !== labelText) nativeButton.textContent=labelText;
+            syncGuidedTheme(nativeButton);
             return true;
         }
         removeNative();
@@ -6455,6 +6809,7 @@
         nativeButton.id=ID+"-native";
         nativeButton.style.display="block";
         nativeButton.style.margin="6px 0";
+        syncGuidedTheme(nativeButton);
         anchor.insertAdjacentElement("afterend",nativeButton);
         return true;
     }
@@ -6478,8 +6833,8 @@
         const data=listExistingRestrictions(segment);
         const wrap=node("details");
         wrap.open=expanded;
-        wrap.style.cssText="border:1px solid #cbd5e1;border-radius:8px;"+
-            "margin-top:10px;padding:9px;background:#f8fafc;";
+        wrap.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);"+
+            "margin-top:10px;padding:9px;background:var(--rmg-surface,#f8fafc);";
         const heading=node("summary",tr("existing_list")+
             " · "+(data.available?data.entries.length:tr("unknown")));
         heading.style.cssText="font-weight:600;cursor:pointer;";
@@ -6496,8 +6851,8 @@
         for(const entry of data.entries){
             const item=node("details");
             item.open=data.entries.length===1;
-            item.style.cssText="border:1px solid #e2e8f0;border-radius:6px;"+
-                "padding:8px;margin:7px 0;background:#fff;";
+            item.style.cssText="border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);"+
+                "padding:8px;margin:7px 0;background:var(--rmg-bg,#fff);";
             const title=node("summary",
                 tr("existing_rule")+" "+entry.index+" · "+
                 formatDefaultRuleLabel(entry.defaultType)+" · "+
@@ -6538,7 +6893,7 @@
                     if(rule.unknownFields.length)
                         parts.push(tr("native_other_fields")+": "+rule.unknownFields.join(", "));
                     const p=node("p",parts.join(" · "));
-                    p.style.cssText="margin:5px 0;overflow-wrap:anywhere;font-size:12px;color:#334155;";
+                    p.style.cssText="margin:5px 0;overflow-wrap:anywhere;font-size:12px;color:var(--rmg-text-secondary,#334155);";
                     item.append(p);
                 }
             }else if(entry.ruleGroups.length){
@@ -6547,11 +6902,11 @@
             if(motorInfo?.status==="MATCH"&&motorInfo.count>0){
                 const mp=node("p",tr("native_engine_row_count")+": "+motorInfo.count+" · "+tr("motor_preserved_auto"));
                 mp.dataset.guidedMotorSummary="true";
-                mp.style.cssText="margin:5px 0;padding:5px 8px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                mp.style.cssText="margin:5px 0;padding:5px 8px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                 item.append(mp);
             }else if(diagnostics.rows.some(r=>r.hasEngine)){
                 const mp=node("p",tr("native_engine"));
-                mp.style.cssText="margin:5px 0;font-size:12px;color:#92400e;";
+                mp.style.cssText="margin:5px 0;font-size:12px;color:var(--rmg-warn-text,#92400e);";
                 item.append(mp);
             }
             if(!entry.framesKnown)
@@ -6572,10 +6927,10 @@
                 const nativeRow=segment?.restrictions?.[entry.index-1];
                 const actionsBox=node("div");
                 actionsBox.dataset.guidedExistingActions="true";
-                actionsBox.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;";
+                actionsBox.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid var(--rmg-border,#e2e8f0);";
                 if(!canDeleteExistingRestrictionInWizard(nativeRow)){
                     const locked=node("p",tr("edit_locked_note"));
-                    locked.style.cssText="margin:0;font-size:12px;color:#92400e;font-weight:600;";
+                    locked.style.cssText="margin:0;font-size:12px;color:var(--rmg-warn-text,#92400e);font-weight:600;";
                     actionsBox.append(locked);
                 }else{
                     let preload;
@@ -6594,13 +6949,13 @@
                     rowBtns.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
                     if(preload.editableInWizard){
                         const editBtn=attachTooltip(button(tr("edit_guided_btn"),()=>openWizard({mode:"EDIT",targetIndex:entry.index})),"tip_edit_guided");
-                        editBtn.style.cssText="padding:5px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+                        editBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
                         rowBtns.append(editBtn);
                     }
                     const recreateBtn=attachTooltip(button(tr("delete_recreate_btn"),()=>openWizard({mode:"DELETE_AND_RECREATE",targetIndex:entry.index})),"tip_delete_recreate");
-                    recreateBtn.style.cssText="padding:5px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#92400e;cursor:pointer;font-size:12px;font-weight:600;";
+                    recreateBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:12px;font-weight:600;";
                     const delBtn=attachTooltip(button(tr("delete_preview_btn"),()=>openDeletePreview(entry.index)),"tip_delete_rule");
-                    delBtn.style.cssText="padding:5px 9px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:12px;font-weight:600;";
+                    delBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
                     rowBtns.append(recreateBtn,delBtn);
                     actionsBox.append(rowBtns);
                     if(!preload.editableInWizard){
@@ -6613,25 +6968,25 @@
                         const spWrap=node("div");
                         spWrap.style.cssText="margin-top:6px;";
                         const spForm=node("div");
-                        spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;background:var(--rmg-surface,#f8fafc);";
+                        spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
                         const spToggle=button(tr("save_single_preset_btn"),()=>{
                             spForm.style.display=spForm.style.display==="none"?"block":"none";
                         });
                         spToggle.dataset.guidedSaveSinglePreset=String(entry.index);
-                        spToggle.style.cssText="padding:4px 8px;border:1px solid #0f766e;border-radius:6px;background:#f0fdfa;color:#115e59;cursor:pointer;font-size:11.5px;font-weight:600;";
+                        spToggle.style.cssText="padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
                         const spInp=node("input");
                         spInp.type="text";
                         spInp.maxLength=80;
                         spInp.placeholder=tr("preset_name_placeholder");
                         spInp.value=typeof nativeRow?.description==="string"?nativeRow.description.trim().slice(0,60):"";
                         spInp.dataset.guidedSinglePresetName=String(entry.index);
-                        spInp.style.cssText="width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid #9ca3af;border-radius:5px;font-size:12px;margin-bottom:5px;";
+                        spInp.style.cssText="width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
                         const spMsg=node("p");
                         spMsg.style.cssText="margin:4px 0 0;font-size:11.5px;font-weight:600;";
                         const spSave=button(tr("preset_save_draft_btn"),()=>{
                             const pname=spInp.value.trim();
                             if(!isValidPresetName(pname)){
-                                spMsg.style.color="#b91c1c";
+                                spMsg.style.color="var(--rmg-err-text,#b91c1c)";
                                 spMsg.textContent=tr("preset_invalid_name");
                                 return;
                             }
@@ -6641,16 +6996,16 @@
                                 selectedPresetName=pname;
                                 presetStatusMessage=tr("save_single_preset_saved")+" ("+pname+")";
                                 presetStatusIsError=false;
-                                spMsg.style.color="#166534";
+                                spMsg.style.color="var(--rmg-ok-text,#166534)";
                                 spMsg.textContent=tr("save_single_preset_saved");
                                 renderPanel();
                             }catch(err){
-                                spMsg.style.color="#b91c1c";
+                                spMsg.style.color="var(--rmg-err-text,#b91c1c)";
                                 spMsg.textContent=tr(err?.message||"preset_corrupt_error");
                             }
                         },"success");
                         spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
-                        spSave.style.cssText="padding:4px 10px;border:1px solid #15803d;border-radius:5px;background:#16a34a;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+                        spSave.style.cssText="padding:4px 10px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,5px);background:#16a34a;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
                         spForm.append(spInp,spSave,spMsg);
                         spWrap.append(spToggle,spForm);
                         actionsBox.append(spWrap);
@@ -6675,21 +7030,23 @@
             status==="SEPARATE"?"conflict_separate":
             status==="NONE"?"conflict_absent":"conflict_unknown";
         if(report.status==="NONE"||report.status==="SEPARATE"){
-            wrap.style.cssText="border:1px solid #bbf7d0;border-radius:8px;"+
-                "padding:8px 10px;margin-top:12px;background:#f0fdf4;";
+            wrap.style.cssText="border:1px solid var(--rmg-ok-border,#bbf7d0);border-radius:var(--rmg-panel-radius,8px);"+
+                "padding:8px 10px;margin-top:12px;background:var(--rmg-ok-bg,#f0fdf4);";
             const okLine=node("p","✓ "+tr(textOf(report.status)));
             okLine.setAttribute("role","status");
-            okLine.style.cssText="margin:0;font-weight:600;color:#166534;font-size:13px;";
+            okLine.style.cssText="margin:0;font-weight:600;color:var(--rmg-ok-text,#166534);font-size:13px;";
             wrap.append(okLine);
             return wrap;
         }
-        wrap.style.cssText="border:1px solid #cbd5e1;border-radius:8px;"+
-            "padding:10px;margin-top:12px;background:#f8fafc;";
+        wrap.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);"+
+            "padding:10px;margin-top:12px;background:var(--rmg-surface,#f8fafc);";
         const heading=node("h4",tr("conflict_title"));
         heading.style.cssText="margin:2px 0 8px;";
         wrap.append(heading);
-        const colorOf=status=>status==="POTENTIAL_CONFLICT"?"#b91c1c":
-            status==="SEPARATE"||status==="NONE"?"#286244":"#92400e";
+        const colorOf=status=>status==="POTENTIAL_CONFLICT"?"var(--rmg-err-text,#b91c1c)":
+            status==="SEPARATE"||status==="NONE"?"var(--rmg-ok-text,#286244)":"var(--rmg-warn-text,#92400e)";
+        const borderOf=status=>status==="POTENTIAL_CONFLICT"?"var(--rmg-err-border,#dc2626)":
+            status==="SEPARATE"||status==="NONE"?"var(--rmg-ok-border,#22c55e)":"var(--rmg-warn-border,#d97706)";
         const headline=node("p",tr(textOf(report.status)));
         headline.setAttribute("role","status");
         headline.style.cssText="font-weight:700;color:"+colorOf(report.status)+";";
@@ -6697,13 +7054,13 @@
         for(const item of report.items){
             const p=node("p",tr("existing_rule")+" "+item.index+": "+
                 tr(textOf(item.status))+" — "+tr(item.reason));
-            p.style.cssText="padding:6px 8px;margin:5px 0;background:#fff;"+
-                "border-left:3px solid "+colorOf(item.status)+";border-radius:4px;";
+            p.style.cssText="padding:6px 8px;margin:5px 0;background:var(--rmg-bg,#fff);"+
+                "border-left:3px solid "+borderOf(item.status)+";border-radius:4px;";
             wrap.append(p);
             if(item.vehicleReview&&item.status!=="SEPARATE"){
                 const details=node("details");
                 details.style.cssText="padding:7px 9px;margin:2px 0 10px;"+
-                    "border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+                    "border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
                 const header=node("summary",tr("vehicle_conflict_title"));
                 header.style.cssText="font-weight:600;cursor:pointer;";
                 details.append(header);
@@ -6719,7 +7076,7 @@
                         " · "+tr("vehicle_proposed_effect")+": "+formatVehicleEffectLabel(result.proposedEffect)+
                         " · "+tr(description));
                     line.style.cssText="padding:5px 0;margin:4px 0;"+
-                        "border-bottom:1px solid #f1f5f9;font-size:12px;";
+                        "border-bottom:1px solid var(--rmg-border,#f1f5f9);font-size:12px;";
                     details.append(line);
                 }
                 const nativeData=inspectNativeVehicleRules(
@@ -6730,22 +7087,22 @@
                     const summary=node("p",tr("native_conditions_title")+": "+
                         nativeData.rows.map(row=>formatVehicleRuleGroupLabel(row.group)+" #"+row.index+
                             " ("+formatConditionStatusLabel(row.status)+")").join(", "));
-                    summary.style.cssText="font-size:12px;color:#92400e;";
+                    summary.style.cssText="font-size:12px;color:var(--rmg-warn-text,#92400e);";
                     details.append(summary);
                 }
                 if(item.vehicleReview.unmodeledNativeTypes){
                     const warning=node("p",tr("vehicle_compare_unmodeled"));
-                    warning.style.cssText="color:#92400e;font-weight:600;";
+                    warning.style.cssText="color:var(--rmg-warn-text,#92400e);font-weight:600;";
                     details.append(warning);
                 }
                 const caveat=node("p",tr("vehicle_compare_caution"));
-                caveat.style.cssText="font-size:12px;color:#7c2d12;";
+                caveat.style.cssText="font-size:12px;color:var(--rmg-warn-text,#7c2d12);";
                 details.append(caveat);
                 wrap.append(details);
             }
         }
         const note=node("p",tr("conflict_uncertain"));
-        note.style.cssText="font-size:12px;color:#7c2d12;margin-top:10px;";
+        note.style.cssText="font-size:12px;color:var(--rmg-warn-text,#7c2d12);margin-top:10px;";
         wrap.append(note);
         return wrap;
     }
@@ -6764,8 +7121,8 @@
         if(!notice.present)return null;
         const box=node("div");
         box.setAttribute("role","alert");
-        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid #d97706;"+
-            "border-radius:8px;background:#fffbeb;color:#78350f;";
+        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);"+
+            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
         const title=node("strong",tr("existing_alert_title")+
             (notice.unknown?"":" · "+notice.count));
         title.style.display="block";
@@ -6789,8 +7146,8 @@
         const box=node("div");
         box.setAttribute("role","alert");
         box.dataset.guidedMultiExistingAlert="true";
-        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid #d97706;"+
-            "border-radius:8px;background:#fffbeb;color:#78350f;";
+        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);"+
+            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
         const title=node("strong",tr("multi_existing_alert_title")+
             (notice.unknown?"":" · "+notice.totalCount));
         title.style.display="block";
@@ -6805,7 +7162,7 @@
         const wrap=node("details");
         wrap.open=expanded;
         wrap.dataset.guidedMultiExistingList="true";
-        wrap.style.cssText="border:1px solid #cbd5e1;border-radius:8px;margin-top:10px;padding:9px;background:#f8fafc;";
+        wrap.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);margin-top:10px;padding:9px;background:var(--rmg-surface,#f8fafc);";
         const notice=inspectMultiExistingRestrictionNotice(segments);
         const heading=node("summary",tr("existing_list")+" · "+
             (notice.unknown?tr("unknown"):notice.totalCount));
@@ -6814,7 +7171,7 @@
         for(const seg of segments){
             const count=Array.isArray(seg?.restrictions)?seg.restrictions.length:tr("unknown");
             const sub=node("details");
-            sub.style.cssText="border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;margin:6px 0;background:#fff;";
+            sub.style.cssText="border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);padding:6px 8px;margin:6px 0;background:var(--rmg-bg,#fff);";
             const sum=node("summary",tr("multi_segment_label")+" #"+seg.id+" · "+count);
             sum.style.cssText="font-weight:600;cursor:pointer;font-size:12px;";
             sub.append(sum,renderExistingRestrictionList(seg,false,{allowGuidedActions:false}));
@@ -6827,16 +7184,16 @@
         const wrap=node("section");
         wrap.dataset.guidedMultiConflict="true";
         if(multiReport.status==="NONE"||multiReport.status==="SEPARATE"){
-            wrap.style.cssText="border:1px solid #bbf7d0;border-radius:8px;padding:8px 10px;margin-top:12px;background:#f0fdf4;";
+            wrap.style.cssText="border:1px solid var(--rmg-ok-border,#bbf7d0);border-radius:var(--rmg-panel-radius,8px);padding:8px 10px;margin-top:12px;background:var(--rmg-ok-bg,#f0fdf4);";
             const okLine=node("p","✓ "+tr("multi_conflict_ok")+" ("+segments.length+")");
             okLine.setAttribute("role","status");
-            okLine.style.cssText="margin:0;font-weight:600;color:#166534;font-size:13px;";
+            okLine.style.cssText="margin:0;font-weight:600;color:var(--rmg-ok-text,#166534);font-size:13px;";
             wrap.append(okLine);
             return wrap;
         }
-        wrap.style.cssText="border:1px solid #fca5a5;border-radius:8px;padding:10px;margin-top:12px;background:#fef2f2;";
+        wrap.style.cssText="border:1px solid var(--rmg-err-border,#fca5a5);border-radius:var(--rmg-panel-radius,8px);padding:10px;margin-top:12px;background:var(--rmg-err-bg,#fef2f2);";
         const heading=node("h4",tr("conflict_title"));
-        heading.style.cssText="margin:2px 0 8px;color:#991b1b;";
+        heading.style.cssText="margin:2px 0 8px;color:var(--rmg-err-text,#991b1b);";
         wrap.append(heading);
         const textOf=status=>status==="POTENTIAL_CONFLICT"?"conflict_potential":
             status==="OVERLAP_REVIEW"?"conflict_overlap":
@@ -6844,7 +7201,7 @@
             status==="NONE"?"conflict_absent":"conflict_unknown";
         for(const entry of multiReport.blockingSegments){
             const p=node("p",tr("multi_segment_label")+" #"+entry.segmentId+": "+tr(textOf(entry.report.status)));
-            p.style.cssText="padding:6px 8px;margin:5px 0;background:#fff;border-left:3px solid #dc2626;border-radius:4px;font-weight:600;font-size:12px;color:#991b1b;";
+            p.style.cssText="padding:6px 8px;margin:5px 0;background:var(--rmg-bg,#fff);border-left:3px solid var(--rmg-err-border,#dc2626);border-radius:4px;font-weight:600;font-size:12px;color:var(--rmg-err-text,#991b1b);";
             wrap.append(p);
         }
         return wrap;
@@ -6860,9 +7217,9 @@
         if (!Array.isArray(candidateRestrictions) || !candidateRestrictions.length) return;
         const details = node("details");
         details.dataset.guidedSaveDraftPreset = "true";
-        details.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+        details.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
         const sum = node("summary", tr("preset_save_draft_title"));
-        sum.style.cssText = "font-weight:600;cursor:pointer;font-size:12px;color:#1e3a8a;";
+        sum.style.cssText = "font-weight:600;cursor:pointer;font-size:12px;color:var(--rmg-link,#1e3a8a);";
         details.append(sum);
         const row = node("div");
         row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;";
@@ -6870,20 +7227,20 @@
         nameInput.type = "text";
         nameInput.placeholder = tr("preset_name_placeholder");
         nameInput.dataset.guidedDraftPresetName = "true";
-        nameInput.style.cssText = "flex:1;min-width:140px;padding:6px 8px;border:1px solid #9ca3af;border-radius:6px;";
+        nameInput.style.cssText = "flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
         const status = node("p");
         status.setAttribute("role", "status");
         status.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;";
         const saveBtn = button(tr("preset_save_draft_btn"), () => {
             const storage = getPresetStorage();
             if (!storage) {
-                status.style.color = "#991b1b";
+                status.style.color = "var(--rmg-err-text,#991b1b)";
                 status.textContent = tr("preset_storage_unavailable");
                 return;
             }
             const name = nameInput.value.trim();
             if (!isValidPresetName(name)) {
-                status.style.color = "#991b1b";
+                status.style.color = "var(--rmg-err-text,#991b1b)";
                 status.textContent = tr("preset_invalid_name");
                 return;
             }
@@ -6899,16 +7256,16 @@
                 );
                 writeLocalPreset(storage, name, built);
                 selectedPresetName = name;
-                status.style.color = "#166534";
+                status.style.color = "var(--rmg-ok-text,#166534)";
                 status.textContent = tr("preset_saved_ok");
                 renderPanel();
             } catch (err) {
-                status.style.color = "#991b1b";
+                status.style.color = "var(--rmg-err-text,#991b1b)";
                 status.textContent = tr(err?.message || "preset_corrupt_error");
             }
         });
         saveBtn.dataset.guidedDraftPresetSave = "true";
-        saveBtn.style.cssText = "padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        saveBtn.style.cssText = "padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
         row.append(nameInput, saveBtn);
         details.append(row, status);
         container.append(details);
@@ -6970,7 +7327,7 @@
             const missNote = node("p", tr("cal_linked_missing_error"));
             missNote.setAttribute("role", "alert");
             missNote.dataset.guidedPresetCalendarMissing = "true";
-            missNote.style.cssText = "margin:8px 0;padding:8px 10px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;font-size:12px;font-weight:600;";
+            missNote.style.cssText = "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-size:12px;font-weight:600;";
             dialog.append(missNote);
             const footer = node("div");
             footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
@@ -6982,26 +7339,26 @@
         if (plan.anyInverted) {
             const invNote = node("p", tr("preset_inverted_note"));
             invNote.dataset.guidedPresetInverted = "true";
-            invNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+            invNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
             dialog.append(invNote);
         }
         if (linkedCalendar) {
             const calNote = node("p", tr("cal_linked_calendar_note") + " " + linkedCalendar.name);
             calNote.dataset.guidedPresetCalendarNote = "true";
-            calNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+            calNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
             dialog.append(calNote);
         }
         const planBox = node("div");
         planBox.dataset.guidedPlanStatus = "true";
-        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;";
+        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
         planBox.append(node("h5", tr("plan_title")));
         const summaryLine = node("p", tr(plan.status === "CANDIDATE_COMPLETE" ? "plan_complete" : "plan_blocked"));
-        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "#17603c" : "#991b1b") + ";";
+        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "var(--rmg-ok-text,#17603c)" : "var(--rmg-err-text,#991b1b)") + ";";
         planBox.append(summaryLine);
         if (plan.safe12) {
             const budgetLine = node("p", tr("budget_total") + ": " +
                 plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
-            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "#991b1b" : "#166534") + ";";
+            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             planBox.append(budgetLine);
         }
         const segList = node("ul");
@@ -7014,7 +7371,7 @@
                 tr("multi_segment_ready") + " (+" + addedCount + ", " + tr("before_after_retained") + ": " + retainedCount + ")" :
                 tr("multi_segment_blocked") + ": " + sp.plan.blockers.map(tr).join("; ");
             const li = node("li", tr("multi_segment_label") + " #" + sp.segmentId + " · " + detail);
-            li.style.color = ok ? "#166534" : "#991b1b";
+            li.style.color = ok ? "var(--rmg-ok-text,#166534)" : "var(--rmg-err-text,#991b1b)";
             segList.append(li);
         }
         planBox.append(segList);
@@ -7071,7 +7428,7 @@
         if (selectedPresetName && !names.includes(selectedPresetName)) selectedPresetName = "";
         const select = node("select");
         select.dataset.guidedPresetSelect = "true";
-        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:6px;";
+        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:6px;";
         const placeholder = node("option", names.length ? tr("preset_select_placeholder") : tr("preset_none_saved"));
         placeholder.value = "";
         select.append(placeholder);
@@ -7096,7 +7453,7 @@
         nameInput.value = selectedPresetName;
         nameInput.placeholder = tr("preset_name_placeholder");
         nameInput.dataset.guidedPresetNameInput = "true";
-        nameInput.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:8px;";
+        nameInput.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:8px;";
         select.addEventListener("change", () => {
             selectedPresetName = select.value;
             nameInput.value = select.value;
@@ -7111,7 +7468,7 @@
         });
         applyBtn.dataset.guidedPresetApplyBtn = "true";
         applyBtn.disabled = !canApply;
-        applyBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+        applyBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         const canSaveFromSegment = Boolean(context && !context.overSafe12Selection && !context.isMultiSegment &&
             Array.isArray(context.segment?.restrictions) && context.segment.restrictions.length > 0);
@@ -7150,7 +7507,7 @@
         });
         saveBtn.dataset.guidedPresetSaveBtn = "true";
         saveBtn.disabled = !canSaveFromSegment;
-        saveBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        saveBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
 
         const renameBtn = button(tr("preset_rename_btn"), () => {
             if (!selectedPresetName) return;
@@ -7181,7 +7538,7 @@
         });
         renameBtn.dataset.guidedPresetRenameBtn = "true";
         renameBtn.disabled = !selectedPresetName;
-        renameBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;cursor:pointer;font-size:12px;font-weight:600;";
+        renameBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
 
         const delBtn = button(tr("preset_delete_btn"), () => {
             if (!selectedPresetName) return;
@@ -7201,7 +7558,7 @@
         });
         delBtn.dataset.guidedPresetDeleteBtn = "true";
         delBtn.disabled = !selectedPresetName;
-        delBtn.style.cssText = "padding:6px 9px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:12px;font-weight:600;";
+        delBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
 
         btns.append(applyBtn, saveBtn, renameBtn, delBtn);
         body.append(select, nameInput, btns);
@@ -7210,7 +7567,7 @@
             msg.setAttribute("role", "status");
             msg.dataset.guidedPresetStatus = "true";
             msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
-                (presetStatusIsError ? "#991b1b" : "#166534") + ";";
+                (presetStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             body.append(msg);
         }
         return wrap;
@@ -7269,12 +7626,12 @@
         );
         if (previewOptions?.introBanner) {
             const ib = node("p", previewOptions.introBanner);
-            ib.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid #16a34a;border-radius:6px;background:#f0fdf4;color:#14532d;font-size:12px;font-weight:600;";
+            ib.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-ok-border,#16a34a);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#14532d);font-size:12px;font-weight:600;";
             dialog.append(ib);
         }
         if (Array.isArray(plan.frames) && plan.frames.length) {
             const frameBox = node("div");
-            frameBox.style.cssText = "margin:6px 0;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;";
+            frameBox.style.cssText = "margin:6px 0;padding:8px 10px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;";
             frameBox.append(node("strong", tr("cal_preview_title") + ": " + plan.frames.length + " / " + MAX_DRAFT_TIME_FRAMES));
             const ul = node("ul");
             ul.style.cssText = "margin:4px 0 0;padding-left:18px;";
@@ -7284,15 +7641,15 @@
         }
         const planBox = node("div");
         planBox.dataset.guidedPlanStatus = "true";
-        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;";
+        planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
         planBox.append(node("h5", tr("plan_title")));
         const summaryLine = node("p", tr(plan.status === "CANDIDATE_COMPLETE" ? "plan_complete" : "plan_blocked"));
-        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "#17603c" : "#991b1b") + ";";
+        summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "var(--rmg-ok-text,#17603c)" : "var(--rmg-err-text,#991b1b)") + ";";
         planBox.append(summaryLine);
         if (plan.safe12) {
             const budgetLine = node("p", tr("budget_total") + ": " +
                 plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
-            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "#991b1b" : "#166534") + ";";
+            budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             planBox.append(budgetLine);
         }
         const segList = node("ul");
@@ -7305,7 +7662,7 @@
                 tr("multi_segment_ready") + " (↻" + updatedCount + ", " + tr("before_after_retained") + ": " + keptCount + ")" :
                 tr("multi_segment_blocked") + ": " + sp.plan.blockers.map(tr).join("; ");
             const li = node("li", tr("multi_segment_label") + " #" + sp.segmentId + " · " + detail);
-            li.style.color = ok ? "#166534" : "#991b1b";
+            li.style.color = ok ? "var(--rmg-ok-text,#166534)" : "var(--rmg-err-text,#991b1b)";
             segList.append(li);
         }
         planBox.append(segList);
@@ -7315,14 +7672,13 @@
             ? {
                 onAppliedPending: okBox => {
                     const nextWrap = node("div");
-                    nextWrap.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid #86efac;";
+                    nextWrap.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid var(--rmg-ok-border,#86efac);";
                     nextWrap.append(node("p", tr("notif_next_zone_prompt") + (previewOptions.nextZoneLabel ? " " + previewOptions.nextZoneLabel : "")));
                     const nextBtn = button("▶ " + tr("notif_next_zone_btn") + (previewOptions.nextZoneLabel ? " (" + previewOptions.nextZoneLabel + ")" : ""), () => {
                         dialog.close();
                         previewOptions.onNextZone();
-                    });
+                    }, "primary");
                     nextBtn.dataset.guidedNextZoneBtn = "true";
-                    nextBtn.style.cssText = "padding:7px 12px;border:1px solid #1d4ed8;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-weight:700;";
                     nextWrap.append(nextBtn);
                     okBox.append(nextWrap);
                 }
@@ -7384,6 +7740,7 @@
                 toTime: s.toTime || "18:00"
             })) : [{ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" }],
             holidaySelectionEnabled: Boolean(src?.holidaySelectionEnabled && src?.holidayCountry),
+            holidayMode: src?.holidayMode === "only" ? "only" : "exclude",
             holidayCountry: src?.holidayCountry || defaultCC,
             holidayRegion: src?.holidayRegion || "",
             holidayLocality: src?.holidayLocality || "",
@@ -7412,6 +7769,7 @@
                 toTime: s.allDay ? null : s.toTime
             })),
             holidaySelectionEnabled: Boolean(draftCal.holidaySelectionEnabled),
+            holidayMode: draftCal.holidaySelectionEnabled && draftCal.holidayMode === "only" ? "only" : "exclude",
             holidayCountry: draftCal.holidaySelectionEnabled ? draftCal.holidayCountry.trim().toUpperCase() : "",
             holidayRegion: draftCal.holidaySelectionEnabled ? draftCal.holidayRegion.trim().toUpperCase() : "",
             holidayLocality: draftCal.holidayLocality || "",
@@ -7480,7 +7838,7 @@
                 const frames = expandCalendarFrames(candidate);
                 const okP = node("p", frames.length + " / " + MAX_DRAFT_TIME_FRAMES + " SAFE20");
                 okP.dataset.guidedCalendarPreviewCount = String(frames.length);
-                okP.style.cssText = "margin:4px 0;font-weight:700;color:#166534;";
+                okP.style.cssText = "margin:4px 0;font-weight:700;color:var(--rmg-ok-text,#166534);";
                 previewBox.append(okP);
                 const ul = node("ul");
                 ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
@@ -7491,7 +7849,7 @@
                 const errP = node("p", tr(err?.message || "cal_invalid_error"));
                 errP.setAttribute("role", "alert");
                 errP.dataset.guidedCalendarPreviewError = "true";
-                errP.style.cssText = "margin:4px 0 0;font-weight:600;color:#991b1b;";
+                errP.style.cssText = "margin:4px 0 0;font-weight:600;color:var(--rmg-err-text,#991b1b);";
                 previewBox.append(errP);
                 if (saveBtn) saveBtn.disabled = true;
             }
@@ -7506,7 +7864,7 @@
             const nameInp = node("input");
             nameInp.type = "text"; nameInp.value = draftCal.name;
             nameInp.dataset.guidedCalName = "true";
-            nameInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;";
+            nameInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
             nameInp.addEventListener("input", () => { draftCal.name = nameInp.value; updateCalPreview(); });
             nameLbl.append(nameInp);
             const tzLbl = node("label", tr("cal_timezone_label"));
@@ -7514,7 +7872,7 @@
             const tzInp = node("input");
             tzInp.type = "text"; tzInp.value = draftCal.timeZone;
             tzInp.dataset.guidedCalTimezone = "true";
-            tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;";
+            tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
             tzInp.addEventListener("input", () => { draftCal.timeZone = tzInp.value; updateCalPreview(); });
             tzLbl.append(tzInp);
             grid.append(nameLbl, tzLbl);
@@ -7536,7 +7894,7 @@
                     dl.style.cssText = "display:block;font-weight:600;";
                     const di = node("input"); di.type = "date"; di.value = draftCal[field] || "";
                     di.dataset.guidedCalDate = field;
-                    di.style.cssText = "display:block;padding:5px;border:1px solid #9ca3af;border-radius:6px;";
+                    di.style.cssText = "display:block;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
                     const onD = () => { draftCal[field] = di.value; updateCalPreview(); };
                     di.addEventListener("input", onD); di.addEventListener("change", onD);
                     dl.append(di); dRow.append(dl);
@@ -7552,14 +7910,14 @@
 
             // Weekly slots
             const slotSec = node("section");
-            slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
             slotSec.append(node("h4", tr("cal_slots_title")));
             const slotHint = node("p", tr("cal_slots_optional_hint"));
-            slotHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:#475569;";
+            slotHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
             slotSec.append(slotHint);
             for (const [idx, slot] of draftCal.slots.entries()) {
                 const card = node("div");
-                card.style.cssText = "padding:6px;margin:6px 0;border:1px solid var(--rmg-border,#e2e8f0);border-radius:6px;background:var(--rmg-bg,#fff);";
+                card.style.cssText = "padding:6px;margin:6px 0;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
                 card.append(weekdayQuickBar(days => { slot.weekdays = days; renderEditor(); }));
                 const daysRow = node("div");
                 daysRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;";
@@ -7587,7 +7945,7 @@
                 if (!slot.allDay) {
                     for (const prop of ["fromTime", "toTime"]) {
                         const ti = node("input"); ti.type = "time"; ti.value = slot[prop] || "08:00";
-                        ti.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                         const onT = () => { slot[prop] = ti.value; updateCalPreview(); };
                         ti.addEventListener("input", onT); ti.addEventListener("change", onT);
                         tRow.append(ti);
@@ -7608,16 +7966,16 @@
             // Excluded days and periods (always visible: public holidays + custom school/closure ranges + local annual holidays)
             const excSec = node("section");
             excSec.dataset.guidedCalExclusionsSection = "true";
-            excSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            excSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
             const excHead = node("h4", tr("cal_excluded_section_title"));
             excHead.style.cssText = "margin:0 0 4px;";
             const excIntro = node("p", tr("cal_excluded_intro"));
-            excIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:#475569;";
+            excIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
             excSec.append(excHead, excIntro);
 
             // A. Public holidays (Nager.Holidays) with ISO 3166-1 / ISO 3166-2 autocomplete datalists
             const holBox = node("div");
-            holBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+            holBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
             const holLbl = node("label"), holChk = node("input");
             holLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700;";
             holChk.type = "checkbox"; holChk.checked = draftCal.holidaySelectionEnabled;
@@ -7657,7 +8015,7 @@
                 ccInp.placeholder = "IT, DE, PT…";
                 ccInp.setAttribute("list", countriesListId);
                 ccInp.dataset.guidedCalHolidayCountry = "true";
-                ccInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                ccInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 ccLbl.append(ccInp);
 
                 const regLbl = node("label", tr("cal_holiday_region"));
@@ -7666,7 +8024,7 @@
                 regInp.type = "text"; regInp.value = draftCal.holidayRegion;
                 regInp.setAttribute("list", regionsListId);
                 regInp.dataset.guidedCalHolidayRegion = "true";
-                regInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                regInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 regLbl.append(regInp);
 
                 const locLbl = node("label", tr("cal_holiday_locality"));
@@ -7674,13 +8032,13 @@
                 const locInp = node("input");
                 locInp.type = "text"; locInp.maxLength = 90; locInp.value = draftCal.holidayLocality || "";
                 locInp.dataset.guidedCalHolidayLocality = "true";
-                locInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                locInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 locInp.addEventListener("input", () => { draftCal.holidayLocality = locInp.value; });
                 locLbl.append(locInp);
 
                 const regHelp = node("p", "");
                 regHelp.dataset.guidedCalRegionHelp = "true";
-                regHelp.style.cssText = "margin:4px 0 0;font-size:11px;color:#475569;";
+                regHelp.style.cssText = "margin:4px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
 
                 const populateRegionsInPlace = (ccRaw) => {
                     const cc = String(ccRaw || "").trim().toUpperCase();
@@ -7747,39 +8105,75 @@
                     renderEditor();
                 });
                 loadBtn.dataset.guidedCalLoadHolidays = "true";
-                loadBtn.style.cssText = "margin-top:6px;padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+                loadBtn.style.cssText = "margin-top:6px;padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
                 hRow.append(ccLbl, regLbl, locLbl);
                 holBox.append(countryDatalist, regionDatalist, hRow, regHelp, loadBtn);
                 const snapText = holidayLoadStatus || (draftCal.holidaySnapshot ?
                     tr("cal_holiday_loaded") + ": " + draftCal.holidaySnapshot.dates.length + " (" + draftCal.holidaySnapshot.country + (draftCal.holidaySnapshot.region ? " / " + draftCal.holidaySnapshot.region : "") + ")" :
                     tr("cal_holiday_none"));
                 const snapP = node("p", snapText);
-                snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "#991b1b" : "#1e3a8a") + ";";
+                snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-link,#1e3a8a)") + ";";
                 holBox.append(snapP);
+
+                // 4.0.1: choose whether holidays are excluded or are the only active days.
+                const modeSet = node("fieldset");
+                modeSet.dataset.guidedCalHolidayMode = "true";
+                modeSet.style.cssText = "margin:8px 0 0;padding:6px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);";
+                const modeLegend = node("legend", tr("cal_holiday_mode_label"));
+                modeLegend.style.cssText = "padding:0 4px;font-size:12px;font-weight:700;";
+                modeSet.append(modeLegend);
+                for (const mode of ["exclude", "only"]) {
+                    const lbl = node("label"), radio = node("input");
+                    lbl.style.cssText = "display:flex;align-items:flex-start;gap:6px;margin:3px 0;font-size:12px;cursor:pointer;";
+                    radio.type = "radio";
+                    radio.name = ID + "-cal-holiday-mode";
+                    radio.value = mode;
+                    radio.checked = draftCal.holidayMode === mode;
+                    radio.dataset.guidedCalHolidayModeOption = mode;
+                    radio.addEventListener("change", () => {
+                        if (!radio.checked) return;
+                        draftCal.holidayMode = mode;
+                        renderEditor();
+                    });
+                    lbl.append(radio, document.createTextNode(tr(mode === "only" ? "cal_holiday_mode_only" : "cal_holiday_mode_exclude")));
+                    modeSet.append(lbl);
+                }
+                if (draftCal.holidayMode === "only") {
+                    const hint = node("p", tr("cal_holiday_mode_only_hint"));
+                    hint.dataset.guidedCalHolidayOnlyHint = "true";
+                    hint.style.cssText = "margin:4px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+                    const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
+                        draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
+                        renderEditor();
+                    });
+                    allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
+                    modeSet.append(hint, allDaysBtn);
+                }
+                holBox.append(modeSet);
             }
             excSec.append(holBox);
 
             // B. Custom excluded date periods (e.g. school holidays, summer breaks) - always visible
             const rangeBox = node("div");
-            rangeBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+            rangeBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
             const rangeTitle = node("strong", tr("cal_excluded_ranges_title"));
             rangeTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
             rangeBox.append(rangeTitle);
             for (const [idx, r] of draftCal.excludedRanges.entries()) {
                 const row = node("div");
-                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:6px 0;padding:6px;border:1px solid #f1f5f9;border-radius:5px;background:#f8fafc;";
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:6px 0;padding:6px;border:1px solid var(--rmg-border,#f1f5f9);border-radius:5px;background:var(--rmg-surface,#f8fafc);";
                 const sLbl = node("label", tr("schedule_start"));
                 sLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
                 const s = node("input"); s.type = "date"; s.value = r.startDate || "";
                 s.dataset.guidedCalExclStart = String(idx);
-                s.style.cssText = "display:block;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                s.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 sLbl.append(s);
 
                 const eLbl = node("label", tr("schedule_end"));
                 eLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
                 const e = node("input"); e.type = "date"; e.value = r.endDate || r.startDate || "";
                 e.dataset.guidedCalExclEnd = String(idx);
-                e.style.cssText = "display:block;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                e.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 eLbl.append(e);
 
                 const onStart = () => {
@@ -7794,7 +8188,7 @@
                 const lb = node("input"); lb.type = "text"; lb.value = r.label || "";
                 lb.placeholder = tr("cal_exclusion_reason_ph");
                 lb.dataset.guidedCalExclLabel = String(idx);
-                lb.style.cssText = "flex:1;min-width:130px;padding:5px;border:1px solid #9ca3af;border-radius:5px;";
+                lb.style.cssText = "flex:1;min-width:130px;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 lb.addEventListener("input", () => { r.label = lb.value; updateCalPreview(); });
                 row.append(sLbl, eLbl, lb, button("×", () => { draftCal.excludedRanges.splice(idx, 1); renderEditor(); }));
                 rangeBox.append(row);
@@ -7808,13 +8202,13 @@
                 }
             });
             addExclBtn.dataset.guidedCalAddExclusion = "true";
-            addExclBtn.style.cssText = "padding:5px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+            addExclBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
             rangeBox.append(addExclBtn);
             excSec.append(rangeBox);
 
             // C. Local annual holidays (e.g. Patron Saint)
             const localBox = node("div");
-            localBox.style.cssText = "padding:8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+            localBox.style.cssText = "padding:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
             const localTitle = node("strong", tr("cal_local_holidays_title"));
             localTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
             localBox.append(localTitle);
@@ -7823,7 +8217,7 @@
                 row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:5px 0;";
                 const nm = node("input"); nm.type = "text"; nm.value = h.name || "";
                 nm.placeholder = tr("cal_local_name_ph");
-                nm.style.cssText = "flex:1;min-width:130px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                nm.style.cssText = "flex:1;min-width:130px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 nm.addEventListener("input", () => { h.name = nm.value; updateCalPreview(); });
                 const moLbl = node("label", tr("cal_month_label"));
                 moLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
@@ -7831,13 +8225,13 @@
                 for (let m = 1; m <= 12; m++) {
                     const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(h.month || 1) === m; mo.append(o);
                 }
-                mo.style.cssText = "display:block;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                mo.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 mo.addEventListener("change", () => { h.month = Number(mo.value); updateCalPreview(); });
                 moLbl.append(mo);
                 const dyLbl = node("label", tr("cal_day_label"));
                 dyLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
                 const dy = node("input"); dy.type = "number"; dy.min = "1"; dy.max = "31"; dy.value = String(h.day || 1);
-                dy.style.cssText = "display:block;width:54px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                dy.style.cssText = "display:block;width:54px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 dy.addEventListener("input", () => { h.day = Number(dy.value); updateCalPreview(); });
                 dyLbl.append(dy);
                 row.append(nm, moLbl, dyLbl, button("×", () => { draftCal.localAnnualHolidays.splice(idx, 1); renderEditor(); }));
@@ -7852,7 +8246,7 @@
                 }
             });
             addLocalBtn.dataset.guidedCalAddLocalHoliday = "true";
-            addLocalBtn.style.cssText = "padding:5px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer;font-size:12px;font-weight:600;";
+            addLocalBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
             localBox.append(addLocalBtn);
             excSec.append(localBox);
             editorDlg.append(excSec);
@@ -7860,11 +8254,11 @@
             // Special & Monthly recurrences (always visible: e.g. 2nd Monday of the month, 1st Sunday, Easter)
             const spSec = node("section");
             spSec.dataset.guidedCalSpecialSection = "true";
-            spSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            spSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
             const spHead = node("h4", "📆 " + tr("cal_special_title"));
             spHead.style.cssText = "margin:0 0 4px;";
             const spIntro = node("p", tr("cal_special_intro"));
-            spIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:#475569;";
+            spIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
             spSec.append(spHead, spIntro);
 
             const hasMonthlyRule = draftCal.specialRules.some(calIsMonthlyRule);
@@ -7877,7 +8271,7 @@
                     mwLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
                     const mwInp = node("input"); mwInp.type = "month"; mwInp.value = draftCal.monthlyWindowStart;
                     mwInp.dataset.guidedCalMonthlyStart = "true";
-                    mwInp.style.cssText = "display:block;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    mwInp.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     const onMw = () => { draftCal.monthlyWindowStart = mwInp.value; updateCalPreview(); };
                     mwInp.addEventListener("input", onMw); mwInp.addEventListener("change", onMw);
                     mwLbl.append(mwInp);
@@ -7887,7 +8281,7 @@
                     const mmInp = node("input"); mmInp.type = "number"; mmInp.min = "1"; mmInp.max = String(MAX_MONTHLY_MONTHS);
                     mmInp.value = String(draftCal.monthlyWindowMonths);
                     mmInp.dataset.guidedCalMonthlyMonths = "true";
-                    mmInp.style.cssText = "display:block;width:64px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    mmInp.style.cssText = "display:block;width:64px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     mmInp.addEventListener("input", () => { draftCal.monthlyWindowMonths = Number(mmInp.value); updateCalPreview(); });
                     mmLbl.append(mmInp);
 
@@ -7899,7 +8293,7 @@
                         } catch (_) {}
                     });
                     renInline.dataset.guidedCalRenewInline = "true";
-                    renInline.style.cssText = "padding:5px 8px;border:1px solid #d97706;border-radius:5px;background:#fffbeb;color:#92400e;cursor:pointer;font-size:11.5px;font-weight:600;";
+                    renInline.style.cssText = "padding:5px 8px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:5px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11.5px;font-weight:600;";
                     winRow.append(mwLbl, mmLbl, renInline);
                 }
                 if (hasAnnualRule) {
@@ -7907,10 +8301,10 @@
                     syLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
                     const syRow = node("div"); syRow.style.cssText = "display:flex;gap:4px;";
                     const sy1 = node("input"); sy1.type = "number"; sy1.value = String(draftCal.specialStartYear);
-                    sy1.style.cssText = "width:68px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    sy1.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     sy1.addEventListener("input", () => { draftCal.specialStartYear = Number(sy1.value); updateCalPreview(); });
                     const sy2 = node("input"); sy2.type = "number"; sy2.value = String(draftCal.specialEndYear);
-                    sy2.style.cssText = "width:68px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    sy2.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     sy2.addEventListener("input", () => { draftCal.specialEndYear = Number(sy2.value); updateCalPreview(); });
                     syRow.append(sy1, sy2); syLbl.append(syRow);
                     winRow.append(syLbl);
@@ -7919,10 +8313,10 @@
             }
             for (const [idx, rule] of draftCal.specialRules.entries()) {
                 const row = node("div");
-                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;";
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
                 const kindSel = node("select");
                 kindSel.dataset.guidedCalSpecialKind = String(idx);
-                kindSel.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                kindSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                 for (const [k, lblKey] of [
                     ["monthly_nth_weekday", "cal_special_monthly_nth"],
                     ["monthly_day", "cal_special_monthly_day"],
@@ -7936,14 +8330,14 @@
                 if (rule.kind === "monthly_nth_weekday" || rule.kind === "nth_weekday") {
                     const ordSel = node("select");
                     ordSel.dataset.guidedCalSpecialOrdinal = String(idx);
-                    ordSel.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    ordSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     for (const ord of [1, 2, 3, 4, 5, -1]) {
                         const o = node("option", ordinalLabel(ord)); o.value = String(ord); o.selected = Number(rule.ordinal) === ord; ordSel.append(o);
                     }
                     ordSel.addEventListener("change", () => { rule.ordinal = Number(ordSel.value); updateCalPreview(); });
                     const wdSel = node("select");
                     wdSel.dataset.guidedCalSpecialWeekday = String(idx);
-                    wdSel.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    wdSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     for (const wd of WEEKDAYS) {
                         const o = node("option", tr(wd)); o.value = wd; o.selected = rule.weekday === wd; wdSel.append(o);
                     }
@@ -7951,7 +8345,7 @@
                     row.append(ordSel, wdSel);
                     if (rule.kind === "nth_weekday") {
                         const moSel = node("select");
-                        moSel.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                        moSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                         for (let m = 1; m <= 12; m++) {
                             const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(rule.month || 1) === m; moSel.append(o);
                         }
@@ -7961,12 +8355,12 @@
                 } else if (rule.kind === "monthly_day") {
                     const dm = node("input"); dm.type = "number"; dm.min = "1"; dm.max = "31"; dm.value = String(rule.dayOfMonth || 1);
                     dm.dataset.guidedCalSpecialDay = String(idx);
-                    dm.style.cssText = "width:58px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    dm.style.cssText = "width:58px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     dm.addEventListener("input", () => { rule.dayOfMonth = Number(dm.value); updateCalPreview(); });
                     row.append(node("span", tr("cal_day_label") + ":"), dm);
                 } else if (rule.kind === "easter") {
                     const off = node("input"); off.type = "number"; off.min = "-60"; off.max = "60"; off.value = String(rule.offsetDays ?? 0);
-                    off.style.cssText = "width:60px;padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                    off.style.cssText = "width:60px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                     off.addEventListener("input", () => { rule.offsetDays = Number(off.value); updateCalPreview(); });
                     row.append(node("span", tr("cal_offset_days_label") + ":"), off);
                 }
@@ -7977,7 +8371,7 @@
                 if (!rule.allDay) {
                     for (const prop of ["fromTime", "toTime"]) {
                         const ti = node("input"); ti.type = "time"; ti.value = rule[prop] || (prop === "fromTime" ? "08:00" : "18:00");
-                        ti.style.cssText = "padding:4px;border:1px solid #9ca3af;border-radius:5px;";
+                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
                         ti.addEventListener("input", () => { rule[prop] = ti.value; updateCalPreview(); });
                         row.append(ti);
                     }
@@ -7995,7 +8389,7 @@
                 }
             });
             addSpBtn.dataset.guidedCalAddSpecial = "true";
-            addSpBtn.style.cssText = "padding:5px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+            addSpBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
             spBtns.append(addSpBtn);
             if (draftCal.specialRules.length > 0 && draftCal.slots.length > 0) {
                 const onlyMonthlyBtn = button(tr("cal_special_only_btn"), () => {
@@ -8003,7 +8397,7 @@
                     renderEditor();
                 });
                 onlyMonthlyBtn.dataset.guidedCalOnlySpecial = "true";
-                onlyMonthlyBtn.style.cssText = "padding:5px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;cursor:pointer;font-size:12px;font-weight:600;";
+                onlyMonthlyBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
                 spBtns.append(onlyMonthlyBtn);
             }
             spSec.append(spBtns);
@@ -8011,7 +8405,7 @@
 
             previewBox = node("div");
             previewBox.dataset.guidedCalPreview = "true";
-            previewBox.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;";
+            previewBox.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
             editorDlg.append(previewBox);
 
             const footer = node("div");
@@ -8034,7 +8428,7 @@
                 }
             });
             saveBtn.dataset.guidedCalSaveBtn = "true";
-            saveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-weight:700;";
+            saveBtn.style.cssText = "padding:7px 12px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-weight:700;";
             footer.append(saveBtn, button(tr("close"), closeEditorDlg));
             editorDlg.append(footer);
             updateCalPreview();
@@ -8067,7 +8461,7 @@
             const alertBox = node("div");
             alertBox.setAttribute("role", "alert");
             alertBox.dataset.guidedCalendarExpiryAlert = "true";
-            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;";
+            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;";
             alertBox.append(node("strong", tr("cal_expiry_title")));
             for (const al of alerts) {
                 const row = node("div");
@@ -8081,7 +8475,7 @@
                         openCalendarEditor(renewed);
                     });
                     renBtn.dataset.guidedCalRenewBtn = al.id;
-                    renBtn.style.cssText = "padding:3px 7px;border:1px solid #d97706;border-radius:5px;background:#fff;color:#92400e;cursor:pointer;font-size:11px;font-weight:600;";
+                    renBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:5px;background:var(--rmg-bg,#fff);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11px;font-weight:600;";
                     row.append(renBtn);
                 }
                 alertBox.append(row);
@@ -8090,7 +8484,7 @@
         }
         const select = node("select");
         select.dataset.guidedCalendarSelect = "true";
-        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;margin-bottom:8px;";
+        select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:8px;";
         const ph = node("option", calendars.length ? tr("cal_select_placeholder") : tr("cal_none_saved"));
         ph.value = "";
         select.append(ph);
@@ -8111,13 +8505,13 @@
         btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
         const newBtn = button(tr("cal_new_btn"), () => openCalendarEditor(null));
         newBtn.dataset.guidedCalendarNewBtn = "true";
-        newBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        newBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
 
         const selectedCal = calendars.find(c => c.id === selectedCalendarId) || null;
         const editBtn = button(tr("cal_edit_btn"), () => { if (selectedCal) openCalendarEditor(selectedCal); });
         editBtn.dataset.guidedCalendarEditBtn = "true";
         editBtn.disabled = !selectedCal;
-        editBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;cursor:pointer;font-size:12px;font-weight:600;";
+        editBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
 
         const canApplyCal = Boolean(selectedCal && context && !context.overSafe12Selection);
         const applyOnlyBtn = button(tr("cal_apply_only_btn"), () => {
@@ -8125,7 +8519,7 @@
         });
         applyOnlyBtn.dataset.guidedCalendarApplyBtn = "true";
         applyOnlyBtn.disabled = !canApplyCal;
-        applyOnlyBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+        applyOnlyBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         const rawSelPreset = selectedPresetName ? readLocalPreset(storage, selectedPresetName) : null;
         const isLinkedToSelPreset = Boolean(selectedCal && rawSelPreset && !Array.isArray(rawSelPreset) && rawSelPreset.calendarId === selectedCal.id);
@@ -8158,7 +8552,7 @@
         });
         linkBtn.dataset.guidedCalendarLinkBtn = "true";
         linkBtn.disabled = !(selectedPresetName && (selectedCal || isLinkedToSelPreset));
-        linkBtn.style.cssText = "padding:6px 9px;border:1px solid #7c3aed;border-radius:6px;background:#f5f3ff;color:#5b21b6;cursor:pointer;font-size:12px;font-weight:600;";
+        linkBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-purple-border,#7c3aed);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-purple-bg,#f5f3ff);color:var(--rmg-purple-text,#5b21b6);cursor:pointer;font-size:12px;font-weight:600;";
 
         const delBtn = button(tr("cal_delete_btn"), () => {
             if (!selectedCal) return;
@@ -8178,7 +8572,7 @@
         });
         delBtn.dataset.guidedCalendarDeleteBtn = "true";
         delBtn.disabled = !selectedCal;
-        delBtn.style.cssText = "padding:6px 9px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:12px;font-weight:600;";
+        delBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
 
         btns.append(newBtn, editBtn, applyOnlyBtn, linkBtn, delBtn);
         body.append(select, btns);
@@ -8187,7 +8581,7 @@
             msg.setAttribute("role", "status");
             msg.dataset.guidedCalendarStatus = "true";
             msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
-                (calendarStatusIsError ? "#991b1b" : "#166534") + ";";
+                (calendarStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             body.append(msg);
         }
         return wrap;
@@ -8245,7 +8639,7 @@
             }
         });
         exportBtn.dataset.guidedBackupExportBtn = "true";
-        exportBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        exportBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
 
         const fileInput = node("input");
         fileInput.type = "file";
@@ -8278,7 +8672,7 @@
 
         const importBtn = button(tr("backup_import_btn"), () => fileInput.click());
         importBtn.dataset.guidedBackupImportBtn = "true";
-        importBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+        importBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         btns.append(exportBtn, importBtn);
         body.append(btns, fileInput);
@@ -8287,7 +8681,7 @@
             msg.setAttribute("role", "status");
             msg.dataset.guidedBackupStatus = "true";
             msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
-                (backupStatusIsError ? "#991b1b" : "#166534") + ";";
+                (backupStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             body.append(msg);
         }
         return wrap;
@@ -8305,6 +8699,85 @@
     let wasReady = false;
     let wasPending = false;
     const wasPushedFingerprints = new Map();
+    let updateNotice = null; // { payload } while the one-time update notice is visible
+
+    // Remembered version: GM storage is per installed script (alpha and stable stay separate);
+    // localStorage fallback is keyed by script ID because both builds share the WME origin.
+    function readLastSeenVersion() {
+        try { if (typeof GM_getValue === "function") { const v = GM_getValue(LAST_SEEN_VERSION_KEY, ""); if (v) return String(v); } } catch (_) {}
+        try { return String(getPresetStorage()?.getItem(LAST_SEEN_VERSION_KEY + ":" + ID) || ""); } catch (_) { return ""; }
+    }
+    function writeLastSeenVersion(v) {
+        try { if (typeof GM_setValue === "function") GM_setValue(LAST_SEEN_VERSION_KEY, String(v)); } catch (_) {}
+        try { getPresetStorage()?.setItem(LAST_SEEN_VERSION_KEY + ":" + ID, String(v)); } catch (_) {}
+    }
+    function openReleaseNotes(url) {
+        const target = typeof url === "string" && url.startsWith(REPO_URL + "/") ? url : releaseNotesUrl(VERSION);
+        try {
+            const opener = typeof page?.open === "function" ? page.open.bind(page) : (typeof window !== "undefined" && typeof window.open === "function" ? window.open.bind(window) : null);
+            if (opener) opener(target, "_blank", "noopener");
+        } catch (_) {}
+    }
+    function dismissUpdateNotice() {
+        const id = updateNotice?.payload?.id;
+        updateNotice = null;
+        if (id && wasReady && typeof wasClient?.notification?.remove === "function") {
+            try { wasClient.notification.remove(id); } catch (_) {}
+        }
+        try { renderPanel(); } catch (_) {}
+    }
+    function deliverUpdateNoticeToBell() {
+        const payload = updateNotice?.payload;
+        if (!payload || !wasReady || typeof wasClient?.notification?.add !== "function") return false;
+        try { wasClient.notification.add(payload); } catch (_) { return false; }
+        if (typeof wasClient?.snackbar?.show === "function") {
+            try { wasClient.snackbar.show(payload.title); } catch (_) {}
+        }
+        return true;
+    }
+    // Called once per page load after WME Alert System had its chance to start.
+    // Drop release notices of other versions that WME Alert System may still hold from earlier sessions.
+    function pruneStaleReleaseNotices(keepId) {
+        if (!wasReady || typeof wasClient?.notification?.list !== "function" || typeof wasClient.notification.remove !== "function") return;
+        try {
+            for (const n of (wasClient.notification.list() || [])) {
+                const id = String(n?.id || "");
+                if (id.startsWith(RELEASE_NOTICE_ID_PREFIX) && id !== keepId) wasClient.notification.remove(id);
+            }
+        } catch (_) {}
+    }
+    function checkUpdateNotice() {
+        const decision = evaluateUpdateNotice(readLastSeenVersion(), VERSION, hasExistingRmData(getPresetStorage()));
+        if (decision.store) writeLastSeenVersion(VERSION);
+        const payload = decision.show ? buildUpdateNoticePayload(VERSION, decision.previous, { tr }) : null;
+        pruneStaleReleaseNotices(payload ? payload.id : RELEASE_NOTICE_ID_PREFIX + VERSION);
+        if (!payload) return false;
+        updateNotice = { payload };
+        deliverUpdateNoticeToBell();
+        try { renderPanel(); } catch (_) {}
+        return true;
+    }
+    function renderUpdateNoticeBanner() {
+        const payload = updateNotice?.payload;
+        if (!payload) return null;
+        const box = node("div");
+        box.setAttribute("role", "status");
+        box.dataset.guidedUpdateNotice = payload.id;
+        box.style.cssText = "margin:0 0 10px;padding:9px 10px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;";
+        const title = node("strong", payload.title);
+        title.style.cssText = "display:block;margin-bottom:4px;";
+        const msg = node("p", payload.message);
+        msg.style.cssText = "margin:0 0 8px;line-height:1.4;";
+        const row = node("div");
+        row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const notesBtn = button(payload.buttonText, () => { openReleaseNotes(payload.data?.url); dismissUpdateNotice(); }, "primary");
+        notesBtn.dataset.guidedUpdateNotes = "true";
+        const closeBtn = button(tr("update_dismiss_btn"), () => dismissUpdateNotice(), "secondary");
+        closeBtn.dataset.guidedUpdateDismiss = "true";
+        row.append(notesBtn, closeBtn);
+        box.append(title, msg, row);
+        return box;
+    }
 
     function showNotifierFeedback(msg, isError = false) {
         notifierFeedback = msg || "";
@@ -8336,6 +8809,12 @@
                     const itemId = notification?.data?.itemId || notification?.id;
                     const found = getCurrentNotificationItems().find(i => i.id === itemId);
                     if (found) handleNotificationUpdateAction(found, 0).catch(() => {});
+                });
+            }
+            if (typeof client.notification.onAction === "function") {
+                client.notification.onAction(WAS_RELEASE_ACTION, notification => {
+                    openReleaseNotes(notification?.data?.url);
+                    dismissUpdateNotice();
                 });
             }
             wasClient = client;
@@ -8742,6 +9221,7 @@
             document.body.append(notifierEl);
         }
         syncGuidedTheme(notifierEl);
+        positionNotifier(notifierEl);
         notifierEl.replaceChildren();
         const hasExpired = items.some(i => i.expired);
 
@@ -8765,16 +9245,16 @@
         const head = node("div");
         head.className = "rmg-notifier-head";
         const headTitle = node("strong", "🔔 " + tr("notif_card_title") + " (" + items.length + ")");
-        headTitle.style.cssText = "font-size:13px;color:" + (hasExpired ? "#991b1b" : "#92400e") + ";";
+        headTitle.style.cssText = "font-size:13px;color:" + (hasExpired ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-warn-text,#92400e)") + ";";
         const headBtns = node("div");
         headBtns.style.cssText = "display:flex;gap:4px;align-items:center;";
         if (notifierMode === "card") {
             const openBtn = button(tr("notif_open_btn"), () => {
                 notifierMode = "expanded";
                 renderNotificationCenter();
-            });
+            }, "primary");
             openBtn.dataset.guidedNotifOpen = "true";
-            openBtn.style.cssText = "padding:3px 8px;border:1px solid #2563eb;border-radius:6px;background:#2563eb;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
+            openBtn.style.cssText = "padding:3px 8px;border:1px solid var(--rmg-accent,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);font-size:11.5px;font-weight:700;cursor:pointer;";
             headBtns.append(openBtn);
         }
         const minBtn = button("—", () => {
@@ -8783,14 +9263,14 @@
         });
         minBtn.title = tr("notif_minimize_btn");
         minBtn.dataset.guidedNotifMin = "true";
-        minBtn.style.cssText = "padding:2px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;";
+        minBtn.style.cssText = "padding:2px 7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);font-size:12px;font-weight:700;cursor:pointer;";
         const closeBtn = button("✕", () => {
             notifierDismissed = true;
             renderNotificationCenter();
         });
         closeBtn.title = tr("notif_dismiss_btn");
         closeBtn.dataset.guidedNotifDismiss = "true";
-        closeBtn.style.cssText = "padding:2px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;";
+        closeBtn.style.cssText = "padding:2px 7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);font-size:12px;font-weight:700;cursor:pointer;";
         headBtns.append(minBtn, closeBtn);
         head.append(headTitle, headBtns);
         card.append(head);
@@ -8805,14 +9285,14 @@
             preview.style.cssText = "padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;";
             const typeTag = tr(first.kind === "CALENDAR" ? "notif_type_calendar" : "notif_type_restriction");
             const txt = node("span", typeTag + ": " + first.title + " · " + fmtDue(first));
-            txt.style.cssText = "color:#334155;font-weight:600;";
+            txt.style.cssText = "color:var(--rmg-text-secondary,#334155);font-weight:600;";
             const quickUpd = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
                 notifierMode = "expanded";
                 handleNotificationUpdateAction(first, 0).catch(() => {});
             }), "tip_notif_update");
             quickUpd.dataset.guidedNotifUpdate = first.id;
             quickUpd.disabled = notifierBusy;
-            quickUpd.style.cssText = "padding:4px 9px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;";
+            quickUpd.style.cssText = "padding:4px 9px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;";
             preview.append(txt, quickUpd);
             card.append(preview);
         } else {
@@ -8827,9 +9307,9 @@
                         (item.totalZones > 1 ? (" (" + item.totalZones + " " + tr("notif_zone_label").toLowerCase() + ")") : ""))
                     : "";
                 const l1 = node("p", fmtDue(item) + " · " + item.date + " · " + typeTag);
-                l1.style.cssText = "margin:0;font-size:11.5px;font-weight:700;color:" + (item.expired ? "#991b1b" : "#92400e") + ";";
+                l1.style.cssText = "margin:0;font-size:11.5px;font-weight:700;color:" + (item.expired ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-warn-text,#92400e)") + ";";
                 const l2 = node("p", item.title + (item.subtitle ? " · " + item.subtitle : "") + segMeta);
-                l2.style.cssText = "margin:2px 0 6px;font-size:12px;color:#1e293b;font-weight:600;";
+                l2.style.cssText = "margin:2px 0 6px;font-size:12px;color:var(--rmg-text,#1e293b);font-weight:600;";
                 const rBtns = node("div");
                 rBtns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
                 const updBtn = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
@@ -8837,7 +9317,7 @@
                 }), "tip_notif_update");
                 updBtn.dataset.guidedNotifUpdate = item.id;
                 updBtn.disabled = notifierBusy;
-                updBtn.style.cssText = "padding:4px 10px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
+                updBtn.style.cssText = "padding:4px 10px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
                 rBtns.append(updBtn);
                 if (item.kind === "RESTRICTION") {
                     const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
@@ -8852,7 +9332,7 @@
                         if (readExpiryConfig(storage).sheetUrl) await syncExpirySheet("sync", true);
                     });
                     doneBtn.dataset.guidedNotifDone = item.id;
-                    doneBtn.style.cssText = "padding:4px 8px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#334155;font-size:11.5px;font-weight:600;cursor:pointer;";
+                    doneBtn.style.cssText = "padding:4px 8px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);font-size:11.5px;font-weight:600;cursor:pointer;";
                     rBtns.append(doneBtn);
                 }
                 row.append(l1, l2, rBtns);
@@ -8865,8 +9345,8 @@
             const fb = node("p", notifierFeedback);
             fb.setAttribute("role", "status");
             fb.dataset.guidedNotifStatus = "true";
-            fb.style.cssText = "margin:0;padding:6px 12px;border-top:1px solid #e2e8f0;font-size:11.5px;font-weight:600;color:" +
-                (notifierFeedbackIsError ? "#991b1b" : "#1d4ed8") + ";background:#f8fafc;";
+            fb.style.cssText = "margin:0;padding:6px 12px;border-top:1px solid var(--rmg-border,#e2e8f0);font-size:11.5px;font-weight:600;color:" +
+                (notifierFeedbackIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-link,#1d4ed8)") + ";background:var(--rmg-surface,#f8fafc);";
             card.append(fb);
         }
         notifierEl.append(card);
@@ -8911,10 +9391,10 @@
         const title = node("h3", tr("exp_setup_title"));
         title.style.cssText = "margin:0 0 8px;";
         const intro = node("p", tr("exp_setup_intro"));
-        intro.style.cssText = "margin:0 0 8px;color:#334155;";
+        intro.style.cssText = "margin:0 0 8px;color:var(--rmg-text-secondary,#334155);";
 
         const stepsList = node("div");
-        stepsList.style.cssText = "padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;margin-bottom:10px;font-size:12px;";
+        stepsList.style.cssText = "padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);margin-bottom:10px;font-size:12px;";
         for (const key of ["exp_setup_step1","exp_setup_step2","exp_setup_step3","exp_setup_step4"]) {
             const p = node("p", tr(key));
             p.style.cssText = "margin:3px 0;";
@@ -8927,12 +9407,12 @@
         tokenIn.type = "text";
         tokenIn.value = currentToken;
         tokenIn.dataset.guidedExpToken = "true";
-        tokenIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:12px monospace;";
+        tokenIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px 8px;margin-top:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);font:12px monospace;";
         tokenLbl.append(tokenIn);
 
         const copyStatus = node("p", "");
         copyStatus.setAttribute("role", "status");
-        copyStatus.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:#166534;";
+        copyStatus.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:var(--rmg-ok-text,#166534);";
 
         const copyBtn = button("📋 " + tr("exp_copy_script_btn"), async () => {
             const code = generateAppsScriptTemplate(tokenIn.value.trim());
@@ -8948,7 +9428,7 @@
             }
         });
         copyBtn.dataset.guidedExpCopyBtn = "true";
-        copyBtn.style.cssText = "margin-top:8px;padding:7px 11px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:700;";
+        copyBtn.style.cssText = "margin-top:8px;padding:7px 11px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:700;";
 
         const urlLbl = node("label", tr("exp_url_label"));
         urlLbl.style.cssText = "display:block;font-weight:600;margin-top:10px;";
@@ -8957,7 +9437,7 @@
         urlIn.value = cfg.sheetUrl || "";
         urlIn.placeholder = tr("exp_url_placeholder");
         urlIn.dataset.guidedExpUrl = "true";
-        urlIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:7px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:inherit;";
+        urlIn.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:7px 8px;margin-top:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);font:inherit;";
         urlLbl.append(urlIn);
 
         const daysLbl = node("label", tr("exp_warn_days_label"));
@@ -8968,7 +9448,7 @@
         daysIn.max = "180";
         daysIn.value = String(cfg.warnDays);
         daysIn.dataset.guidedExpWarnDays = "true";
-        daysIn.style.cssText = "display:block;width:110px;padding:6px 8px;margin-top:4px;border:1px solid #9ca3af;border-radius:6px;font:inherit;";
+        daysIn.style.cssText = "display:block;width:110px;padding:6px 8px;margin-top:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);font:inherit;";
         daysLbl.append(daysIn);
 
         const modalStatus = node("p", "");
@@ -8984,12 +9464,12 @@
             const token = tokenIn.value.trim();
             const warnDays = Number(daysIn.value) || EXPIRY_WARNING_DAYS;
             if (!isValidExpirySheetUrl(url)) {
-                modalStatus.style.color = "#991b1b";
+                modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
                 modalStatus.textContent = tr("exp_invalid_sheet_url");
                 return;
             }
             testSaveBtn.disabled = true;
-            modalStatus.style.color = "#1e3a8a";
+            modalStatus.style.color = "var(--rmg-link,#1e3a8a)";
             modalStatus.textContent = "…";
             try {
                 const local = readExpiryEntries(storage);
@@ -9003,20 +9483,20 @@
                 renderPanel();
                 dialog.close();
             } catch (err) {
-                modalStatus.style.color = "#991b1b";
+                modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
                 modalStatus.textContent = tr(err?.message || "exp_network_error");
             } finally {
                 testSaveBtn.disabled = false;
             }
         });
         testSaveBtn.dataset.guidedExpTestSaveBtn = "true";
-        testSaveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
+        testSaveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
 
         const saveOnlyBtn = button(tr("exp_save_settings_btn"), () => {
             const warnDays = Number(daysIn.value) || EXPIRY_WARNING_DAYS;
             const url = urlIn.value.trim();
             if (url && !isValidExpirySheetUrl(url)) {
-                modalStatus.style.color = "#991b1b";
+                modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
                 modalStatus.textContent = tr("exp_invalid_sheet_url");
                 return;
             }
@@ -9031,7 +9511,7 @@
             dialog.close();
         });
         saveOnlyBtn.dataset.guidedExpSaveOnlyBtn = "true";
-        saveOnlyBtn.style.cssText = "padding:7px 12px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer;font-weight:600;";
+        saveOnlyBtn.style.cssText = "padding:7px 12px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#1e293b);cursor:pointer;font-weight:600;";
 
         footer.append(testSaveBtn, saveOnlyBtn);
         if (cfg.sheetUrl) {
@@ -9044,7 +9524,7 @@
                 dialog.close();
             });
             disconnectBtn.dataset.guidedExpDisconnectBtn = "true";
-            disconnectBtn.style.cssText = "padding:7px 11px;border:1px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;cursor:pointer;font-weight:600;";
+            disconnectBtn.style.cssText = "padding:7px 11px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-weight:600;";
             footer.append(disconnectBtn);
         }
         footer.append(button(tr("close"), () => dialog.close()));
@@ -9073,7 +9553,7 @@
             infoTipBadge("tip_exp_section")
         );
         const caret = node("span", "▾");
-        caret.style.cssText = "font-size:11px;color:#64748b;";
+        caret.style.cssText = "font-size:11px;color:var(--rmg-muted,#64748b);";
         sum.append(titleLeft, caret);
         const body = node("div");
         body.className = "rmg-accordion-body";
@@ -9089,13 +9569,13 @@
             const alertBox = node("div");
             alertBox.setAttribute("role", "alert");
             alertBox.dataset.guidedExpiryAlerts = "true";
-            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;";
+            alertBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;";
             const at = node("strong", tr("exp_alert_title") + " (" + alerts.length + ")");
             at.style.display = "block";
             alertBox.append(at);
             for (const al of alerts) {
                 const row = node("div");
-                row.style.cssText = "margin-top:6px;padding-top:6px;border-top:1px solid #fde68a;";
+                row.style.cssText = "margin-top:6px;padding-top:6px;border-top:1px solid var(--rmg-warn-border,#fde68a);";
                 const badgeText = al.expired
                     ? tr("exp_expired_badge")
                     : (al.daysLeft === 0 ? tr("exp_due_today") : tr("exp_due_days").replace("{n}", String(al.daysLeft)));
@@ -9103,7 +9583,7 @@
                     badgeText + " · " + al.date +
                     (al.entry.streetCity ? " · " + al.entry.streetCity : " · #" + al.entry.segmentId) +
                     (al.entry.note ? " (" + al.entry.note + ")" : ""));
-                line.style.cssText = "margin:0 0 4px;font-weight:600;color:" + (al.expired ? "#991b1b" : "#92400e") + ";";
+                line.style.cssText = "margin:0 0 4px;font-weight:600;color:" + (al.expired ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-warn-text,#92400e)") + ";";
                 const rBtns = node("div");
                 rBtns.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
                 const updBtn = attachTooltip(button("🔄 " + tr("notif_update_btn"), () => {
@@ -9125,7 +9605,7 @@
                 updBtn.style.cssText = "padding:3px 7px;border:1px solid #15803d;border-radius:5px;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;font-weight:700;";
                 const gotoBtn = button("📍 " + tr("exp_goto_btn"), () => navigateToExpiryEntry(al.entry));
                 gotoBtn.dataset.guidedExpGotoBtn = al.entry.entryId;
-                gotoBtn.style.cssText = "padding:3px 7px;border:1px solid #2563eb;border-radius:5px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:11px;font-weight:600;";
+                gotoBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:5px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:11px;font-weight:600;";
                 const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
                     markExpiryEntryDone(storage, al.entry.entryId);
                     updateTabBadge();
@@ -9133,14 +9613,14 @@
                     if (cfg.sheetUrl) await syncExpirySheet("sync", true);
                 });
                 doneBtn.dataset.guidedExpDoneBtn = al.entry.entryId;
-                doneBtn.style.cssText = "padding:3px 7px;border:1px solid #15803d;border-radius:5px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:11px;font-weight:600;";
+                doneBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:5px;background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:11px;font-weight:600;";
                 const delBtn = button("🗑️", () => {
                     deleteExpiryEntry(storage, al.entry.entryId);
                     updateTabBadge();
                     renderPanel();
                 });
                 delBtn.dataset.guidedExpDelBtn = al.entry.entryId;
-                delBtn.style.cssText = "padding:3px 7px;border:1px solid #dc2626;border-radius:5px;background:#fef2f2;color:#991b1b;cursor:pointer;font-size:11px;";
+                delBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:5px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:11px;";
                 rBtns.append(updBtn, gotoBtn, doneBtn, delBtn);
                 row.append(line, rBtns);
                 alertBox.append(row);
@@ -9152,7 +9632,7 @@
         if (pending.length) {
             const pBox = node("div");
             pBox.dataset.guidedExpiryPending = "true";
-            pBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;";
+            pBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-info-border,#93c5fd);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;";
             const pt = node("strong", tr("exp_pending_title") + " (" + pending.length + ")");
             pt.style.display = "block";
             const ph = node("p", tr("exp_pending_hint"));
@@ -9167,7 +9647,7 @@
                     updateTabBadge();
                     renderPanel();
                 });
-                rmBtn.style.cssText = "padding:2px 6px;border:1px solid #dc2626;border-radius:4px;background:#fff;color:#991b1b;cursor:pointer;font-size:11px;";
+                rmBtn.style.cssText = "padding:2px 6px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:4px;background:var(--rmg-bg,#fff);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:11px;";
                 pr.append(rmBtn);
                 pBox.append(pr);
             }
@@ -9175,7 +9655,7 @@
         }
 
         const sheetStatus = node("p", cfg.sheetUrl ? ("✓ " + tr("exp_sheet_linked")) : tr("exp_sheet_not_linked"));
-        sheetStatus.style.cssText = "margin:0 0 7px;font-size:11.5px;color:" + (cfg.sheetUrl ? "#166534" : "#475569") + ";font-weight:600;";
+        sheetStatus.style.cssText = "margin:0 0 7px;font-size:11.5px;color:" + (cfg.sheetUrl ? "var(--rmg-ok-text,#166534)" : "var(--rmg-muted,#475569)") + ";font-weight:600;";
         body.append(sheetStatus);
 
         const btnRow = node("div");
@@ -9201,17 +9681,17 @@
         }), "tip_exp_track_seg");
         trackBtn.dataset.guidedExpTrackBtn = "true";
         trackBtn.disabled = !context || context.overSafe12Selection;
-        trackBtn.style.cssText = "padding:6px 9px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+        trackBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
 
         const setupBtn = attachTooltip(button("📊 " + tr("exp_setup_btn"), openExpirySheetSetupDialog), "tip_exp_setup");
         setupBtn.dataset.guidedExpSetupBtn = "true";
-        setupBtn.style.cssText = "padding:6px 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer;font-size:12px;font-weight:600;";
+        setupBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
         btnRow.append(trackBtn, setupBtn);
 
         if (cfg.sheetUrl) {
             const syncBtn = attachTooltip(button("🔄 " + tr("exp_sync_btn"), () => syncExpirySheet("sync", false)), "tip_exp_sync");
             syncBtn.dataset.guidedExpSyncBtn = "true";
-            syncBtn.style.cssText = "padding:6px 9px;border:1px solid #15803d;border-radius:6px;background:#f0fdf4;color:#166534;cursor:pointer;font-size:12px;font-weight:600;";
+            syncBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
             btnRow.append(syncBtn);
         }
         const refreshNotifBtn = button(tr("expiry_refresh_notif_btn"), () => {
@@ -9224,7 +9704,7 @@
             renderPanel();
         });
         refreshNotifBtn.dataset.guidedRefreshNotifs = "true";
-        refreshNotifBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border,#94a3b8);border-radius:6px;background:var(--rmg-surface-alt,#f8fafc);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
+        refreshNotifBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border,#94a3b8);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-surface-alt,#f8fafc);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
         btnRow.append(refreshNotifBtn);
         body.append(btnRow);
 
@@ -9232,7 +9712,7 @@
             const allList = node("details");
             allList.style.cssText = "margin-top:8px;font-size:12px;";
             const allSum = node("summary", tr("exp_all_list") + " (" + entries.length + ")");
-            allSum.style.cssText = "cursor:pointer;font-weight:600;color:#334155;";
+            allSum.style.cssText = "cursor:pointer;font-weight:600;color:var(--rmg-text-secondary,#334155);";
             allList.append(allSum);
             for (const item of entries) {
                 const p = node("p",
@@ -9240,13 +9720,13 @@
                     (item.streetCity || "#" + item.segmentId) + " · " +
                     (item.status === "DONE" ? tr("exp_status_done") :
                      item.status === "PENDING_SAVE" ? tr("exp_pending_title") : tr("exp_status_active")));
-                p.style.cssText = "margin:4px 0 0 8px;color:#475569;font-size:11.5px;";
+                p.style.cssText = "margin:4px 0 0 8px;color:var(--rmg-muted,#475569);font-size:11.5px;";
                 allList.append(p);
             }
             body.append(allList);
         } else {
             const emptyP = node("p", tr("exp_none"));
-            emptyP.style.cssText = "margin:6px 0 0;font-size:11.5px;color:#64748b;";
+            emptyP.style.cssText = "margin:6px 0 0;font-size:11.5px;color:var(--rmg-muted,#64748b);";
             body.append(emptyP);
         }
 
@@ -9255,7 +9735,7 @@
             msg.setAttribute("role", "status");
             msg.dataset.guidedExpiryStatus = "true";
             msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
-                (expiryStatusIsError ? "#991b1b" : "#166534") + ";";
+                (expiryStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             body.append(msg);
         }
         return wrap;
@@ -9269,12 +9749,14 @@
         const header = node("h3", "Restriction Manager " + VERSION);
         header.style.cssText = "margin:0 0 6px;";
         root.replaceChildren(header);
+        const updateBanner = renderUpdateNoticeBanner();
+        if (updateBanner) root.append(updateBanner);
         if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
             box.dataset.guidedOverSafe12="true";
-            box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid #d97706;border-radius:8px;background:#fffbeb;color:#78350f;font-weight:600;";
+            box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;";
             box.append(
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
@@ -9291,7 +9773,7 @@
                 " · "+tr("country")+": "+countryText+" · "+tr("observed")+": "+totalExisting));
             if (context.multiCountryMismatch) {
                 const warn=node("p",tr("multi_country_mismatch"));
-                warn.style.cssText="margin:6px 0;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;";
+                warn.style.cssText="margin:6px 0;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;";
                 root.append(warn);
             }
             const commonDirs=availableDirectionsForSegments(segs);
@@ -9299,7 +9781,7 @@
                 const dirWarn=node("p",tr("multi_no_common_direction"));
                 dirWarn.setAttribute("role","alert");
                 dirWarn.dataset.guidedNoCommonDir="true";
-                dirWarn.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;font-weight:600;font-size:12px;";
+                dirWarn.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;font-size:12px;";
                 root.append(dirWarn);
             }
             const existingAlert=renderMultiExistingAlert(segs);
@@ -9368,8 +9850,8 @@
         heading.style.cssText="margin:0 0 8px;";
         container.append(heading);
         if(!gate.allowed){
-            container.style.cssText="margin-top:12px;padding:10px 12px;border:1px solid #d97706;"+
-                "border-radius:8px;background:#fffbeb;color:#78350f;";
+            container.style.cssText="margin-top:12px;padding:10px 12px;border:1px solid var(--rmg-warn-border,#d97706);"+
+                "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
             container.append(node("p",tr("write_blocked_intro")));
             const list=node("ul");
             list.style.cssText="padding-left:20px;margin:6px 0;";
@@ -9377,13 +9859,13 @@
             container.append(list);
             return;
         }
-        container.style.cssText="margin-top:12px;padding:12px;border:2px solid #16a34a;"+
-            "border-radius:8px;background:#f0fdf4;color:#14532d;";
+        container.style.cssText="margin-top:12px;padding:12px;border:2px solid var(--rmg-ok-border,#16a34a);"+
+            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#14532d);";
         container.append(node("p",tr("write_ready_intro")));
         if(gate.usesInternalMotorPreservation){
             const motoNote=node("p",tr("motor_preserve_notice"));
             motoNote.dataset.guidedMotorPreserveNotice="true";
-            motoNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+            motoNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
             container.append(motoNote);
         }
         const confirmLabel=node("label");
@@ -9416,7 +9898,7 @@
                 );
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
-                okBox.style.cssText="padding:10px;border:2px solid #15803d;border-radius:6px;background:#dcfce7;color:#14532d;";
+                okBox.style.cssText="padding:10px;border:2px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-ok-bg-strong,#dcfce7);color:var(--rmg-ok-text,#14532d);";
                 const okTitle=node("strong",tr("write_success_title"));
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("write_success_body")));
@@ -9432,7 +9914,7 @@
                 const warnBox=node("div");
                 warnBox.dataset.guidedWriteOutcome="ABORTED";
                 warnBox.setAttribute("role","alert");
-                warnBox.style.cssText="padding:10px;border:2px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-weight:600;";
+                warnBox.style.cssText="padding:10px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;";
                 warnBox.append(node("p",tr("write_aborted")+": "+tr(outcome.reason)));
                 statusBox.replaceChildren(warnBox);
                 refresh().catch(()=>{});
@@ -9441,14 +9923,14 @@
             const errBox=node("div");
             errBox.dataset.guidedWriteOutcome=outcome.status;
             errBox.setAttribute("role","alert");
-            errBox.style.cssText="padding:10px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;font-weight:600;";
+            errBox.style.cssText="padding:10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;";
             errBox.append(node("p",tr(outcome.status==="ROLLED_BACK"?"write_rolled_back":"write_manual_undo")));
             statusBox.replaceChildren(errBox);
             refresh().catch(()=>{});
         });
         applyBtn.dataset.guidedApplyBtn="true";
         applyBtn.disabled=true;
-        applyBtn.style.cssText="padding:9px 14px;border:1px solid #15803d;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
+        applyBtn.style.cssText="padding:9px 14px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
         confirm.addEventListener("change",()=>{
             if(!applied)applyBtn.disabled=!confirm.checked;
         });
@@ -9463,8 +9945,8 @@
         heading.style.cssText="margin:0 0 8px;";
         container.append(heading);
         if(!gate.allowed){
-            container.style.cssText="margin-top:12px;padding:10px 12px;border:1px solid #d97706;"+
-                "border-radius:8px;background:#fffbeb;color:#78350f;";
+            container.style.cssText="margin-top:12px;padding:10px 12px;border:1px solid var(--rmg-warn-border,#d97706);"+
+                "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
             container.append(node("p",tr("write_blocked_intro")));
             const list=node("ul");
             list.style.cssText="padding-left:20px;margin:6px 0;";
@@ -9472,13 +9954,13 @@
             container.append(list);
             return;
         }
-        container.style.cssText="margin-top:12px;padding:12px;border:2px solid #16a34a;"+
-            "border-radius:8px;background:#f0fdf4;color:#14532d;";
+        container.style.cssText="margin-top:12px;padding:12px;border:2px solid var(--rmg-ok-border,#16a34a);"+
+            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#14532d);";
         container.append(node("p",tr("write_ready_intro")));
         if(gate.usesInternalMotorPreservation){
             const motoNote=node("p",tr("motor_preserve_notice"));
             motoNote.dataset.guidedMotorPreserveNotice="true";
-            motoNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+            motoNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
             container.append(motoNote);
         }
         const confirmLabel=node("label");
@@ -9517,7 +9999,7 @@
                 const recorded=recordPendingExpiriesForSegments(segmentEntries,bySegId,{status:"PENDING_SAVE",calendarName});
                 const okBox=node("div");
                 okBox.dataset.guidedWriteOutcome="APPLIED_PENDING";
-                okBox.style.cssText="padding:10px;border:2px solid #15803d;border-radius:6px;background:#dcfce7;color:#14532d;";
+                okBox.style.cssText="padding:10px;border:2px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-ok-bg-strong,#dcfce7);color:var(--rmg-ok-text,#14532d);";
                 const okTitle=node("strong",tr("multi_write_success_title")+" ("+outcome.appliedCount+")");
                 okTitle.style.display="block";
                 okBox.append(okTitle,node("p",tr("multi_write_success_body")));
@@ -9533,7 +10015,7 @@
                 const warnBox=node("div");
                 warnBox.dataset.guidedWriteOutcome="ABORTED";
                 warnBox.setAttribute("role","alert");
-                warnBox.style.cssText="padding:10px;border:2px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-weight:600;";
+                warnBox.style.cssText="padding:10px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;";
                 warnBox.append(node("p",tr("write_aborted")+": "+tr(outcome.reason)));
                 statusBox.replaceChildren(warnBox);
                 refresh().catch(()=>{});
@@ -9542,7 +10024,7 @@
             const errBox=node("div");
             errBox.dataset.guidedWriteOutcome=outcome.status;
             errBox.setAttribute("role","alert");
-            errBox.style.cssText="padding:10px;border:2px solid #dc2626;border-radius:6px;background:#fef2f2;color:#991b1b;font-weight:600;";
+            errBox.style.cssText="padding:10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;";
             errBox.append(node("p",tr(outcome.status==="ROLLED_BACK_ALL"?
                 "multi_write_rolled_back_all":"multi_write_partial_manual_undo")));
             statusBox.replaceChildren(errBox);
@@ -9600,7 +10082,7 @@
         }
         const planBox=node("div");
         planBox.dataset.guidedDeletePlan="true";
-        planBox.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;background:var(--rmg-surface,#fff);";
+        planBox.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#fff);";
         const applyBox=node("section");
         const initialEngineChecks=autoEngineChecksForSegment(current.segment,targetIndex);
         const renderDeletePlan=(engineChecks=initialEngineChecks)=>{
@@ -9610,7 +10092,7 @@
             });
             const summaryLine=node("p",tr(plan.status==="CANDIDATE_COMPLETE"?"delete_plan_complete":"plan_blocked"));
             summaryLine.style.cssText="font-weight:600;color:"+
-                (plan.status==="CANDIDATE_COMPLETE"?"#17603c":"#991b1b")+";";
+                (plan.status==="CANDIDATE_COMPLETE"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
             planBox.append(summaryLine);
             if(Array.isArray(plan.retained)&&plan.retained.length){
                 const list=node("ul");
@@ -9625,7 +10107,7 @@
             }
             if(plan.status!=="CANDIDATE_COMPLETE"&&plan.blockers.length){
                 const reasons=node("ul");
-                reasons.style.cssText="padding-left:20px;margin:6px 0;color:#991b1b;";
+                reasons.style.cssText="padding-left:20px;margin:6px 0;color:var(--rmg-err-text,#991b1b);";
                 for(const reason of plan.blockers)reasons.append(node("li",tr(reason)));
                 planBox.append(reasons);
             }
@@ -9640,7 +10122,7 @@
             });
         };
         const removing=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
-        removing.style.cssText="padding:8px 10px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#991b1b;font-weight:700;";
+        removing.style.cssText="padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:700;";
         const otherIndices=(current.segment.restrictions||[]).map((_,i)=>i+1).filter(i=>i!==targetIndex);
         const remainingNote=node("p",otherIndices.length?
             tr("delete_preview_remaining")+": "+otherIndices.map(i=>tr("existing_rule")+" "+i).join(", "):
@@ -9703,7 +10185,7 @@
         };
         const summaryBox=node("div");
         summaryBox.dataset.guidedMultiDeleteSummary="true";
-        summaryBox.style.cssText="margin:10px 0;padding:10px 12px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;color:#991b1b;";
+        summaryBox.style.cssText="margin:10px 0;padding:10px 12px;border:1px solid var(--rmg-err-border,#fca5a5);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);";
         summaryBox.append(
             node("p",tr("multi_delete_summary_removed")+": "+batchPlan.totalRemoved),
             node("p",tr("multi_delete_summary_kept")+": "+batchPlan.totalKept)
@@ -9730,7 +10212,7 @@
         }else{
             const emptyP=node("p",tr("multi_delete_none_editable"));
             emptyP.setAttribute("role","alert");
-            emptyP.style.cssText="color:#92400e;font-weight:600;";
+            emptyP.style.cssText="color:var(--rmg-warn-text,#92400e);font-weight:600;";
             applyBox.append(emptyP);
         }
         const footer=node("div");
@@ -9866,14 +10348,14 @@
         const wizardNextZoneOpts=typeof opts.onNextZone==="function"?{
             onAppliedPending:okBox=>{
                 const nextWrap=node("div");
-                nextWrap.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid #86efac;";
+                nextWrap.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid var(--rmg-ok-border,#86efac);";
                 nextWrap.append(node("p",tr("notif_next_zone_prompt")+(opts.nextZoneLabel?" "+opts.nextZoneLabel:"")));
                 const nextBtn=button("▶ "+tr("notif_next_zone_btn")+(opts.nextZoneLabel?" ("+opts.nextZoneLabel+")":""),()=>{
                     dialog.close();
                     opts.onNextZone();
                 });
                 nextBtn.dataset.guidedNextZoneBtn="true";
-                nextBtn.style.cssText="padding:7px 12px;border:1px solid #1d4ed8;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-weight:700;";
+                nextBtn.style.cssText="padding:7px 12px;border:1px solid var(--rmg-accent,#1d4ed8);border-radius:6px;background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);cursor:pointer;font-weight:700;";
                 nextWrap.append(nextBtn);
                 okBox.append(nextWrap);
             }
@@ -9906,10 +10388,12 @@
                 if (colors) {
                     const selected=input.checked;
                     label.dataset.restrictionType=k;
+                    const kindVar={BLOCKED:"red",ALLOWED:"green",TOLL:"blue"}[k]||"blue";
+                    label.dataset.rmgKind=kindVar;
                     label.style.cssText="display:flex;align-items:center;gap:9px;margin:6px 0;padding:10px 12px;"+
-                        "border:2px solid "+(selected?colors.border:"transparent")+";border-radius:8px;"+
-                        "background:"+(selected?colors.active:colors.background)+";"+
-                        "font-weight:600;cursor:pointer;";
+                        "border:2px solid "+(selected?"var(--rmg-kind-"+kindVar+"-border,"+colors.border+")":"transparent")+";border-radius:var(--rmg-panel-radius,8px);"+
+                        "background:"+(selected?"var(--rmg-kind-"+kindVar+"-active,"+colors.active+")":"var(--rmg-kind-"+kindVar+"-bg,"+colors.background+")")+";"+
+                        "color:var(--rmg-kind-"+kindVar+"-text,#1e293b);font-weight:600;cursor:pointer;";
                     input.style.accentColor=colors.border;
                     input.style.margin="0";
                     input.style.flexShrink="0";
@@ -9958,7 +10442,7 @@
             if(savedFrames){
                 const badge=node("p",tr("cal_step7_using_note"));
                 badge.dataset.guidedSavedCalSummary="true";
-                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:#2563eb;";
+                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:var(--rmg-link,#2563eb);";
                 target.append(badge);
                 for(const frame of savedFrames){
                     const fp=node("p",formatCalendarFrameLine(frame));
@@ -9972,7 +10456,7 @@
                 const entries=normalizeDirectionalSchedules(draft,redSchedule,split);
                 const badge=node("p",tr("schedule_split_summary_badge"));
                 badge.dataset.guidedSplitSummary="true";
-                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:#2563eb;";
+                badge.style.cssText="margin:2px 0 4px;font-weight:600;color:var(--rmg-link,#2563eb);";
                 target.append(badge);
                 for(const entry of entries){
                     const sub=node("p",tr(entry.direction==="FWD"?"schedule_split_fwd":"schedule_split_rev"));
@@ -10034,13 +10518,13 @@
                     return details;
                 }
                 const summaryLine=node("p",tr(batchPlan.status==="CANDIDATE_COMPLETE"?"plan_complete":"plan_blocked"));
-                summaryLine.style.cssText="font-weight:600;color:"+(batchPlan.status==="CANDIDATE_COMPLETE"?"#17603c":"#991b1b")+";";
+                summaryLine.style.cssText="font-weight:600;color:"+(batchPlan.status==="CANDIDATE_COMPLETE"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
                 planBox.append(summaryLine);
                 if(batchPlan.safe12){
                     const budgetLine=node("p",tr("budget_total")+": "+
                         batchPlan.safe12.restrictions+" / "+batchPlan.safe12.timeFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")");
                     budgetLine.dataset.guidedMultiSafe12="true";
-                    budgetLine.style.cssText="font-weight:700;color:"+(batchPlan.safe12.overLimit?"#991b1b":"#166534")+";";
+                    budgetLine.style.cssText="font-weight:700;color:"+(batchPlan.safe12.overLimit?"var(--rmg-err-text,#991b1b)":"var(--rmg-ok-text,#166534)")+";";
                     planBox.append(budgetLine);
                 }
                 const segList=node("ul");
@@ -10053,7 +10537,7 @@
                         tr("multi_segment_ready")+" (+"+addedCount+", "+tr("before_after_retained")+": "+retainedCount+")":
                         tr("multi_segment_blocked")+": "+sp.plan.blockers.map(tr).join("; ");
                     const li=node("li",tr("multi_segment_label")+" #"+sp.segmentId+" · "+detail);
-                    li.style.color=ok?"#166534":"#991b1b";
+                    li.style.color=ok?"var(--rmg-ok-text,#166534)":"var(--rmg-err-text,#991b1b)";
                     segList.append(li);
                 }
                 planBox.append(segList);
@@ -10124,11 +10608,11 @@
                 }
                 const summaryLine=node("p",tr(plan.status==="CANDIDATE_COMPLETE"?"plan_complete":"plan_blocked"));
                 summaryLine.style.cssText="font-weight:600;color:"+
-                    (plan.status==="CANDIDATE_COMPLETE"?"#17603c":"#991b1b")+";";
+                    (plan.status==="CANDIDATE_COMPLETE"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
                 planBox.append(summaryLine);
                 if(targetIndex!==null){
                     const removedLine=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
-                    removedLine.style.cssText="margin:5px 0;color:#991b1b;font-weight:600;";
+                    removedLine.style.cssText="margin:5px 0;color:var(--rmg-err-text,#991b1b);font-weight:600;";
                     planBox.append(removedLine);
                 }
                 if(Array.isArray(plan.retained)&&plan.retained.length){
@@ -10146,7 +10630,7 @@
                     tr("plan_add_ready"):
                     tr("plan_add_blocked")+": "+plan.addition.blockers.map(tr).join("; "));
                 addLine.style.cssText="margin:6px 0;color:"+
-                    (plan.addition.status==="CANDIDATE_READY"?"#17603c":"#991b1b")+";";
+                    (plan.addition.status==="CANDIDATE_READY"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
                 planBox.append(addLine);
                 if(plan.safe12){
                     planBox.append(node("p",tr("budget_total")+": "+
@@ -10154,7 +10638,7 @@
                 }
                 for(const warning of plan.addition.warnings){
                     const note=node("p",tr(warning));
-                    note.style.cssText="font-size:12px;color:#475569;margin:4px 0;";
+                    note.style.cssText="font-size:12px;color:var(--rmg-muted,#475569);margin:4px 0;";
                     planBox.append(note);
                 }
                 if(step6ApplyBox){
@@ -10177,7 +10661,7 @@
             const retained=preview.after.retained;
             if(targetIndex!==null){
                 const rm=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
-                rm.style.cssText="color:#991b1b;font-weight:600;";
+                rm.style.cssText="color:var(--rmg-err-text,#991b1b);font-weight:600;";
                 details.append(rm);
             }
             const keptList=Array.isArray(retained)&&targetIndex!==null?
@@ -10246,7 +10730,7 @@
                 search.placeholder=tr("permit_search_placeholder");
                 search.id=ID+"-pass-query-"+type;
                 search.style.cssText="display:block;width:100%;box-sizing:border-box;"+
-                    "padding:7px;margin:6px 0;border:1px solid #9ca3af;border-radius:6px;";
+                    "padding:7px;margin:6px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
                 search.setAttribute("role","combobox");
                 search.setAttribute("aria-autocomplete","list");
                 search.setAttribute("aria-controls",ID+"-pass-suggest-"+type);
@@ -10256,16 +10740,16 @@
                 suggestions.id=ID+"-pass-suggest-"+type;
                 suggestions.setAttribute("role","listbox");
                 suggestions.style.cssText="max-height:130px;overflow:auto;"+
-                    "border:1px solid #cbd5e1;border-radius:6px;display:none;";
+                    "border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;display:none;";
                 const list=node("div");
                 list.style.cssText="max-height:120px;overflow:auto;"+
-                    "border:1px solid #cbd5e1;border-radius:6px;padding:4px;";
+                    "border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;padding:4px;";
                 const count=node("p");
                 count.setAttribute("aria-live","polite");
                 count.style.cssText="font-size:12px;margin:5px 0;";
                 const warning=node("p");
                 warning.setAttribute("role","alert");
-                warning.style.cssText="font-size:12px;color:#b91c1c;font-weight:600;";
+                warning.style.cssText="font-size:12px;color:var(--rmg-err-text,#b91c1c);font-weight:600;";
                 let matches=[],active=-1;
                 const togglePermit=id=>{
                     rule.permitIds=rule.permitIds.includes(id)?
@@ -10305,8 +10789,8 @@
                         option.setAttribute("role","option");
                         option.setAttribute("aria-selected",String(rule.permitIds.includes(permit.id)));
                         option.style.cssText="display:block;width:100%;text-align:left;"+
-                            "background:"+(active===index?"#dbeafe":"#fff")+";"+
-                            "color:#202938;border:0;padding:6px 8px;cursor:pointer;";
+                            "background:"+(active===index?"var(--rmg-info-bg,#dbeafe)":"var(--rmg-bg,#fff)")+";"+
+                            "color:var(--rmg-text,#202938);border:0;padding:6px 8px;cursor:pointer;";
                         suggestions.append(option);
                     });
                     if(active>=0&&top.length)
@@ -10334,7 +10818,7 @@
                 return wrapper;
             }
             const missing=node("p",tr("missing_vehicle_pass"));
-            missing.style.color="#b91c1c";
+            missing.style.color="var(--rmg-err-text,#b91c1c)";
             wrapper.append(missing);
             return wrapper;
         }
@@ -10507,7 +10991,7 @@
             if(isMulti){
                 const multiBanner=node("div");
                 multiBanner.dataset.guidedMultiBanner="true";
-                multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid #2563eb;border-radius:8px;background:#eff6ff;color:#1e3a8a;font-size:13px;";
+                multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-info-border,#2563eb);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:13px;";
                 const mLabel=node("strong",tr("multi_mode_banner")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
                 mLabel.style.display="block";
                 multiBanner.append(mLabel);
@@ -10519,9 +11003,9 @@
                 const banner=node("div");
                 banner.dataset.guidedActionBanner=actionMode;
                 banner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid "+
-                    (actionMode==="EDIT"?"#2563eb":"#d97706")+";border-radius:8px;background:"+
-                    (actionMode==="EDIT"?"#eff6ff":"#fffbeb")+";color:"+
-                    (actionMode==="EDIT"?"#1e3a8a":"#78350f")+";font-size:13px;";
+                    (actionMode==="EDIT"?"var(--rmg-info-border,#2563eb)":"var(--rmg-warn-border,#d97706)")+";border-radius:8px;background:"+
+                    (actionMode==="EDIT"?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+
+                    (actionMode==="EDIT"?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";font-size:13px;";
                 const label=node("strong",tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+
                     " "+tr("existing_rule")+" "+targetIndex);
                 label.style.display="block";
@@ -10547,8 +11031,8 @@
                         const jumpBtn=button(tr(key),()=>jumpToEditStep(targetStep));
                         jumpBtn.dataset.guidedEditStep=String(targetStep);
                         if(targetStep===6)jumpBtn.disabled=!isDraftReadyForSummary();
-                        jumpBtn.style.cssText="padding:4px 8px;border:1px solid #2563eb;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"+
-                            (active?"background:#2563eb;color:#fff;":"background:#fff;color:#1d4ed8;");
+                        jumpBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"+
+                            (active?"background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);":"background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);");
                         navBar.append(jumpBtn);
                     }
                     banner.append(navHint,navBar);
@@ -10588,12 +11072,12 @@
                 if (!SCOPES.includes(draft.scope)) {
                     const warning=node("p",tr("choose_scope"));
                     warning.setAttribute("role","alert");
-                    warning.style.cssText="color:#c62828;font-weight:600;margin:8px 0;";
+                    warning.style.cssText="color:var(--rmg-err-text,#c62828);font-weight:600;margin:8px 0;";
                     dialog.append(warning);
                 }else if(draft.scope==="segment"){
                     const segWarn=node("p",tr("scope_whole_segment_warn"));
                     segWarn.dataset.guidedWholeSegmentWarn="true";
-                    segWarn.style.cssText="margin-top:8px;padding:7px 9px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                    segWarn.style.cssText="margin-top:8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
                     dialog.append(segWarn);
                 }
                 // Lane type (Regular / HOV / HOT / Express / Public transport / Fast) — Regular preselected
@@ -10603,7 +11087,7 @@
                 if(draft.lane==="carpool_toll_free"){
                     const hotNote=node("p",tr("lane_hot_toll_note"));
                     hotNote.dataset.guidedHotTollNote="true";
-                    hotNote.style.cssText="margin-top:8px;padding:7px 9px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    hotNote.style.cssText="margin-top:8px;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     dialog.append(hotNote);
                 }
             }
@@ -10625,7 +11109,7 @@
                         const warn=node("p",msgText);
                         warn.setAttribute("role","alert");
                         warn.dataset.guidedTollRoadWarn="true";
-                        warn.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                        warn.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
                         dialog.append(warn);
                     }
                 }
@@ -10660,7 +11144,7 @@
                 if(draft.restrictionType==="TOLL"){
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
-                    tollNote.style.cssText="margin-top:10px;padding:8px 10px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    tollNote.style.cssText="margin-top:10px;padding:8px 10px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     dialog.append(tollNote);
                     const tollCompat=currentTollRoadCompat();
                     if(!tollCompat.compatible&&tollCompat.blocker){
@@ -10670,13 +11154,13 @@
                         const warn=node("p",msgText);
                         warn.setAttribute("role","alert");
                         warn.dataset.guidedTollRoadWarn="true";
-                        warn.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid #d97706;border-radius:6px;background:#fffbeb;color:#78350f;font-size:12px;font-weight:600;";
+                        warn.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
                         dialog.append(warn);
                     }
                 }
                 if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED") && !draft.vehicleTypes.length) {
                     const warning=node("p",tr(draft.restrictionType==="ALLOWED"?"allowed_required":"select_vehicle"));
-                    warning.setAttribute("role","alert");warning.style.cssText="color:#c62828;font-weight:600;";
+                    warning.setAttribute("role","alert");warning.style.cssText="color:var(--rmg-err-text,#c62828);font-weight:600;";
                     dialog.append(warning);
                 }
             }
@@ -10699,18 +11183,18 @@
                         if(preserved){
                             const note=node("p",tr("native_engine_row_count")+": "+preserved.count+" · "+tr("motor_edit_preserve_note"));
                             note.dataset.guidedMotorEditPreserve="true";
-                            note.style.cssText="padding:10px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;border-radius:7px;font-weight:600;";
+                            note.style.cssText="padding:10px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);border-radius:7px;font-weight:600;";
                             dialog.append(note);
                         }else{
                             const note=node("p",tr("motor_ban_all"));
-                            note.style.cssText="padding:10px;background:#fee2e2;color:#7f1d1d;border-radius:7px;";
+                            note.style.cssText="padding:10px;background:var(--rmg-err-bg-strong,#fee2e2);color:var(--rmg-err-text,#7f1d1d);border-radius:7px;";
                             dialog.append(note);
                         }
                     }else{
                         for(const engine of MOTOR_ENGINE_TYPES){
                             const match=motorDraft.conditions.find(c=>c.engineType===engine);
                             const card=node("div");
-                            card.style.cssText="background:#fee2e2;padding:12px;"+
+                            card.style.cssText="background:var(--rmg-err-bg-strong,#fee2e2);padding:12px;"+
                                 "border-radius:8px;margin:9px 0;";
                             const selectLabel=node("label"),check=node("input");
                             selectLabel.style.cssText="display:flex;gap:8px;align-items:center;"+
@@ -10732,7 +11216,7 @@
                                 caption.style.cssText="display:block;margin-top:8px;font-size:12px;";
                                 const comparator=node("select");
                                 comparator.style.cssText="display:block;max-width:100%;padding:7px;"+
-                                    "border:1px solid #fca5a5;border-radius:6px;margin:5px 0;";
+                                    "border:1px solid var(--rmg-err-border,#fca5a5);border-radius:6px;margin:5px 0;";
                                 for(const value of MOTOR_COMPARATORS){
                                     const option=node("option",tr(value==="ALL"?"motor_compare_all":
                                         value==="LT"?"motor_compare_lt":"motor_compare_lte"));
@@ -10754,10 +11238,10 @@
                                     threshold.value=match.capacityThreshold===null?"":
                                         String(match.capacityThreshold);
                                     threshold.style.cssText="width:125px;padding:7px;"+
-                                        "border:1px solid #fca5a5;border-radius:6px;";
+                                        "border:1px solid var(--rmg-err-border,#fca5a5);border-radius:6px;";
                                     const error=node("p",tr("motor_threshold_required"));
                                     error.setAttribute("role","alert");
-                                    error.style.cssText="color:#991b1b;font-weight:600;";
+                                    error.style.cssText="color:var(--rmg-err-text,#991b1b);font-weight:600;";
                                     const updateThreshold=()=>{
                                         match.capacityThreshold=threshold.value.trim()===""?
                                             null:Number(threshold.value);
@@ -10778,7 +11262,7 @@
                         if(!motorDraft.conditions.length){
                             const warning=node("p",tr("motor_select_required"));
                             warning.setAttribute("role","alert");
-                            warning.style.cssText="color:#b91c1c;font-weight:600;";
+                            warning.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
                             dialog.append(warning);
                         }
                         dialog.append(node("p",tr("motor_ban_conditional")));
@@ -10788,10 +11272,10 @@
                     for(const type of selectedVehicleTypes(draft.vehicleTypes)){
                         const rule=vehicleRules[type]??(vehicleRules[type]=emptyRule());
                         const card=node("div");
-                        card.style.cssText="border:1px solid #cbd5e1;border-radius:9px;"+
-                            "padding:12px;margin:10px 0;background:#f8fafc;";
+                        card.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:9px;"+
+                            "padding:12px;margin:10px 0;background:var(--rmg-surface,#f8fafc);";
                         const title=node("h4",vehicleLabels[type]?.[LANGS.indexOf(lang)]||type);
-                        title.style.cssText="margin:0 0 8px;color:#243447;";
+                        title.style.cssText="margin:0 0 8px;color:var(--rmg-text,#243447);";
                         card.append(title);
                         function toggleRequirement(key,text,tipKey){
                             const label=node("label"),check=node("input");
@@ -10819,7 +11303,7 @@
                         }
                         if(!rule.requiresPass&&!rule.requiresOccupancy&&!rule.requiresPlate){
                             const info=node("p",tr("direct_access"));
-                            info.style.cssText="color:#17603c;font-weight:600;margin:8px 0;";
+                            info.style.cssText="color:var(--rmg-ok-text,#17603c);font-weight:600;margin:8px 0;";
                             card.append(info);
                         }
                         if(rule.requiresPass){
@@ -10834,9 +11318,9 @@
                             input.type="number";input.min="2";input.step="1";
                             input.value=rule.minPassengers===null?"":String(rule.minPassengers);
                             input.style.cssText="display:block;width:115px;padding:7px;"+
-                                "margin:5px 0;border:1px solid #9ca3af;border-radius:6px;";
+                                "margin:5px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
                             const warning=node("p",tr("missing_vehicle_occupancy"));
-                            warning.style.cssText="color:#b91c1c;font-weight:600;";
+                            warning.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
                             warning.setAttribute("role","alert");
                             const updateOccupancy=()=>{
                                 rule.minPassengers=input.value.trim()===""?null:Number(input.value);
@@ -10854,7 +11338,7 @@
                             const sel=node("select");
                             sel.dataset.guidedPlateRule=type;
                             sel.style.cssText="display:block;width:100%;max-width:260px;padding:7px;"+
-                                "margin:5px 0;border:1px solid #9ca3af;border-radius:6px;background:#fff;font:inherit;";
+                                "margin:5px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;background:var(--rmg-bg,#fff);font:inherit;";
                             const ph=node("option",tr("plate_select_placeholder"));
                             ph.value="";
                             sel.append(ph);
@@ -10865,7 +11349,7 @@
                             }
                             sel.value=isSdkPlateRule(rule.licensePlateRule)?rule.licensePlateRule:"";
                             const warning=node("p",tr("missing_vehicle_plate"));
-                            warning.style.cssText="color:#b91c1c;font-weight:600;";
+                            warning.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
                             warning.setAttribute("role","alert");
                             const updatePlate=()=>{
                                 rule.licensePlateRule=isSdkPlateRule(sel.value)?sel.value:null;
@@ -10910,8 +11394,8 @@
                             if(gate.blocked){
                                 const blockBox=node("div");
                                 blockBox.setAttribute("role","alert");
-                                blockBox.style.cssText="margin-top:10px;padding:10px 12px;border:2px solid #dc2626;"+
-                                    "border-radius:8px;background:#fef2f2;color:#991b1b;font-weight:600;";
+                                blockBox.style.cssText="margin-top:10px;padding:10px 12px;border:2px solid var(--rmg-err-border,#dc2626);"+
+                                    "border-radius:8px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;";
                                 blockBox.append(node("p",tr("multi_conflict_blocked")));
                                 feedback.append(blockBox);
                             }
@@ -10926,13 +11410,13 @@
                                         budget.projectedRestrictions+" / "+budget.projectedFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")"));
                                 bLine.dataset.guidedMultiSafe12Live="true";
                                 bLine.style.cssText="margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;"+
-                                    (budget.status==="OVER"?"border:1px solid #dc2626;background:#fef2f2;color:#991b1b;":
-                                        "border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;");
+                                    (budget.status==="OVER"?"border:1px solid var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);":
+                                        "border:1px solid var(--rmg-ok-border,#bbf7d0);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);");
                                 feedback.append(bLine);
                                 if(budget.status==="OVER"){
                                     const overWarn=node("p",tr("multi_safe12_over"));
                                     overWarn.setAttribute("role","alert");
-                                    overWarn.style.cssText="margin:4px 0 0;font-size:12px;color:#991b1b;font-weight:600;";
+                                    overWarn.style.cssText="margin:4px 0 0;font-size:12px;color:var(--rmg-err-text,#991b1b);font-weight:600;";
                                     feedback.append(overWarn);
                                 }
                             }catch(_){}
@@ -10942,8 +11426,8 @@
                             if(gate.blocked){
                                 const blockBox=node("div");
                                 blockBox.setAttribute("role","alert");
-                                blockBox.style.cssText="margin-top:10px;padding:10px 12px;border:2px solid #dc2626;"+
-                                    "border-radius:8px;background:#fef2f2;color:#991b1b;font-weight:600;";
+                                blockBox.style.cssText="margin-top:10px;padding:10px 12px;border:2px solid var(--rmg-err-border,#dc2626);"+
+                                    "border-radius:8px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;";
                                 blockBox.append(node("p",tr(gate.reason)));
                                 if(nativeEditActionAvailable()){
                                     const edit=button(tr("edit_or_delete_native"),openNativeEditRestrictions);
@@ -10967,8 +11451,8 @@
                                             budget.projectedRestrictions+" / "+budget.projectedFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")"));
                                     bLine.dataset.guidedSplitSafe12Live="true";
                                     bLine.style.cssText="margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;"+
-                                        (budget.status==="OVER"?"border:1px solid #dc2626;background:#fef2f2;color:#991b1b;":
-                                            "border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;");
+                                        (budget.status==="OVER"?"border:1px solid var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);":
+                                            "border:1px solid var(--rmg-ok-border,#bbf7d0);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);");
                                     feedback.append(bLine);
                                 }catch(_){}
                             }
@@ -10976,7 +11460,7 @@
                     }else{
                         const error=node("p",tr("schedule_invalid"));
                         error.setAttribute("role","alert");
-                        error.style.cssText="color:#b91c1c;font-weight:600;";
+                        error.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
                         feedback.append(error);
                     }
                     refreshNext();
@@ -10985,13 +11469,13 @@
                 const savedCalendars=listLocalCalendars(calStore);
                 if(calStore){
                     const calWrap=node("div");
-                    calWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
+                    calWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid var(--rmg-info-border,#93c5fd);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);";
                     if(savedCalendars.length){
                         const calLbl=node("label",tr("cal_step7_saved_label"));
-                        calLbl.style.cssText="display:block;font-weight:700;color:#1e3a8a;margin-bottom:5px;font-size:12px;";
+                        calLbl.style.cssText="display:block;font-weight:700;color:var(--rmg-info-text,#1e3a8a);margin-bottom:5px;font-size:12px;";
                         const calSel=node("select");
                         calSel.dataset.guidedStep7Calendar="true";
-                        calSel.style.cssText="display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid #9ca3af;border-radius:6px;background:#fff;";
+                        calSel.style.cssText="display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;background:var(--rmg-bg,#fff);";
                         const manOpt=node("option",tr("cal_step7_manual_opt"));
                         manOpt.value="";
                         calSel.append(manOpt);
@@ -11022,14 +11506,14 @@
                     });
                     createCalBtn.dataset.guidedStep7CreateCal="true";
                     createCalBtn.style.cssText="margin-top:"+(savedCalendars.length?"6px":"0")+
-                        ";padding:5px 10px;border:1px solid #2563eb;border-radius:6px;background:#fff;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;";
+                        ";padding:5px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);font-size:12px;font-weight:700;cursor:pointer;";
                     calWrap.append(createCalBtn);
                     const activeFrames=activeSavedCalendarFrames();
                     if(activeFrames){
                         const note=node("p",tr("cal_step7_using_note"));
-                        note.style.cssText="margin:6px 0 3px;font-size:12px;font-weight:600;color:#1e3a8a;";
+                        note.style.cssText="margin:6px 0 3px;font-size:12px;font-weight:600;color:var(--rmg-info-text,#1e3a8a);";
                         const ul=node("ul");
-                        ul.style.cssText="margin:0;padding-left:18px;font-size:12px;color:#1e3a8a;";
+                        ul.style.cssText="margin:0;padding-left:18px;font-size:12px;color:var(--rmg-info-text,#1e3a8a);";
                         for(const f of activeFrames)ul.append(node("li",formatCalendarFrameLine(f)));
                         calWrap.append(note,ul);
                     }
@@ -11044,7 +11528,7 @@
                         const input=node("input");input.type="date";input.value=targetSchedule[field];
                         if(dirTag)input.dataset.guidedSplitDir=dirTag;
                         input.style.cssText="display:block;box-sizing:border-box;width:100%;"+
-                            "padding:7px;border:1px solid #9ca3af;border-radius:6px;";
+                            "padding:7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
                         const updateDate=()=>{targetSchedule[field]=input.value;renderScheduleFeedback();};
                         input.addEventListener("input",updateDate);
                         input.addEventListener("change",updateDate);
@@ -11088,7 +11572,7 @@
                                 const input=node("input");input.type="time";input.value=slot[prop];
                                 if(dirTag){input.dataset.guidedSplitDir=dirTag;input.dataset.guidedSplitProp=prop;}
                                 input.style.cssText="display:block;padding:7px;"+
-                                    "border:1px solid #9ca3af;border-radius:6px;";
+                                    "border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
                                 const updateTime=()=>{
                                     targetSchedule.slots[index][prop]=input.value;
                                     renderScheduleFeedback();
@@ -11116,9 +11600,9 @@
                 if(!selectedSavedCalendarId){
                     if(draft.direction==="BOTH"){
                         const splitWrap=node("div");
-                        splitWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;";
+                        splitWrap.style.cssText="margin:8px 0 12px;padding:9px 11px;border:1px solid var(--rmg-info-border,#93c5fd);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);";
                         const splitLabel=node("label"),splitToggle=node("input");
-                        splitLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:700;color:#1e3a8a;cursor:pointer;";
+                        splitLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--rmg-info-text,#1e3a8a);cursor:pointer;";
                         splitToggle.type="checkbox";
                         splitToggle.checked=directionalSchedules.enabled;
                         splitToggle.dataset.guidedSplitToggle="true";
@@ -11132,16 +11616,16 @@
                         });
                         splitLabel.append(splitToggle,document.createTextNode(tr("schedule_split_toggle")));
                         const splitHint=node("p",tr("schedule_split_intro"));
-                        splitHint.style.cssText="margin:5px 0 0;font-size:12px;color:#1e40af;";
+                        splitHint.style.cssText="margin:5px 0 0;font-size:12px;color:var(--rmg-info-text,#1e40af);";
                         splitWrap.append(splitLabel,splitHint);
                         dialog.append(splitWrap);
                     }
                     if(activeDirectionalSchedules()){
                         const fwdCard=node("section");
                         fwdCard.dataset.guidedSplitCard="FWD";
-                        fwdCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                        fwdCard.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;margin:8px 0;background:var(--rmg-surface,#f8fafc);";
                         const fwdHead=node("h4",tr("schedule_split_fwd"));
-                        fwdHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                        fwdHead.style.cssText="margin:0 0 8px;color:var(--rmg-info-text,#1e3a8a);";
                         fwdCard.append(fwdHead);
                         renderScheduleEditor(fwdCard,directionalSchedules.fwd,"FWD");
                         dialog.append(fwdCard);
@@ -11151,14 +11635,14 @@
                             render();
                         });
                         copyBtn.dataset.guidedSplitCopy="true";
-                        copyBtn.style.cssText="margin:4px 0 8px;padding:6px 10px;border:1px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-size:12px;font-weight:600;";
+                        copyBtn.style.cssText="margin:4px 0 8px;padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-link,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
                         dialog.append(copyBtn);
 
                         const revCard=node("section");
                         revCard.dataset.guidedSplitCard="REV";
-                        revCard.style.cssText="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0;background:#f8fafc;";
+                        revCard.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;margin:8px 0;background:var(--rmg-surface,#f8fafc);";
                         const revHead=node("h4",tr("schedule_split_rev"));
-                        revHead.style.cssText="margin:0 0 8px;color:#1e3a8a;";
+                        revHead.style.cssText="margin:0 0 8px;color:var(--rmg-info-text,#1e3a8a);";
                         revCard.append(revHead);
                         renderScheduleEditor(revCard,directionalSchedules.rev,"REV");
                         dialog.append(revCard);
@@ -11177,7 +11661,7 @@
                 descArea.value=draft.description||"";
                 descArea.dataset.guidedDescription="true";
                 descArea.style.cssText="display:block;box-sizing:border-box;width:100%;padding:7px;"+
-                    "border:1px solid #9ca3af;border-radius:6px;font:inherit;resize:vertical;";
+                    "border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;font:inherit;resize:vertical;";
                 descArea.addEventListener("input",()=>{draft.description=descArea.value.slice(0,200);});
                 descWrap.append(descLbl,descArea);
                 dialog.append(descWrap);
@@ -11193,7 +11677,8 @@
                     current.permits,motorDraft,current.country,
                     {access:current.access,isTollSegment:current.isTollSegment}
                 );
-                const accent=RESTRICTION_COLORS[draft.restrictionType]?.border||"#2563eb";
+                const accentKind={BLOCKED:"red",ALLOWED:"green",TOLL:"blue"}[draft.restrictionType];
+                const accent=accentKind?"var(--rmg-kind-"+accentKind+"-border,"+RESTRICTION_COLORS[draft.restrictionType].border+")":"var(--rmg-info-border,#2563eb)";
                 const summaryCard=node("div");
                 summaryCard.dataset.guidedSummaryCard="true";
                 summaryCard.style.cssText="margin:8px 0 10px;padding:12px 14px;border:1px solid var(--rmg-border,#cbd5e1);"+
@@ -11211,7 +11696,7 @@
                     if(checked?.description){
                         const dp=node("p",tr("existing_description")+": "+checked.description);
                         dp.dataset.guidedSummaryDescription="true";
-                        dp.style.cssText="margin:8px 0 0;padding:6px 8px;border-left:3px solid #64748b;background:var(--rmg-bg,#fff);border-radius:5px;font-size:13px;";
+                        dp.style.cssText="margin:8px 0 0;padding:6px 8px;border-left:3px solid var(--rmg-border-strong,#64748b);background:var(--rmg-bg,#fff);border-radius:5px;font-size:13px;";
                         summaryCard.append(dp);
                     }
                 };
@@ -11229,7 +11714,7 @@
                     for(const rule of conditions.vehicles){
                         const box=node("div");
                         box.style.cssText="padding:7px 9px;margin:5px 0;border-radius:6px;"+
-                            "border-left:4px solid "+(rule.access==="DIRECT"?"#258B4C":"#1E7ACD")+";"+
+                            "border-left:4px solid "+(rule.access==="DIRECT"?"var(--rmg-kind-green-border,#258B4C)":"var(--rmg-kind-blue-border,#1E7ACD)")+";"+
                             "background:var(--rmg-bg,#fff);";
                         box.append(node("strong",vehicleLabels[rule.vehicleType]?.[LANGS.indexOf(lang)]||rule.vehicleType));
                         if(rule.access==="DIRECT")box.append(node("p",tr("direct_access")));
@@ -11274,7 +11759,7 @@
                         if(motor.mode==="ALL_MOTORCYCLES"&&preserved){
                             const note=node("p",tr("native_engine_row_count")+": "+preserved.count+" · "+tr("motor_edit_preserve_note"));
                             note.dataset.guidedMotorEditPreserve="true";
-                            note.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:12px;font-weight:600;";
+                            note.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);border-radius:6px;font-size:12px;font-weight:600;";
                             summaryCard.append(note);
                         }else if(motor.mode==="ALL_MOTORCYCLES"){
                             summaryCard.append(node("p",tr("motor_ban_all")));
@@ -11297,7 +11782,7 @@
                     const checked=normalizeDraft(draft,current.segment);
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
-                    tollNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:600;";
+                    tollNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
                     addField("summary_rule_label",tr("toll_preview")+": "+
                         checked.vehicleTypes.map(type=>
@@ -11343,6 +11828,22 @@
         pane=tab.tabPane;
         tabLabelNode=tab.tabLabel;
         tabLabelNode.textContent="Restriction Manager";
+        // Official WME Studio script-bar metadata (Settings > Developers):
+        // Studio cannot read @icon, so name and a square >=32px icon live on the tab label.
+        try{
+            const gmScript=(typeof GM_info==="object"&&GM_info&&typeof GM_info.script==="object")?GM_info.script:null;
+            const studioName=(typeof gmScript?.name==="string"&&gmScript.name.trim())?gmScript.name.trim():"Restriction Manager";
+            const studioIcon=(typeof gmScript?.icon==="string"&&/^(https:|data:image\/|blob:)/.test(gmScript.icon.trim()))?gmScript.icon.trim():STUDIO_ICON_URL;
+            tabLabelNode.title=studioName;
+            if(tabLabelNode.dataset){
+                tabLabelNode.dataset.scriptName=studioName;
+                tabLabelNode.dataset.iconUrl=studioIcon;
+            }
+            if(typeof tabLabelNode.setAttribute==="function"){
+                tabLabelNode.setAttribute("data-script-name",studioName);
+                tabLabelNode.setAttribute("data-icon-url",studioIcon);
+            }
+        }catch(_){}
         const root=node("div");root.id=ID+"-root";root.style.padding="12px";pane.append(root);
         if(typeof sdk?.Events?.on==="function"){
             try{
@@ -11361,7 +11862,10 @@
             initWmeAlertSystem().finally(()=>{
                 wasPending=false;
                 updateTabBadge();
+                checkUpdateNotice();
             });
+        }else{
+            checkUpdateNotice();
         }
         if(readExpiryConfig(getPresetStorage()).sheetUrl){
             syncExpirySheet("list",true).catch(()=>{});

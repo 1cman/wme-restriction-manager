@@ -1069,6 +1069,69 @@ For an associated restriction, the diagnostic compares engine conditions from th
 - **Validation & docs:** updated `tests/validate.cjs` for `4.0.0` invariants (`node scripts/check-release.cjs 4.0.0` ready), updated `CHANGELOG.md`, `README.md`, `docs/RELEASE_NOTES_4.0.0.md`, `STATO_PROGETTO.md`, and `AGENTS.md`.
 - **Release process:** merged PR #5 into `main` and created draft GitHub Release `v4.0.0` with the `Restriction_Manager.user.js` asset attached, ready for final maintainer publication.
 
+## Alpha `4.0.1-alpha.1` — Dark Mode fix on vanilla WME + official WME Studio integration (2026-12-04)
+
+**Reported problem (screenshots from editors on stable `4.0.0`, without any theme script):**
+- *Sidebar (image-4):* white titles on WME's white sidebar and dark accordions on a light panel. **Root cause:** `detectWmeDarkMode` fell back to `matchMedia("(prefers-color-scheme: dark)")`; vanilla WME has **no** native dark theme, so an OS in dark mode switched the script to dark tokens over a light WME. A `color-scheme: light dark` value could also false-match `.includes("dark")`.
+- *Calendar editor / wizard (image-3):* inside dark dialogs many inner cards still used hard-coded light backgrounds (`#f8fafc`, `#fff`, `#eff6ff`, …) while inheriting light text → white on white; muted/error/info colours lacked dark contrast.
+
+**Implemented in `4.0.1-alpha.1` (only on `develop/v4-guided-restrictions`; stable `4.0.0` in `dist/` untouched, `0` bytes diff vs `main`):**
+- **Theme resolver `resolveWmeThemeMode(doc, win)` → `light | dark | black`** (pure, exported): 1) WME Studio when `html[data-wme-studio="on"]` + `data-wme-studio-theme`; 2) explicit `wz-theme` / `data-theme` / `theme` attributes and exact class tokens (e.g. *WME Dark Mode* sets `wz-theme`); 3) opaque computed background luminance of `#sidebar, #edit-panel`, `body`, `<html>` (transparent ignored); 4) default **light**. **No `prefers-color-scheme` fallback.** `detectWmeDarkMode` is now a thin wrapper.
+- **Official WME Studio integration** (per Studio *Settings › Developers* spec provided by the editor):
+  - `detectWmeStudioState(doc)` reads `data-wme-studio`, `-theme`, `-compact`, `-corners`, `-motion`, `-addons`; a missing `data-wme-studio` (not installed / **paused**) means "Studio absent", even if stale attributes linger.
+  - Script bar: `tabLabel.dataset.scriptName` / `dataset.iconUrl` (+ `data-*` attributes and `title`), from `GM_info.script` when available, fallback name `Restriction Manager` and an embedded square 64 px SVG (`STUDIO_ICON_URL`, also declared as `@icon`).
+  - CSS: Studio variables (`--wme-studio-*`, `--ws-font`) mapped **once** to the script's `--rmg-*` tokens under `html[data-wme-studio="on"]`, **always with fallbacks**; the rest of the UI uses only `--rmg-*`.
+  - Live updates: `MutationObserver` on `<html>`/`<body>` attributes (`data-wme-studio*`, `wz-theme`, `data-theme`, `theme`, `class`, `style`) → `syncAllGuidedThemes()` re-themes sidebar root, wizard, calendar editor, notifier, native button and tooltip (`data-rmg-theme`, `data-rmg-mode`, `data-rmg-studio`, `data-rmg-motion`).
+  - **Full Black** tokens (`[data-rmg-mode="black"]`), **reduced motion** (`data-wme-studio-motion="reduced"` disables transitions/animations).
+  - **Floating mode:** notifier placed under `#app-head` measured safely (`computeNotifierTop`, exported), re-measured on `resize`; missing header in Floating mode keeps the previous position.
+- **Contrast fixes:** every hard-coded light-only inline colour in sidebar, calendar editor, expiry/notification centre, presets/calendars/backup sections, existing-restriction cards, conflict preflight, controlled-apply box, delete previews and all wizard steps converted to `--rmg-*` tokens (with fallbacks); red/green/azure restriction-type cards use `--rmg-kind-{red,green,blue}-{bg,active,border,text}` readable in Light/Dark/Black. Only the solid green/red action buttons (white text) remain fixed colours by design.
+- **Safety invariants preserved:** single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, 6 languages, `@version === VERSION`, no backup/preset format change. `@name` / tab text `RM 4.0 RC` and `ID` kept to stay co-installable with the stable.
+
+**Verification.** `node --check` on both userscripts, `tests/validate.cjs` (stable `4.0.0`, untouched) and `tests/guided-alpha.cjs` pass. New `4.0.1-alpha.1` block: Studio state (absent / paused / light / dark / black / floating / corners / motion / addons), theme regressions (OS dark + vanilla WME → light; `color-scheme: light dark`; hyphenated classes; `wz-theme`; opaque/transparent probes), `computeNotifierTop`, all Studio variables carry a fallback, and a fake-DOM end-to-end test (tab metadata, vanilla WME + OS dark keeps root light, live switch to Studio Full Black + Floating + reduced motion re-themes root and open calendar editor, calendar editor free of raw light colours, Studio pause → light, `wz-theme="dark"` → dark, 0 warnings). The old assertion expecting `matchMedia` dark → `true` was inverted as a regression test.
+
+**Live acceptance pending** (WME Standard and Beta, with and without WME Studio: Light / Dark / Full Black / Floating / Pause / reduced motion; script bar name and icon via Studio's *Script tabs report*).
+
+## `4.0.1-alpha.2` + stable candidate `4.0.1` — dedicated fix branch (2026-12-04)
+
+Branch **`fix/4.0.1-dark-mode-wme-studio`** (from `develop/v4-guided-restrictions` @ `1949a4c`), kept open for further fixes requested by the editor before PR/promotion. `main` and Release `v4.0.0` untouched.
+
+- **Lightweight observer:** attribute mutations on `<html>`/`<body>` are coalesced into a single `syncAllGuidedThemes()` per animation frame (class/style churn no longer triggers repeated `getComputedStyle` passes); the theme is resolved **once** per sync and stamped on every target.
+- **Contrast:** dark accent `#3b82f6` → `#2563eb` (white button text 3.7:1 → 5.2:1; also the Studio-dark fallback).
+- **Stable candidate `4.0.1`:** `dist/Restriction_Manager.user.js` regenerated from the Alpha with only the stable identity changed (`@name Restriction Manager (SDK)`, `@namespace`, `@updateURL`/`@downloadURL`, `ID = "restriction-manager-sdk"`, tab text *Restriction Manager*) plus `@icon`. `node scripts/check-release.cjs 4.0.1` passes.
+- **Tests:** new shared `tests/lib/theme-checks.cjs`, run by **both** `tests/validate.cjs` (stable) and `tests/guided-alpha.cjs` (alpha): OS dark + vanilla/white WME → light; `wz-theme` / `data-theme` / `body.dark-mode` / `theme-black`; Studio light/dark/black win and paused Studio ignored; rendered-background luminance (dark, black, light, transparent → body); no `matchMedia(prefers-color-scheme)`; all Studio variables with fallback; observer `attributeFilter`; Studio tab metadata + `@icon`; **WCAG AA ≥ 4.5:1** for text/surface, inputs, accent buttons, info/ok/warn/err/purple/teal boxes and the Red/Green/Azure cards (idle + selected) in Light, Dark and Full Black; every `--rmg-*` colour token used is defined in Light and Dark. The Alpha fake-DOM test now also asserts mutation coalescing (3 mutations → 1 frame).
+
+**Live acceptance pending** (WME Standard and Beta): OS dark mode without theme scripts → Light; *WME Dark Mode*; WME Studio Light / Dark / Full Black / Floating / Pause / reduced motion with live switching; Studio *Script tabs report* shows name and icon.
+
+## `4.0.1-alpha.3` — one-time "Restriction Manager updated" notice (2026-12-04)
+
+Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembra che funzioni tutto regolarmente"*): editors were not told when Tampermonkey installed a new version.
+
+- **When:** once per version, on the first WME load after the update (Tampermonkey installs updates itself; the script cannot know *before* installation without new network permissions, deliberately not added).
+- **Decision (pure `evaluateUpdateNotice(lastSeen, current, hasExistingData)`):** same version → nothing; higher → notice naming the previous version; lower (downgrade) → silent; no remembered version → notice only if `rtmgr:` / `rmcal:` / `rmexp:` data exist (updates from `4.0.0`, which did not remember a version), silent on fresh installs. SemVer precedence incl. pre-releases (`compareVersions`).
+- **Where:** native WME bell (`id rm-release-<version>`, action `rm-release-notes`, button *Novità*) + snackbar via *WME Alert System*; banner (`role="status"`, info tokens) at the top of the script tab as fallback and in-tab reminder. *Novità* opens the release notes (`/releases/tag/v<version>` for stable, `CHANGELOG.md` for pre-releases) in a new tab (`noopener`, only `github.com/1cman/wme-restriction-manager` URLs); *Chiudi* / *Novità* remove both bell entry and banner. Expiry bell reconciliation never removes `rm-release-*`; release notices of other versions are pruned.
+- **Storage:** `GM_setValue("rmver:lastSeen")` (per installed script, already granted) + localStorage fallback `rmver:lastSeen:<scriptId>` (alpha and stable share the WME origin). Not part of the JSON backup; backup/preset formats unchanged. No network.
+- **Text:** labels `update_title`, `update_from`, `update_highlights`, `update_notes_btn`, `update_dismiss_btn` in 6 languages. `UPDATE_HIGHLIGHTS_VERSION` must equal VERSION's `X.Y.Z` (test fails on the next release until the highlights are rewritten).
+- **Tests:** new shared `tests/lib/update-notice-checks.cjs` (stable + alpha): SemVer comparison, decision table, data detection, URLs, bell payload limits, reconciliation keeps the notice, no new network. Alpha fake-DOM: fresh install silent; update from 4.0.0 → banner, *Novità* opens notes and hides it; reload → nothing; previous version shown; *Chiudi*; downgrade silent; WME Alert System path → bell + snackbar, stale notice pruned, bell action removes it.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"l'avviso funziona"*).** Original test plan: with the stable `4.0.0` installed and some presets/calendars, install `4.0.1` (or the Alpha `4.0.1-alpha.3` over `alpha.2`) → bell + snackbar + tab banner once; reload → nothing.
+
+## `4.0.1-alpha.4` — Advanced Calendars: "Holidays only" mode (2026-12-04)
+
+**Editor request:** besides excluding public holidays from an advanced calendar, allow restrictions **only** on holidays (e.g. calendar Jan–Dec 2027 → *Load holidays* → menu: exclude them, or create the restrictions only on holiday days).
+
+- **Model:** `normalizeStoredCalendar` accepts `holidayMode: "exclude" | "only"`; missing/empty → `"exclude"` (3.2.0 / 4.0.0 calendars and backups unchanged); any other value, or `"only"` without public holidays nor local annual holidays → `cal_invalid_error` (never silently reversed). Same constraints as exclusions (fixed period, no yearly repeat, no overnight slots, max period length).
+- **Expansion (`expandCalendarFrames`):** new pure `calendarHolidayDateSet` (snapshot + local annual holidays in the period). In `"only"` mode, for each time slot the holidays falling on its weekdays — minus custom excluded periods — are grouped in runs of consecutive days, one frame per run (`startDate..endDate`, weekdays of the run, slot times). `calendarExclusionSet` keeps only custom periods in `"only"` mode, so special/monthly rules are not dropped because they fall on a holiday. No matching holiday → `cal_holiday_only_empty`; over 20 frames → `conversion_overbudget` (SAFE20, never truncated).
+- **Editor UI:** checkbox renamed *Festività pubbliche (Nager.Holidays)*; under the loader a radio menu *Come usare le festività* (*Escludi i giorni festivi* default / *Solo nei giorni festivi*); in "only" mode a hint, a one-click *Tutti i giorni · Tutto il giorno* slot, and the section title/intro switch to *Giorni festivi ed esclusioni*. Live preview shows the frames. 6 languages.
+- **Example (IT 2027, every day all day):** 10 frames — 1 Jan, 6 Jan, 28–29 Mar (Easter), 25 Apr, 1 May, 2 Jun, 15 Aug, 1 Nov, 8 Dec, 25–26 Dec. Mon–Fri 08:00–20:00 → 6 frames.
+- **Compatibility note:** a `"only"` calendar imported into 3.2.0 / 4.0.0 would be read as "exclude" (older versions ignore the field).
+- **Tests:** shared `tests/lib/holiday-mode-checks.cjs` (stable + alpha): defaults/invalid values, IT 2027 frames, weekday/time filtering, custom exclusions win, local holiday merging, exclude mode unchanged, explicit empty error, SAFE20 20 vs 22, backup round trip. Alpha fake-DOM: enable holidays, set 2027, load (Nager IT/2027 mocked), menu with 2 options defaulting to exclude, switch to "only", hint/title, all-days button, preview count, save with `holidayMode: "only"`.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"funziona tutto"*).** Follow-up: single neutral section title for both modes, *📅 Festività e periodi esclusi* — *"Scegli se escludere le festività o attivare le restrizioni solo nei giorni festivi. Vacanze scolastiche e chiusure inserite qui sono sempre escluse."* (per-mode title/intro labels removed).
+
+## Release `4.0.1` (2026-12-04)
+
+Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.1` (same code as Alpha `4.0.1-alpha.4`, stable identity), `docs/RELEASE_NOTES_4.0.1.md`, README/CHANGELOG/AGENTS/STATO updated; PR `fix/4.0.1-dark-mode-wme-studio` → `main`, then GitHub Release `v4.0.1` via `draft-release.yml` and publication (triggers Tampermonkey auto-update and the one-time update notice).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
