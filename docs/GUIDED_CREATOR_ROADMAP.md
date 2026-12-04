@@ -1113,7 +1113,7 @@ Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembr
 - **Text:** labels `update_title`, `update_from`, `update_highlights`, `update_notes_btn`, `update_dismiss_btn` in 6 languages. `UPDATE_HIGHLIGHTS_VERSION` must equal VERSION's `X.Y.Z` (test fails on the next release until the highlights are rewritten).
 - **Tests:** new shared `tests/lib/update-notice-checks.cjs` (stable + alpha): SemVer comparison, decision table, data detection, URLs, bell payload limits, reconciliation keeps the notice, no new network. Alpha fake-DOM: fresh install silent; update from 4.0.0 → banner, *Novità* opens notes and hides it; reload → nothing; previous version shown; *Chiudi*; downgrade silent; WME Alert System path → bell + snackbar, stale notice pruned, bell action removes it.
 
-**Live acceptance pending:** with the stable `4.0.0` installed and some presets/calendars, install `4.0.1` (or the Alpha `4.0.1-alpha.3` over `alpha.2`) → bell + snackbar + tab banner once; reload → nothing.
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"l'avviso funziona"*).** Original test plan: with the stable `4.0.0` installed and some presets/calendars, install `4.0.1` (or the Alpha `4.0.1-alpha.3` over `alpha.2`) → bell + snackbar + tab banner once; reload → nothing.
 
 ## Acceptance criteria before real editing
 
