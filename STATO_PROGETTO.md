@@ -68,7 +68,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 
 ### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.2-alpha.1`
-- **Calendari avanzati con procedura guidata passo passo** (richiesta dell'editor): 6 passaggi con barra di avanzamento cliccabile — *Tipo* (ogni settimana / solo nei giorni festivi / date ricorrenti speciali, con valori predefiniti), *Nome e periodo*, *Giorni e orari* (o *Date speciali*), *Festività*, *Esclusioni*, *Riepilogo* in linguaggio naturale con anteprima SAFE20 e Salva. Controllo a ogni passaggio con motivo visibile; calendari esistenti aperti sul Riepilogo. La modalità «Solo nei giorni festivi» si sceglie al passo 1 (menu radio rimosso). Modello dati, backup, preset e scrittura SDK invariati; stabile `4.0.1` non toccata. Collaudo live: **da confermare**.
+- **Calendari avanzati con procedura guidata passo passo** (richiesta dell'editor): 6 passaggi con barra di avanzamento cliccabile — *Tipo* (ogni settimana / solo nei giorni festivi / date ricorrenti speciali, con valori predefiniti), *Nome e periodo*, *Giorni e orari* (o *Date speciali*), *Festività*, *Esclusioni*, *Riepilogo* in linguaggio naturale con anteprima SAFE20 e Salva. Controllo a ogni passaggio con motivo visibile; calendari esistenti aperti sul Riepilogo. La modalità «Solo nei giorni festivi» si sceglie al passo 1 (menu radio rimosso). Modello dati, backup, preset e scrittura SDK invariati; stabile `4.0.1` non toccata. Collaudo live: **confermato** dall'editor (4 dicembre 2026, *"funziona tutto"*).
 ---
 
 ## 5. Regole e preferenze importanti da ricordare
