@@ -1102,6 +1102,19 @@ Branch **`fix/4.0.1-dark-mode-wme-studio`** (from `develop/v4-guided-restriction
 
 **Live acceptance pending** (WME Standard and Beta): OS dark mode without theme scripts → Light; *WME Dark Mode*; WME Studio Light / Dark / Full Black / Floating / Pause / reduced motion with live switching; Studio *Script tabs report* shows name and icon.
 
+## `4.0.1-alpha.3` — one-time "Restriction Manager updated" notice (2026-12-04)
+
+Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembra che funzioni tutto regolarmente"*): editors were not told when Tampermonkey installed a new version.
+
+- **When:** once per version, on the first WME load after the update (Tampermonkey installs updates itself; the script cannot know *before* installation without new network permissions, deliberately not added).
+- **Decision (pure `evaluateUpdateNotice(lastSeen, current, hasExistingData)`):** same version → nothing; higher → notice naming the previous version; lower (downgrade) → silent; no remembered version → notice only if `rtmgr:` / `rmcal:` / `rmexp:` data exist (updates from `4.0.0`, which did not remember a version), silent on fresh installs. SemVer precedence incl. pre-releases (`compareVersions`).
+- **Where:** native WME bell (`id rm-release-<version>`, action `rm-release-notes`, button *Novità*) + snackbar via *WME Alert System*; banner (`role="status"`, info tokens) at the top of the script tab as fallback and in-tab reminder. *Novità* opens the release notes (`/releases/tag/v<version>` for stable, `CHANGELOG.md` for pre-releases) in a new tab (`noopener`, only `github.com/1cman/wme-restriction-manager` URLs); *Chiudi* / *Novità* remove both bell entry and banner. Expiry bell reconciliation never removes `rm-release-*`; release notices of other versions are pruned.
+- **Storage:** `GM_setValue("rmver:lastSeen")` (per installed script, already granted) + localStorage fallback `rmver:lastSeen:<scriptId>` (alpha and stable share the WME origin). Not part of the JSON backup; backup/preset formats unchanged. No network.
+- **Text:** labels `update_title`, `update_from`, `update_highlights`, `update_notes_btn`, `update_dismiss_btn` in 6 languages. `UPDATE_HIGHLIGHTS_VERSION` must equal VERSION's `X.Y.Z` (test fails on the next release until the highlights are rewritten).
+- **Tests:** new shared `tests/lib/update-notice-checks.cjs` (stable + alpha): SemVer comparison, decision table, data detection, URLs, bell payload limits, reconciliation keeps the notice, no new network. Alpha fake-DOM: fresh install silent; update from 4.0.0 → banner, *Novità* opens notes and hides it; reload → nothing; previous version shown; *Chiudi*; downgrade silent; WME Alert System path → bell + snackbar, stale notice pruned, bell action removes it.
+
+**Live acceptance pending:** with the stable `4.0.0` installed and some presets/calendars, install `4.0.1` (or the Alpha `4.0.1-alpha.3` over `alpha.2`) → bell + snackbar + tab banner once; reload → nothing.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

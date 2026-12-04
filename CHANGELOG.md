@@ -8,6 +8,7 @@ Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distr
 - **Readability in Dark Mode:** remaining hard-coded light colours (Advanced Calendar editor, wizard steps, sidebar sections) converted to theme tokens; darker accent so white button text meets WCAG AA.
 ### Added
 - **Official WME Studio support:** script name and icon on Studio's script bar (`data-script-name`, `data-icon-url`, `@icon`), Light / Dark / Full Black themes from `html[data-wme-studio-theme]`, Studio colours and corner sizes (always with fallbacks), reduced motion and Floating mode placement of the notification card.
+- **"Restriction Manager updated" notice:** after Tampermonkey installs a new version, the first WME load shows a one-time notice in the native WME bell + snackbar (via *WME Alert System*), or a banner in the script tab when it is not available, with the highlights in 6 languages and a *What's new* link to the release notes. Fresh installs stay silent; updates from `4.0.0` are recognised by existing presets/calendars/expiry data. No network call: only the last seen version is remembered locally (`GM_setValue`).
 - **Live theme switching** without reloading WME (lightweight `MutationObserver` on `<html>`/`<body>`), also for *WME Dark Mode* and future native themes.
 ### Compatibility & Safety
 - No change to restrictions, presets (`rtmgr:`), calendars (`rmcal:`), JSON backup format, `@name`, `@namespace` or `scriptId`. Manual WME Save only.

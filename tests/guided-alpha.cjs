@@ -6762,7 +6762,7 @@ assert.equal(a.labels.launch_existing.length,6);
   let seg8001Loaded=false;
   let sel6E=[];
   const ev6E={};
-  const wasBellStore=new Map([['res:orphan-old',{id:'res:orphan-old',title:'Old',message:'Old',action:'rm-expiry-update'}]]);
+  const wasBellStore=new Map([['res:orphan-old',{id:'res:orphan-old',title:'Old',message:'Old',action:'rm-expiry-update'}],['rm-release-4.0.0-rc.1',{id:'rm-release-4.0.0-rc.1',title:'Old release',message:'Old',action:'rm-release-notes'}]]);
   const wasActions={};
   const wasSnackbars=[];
   let wasRegistered=null;
@@ -6862,7 +6862,17 @@ assert.equal(a.labels.launch_existing.length,6);
   // Fire WME Save -> removes old bell notification automatically!
   for(const fn of [...(ev6E['wme-save-finished']||[])])fn();
   await new Promise(r=>setTimeout(r,40));
-  assert.equal(wasBellStore.size,0,'Resolved notification must be removed automatically from native WME bell on WME Save');
+  assert.deepEqual([...wasBellStore.keys()].filter(k=>!k.startsWith('rm-release-')),[],'Resolved notification must be removed automatically from native WME bell on WME Save');
+  // 4.0.1: existing data + no remembered version (= update from 4.0.0) => one-time release notice kept by expiry reconciliation
+  assert.ok(wasBellStore.has('rm-release-'+a.VERSION),'Update notice must stay in the bell while expiry notifications are reconciled');
+  assert.equal(wasBellStore.has('rm-release-4.0.0-rc.1'),false,'Release notices of other versions must be pruned');
+  const relRec=wasBellStore.get('rm-release-'+a.VERSION);
+  assert.equal(relRec.action,'rm-release-notes');
+  assert.equal(relRec.buttonText,'Novità');
+  assert.ok(wasSnackbars.some(m=>m.includes('Restriction Manager aggiornato alla versione '+a.VERSION)),'Update notice must also show the native WME snackbar');
+  assert.equal(typeof wasActions['rm-release-notes'],'function','Release notice action must be registered');
+  wasActions['rm-release-notes']({id:relRec.id,data:relRec.data});
+  assert.equal(wasBellStore.has('rm-release-'+a.VERSION),false,'Clicking "Novità" in the bell must remove the notice');
   assert.equal(warns6E.length,0,'No warnings allowed during Phase 6E flows');
 
   // 3. Fallback verification when WmeAlertSystem.ready() rejects -> floating card automatically appears
@@ -7614,7 +7624,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.1-alpha.2');
+  assert.equal(a.VERSION,'4.0.1-alpha.3');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -7836,8 +7846,76 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(rootS.attrs['data-rmg-mode'],'dark');
   calDlgS.close();
   assert.equal(warnsS.length,0,'No warnings allowed during 4.0.1 theme test: '+warnsS.join(' | '));
+
+  // 4.0.1: one-time "Restriction Manager updated" notice, sidebar fallback (no WME Alert System here).
+  const runRm=async(entries,gm)=>{
+   docS.head=mkElS('head');docS.body=mkElS('body');docS.documentElement=mkElS('html');
+   const pane=docS.createElement('div');docS.body.append(pane);
+   const store=new Map(entries);
+   const opened=[];const warns=[];
+   const sb={
+    window:{},document:docS,
+    MutationObserver:sbS.MutationObserver,
+    GM_getValue:(k,d)=>gm.has(k)?gm.get(k):d,GM_setValue:(k,v)=>gm.set(k,v),
+    unsafeWindow:Object.assign({},sbS.unsafeWindow,{
+     localStorage:{get length(){return store.size;},key(i){return Array.from(store.keys())[i]??null;},
+      getItem(k){return store.has(k)?store.get(k):null;},setItem(k,v){store.set(k,String(v));},removeItem(k){store.delete(k);}},
+     open:(url,target,features)=>{opened.push([url,target,features]);return null;},
+     getWmeSdk:()=>Object.assign({},sbS.unsafeWindow.getWmeSdk(),{Sidebar:{registerScriptTab:async()=>({tabLabel:docS.createElement('span'),tabPane:pane})}})
+    }),
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:()=>1,
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,50));
+   const root=docS.getElementById('rm-guided-alpha-root');
+   const banner=()=>root.querySelectorAll('div').find(d=>d.dataset?.guidedUpdateNotice);
+   return {root,banner,opened,store,warns};
+  };
+  const textOf=n=>(n.textContent||'')+(n.children||[]).map(textOf).join('');
+  // a) Fresh install: silent, version remembered.
+  const gmFresh=new Map();
+  const fresh=await runRm([],gmFresh);
+  assert.equal(fresh.banner(),undefined,'Fresh install must not show the update notice');
+  assert.equal(gmFresh.get('rmver:lastSeen'),a.VERSION,'Fresh install must remember the current version');
+  // b) Update from 4.0.0 (data present, no remembered version) => banner once.
+  const gmUp=new Map();
+  const up=await runRm([['rtmgr:Scuola','{}']],gmUp);
+  const b=up.banner();
+  assert.ok(b,'Update from 4.0.0 with existing data must show the notice');
+  assert.equal(b.dataset.guidedUpdateNotice,'rm-release-'+a.VERSION);
+  assert.equal(b.attrs.role,'status');
+  assert.ok(textOf(b).includes('Restriction Manager aggiornato alla versione '+a.VERSION),'Italian title with version');
+  assert.ok(/var\(--rmg-info-bg/.test(b.style.cssText||''),'Banner must use theme tokens');
+  assert.equal(gmUp.get('rmver:lastSeen'),a.VERSION);
+  assert.equal(up.store.get('rmver:lastSeen:rm-guided-alpha'),a.VERSION,'localStorage fallback key must be namespaced by script ID');
+  b.querySelectorAll('button').find(x=>x.dataset?.guidedUpdateNotes==='true').click();
+  assert.equal(up.opened.length,1,'"Novità" must open the release notes');
+  assert.equal(up.opened[0][0],a.releaseNotesUrl(a.VERSION));
+  assert.equal(up.opened[0][1],'_blank');
+  assert.equal(up.banner(),undefined,'Banner must disappear after "Novità"');
+  assert.equal(up.warns.length,0,'No warnings during update notice: '+up.warns.join(' | '));
+  // c) Reload with the same remembered version => nothing.
+  const again=await runRm([['rtmgr:Scuola','{}']],gmUp);
+  assert.equal(again.banner(),undefined,'Notice must appear only once per version');
+  // d) Update from an older remembered version => "(da X)" and Close works without opening anything.
+  const gmOld=new Map([['rmver:lastSeen','4.0.0-rc.1']]);
+  const old=await runRm([],gmOld);
+  const ob=old.banner();
+  assert.ok(ob&&textOf(ob).includes('(da 4.0.0-rc.1)'),'Notice must name the previous version');
+  ob.querySelectorAll('button').find(x=>x.dataset?.guidedUpdateDismiss==='true').click();
+  assert.equal(old.banner(),undefined,'Close must hide the notice');
+  assert.equal(old.opened.length,0);
+  // e) Downgrade => silent, but remembered.
+  const gmDown=new Map([['rmver:lastSeen','9.9.9']]);
+  const down=await runRm([['rtmgr:x','{}']],gmDown);
+  assert.equal(down.banner(),undefined,'Downgrade must not show the notice');
+  assert.equal(gmDown.get('rmver:lastSeen'),a.VERSION);
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');
+ require('./lib/update-notice-checks.cjs').runUpdateNoticeChecks(a,src,'alpha');
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

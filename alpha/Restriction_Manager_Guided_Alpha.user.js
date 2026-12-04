@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.1-alpha.2
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.2: official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.1-alpha.3
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.3: one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.1-alpha.2";
+    const VERSION = "4.0.1-alpha.3";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -55,6 +55,13 @@
     ]);
     const WAS_MAX_NOTIFICATIONS = 15;
     const WAS_UPDATE_ACTION = "rm-expiry-update";
+    // 4.0.1: one-time "Restriction Manager updated" notice (bell + snackbar via WME Alert System, sidebar fallback).
+    const WAS_RELEASE_ACTION = "rm-release-notes";
+    const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
+    // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.1";
+    const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
+    const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
     const SCOPES = ["left", "center", "right", "segment"];
     const LANES = ["lane_none", "express", "fast", "hov", "public_transport", "carpool_toll_free"];
@@ -642,6 +649,18 @@
         notif_minimize_btn:["Riduci","Minimize","Réduire","Minimizar","Minimieren","Minimizar"],
         notif_dismiss_btn:["Nascondi","Hide","Masquer","Ocultar","Ausblenden","Ocultar"],
         notif_update_btn:["Aggiorna","Update","Mettre à jour","Actualizar","Aktualisieren","Atualizar"],
+        update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
+        update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
+        update_highlights:[
+            "Novità: il Tema Scuro segue WME e non più il sistema operativo; supporto ufficiale a WME Studio (Chiaro, Scuro, Full Black, nome e icona nella barra script); avviso a ogni aggiornamento dello script.",
+            "What's new: Dark Mode now follows WME instead of the operating system; official WME Studio support (Light, Dark, Full Black, name and icon on the script bar); a notice after every script update.",
+            "Nouveautés : le thème sombre suit WME et non plus le système d'exploitation ; prise en charge officielle de WME Studio (clair, sombre, Full Black, nom et icône dans la barre des scripts) ; avis après chaque mise à jour du script.",
+            "Novedades: el modo oscuro sigue a WME y ya no al sistema operativo; soporte oficial de WME Studio (claro, oscuro, Full Black, nombre e icono en la barra de scripts); aviso tras cada actualización del script.",
+            "Neu: Der dunkle Modus folgt WME statt dem Betriebssystem; offizielle Unterstützung für WME Studio (Hell, Dunkel, Full Black, Name und Symbol in der Skriptleiste); Hinweis nach jedem Skript-Update.",
+            "Novidades: o modo escuro segue o WME e não mais o sistema operativo; suporte oficial ao WME Studio (claro, escuro, Full Black, nome e ícone na barra de scripts); aviso após cada atualização do script."
+        ],
+        update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
+        update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
         notif_type_calendar:["Calendario","Calendar","Calendrier","Calendario","Kalender","Calendário"],
         notif_type_restriction:["Restrizione","Restriction","Restriction","Restricción","Einschränkung","Restrição"],
         notif_zone_label:["Zona","Zone","Zone","Zona","Zone","Zona"],
@@ -5908,7 +5927,7 @@
         let removed = 0;
         if (typeof client.notification.remove === "function") {
             for (const exId of existingById.keys()) {
-                if (!wantedIds.has(exId)) {
+                if (!wantedIds.has(exId) && !exId.startsWith(RELEASE_NOTICE_ID_PREFIX)) {
                     try { client.notification.remove(exId); removed++; } catch (_) {}
                     if (pushedFingerprints) pushedFingerprints.delete(exId);
                 }
@@ -5936,6 +5955,71 @@
             } catch (_) {}
         }
         return { synced: payloads.length, added, removed };
+    }
+    // 4.0.1: Pure helpers for the one-time "Restriction Manager updated" notice (no network: local version memory only).
+    function parseVersionParts(v) {
+        const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v || "").trim());
+        if (!m) return null;
+        return { nums: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ? m[4].split(".") : [] };
+    }
+    // SemVer precedence: <0, 0, >0; null when either side is not a valid version.
+    function compareVersions(a, b) {
+        const x = parseVersionParts(a), y = parseVersionParts(b);
+        if (!x || !y) return null;
+        for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] < y.nums[i] ? -1 : 1;
+        if (!x.pre.length || !y.pre.length) return x.pre.length === y.pre.length ? 0 : (x.pre.length ? -1 : 1);
+        for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+            const p = x.pre[i], q = y.pre[i];
+            if (p === undefined) return -1;
+            if (q === undefined) return 1;
+            if (p === q) continue;
+            const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
+            if (pn && qn) return Number(p) < Number(q) ? -1 : 1;
+            if (pn !== qn) return pn ? -1 : 1;
+            return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+    // Decide whether to show the update notice. Fresh installs stay silent; installs that already hold
+    // Restriction Manager data but no remembered version (e.g. 4.0.0, which did not record it) count as updates.
+    function evaluateUpdateNotice(lastSeen, current, hasExistingData) {
+        const seen = typeof lastSeen === "string" ? lastSeen.trim() : "";
+        if (!parseVersionParts(current)) return { show: false, previous: null, store: false };
+        if (!parseVersionParts(seen)) return { show: Boolean(hasExistingData), previous: null, store: true };
+        const cmp = compareVersions(current, seen);
+        if (cmp === 0) return { show: false, previous: seen, store: false };
+        return { show: cmp > 0, previous: seen, store: true };
+    }
+    function hasExistingRmData(storage) {
+        try {
+            const n = Number(storage?.length) || 0;
+            for (let i = 0; i < n; i++) {
+                const k = String(storage.key(i) || "");
+                if (k.startsWith(PRESET_STORAGE_PREFIX) || k.startsWith(CAL_STORAGE_PREFIX) || k.startsWith("rmexp:")) return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+    function releaseNotesUrl(version) {
+        const v = String(version || "").trim();
+        const parts = parseVersionParts(v);
+        if (parts && !parts.pre.length) return REPO_URL + "/releases/tag/v" + v;
+        return REPO_URL + "/blob/develop/v4-guided-restrictions/CHANGELOG.md";
+    }
+    function buildUpdateNoticePayload(current, previous, formatters = {}) {
+        const fmt = typeof formatters.tr === "function" ? formatters.tr : (k => labels[k]?.[0] || k);
+        const v = String(current || "").trim();
+        if (!parseVersionParts(v)) return null;
+        let title = fmt("update_title").replace("{v}", v);
+        if (previous && parseVersionParts(previous)) title += " " + fmt("update_from").replace("{prev}", String(previous).trim());
+        return {
+            id: RELEASE_NOTICE_ID_PREFIX + v,
+            title: title.slice(0, 140),
+            message: fmt("update_highlights").slice(0, 260),
+            buttonText: fmt("update_notes_btn"),
+            action: WAS_RELEASE_ACTION,
+            data: { url: releaseNotesUrl(v), version: v }
+        };
     }
     // Phase 6C: Sole authorized network point for optional personal Google Sheet sync.
     function callExpirySheetApi(sheetUrl, action = "ping", entries = [], syncToken = "", gmRequestFn = null) {
@@ -6209,7 +6293,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -8524,6 +8608,85 @@
     let wasReady = false;
     let wasPending = false;
     const wasPushedFingerprints = new Map();
+    let updateNotice = null; // { payload } while the one-time update notice is visible
+
+    // Remembered version: GM storage is per installed script (alpha and stable stay separate);
+    // localStorage fallback is keyed by script ID because both builds share the WME origin.
+    function readLastSeenVersion() {
+        try { if (typeof GM_getValue === "function") { const v = GM_getValue(LAST_SEEN_VERSION_KEY, ""); if (v) return String(v); } } catch (_) {}
+        try { return String(getPresetStorage()?.getItem(LAST_SEEN_VERSION_KEY + ":" + ID) || ""); } catch (_) { return ""; }
+    }
+    function writeLastSeenVersion(v) {
+        try { if (typeof GM_setValue === "function") GM_setValue(LAST_SEEN_VERSION_KEY, String(v)); } catch (_) {}
+        try { getPresetStorage()?.setItem(LAST_SEEN_VERSION_KEY + ":" + ID, String(v)); } catch (_) {}
+    }
+    function openReleaseNotes(url) {
+        const target = typeof url === "string" && url.startsWith(REPO_URL + "/") ? url : releaseNotesUrl(VERSION);
+        try {
+            const opener = typeof page?.open === "function" ? page.open.bind(page) : (typeof window !== "undefined" && typeof window.open === "function" ? window.open.bind(window) : null);
+            if (opener) opener(target, "_blank", "noopener");
+        } catch (_) {}
+    }
+    function dismissUpdateNotice() {
+        const id = updateNotice?.payload?.id;
+        updateNotice = null;
+        if (id && wasReady && typeof wasClient?.notification?.remove === "function") {
+            try { wasClient.notification.remove(id); } catch (_) {}
+        }
+        try { renderPanel(); } catch (_) {}
+    }
+    function deliverUpdateNoticeToBell() {
+        const payload = updateNotice?.payload;
+        if (!payload || !wasReady || typeof wasClient?.notification?.add !== "function") return false;
+        try { wasClient.notification.add(payload); } catch (_) { return false; }
+        if (typeof wasClient?.snackbar?.show === "function") {
+            try { wasClient.snackbar.show(payload.title); } catch (_) {}
+        }
+        return true;
+    }
+    // Called once per page load after WME Alert System had its chance to start.
+    // Drop release notices of other versions that WME Alert System may still hold from earlier sessions.
+    function pruneStaleReleaseNotices(keepId) {
+        if (!wasReady || typeof wasClient?.notification?.list !== "function" || typeof wasClient.notification.remove !== "function") return;
+        try {
+            for (const n of (wasClient.notification.list() || [])) {
+                const id = String(n?.id || "");
+                if (id.startsWith(RELEASE_NOTICE_ID_PREFIX) && id !== keepId) wasClient.notification.remove(id);
+            }
+        } catch (_) {}
+    }
+    function checkUpdateNotice() {
+        const decision = evaluateUpdateNotice(readLastSeenVersion(), VERSION, hasExistingRmData(getPresetStorage()));
+        if (decision.store) writeLastSeenVersion(VERSION);
+        const payload = decision.show ? buildUpdateNoticePayload(VERSION, decision.previous, { tr }) : null;
+        pruneStaleReleaseNotices(payload ? payload.id : RELEASE_NOTICE_ID_PREFIX + VERSION);
+        if (!payload) return false;
+        updateNotice = { payload };
+        deliverUpdateNoticeToBell();
+        try { renderPanel(); } catch (_) {}
+        return true;
+    }
+    function renderUpdateNoticeBanner() {
+        const payload = updateNotice?.payload;
+        if (!payload) return null;
+        const box = node("div");
+        box.setAttribute("role", "status");
+        box.dataset.guidedUpdateNotice = payload.id;
+        box.style.cssText = "margin:0 0 10px;padding:9px 10px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;";
+        const title = node("strong", payload.title);
+        title.style.cssText = "display:block;margin-bottom:4px;";
+        const msg = node("p", payload.message);
+        msg.style.cssText = "margin:0 0 8px;line-height:1.4;";
+        const row = node("div");
+        row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+        const notesBtn = button(payload.buttonText, () => { openReleaseNotes(payload.data?.url); dismissUpdateNotice(); }, "primary");
+        notesBtn.dataset.guidedUpdateNotes = "true";
+        const closeBtn = button(tr("update_dismiss_btn"), () => dismissUpdateNotice(), "secondary");
+        closeBtn.dataset.guidedUpdateDismiss = "true";
+        row.append(notesBtn, closeBtn);
+        box.append(title, msg, row);
+        return box;
+    }
 
     function showNotifierFeedback(msg, isError = false) {
         notifierFeedback = msg || "";
@@ -8555,6 +8718,12 @@
                     const itemId = notification?.data?.itemId || notification?.id;
                     const found = getCurrentNotificationItems().find(i => i.id === itemId);
                     if (found) handleNotificationUpdateAction(found, 0).catch(() => {});
+                });
+            }
+            if (typeof client.notification.onAction === "function") {
+                client.notification.onAction(WAS_RELEASE_ACTION, notification => {
+                    openReleaseNotes(notification?.data?.url);
+                    dismissUpdateNotice();
                 });
             }
             wasClient = client;
@@ -9489,6 +9658,8 @@
         const header = node("h3", "Restriction Manager " + VERSION);
         header.style.cssText = "margin:0 0 6px;";
         root.replaceChildren(header);
+        const updateBanner = renderUpdateNoticeBanner();
+        if (updateBanner) root.append(updateBanner);
         if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
@@ -11600,7 +11771,10 @@
             initWmeAlertSystem().finally(()=>{
                 wasPending=false;
                 updateTabBadge();
+                checkUpdateNotice();
             });
+        }else{
+            checkUpdateNotice();
         }
         if(readExpiryConfig(getPresetStorage()).sheetUrl){
             syncExpirySheet("list",true).catch(()=>{});
