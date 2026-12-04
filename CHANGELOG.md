@@ -2,7 +2,7 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.2 (Alpha `4.0.2-alpha.1`)
+## [4.0.2] — 2026-12-04
 ### Changed
 - **Advanced Calendars — step-by-step wizard:** the single-panel calendar editor is replaced by the same guided, step-by-step approach as the restriction wizard, with a clickable progress bar (*Passo X di 6*) and Back / Next buttons. Step 1 asks *when the restriction should be active* (every week on fixed days and times / only on holidays / on special recurring dates) and pre-fills sensible defaults; then *Name and period*, *Days and times* (or *Special dates*), *Holidays*, *Exclusions*, and a plain-language *Summary* with the SAFE20 frame preview and the Save button. Each step is checked before moving on (missing name, inverted dates, empty slots, holidays not loaded or loaded for another country/period...), with the reason shown under the buttons. Existing calendars open directly on the Summary, with Save available on every step; renewals open on *Name and period* or on the monthly rules.
 - The *holidays only* mode is now chosen at step 1 (*Solo nei giorni festivi*) instead of the radio menu shown after loading holidays; the holidays step offers a single *exclude public holidays* checkbox for the other types.

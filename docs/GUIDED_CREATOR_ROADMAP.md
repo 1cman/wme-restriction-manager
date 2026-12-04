@@ -1144,6 +1144,10 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 **Live acceptance: confirmed by the editor in WME (2026-12-04, *"funziona tutto"*).**
 
+## Release `4.0.2` (2026-12-04)
+
+Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.2` (same code as Alpha `4.0.2-alpha.1`, stable identity), `docs/RELEASE_NOTES_4.0.2.md`, README/CHANGELOG/AGENTS/STATO updated; PR `develop/v4-guided-restrictions` → `main`, then GitHub Release `v4.0.2` via `draft-release.yml` and publication by the editor (triggers Tampermonkey auto-update and the one-time update notice).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
