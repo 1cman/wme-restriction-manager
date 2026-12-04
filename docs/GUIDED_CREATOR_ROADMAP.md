@@ -1142,7 +1142,7 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Unchanged:** calendar data model, `rmcal:` storage, JSON backup, presets, restriction wizard, SDK write path, stable `4.0.1`.
 - **Tests:** fake-DOM flows rewritten for the wizard (weekly with validation errors, pill navigation, holidays load/mismatch, exclusions, summary, save, edit-on-summary; holidays-only IT 2027; special type from Step 7 quick-create; renewal start steps) + pure helper checks. Headless Chromium harness walked all steps in Light and Dark without console errors.
 
-**Live acceptance: to be confirmed by the editor in WME Standard and Beta.**
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"funziona tutto"*).**
 
 ## Acceptance criteria before real editing
 
