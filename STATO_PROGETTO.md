@@ -66,6 +66,9 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Calendari avanzati «Solo nei giorni festivi» (`4.0.1-alpha.4`):** dopo *Carica festività* un menu permette di escludere le festività (predefinito) oppure di creare le restrizioni solo nei giorni festivi (`holidayMode: "only"`); festività consecutive unite in una sola fascia, feste locali incluse, periodi personalizzati sempre esclusi, SAFE20 rigoroso. Collaudo live: **confermato** dall'editor; titolo sezione unico *📅 Festività e periodi esclusi*.
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
+
+### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.2-alpha.1`
+- **Calendari avanzati con procedura guidata passo passo** (richiesta dell'editor): 6 passaggi con barra di avanzamento cliccabile — *Tipo* (ogni settimana / solo nei giorni festivi / date ricorrenti speciali, con valori predefiniti), *Nome e periodo*, *Giorni e orari* (o *Date speciali*), *Festività*, *Esclusioni*, *Riepilogo* in linguaggio naturale con anteprima SAFE20 e Salva. Controllo a ogni passaggio con motivo visibile; calendari esistenti aperti sul Riepilogo. La modalità «Solo nei giorni festivi» si sceglie al passo 1 (menu radio rimosso). Modello dati, backup, preset e scrittura SDK invariati; stabile `4.0.1` non toccata. Collaudo live: **da confermare**.
 ---
 
 ## 5. Regole e preferenze importanti da ricordare

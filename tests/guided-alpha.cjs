@@ -7,6 +7,22 @@ const file=path.join(__dirname,'../alpha/Restriction_Manager_Guided_Alpha.user.j
 const src=fs.readFileSync(file,'utf8');
 new vm.Script(src,{filename:file});
 const a=require(file);
+// 4.0.2: Advanced Calendar wizard helpers (fake DOM).
+const calWiz={
+ find:(dlg,tag,pred)=>dlg.querySelectorAll(tag).find(pred),
+ inp:(dlg,key,val)=>dlg.querySelectorAll('input').find(i=>i.dataset&&i.dataset[key]===val),
+ fire:(el,ev)=>{for(const fn of (el.listeners[ev]||[]))fn({});},
+ set:(dlg,key,val,value,ev='input')=>{const el=calWiz.inp(dlg,key,val);assert.ok(el,'Calendar wizard input '+key+'='+val+' missing on step '+dlg.dataset.guidedCalStep);el.value=value;calWiz.fire(el,ev);return el;},
+ err:dlg=>(calWiz.find(dlg,'p',p=>p.dataset?.guidedCalStepError==='true')||{}).textContent||'',
+ next:dlg=>{const b=calWiz.find(dlg,'button',b=>b.dataset?.guidedCalNext==='true');
+  assert.ok(b,'Next button missing on step '+dlg.dataset.guidedCalStep);
+  assert.equal(b.disabled,false,'Next must be enabled on step '+dlg.dataset.guidedCalStep+': '+calWiz.err(dlg));b.click();},
+ to:(dlg,step)=>{for(let g=0;g<8&&dlg.dataset.guidedCalStep!==step;g++)calWiz.next(dlg);
+  assert.equal(dlg.dataset.guidedCalStep,step,'Calendar wizard must reach step '+step);},
+ type:(dlg,t)=>{const r=calWiz.inp(dlg,'guidedCalTypeOption',t);assert.ok(r,'Type option '+t);r.checked=true;calWiz.fire(r,'change');},
+ save:dlg=>{const b=calWiz.find(dlg,'button',b=>b.dataset?.guidedCalSaveBtn==='true');assert.ok(b,'Save button missing on step '+dlg.dataset.guidedCalStep);
+  assert.equal(b.disabled,false,'Save must be enabled: '+dlg.querySelectorAll('p').filter(p=>p.dataset?.guidedCalendarPreviewError).map(p=>p.textContent).join('|'));b.click();}
+};
 function assertSingleGatedWriteEntry(){
  const matches=src.match(/\bupdateSegment\s*\(/g)||[];
  assert.equal(matches.length,1,'Phase 3 allows exactly one gated updateSegment call site');
@@ -5136,12 +5152,18 @@ assert.equal(a.labels.launch_existing.length,6);
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true').click();
   const edDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   assert.ok(edDlg&&edDlg.open&&edDlg.dataset?.guidedCalendarEditor==='true','Calendar editor dialog must open');
-  const calNameIn=edDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
-  calNameIn.value='Cal_5D_Test';
-  for(const fn of (calNameIn.listeners.input||[]))fn({});
-  const calSaveBtn=edDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true');
-  assert.equal(calSaveBtn.disabled,false,'Valid calendar must enable Save button');
-  calSaveBtn.click();
+  assert.equal(edDlg.dataset.guidedCalStep,'type','New calendar wizard must start from the type question');
+  assert.equal(calWiz.find(edDlg,'button',b=>b.dataset?.guidedCalSaveBtn==='true'),undefined,'New calendars save only at the summary');
+  calWiz.next(edDlg);
+  assert.equal(edDlg.dataset.guidedCalStep,'period');
+  const nxt5D=calWiz.find(edDlg,'button',b=>b.dataset?.guidedCalNext==='true');
+  assert.equal(nxt5D.disabled,true,'Next must stay disabled until the calendar has a name');
+  assert.equal(calWiz.err(edDlg),a.labels.cal_wiz_err_name[0]);
+  calWiz.set(edDlg,'guidedCalName','true','Cal_5D_Test');
+  assert.equal(nxt5D.disabled,false,'Typing the name must enable Next in place');
+  calWiz.to(edDlg,'summary');
+  assert.ok(calWiz.find(edDlg,'div',d=>d.dataset?.guidedCalSummary==='true'),'Summary card must be shown');
+  calWiz.save(edDlg);
   const calsAfterSave=a.listLocalCalendars(vmStorage);
   assert.equal(calsAfterSave.length,1);
   assert.equal(calsAfterSave[0].name,'Cal_5D_Test');
@@ -6930,7 +6952,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'cal_month_1','cal_month_2','cal_month_3','cal_month_4','cal_month_5','cal_month_6',
    'cal_month_7','cal_month_8','cal_month_9','cal_month_10','cal_month_11','cal_month_12',
    'cal_holiday_locality','cal_holiday_regions_count','cal_holiday_select_country_first',
-   'cal_excluded_section_title','cal_excluded_intro','cal_excluded_ranges_title',
+   'cal_excluded_ranges_title',
    'cal_exclusion_reason_ph','cal_local_name_ph','cal_month_label','cal_day_label',
    'cal_special_intro','cal_special_only_btn','cal_slots_optional_hint',
    'cal_create_from_step7_btn','cal_renew_inline_btn','cal_offset_days_label'
@@ -7073,18 +7095,41 @@ assert.equal(a.labels.launch_existing.length,6);
   vm.runInNewContext(src,sb6F,{filename:file});
   await new Promise(r=>setTimeout(r,50));
 
-  // A & B: Open Calendar Editor from sidebar -> test ISO datalists, dynamic region update, and visible custom exclusion
+  // A & B: Calendar wizard from sidebar -> type, period, slots, holidays (ISO datalists), exclusions, summary
   const newCalBtn6F=pane6F.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true');
   assert.ok(newCalBtn6F,'Sidebar must expose New Calendar button');
   newCalBtn6F.click();
   const calDlgA=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
   assert.ok(calDlgA&&calDlgA.open&&calDlgA.dataset?.guidedCalendarEditor==='true','Calendar editor dialog must open');
-
-  // Toggle holidays checkbox -> ISO country & region datalists appear immediately
-  const holChk=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidaysToggle==='true');
-  assert.ok(holChk,'Holidays toggle must be visible inside exclusions section');
-  holChk.checked=true;for(const fn of (holChk.listeners.change||[]))fn({});
-
+  // Step 1: type question with 3 options, weekly preselected
+  assert.equal(calDlgA.dataset.guidedCalStep,'type');
+  const typeOpts=calDlgA.querySelectorAll('input').filter(i=>i.dataset?.guidedCalTypeOption);
+  assert.deepEqual(typeOpts.map(r=>r.dataset.guidedCalTypeOption),['weekly','holidays','special']);
+  assert.equal(typeOpts[0].checked,true,'Weekly must be the default type');
+  assert.ok(typeOpts.every(r=>r.name===typeOpts[0].name),'Type options must share one radio group');
+  const pillsA=calDlgA.querySelectorAll('button').filter(b=>b.dataset?.guidedCalProgressStep);
+  assert.deepEqual(pillsA.map(b=>b.dataset.guidedCalProgressStep),['type','period','slots','holidays','extras','summary']);
+  assert.ok(pillsA.slice(1).every(b=>b.disabled),'Future steps must not be clickable before visiting them');
+  calWiz.next(calDlgA);
+  // Step 2: name + period
+  const rangedChk=calWiz.inp(calDlgA,'guidedCalRanged','true');
+  rangedChk.checked=true;calWiz.fire(rangedChk,'change');
+  calWiz.set(calDlgA,'guidedCalDate','startDate','2027-01-31','change');
+  calWiz.set(calDlgA,'guidedCalDate','endDate','2026-12-01','change');
+  calWiz.set(calDlgA,'guidedCalName','true','Scuola inverno');
+  assert.equal(calWiz.err(calDlgA),a.labels.cal_wiz_err_dates[0],'Inverted dates must block Next with a clear message');
+  calWiz.set(calDlgA,'guidedCalDate','startDate','2026-12-01','change');
+  calWiz.set(calDlgA,'guidedCalDate','endDate','2027-01-31','change');
+  calWiz.next(calDlgA);
+  // Step 3: weekly slots (default Mon–Fri 08–18)
+  assert.equal(calDlgA.dataset.guidedCalStep,'slots');
+  assert.ok(calDlgA.querySelectorAll('p').some(p=>p.dataset?.guidedCalendarPreviewCount),'Compact live preview must be visible from the slots step');
+  calWiz.next(calDlgA);
+  // Step 4: holidays (optional exclusion) -> ISO country & region datalists appear when enabled
+  assert.equal(calDlgA.dataset.guidedCalStep,'holidays');
+  const holChk=calWiz.inp(calDlgA,'guidedCalHolidaysToggle','true');
+  assert.ok(holChk,'Holidays toggle must be visible on the holidays step');
+  holChk.checked=true;calWiz.fire(holChk,'change');
   const cList=calDlgA.querySelectorAll('datalist').find(d=>d.dataset?.guidedCalCountriesList==='true');
   const rList=calDlgA.querySelectorAll('datalist').find(d=>d.dataset?.guidedCalRegionsList==='true');
   assert.ok(cList&&cList.children.length>=240,'Country datalist must list all ISO countries');
@@ -7092,40 +7137,36 @@ assert.equal(a.labels.launch_existing.length,6);
    'Country datalist must contain IT, DE, PT');
   assert.ok(rList&&rList.children.length===20&&rList.children.some(o=>o.value==='IT-25'),
    'Region datalist must populate 20 Italian regions including IT-25 for default IT country');
-
-  // Set IT-25, then switch country to DE -> region must clear and datalist must switch to 16 German Länder incl. DE-BY
-  const ccInp=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidayCountry==='true');
-  const regInp=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalHolidayRegion==='true');
-  regInp.value='IT-25';for(const fn of (regInp.listeners.input||[]))fn({});
-  ccInp.value='DE';for(const fn of (ccInp.listeners.input||[]))fn({});
+  const ccInp=calWiz.inp(calDlgA,'guidedCalHolidayCountry','true');
+  const regInp=calWiz.inp(calDlgA,'guidedCalHolidayRegion','true');
+  regInp.value='IT-25';calWiz.fire(regInp,'input');
+  ccInp.value='DE';calWiz.fire(ccInp,'input');
   assert.equal(regInp.value,'','Changing country IT->DE must automatically clear incompatible IT-25 region');
   assert.equal(rList.children.length,16,'Region datalist must dynamically update to 16 German regions');
   assert.ok(rList.children.some(o=>o.value==='DE-BY'),'German region datalist must include DE-BY');
-
+  assert.equal(calWiz.err(calDlgA),a.labels.cal_wiz_err_holidays[0],'Enabled holidays without a loaded list must block Next');
   // Disable holidays again so we can save purely with custom school-holiday exclusion (no network fetch needed)
-  holChk.checked=false;for(const fn of (holChk.listeners.change||[]))fn({});
-
-  // Directly visible custom exclusion button (not hidden in a closed <details>)
+  holChk.checked=false;calWiz.fire(holChk,'change');
+  calWiz.next(calDlgA);
+  // Step 5: exclusions
+  assert.equal(calDlgA.dataset.guidedCalStep,'extras');
   const addExclBtn=calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalAddExclusion==='true');
   assert.ok(addExclBtn,'Add custom excluded period button must be directly visible');
   addExclBtn.click();
-  const exclStart=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclStart==='0');
-  const exclEnd=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclEnd==='0');
-  const exclLbl=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalExclLabel==='0');
-  assert.ok(exclStart&&exclEnd&&exclLbl,'Custom exclusion inputs must render immediately');
-  exclStart.value='2026-12-23';for(const fn of (exclStart.listeners.change||[]))fn({});
-  exclEnd.value='2027-01-06';for(const fn of (exclEnd.listeners.change||[]))fn({});
-  exclLbl.value='Vacanze scolastiche';for(const fn of (exclLbl.listeners.input||[]))fn({});
-  // Enable ranged dates so exclusion splits work cleanly
-  const rangedChk=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalRanged==='true');
-  rangedChk.checked=true;for(const fn of (rangedChk.listeners.change||[]))fn({});
-  const dStart=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalDate==='startDate');
-  const dEnd=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalDate==='endDate');
-  dStart.value='2026-12-01';for(const fn of (dStart.listeners.change||[]))fn({});
-  dEnd.value='2027-01-31';for(const fn of (dEnd.listeners.change||[]))fn({});
-  const calNameA=calDlgA.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
-  calNameA.value='Scuola inverno';for(const fn of (calNameA.listeners.input||[]))fn({});
-  calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  calWiz.set(calDlgA,'guidedCalExclStart','0','2026-12-23','change');
+  calWiz.set(calDlgA,'guidedCalExclEnd','0','2027-01-06','change');
+  calWiz.set(calDlgA,'guidedCalExclLabel','0','Vacanze scolastiche');
+  calWiz.next(calDlgA);
+  // Step 6: summary + save
+  assert.equal(calDlgA.dataset.guidedCalStep,'summary');
+  const sumRows=calDlgA.querySelectorAll('div').filter(d=>d.dataset?.guidedCalSummaryRow).map(d=>d.dataset.guidedCalSummaryRow);
+  assert.deepEqual(sumRows,['type','period','slots','holidays','extras']);
+  // Back via a visited progress pill and forward again keeps the data
+  calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalProgressStep==='period').click();
+  assert.equal(calDlgA.dataset.guidedCalStep,'period');
+  assert.equal(calWiz.inp(calDlgA,'guidedCalName','true').value,'Scuola inverno');
+  calDlgA.querySelectorAll('button').find(b=>b.dataset?.guidedCalProgressStep==='summary').click();
+  calWiz.save(calDlgA);
   assert.equal(calDlgA.open,false,'Calendar editor must close after saving');
   const savedCalsA=a.listLocalCalendars(vmStorage6F);
   assert.equal(savedCalsA.length,1);
@@ -7135,39 +7176,52 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(savedCalsA[0].excludedRanges[0].label,'Vacanze scolastiche');
   const expandedSchool=a.expandCalendarFrames(savedCalsA[0]);
   assert.equal(expandedSchool.length,2,'2026-12-01..2027-01-31 excluding 2026-12-23..2027-01-06 must split into 2 intervals');
+  // Editing an existing calendar opens on the summary with every step reachable and Save on each step
+  pane6F.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarEditBtn==='true')?.click();
+  const calDlgE=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgE&&calDlgE.open&&calDlgE.dataset?.guidedCalendarEditor==='true','Edit must open the calendar wizard');
+  {
+   assert.equal(calDlgE.dataset.guidedCalStep,'summary','Existing calendars open on the summary');
+   assert.ok(calDlgE.querySelectorAll('button').filter(b=>b.dataset?.guidedCalProgressStep).every(b=>!b.disabled),'All steps reachable when editing');
+   calDlgE.querySelectorAll('button').find(b=>b.dataset?.guidedCalProgressStep==='slots').click();
+   assert.ok(calWiz.find(calDlgE,'button',b=>b.dataset?.guidedCalSaveBtn==='true'),'Save must be available on every step when editing');
+   calDlgE.close();
+  }
 
-  // 4.0.1: Holidays menu -> "Solo nei giorni festivi" (Jan–Dec 2027, IT)
+  // 4.0.1/4.0.2: "Solo nei giorni festivi" calendar type (Jan–Dec 2027, IT)
   newCalBtn6F.click();
   const calDlgH=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
   assert.ok(calDlgH&&calDlgH.open,'Calendar editor must reopen');
-  const inpH=k=>calDlgH.querySelectorAll('input').find(i=>Object.entries(i.dataset||{}).some(([kk,v])=>kk+'='+v===k));
-  const fire=(el,ev)=>{for(const fn of (el.listeners[ev]||[]))fn({});};
-  const rangedH=inpH('guidedCalRanged=true');rangedH.checked=true;fire(rangedH,'change');
-  const dsH=inpH('guidedCalDate=startDate');dsH.value='2027-01-01';fire(dsH,'change');
-  const deH=inpH('guidedCalDate=endDate');deH.value='2027-12-31';fire(deH,'change');
-  const holH=inpH('guidedCalHolidaysToggle=true');holH.checked=true;fire(holH,'change');
-  const ccH=inpH('guidedCalHolidayCountry=true');ccH.value='IT';fire(ccH,'input');
+  calWiz.type(calDlgH,'holidays');
+  assert.deepEqual(calDlgH.querySelectorAll('button').filter(b=>b.dataset?.guidedCalProgressStep).map(b=>b.dataset.guidedCalProgressStep),
+   ['type','period','holidays','slots','extras','summary'],'Holidays type loads holidays before days and times');
+  calWiz.next(calDlgH);
+  assert.equal(calWiz.inp(calDlgH,'guidedCalRanged','true'),undefined,'Holidays calendars always need a fixed period (no toggle)');
+  calWiz.set(calDlgH,'guidedCalDate','startDate','2027-01-01','change');
+  calWiz.set(calDlgH,'guidedCalDate','endDate','2027-12-31','change');
+  calWiz.set(calDlgH,'guidedCalName','true','Solo festivi 2027');
+  calWiz.next(calDlgH);
+  assert.equal(calDlgH.dataset.guidedCalStep,'holidays');
+  assert.equal(calWiz.inp(calDlgH,'guidedCalHolidaysToggle','true'),undefined,'No exclusion toggle in holidays-only calendars');
+  assert.equal(calWiz.err(calDlgH),a.labels.cal_wiz_err_holidays[0],'Holidays must be loaded before going on');
+  calWiz.set(calDlgH,'guidedCalHolidayCountry','true','IT');
   calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalLoadHolidays==='true').click();
   await new Promise(r=>setTimeout(r,30));
   assert.ok(holidayReqs6F.some(u=>/\/IT\/2027$/.test(u)),'Load holidays must query Nager.Holidays IT/2027');
-  const modeFs=calDlgH.querySelectorAll('fieldset').find(f=>f.dataset?.guidedCalHolidayMode==='true');
-  assert.ok(modeFs,'Holiday mode menu must appear next to the holidays loader');
-  const radios=calDlgH.querySelectorAll('input').filter(i=>i.dataset?.guidedCalHolidayModeOption);
-  assert.deepEqual(radios.map(r=>r.dataset.guidedCalHolidayModeOption),['exclude','only']);
-  assert.equal(radios[0].checked,true,'Default must stay "exclude" (3.2.0 behaviour)');
-  assert.equal(radios[0].name,radios[1].name);
-  radios[1].checked=true;fire(radios[1],'change');
-  assert.ok(calDlgH.querySelectorAll('p').some(p=>p.dataset?.guidedCalHolidayOnlyHint==='true'),'Holidays-only hint must be shown');
-  assert.ok(calDlgH.querySelectorAll('h4').some(h=>h.textContent==='📅 Festività e periodi esclusi'),'Single neutral section title for both holiday modes');
+  calWiz.next(calDlgH);
+  assert.equal(calDlgH.dataset.guidedCalStep,'slots');
+  assert.ok(calDlgH.querySelectorAll('p').some(p=>p.dataset?.guidedCalHolidayOnlyHint==='true'),'Holidays-only hint must be shown on days and times');
   calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalHolidayOnlyAllDays==='true').click();
-  const nameH=inpH('guidedCalName=true');nameH.value='Solo festivi 2027';fire(nameH,'input');
+  calWiz.to(calDlgH,'summary');
   const countH=calDlgH.querySelectorAll('p').find(p=>p.dataset?.guidedCalendarPreviewCount);
   assert.ok(countH,'Preview must render frames: '+calDlgH.querySelectorAll('p').filter(p=>p.dataset?.guidedCalendarPreviewError).map(p=>p.textContent).join('|'));
   const expectedH=a.expandCalendarFrames({name:'x',timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',
    slots:[{weekdays:[...a.WEEKDAYS],allDay:true}],holidaySelectionEnabled:true,holidayMode:'only',holidayCountry:'IT',holidayRegion:'',
    holidaySnapshot:{country:'IT',region:'',firstYear:2027,lastYear:2027,dates:a.calItalianHolidays(2027),periodStart:'2027-01-01',periodEnd:'2027-12-31'}}).length;
   assert.equal(countH.dataset.guidedCalendarPreviewCount,String(expectedH));
-  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  const deepTxt=n=>(n.textContent||'')+(n.children||[]).map(deepTxt).join('');
+  assert.ok(deepTxt(calDlgH.querySelectorAll('div').find(d=>d.dataset?.guidedCalSummaryRow==='holidays')).includes(a.labels.cal_sum_holidays_only[0].split(' (')[0]+' (IT, '),'Summary must describe holidays-only with the country');
+  calWiz.save(calDlgH);
   assert.equal(calDlgH.open,false,'Holidays-only calendar must save');
   const savedH=a.listLocalCalendars(vmStorage6F).find(c=>c.name==='Solo festivi 2027');
   assert.ok(savedH&&savedH.holidayMode==='only'&&savedH.holidayCountry==='IT');
@@ -7195,23 +7249,23 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(stackedCalDlg&&stackedCalDlg.open,'Stacked calendar dialog must open with dedicated id');
   assert.equal(wizDlg6F.open,true,'Underlying Wizard dialog must remain open while stacked calendar editor is active');
 
-  // Add monthly recurrence (default 2nd Monday of the month) & click "Use monthly recurrences only"
-  const addSpBtn=stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalAddSpecial==='true');
-  assert.ok(addSpBtn,'Add monthly recurrence button must be directly visible');
-  addSpBtn.click();
+  // Calendar type "special recurring dates" -> default monthly rule (2nd Monday), window Jan 2027 x 3 months
+  assert.equal(stackedCalDlg.dataset.guidedCalStep,'type');
+  calWiz.type(stackedCalDlg,'special');
+  calWiz.next(stackedCalDlg);
+  calWiz.set(stackedCalDlg,'guidedCalName','true','Mercato 2° Lunedì');
+  calWiz.next(stackedCalDlg);
+  assert.equal(stackedCalDlg.dataset.guidedCalStep,'rules','Special type must ask for the recurrences right after the period');
   const ordSel=stackedCalDlg.querySelectorAll('select').find(s=>s.dataset?.guidedCalSpecialOrdinal==='0');
-  assert.ok(ordSel&&ordSel.children.some(o=>o.textContent===a.labels.cal_ord_2[0]),'Ordinal select must use localized label for 2nd');
-  const onlyMonthlyBtn=stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalOnlySpecial==='true');
-  assert.ok(onlyMonthlyBtn,'1-click "Use monthly recurrences only" button must appear when both weekly & monthly exist');
-  onlyMonthlyBtn.click();
-  const mwInp=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalMonthlyStart==='true');
-  const mmInp=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalMonthlyMonths==='true');
+  assert.ok(ordSel&&ordSel.children.some(o=>o.textContent===a.labels.cal_ord_2[0]&&o.selected),'Default recurrence must be the localized 2nd weekday');
+  assert.equal(stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalOnlySpecial==='true'),undefined,'No weekly slots to remove in the special type');
+  const mwInp=calWiz.inp(stackedCalDlg,'guidedCalMonthlyStart','true');
+  const mmInp=calWiz.inp(stackedCalDlg,'guidedCalMonthlyMonths','true');
   assert.ok(mwInp&&mwInp.type==='month'&&mmInp,'Monthly window month picker and months count must appear');
-  mwInp.value='2027-01';for(const fn of (mwInp.listeners.change||[]))fn({});
-  mmInp.value='3';for(const fn of (mmInp.listeners.input||[]))fn({});
-  const calNameM=stackedCalDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCalName==='true');
-  calNameM.value='Mercato 2° Lunedì';for(const fn of (calNameM.listeners.input||[]))fn({});
-  stackedCalDlg.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  mwInp.value='2027-01';calWiz.fire(mwInp,'change');
+  mmInp.value='3';calWiz.fire(mmInp,'input');
+  calWiz.to(stackedCalDlg,'summary');
+  calWiz.save(stackedCalDlg);
 
   assert.equal(fakeDoc6F.getElementById('rm-guided-alpha-cal-dialog'),null,'Stacked calendar dialog must be removed after save');
   assert.equal(wizDlg6F.open,true,'Wizard must stay open on Step 7 after stacked calendar save');
@@ -7665,7 +7719,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.1-alpha.4');
+  assert.equal(a.VERSION,'4.0.2-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -7954,6 +8008,46 @@ assert.equal(a.labels.launch_existing.length,6);
   const down=await runRm([['rtmgr:x','{}']],gmDown);
   assert.equal(down.banner(),undefined,'Downgrade must not show the notice');
   assert.equal(gmDown.get('rmver:lastSeen'),a.VERSION);
+ }
+ // 4.0.2: Advanced Calendar step-by-step wizard (pure helpers + labels)
+ {
+  assert.deepEqual(a.CAL_WIZARD_TYPES,['weekly','holidays','special']);
+  assert.deepEqual(a.calendarWizardSteps('weekly'),['type','period','slots','holidays','extras','summary']);
+  assert.deepEqual(a.calendarWizardSteps('holidays'),['type','period','holidays','slots','extras','summary']);
+  assert.deepEqual(a.calendarWizardSteps('special'),['type','period','rules','holidays','extras','summary']);
+  assert.deepEqual(a.calendarWizardSteps('unknown'),a.calendarWizardSteps('weekly'));
+  assert.equal(a.deriveCalendarWizardType({holidayMode:'only',slots:[{}]}),'holidays');
+  assert.equal(a.deriveCalendarWizardType({slots:[],specialRules:[{kind:'easter'}]}),'special');
+  assert.equal(a.deriveCalendarWizardType({slots:[{}],specialRules:[{kind:'easter'}]}),'weekly','Weekly + extra special dates stays weekly');
+  assert.equal(a.deriveCalendarWizardType(null),'weekly');
+  const E=a.calendarWizardStepError;
+  const base={name:'ZTL',timeZone:'Europe/Rome',startDate:null,endDate:null,slots:[{weekdays:['MONDAY'],allDay:true}],specialRules:[],
+   holidayCountry:'',holidayRegion:'',holidaySnapshot:null,excludedRanges:[],localAnnualHolidays:[]};
+  const w=o=>Object.assign({},base,o);
+  assert.equal(E('type','weekly',base),'');
+  assert.equal(E('period','weekly',w({name:'  '})),'cal_wiz_err_name');
+  assert.equal(E('period','weekly',base),'','Open-ended weekly calendar is fine');
+  assert.equal(E('period','holidays',base),'cal_wiz_period_required','Holidays type needs a fixed period');
+  assert.equal(E('period','weekly',w({startDate:'2027-02-01',endDate:'2027-01-01'})),'cal_wiz_err_dates');
+  assert.equal(E('period','weekly',w({startDate:'2027-01-01',endDate:'2027-12-31'})),'');
+  assert.equal(E('slots','weekly',w({slots:[]})),'cal_wiz_err_slots_empty');
+  assert.equal(E('slots','weekly',w({slots:[{weekdays:[],allDay:true}]})),'cal_wiz_err_slot_days');
+  assert.equal(E('slots','weekly',w({slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'08:00',toTime:'08:00'}]})),'cal_wiz_err_slot_time');
+  assert.equal(E('rules','special',w({specialRules:[]})),'cal_wiz_err_rules_empty');
+  assert.equal(E('holidays','weekly',base),'','Holidays are optional for weekly calendars');
+  assert.equal(E('holidays','holidays',base),'cal_wiz_err_holidays');
+  const per={startDate:'2027-01-01',endDate:'2027-12-31'};
+  const snap={country:'IT',region:'',firstYear:2027,lastYear:2027,dates:['2027-01-01'],periodStart:'2027-01-01',periodEnd:'2027-12-31'};
+  assert.equal(E('holidays','weekly',w(Object.assign({holidayCountry:'IT'},per))),'cal_wiz_err_holidays','Enabled but not loaded');
+  assert.equal(E('holidays','weekly',w(Object.assign({holidayCountry:'IT',holidaySnapshot:snap},per))),'');
+  assert.equal(E('holidays','weekly',w(Object.assign({holidayCountry:'DE',holidaySnapshot:snap},per))),'cal_wiz_err_holidays','Country changed after loading');
+  assert.equal(E('holidays','weekly',w({holidayCountry:'IT',holidaySnapshot:snap,startDate:'2027-03-01',endDate:'2027-12-31'})),'cal_wiz_err_holidays','Period changed after loading');
+  assert.equal(E('summary','weekly',base),'');
+  assert.equal(E('summary','weekly',w({slots:[]})),'cal_invalid_error');
+  for(const k of Object.keys(a.labels).filter(k=>/^cal_(wiz|type|sum)_/.test(k)||k==='cal_save_next_hint')){
+   for(const txt of a.labels[k])assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum)\b/i.test(txt),'No technical jargon in '+k+': '+txt);
+  }
+  assert.ok(!/(cal_holiday_mode_label|cal_excluded_section_title)/.test(src),'Labels replaced by the wizard must be removed');
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');
