@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.1-alpha.4
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.4: "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.2-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.2-alpha.1: step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.1-alpha.4";
+    const VERSION = "4.0.2-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -59,7 +59,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.1";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.2";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -529,9 +529,53 @@
         cal_repeat_yearly_label:["Ripeti ogni anno","Repeat yearly","Répéter chaque année","Repetir cada año","Jährlich wiederholen","Repetir todos os anos"],
         cal_slots_title:["Fasce settimanali","Weekly time slots","Plages hebdomadaires","Franjas semanales","Wöchentliche Zeitfenster","Horários semanais"],
         cal_holidays_title:["Festività pubbliche (Nager.Holidays)","Public holidays (Nager.Holidays)","Jours fériés (Nager.Holidays)","Festivos públicos (Nager.Holidays)","Gesetzliche Feiertage (Nager.Holidays)","Feriados públicos (Nager.Holidays)"],
-        cal_holiday_mode_label:["Come usare le festività","How to use the holidays","Utilisation des jours fériés","Cómo usar los festivos","Verwendung der Feiertage","Como usar os feriados"],
-        cal_holiday_mode_exclude:["Escludi i giorni festivi (restrizione NON attiva nelle festività)","Exclude holidays (restriction NOT active on holidays)","Exclure les jours fériés (restriction NON active les jours fériés)","Excluir los festivos (restricción NO activa en festivos)","Feiertage ausschließen (Einschränkung an Feiertagen NICHT aktiv)","Excluir os feriados (restrição NÃO ativa nos feriados)"],
-        cal_holiday_mode_only:["Solo nei giorni festivi (restrizione attiva SOLO nelle festività)","Holidays only (restriction active ONLY on holidays)","Jours fériés uniquement (restriction active UNIQUEMENT les jours fériés)","Solo festivos (restricción activa SOLO en festivos)","Nur an Feiertagen (Einschränkung NUR an Feiertagen aktiv)","Apenas feriados (restrição ativa APENAS nos feriados)"],
+        cal_wiz_step_type:["Tipo","Type","Type","Tipo","Art","Tipo"],
+        cal_wiz_step_period:["Nome e periodo","Name and period","Nom et période","Nombre y periodo","Name und Zeitraum","Nome e período"],
+        cal_wiz_step_slots:["Giorni e orari","Days and times","Jours et horaires","Días y horarios","Tage und Uhrzeiten","Dias e horários"],
+        cal_wiz_step_rules:["Ricorrenze","Recurrences","Récurrences","Recurrencias","Wiederholungen","Recorrências"],
+        cal_wiz_step_holidays:["Festività","Holidays","Jours fériés","Festivos","Feiertage","Feriados"],
+        cal_wiz_step_extras:["Esclusioni","Exclusions","Exclusions","Exclusiones","Ausschlüsse","Exclusões"],
+        cal_wiz_step_summary:["Riepilogo","Summary","Récapitulatif","Resumen","Zusammenfassung","Resumo"],
+        cal_wiz_type_q:["Quando deve essere attiva la restrizione?","When should the restriction be active?","Quand la restriction doit-elle être active ?","¿Cuándo debe estar activa la restricción?","Wann soll die Einschränkung aktiv sein?","Quando deve a restrição estar ativa?"],
+        cal_type_weekly:["Ogni settimana, in giorni e orari fissi","Every week, on fixed days and times","Chaque semaine, à jours et heures fixes","Cada semana, en días y horarios fijos","Jede Woche, an festen Tagen und Zeiten","Todas as semanas, em dias e horários fixos"],
+        cal_type_weekly_desc:["Es. dal lunedì al venerdì dalle 8 alle 18 (ZTL, scuole, mercati settimanali).","E.g. Monday to Friday 8:00–18:00 (limited traffic zones, schools, weekly markets).","Ex. du lundi au vendredi de 8 h à 18 h (zones à trafic limité, écoles, marchés).","Ej. de lunes a viernes de 8 a 18 (zonas restringidas, colegios, mercados semanales).","Z. B. Montag bis Freitag 8–18 Uhr (Verkehrsberuhigung, Schulen, Wochenmärkte).","Ex. de segunda a sexta das 8 às 18 (zonas condicionadas, escolas, mercados semanais)."],
+        cal_type_holidays:["Solo nei giorni festivi","On holidays only","Uniquement les jours fériés","Solo en festivos","Nur an Feiertagen","Apenas nos feriados"],
+        cal_type_holidays_desc:["Es. chiusura al traffico a Natale, Pasqua e nelle altre festività nazionali o regionali.","E.g. closed to traffic at Christmas, Easter and other national or regional holidays.","Ex. fermeture à Noël, Pâques et les autres jours fériés nationaux ou régionaux.","Ej. cierre al tráfico en Navidad, Semana Santa y otros festivos nacionales o regionales.","Z. B. Sperrung an Weihnachten, Ostern und anderen gesetzlichen Feiertagen.","Ex. fecho ao trânsito no Natal, Páscoa e outros feriados nacionais ou regionais."],
+        cal_type_special:["In date ricorrenti speciali","On special recurring dates","À des dates récurrentes spéciales","En fechas recurrentes especiales","An besonderen wiederkehrenden Terminen","Em datas recorrentes especiais"],
+        cal_type_special_desc:["Es. mercato il 2° lunedì del mese, il giorno 15 di ogni mese o a Pasqua.","E.g. market on the 2nd Monday of the month, on the 15th of each month or at Easter.","Ex. marché le 2e lundi du mois, le 15 de chaque mois ou à Pâques.","Ej. mercado el 2.º lunes del mes, el día 15 de cada mes o en Pascua.","Z. B. Markt am 2. Montag im Monat, am 15. jedes Monats oder an Ostern.","Ex. mercado na 2.ª segunda-feira do mês, no dia 15 de cada mês ou na Páscoa."],
+        cal_wiz_period_hint:["Dai un nome riconoscibile e scegli il periodo di validità. Con una data di fine riceverai un avviso prima della scadenza.","Give a recognisable name and choose the validity period. With an end date you will be warned before it expires.","Donnez un nom reconnaissable et choisissez la période de validité. Avec une date de fin, vous serez averti avant l’échéance.","Pon un nombre reconocible y elige el periodo de validez. Con fecha de fin recibirás un aviso antes del vencimiento.","Gib einen erkennbaren Namen und wähle den Gültigkeitszeitraum. Mit Enddatum wirst du vor dem Ablauf gewarnt.","Dá um nome reconhecível e escolhe o período de validade. Com data de fim recebes um aviso antes do vencimento."],
+        cal_wiz_period_required:["Questo tipo di calendario richiede una data di inizio e una di fine.","This calendar type needs a start and an end date.","Ce type de calendrier exige une date de début et de fin.","Este tipo de calendario requiere fecha de inicio y de fin.","Dieser Kalendertyp benötigt ein Start- und Enddatum.","Este tipo de calendário exige data de início e de fim."],
+        cal_wiz_timezone_more:["Fuso orario (avanzato)","Time zone (advanced)","Fuseau horaire (avancé)","Zona horaria (avanzado)","Zeitzone (erweitert)","Fuso horário (avançado)"],
+        cal_wiz_slots_hint:["Scegli i giorni della settimana e gli orari in cui la restrizione è attiva. Puoi aggiungere più fasce (es. mattina e pomeriggio).","Choose the weekdays and times when the restriction is active. You can add several slots (e.g. morning and afternoon).","Choisissez les jours et horaires où la restriction est active. Vous pouvez ajouter plusieurs plages (ex. matin et après-midi).","Elige los días y horarios en que la restricción está activa. Puedes añadir varias franjas (ej. mañana y tarde).","Wähle Wochentage und Uhrzeiten, an denen die Einschränkung gilt. Mehrere Zeitfenster sind möglich (z. B. vormittags und nachmittags).","Escolhe os dias e horários em que a restrição está ativa. Podes adicionar várias faixas (ex. manhã e tarde)."],
+        cal_wiz_rules_hint:["Aggiungi una o più ricorrenze: n-esimo giorno della settimana del mese, giorno fisso del mese, n-esimo giorno di un mese dell'anno o Pasqua.","Add one or more recurrences: nth weekday of the month, fixed day of the month, nth weekday of a month each year, or Easter.","Ajoutez une ou plusieurs récurrences : n-ième jour de la semaine du mois, jour fixe du mois, n-ième jour d’un mois de l’année ou Pâques.","Añade una o más recurrencias: n-ésimo día de la semana del mes, día fijo del mes, n-ésimo día de un mes del año o Pascua.","Füge eine oder mehrere Wiederholungen hinzu: n-ter Wochentag im Monat, fester Monatstag, n-ter Wochentag eines Monats jährlich oder Ostern.","Adiciona uma ou mais recorrências: n-ésimo dia da semana do mês, dia fixo do mês, n-ésimo dia de um mês do ano ou Páscoa."],
+        cal_wiz_holidays_hint_exclude:["Facoltativo: se attivi l'opzione, nei giorni festivi la restrizione NON sarà attiva.","Optional: when enabled, the restriction will NOT be active on holidays.","Facultatif : si activé, la restriction ne sera PAS active les jours fériés.","Opcional: si lo activas, la restricción NO estará activa en festivos.","Optional: Wenn aktiviert, gilt die Einschränkung an Feiertagen NICHT.","Opcional: se ativares, a restrição NÃO estará ativa nos feriados."],
+        cal_wiz_holidays_hint_only:["Carica le festività del Paese (e facoltativamente della Regione) per il periodo scelto: saranno gli unici giorni in cui la restrizione è attiva.","Load the holidays of the country (and optionally the region) for the chosen period: they will be the only days the restriction is active.","Chargez les jours fériés du pays (et éventuellement de la région) pour la période : ce seront les seuls jours actifs.","Carga los festivos del país (y opcionalmente de la región) para el periodo: serán los únicos días activos.","Lade die Feiertage des Landes (optional der Region) für den Zeitraum: Sie sind die einzigen aktiven Tage.","Carrega os feriados do país (e opcionalmente da região) para o período: serão os únicos dias ativos."],
+        cal_wiz_holidays_exclude_label:["Escludi le festività pubbliche (restrizione NON attiva nei giorni festivi)","Exclude public holidays (restriction NOT active on holidays)","Exclure les jours fériés (restriction NON active ces jours-là)","Excluir los festivos (restricción NO activa en festivos)","Feiertage ausschließen (Einschränkung an Feiertagen NICHT aktiv)","Excluir os feriados (restrição NÃO ativa nos feriados)"],
+        cal_wiz_extras_hint:["Facoltativo: aggiungi periodi in cui la restrizione non deve essere attiva (es. vacanze scolastiche) o feste locali annuali (es. Santo Patrono).","Optional: add periods when the restriction must not be active (e.g. school breaks) or local annual holidays (e.g. patron saint).","Facultatif : ajoutez des périodes sans restriction (ex. vacances scolaires) ou des fêtes locales annuelles (ex. saint patron).","Opcional: añade periodos sin restricción (ej. vacaciones escolares) o festivos locales anuales (ej. santo patrón).","Optional: Zeiträume ohne Einschränkung (z. B. Schulferien) oder lokale jährliche Feiertage (z. B. Schutzpatron) hinzufügen.","Opcional: adiciona períodos sem restrição (ex. férias escolares) ou feriados locais anuais (ex. santo padroeiro)."],
+        cal_wiz_extras_only_hint:["In modalità «Solo nei giorni festivi» le feste locali annuali si aggiungono alle festività attive; i periodi esclusi restano sempre esclusi.","In “holidays only” mode, local annual holidays are added to the active holidays; excluded periods always stay excluded.","En mode « jours fériés uniquement », les fêtes locales s’ajoutent aux jours actifs ; les périodes exclues restent exclues.","En modo «solo festivos», los festivos locales se suman a los días activos; los periodos excluidos siguen excluidos.","Im Modus „Nur an Feiertagen“ kommen lokale Feiertage zu den aktiven Tagen hinzu; ausgeschlossene Zeiträume bleiben ausgeschlossen.","No modo «apenas feriados», os feriados locais juntam-se aos dias ativos; os períodos excluídos continuam excluídos."],
+        cal_wiz_extras_special_title:["Date speciali aggiuntive (avanzato)","Additional special dates (advanced)","Dates spéciales supplémentaires (avancé)","Fechas especiales adicionales (avanzado)","Zusätzliche besondere Termine (erweitert)","Datas especiais adicionais (avançado)"],
+        cal_wiz_summary_hint:["Controlla il riepilogo e l'anteprima delle fasce, poi salva il calendario.","Check the summary and the time frame preview, then save the calendar.","Vérifiez le récapitulatif et l’aperçu des plages, puis enregistrez le calendrier.","Revisa el resumen y la vista previa de las franjas y guarda el calendario.","Prüfe Zusammenfassung und Vorschau der Zeitfenster und speichere den Kalender.","Verifica o resumo e a pré-visualização das faixas e guarda o calendário."],
+        cal_wiz_err_name:["Inserisci un nome per il calendario.","Enter a name for the calendar.","Saisissez un nom pour le calendrier.","Escribe un nombre para el calendario.","Gib einen Namen für den Kalender ein.","Escreve um nome para o calendário."],
+        cal_wiz_err_dates:["Controlla le date: la data di inizio non può essere successiva a quella di fine.","Check the dates: the start date cannot be after the end date.","Vérifiez les dates : le début ne peut pas suivre la fin.","Revisa las fechas: el inicio no puede ser posterior al fin.","Prüfe die Daten: Der Beginn darf nicht nach dem Ende liegen.","Verifica as datas: o início não pode ser posterior ao fim."],
+        cal_wiz_err_slots_empty:["Aggiungi almeno una fascia oraria.","Add at least one time slot.","Ajoutez au moins une plage horaire.","Añade al menos una franja horaria.","Füge mindestens ein Zeitfenster hinzu.","Adiciona pelo menos uma faixa horária."],
+        cal_wiz_err_slot_days:["Ogni fascia deve avere almeno un giorno della settimana.","Each slot needs at least one weekday.","Chaque plage doit avoir au moins un jour.","Cada franja necesita al menos un día.","Jedes Zeitfenster braucht mindestens einen Wochentag.","Cada faixa precisa de pelo menos um dia."],
+        cal_wiz_err_slot_time:["In ogni fascia l'orario di inizio deve essere diverso da quello di fine.","In each slot the start time must differ from the end time.","Dans chaque plage, l’heure de début doit différer de celle de fin.","En cada franja la hora de inicio debe ser distinta de la de fin.","In jedem Zeitfenster müssen Beginn und Ende verschieden sein.","Em cada faixa a hora de início deve ser diferente da de fim."],
+        cal_wiz_err_rules_empty:["Aggiungi almeno una ricorrenza.","Add at least one recurrence.","Ajoutez au moins une récurrence.","Añade al menos una recurrencia.","Füge mindestens eine Wiederholung hinzu.","Adiciona pelo menos uma recorrência."],
+        cal_wiz_err_holidays:["Carica le festività per il Paese, la Regione e il periodo scelti.","Load the holidays for the chosen country, region and period.","Chargez les jours fériés du pays, de la région et de la période choisis.","Carga los festivos del país, región y periodo elegidos.","Lade die Feiertage für Land, Region und Zeitraum.","Carrega os feriados do país, região e período escolhidos."],
+        cal_wiz_preview_compact:["Anteprima: {n} / 20 fasce","Preview: {n} / 20 time frames","Aperçu : {n} / 20 plages","Vista previa: {n} / 20 franjas","Vorschau: {n} / 20 Zeitfenster","Pré-visualização: {n} / 20 faixas"],
+        cal_sum_type:["Tipo","Type","Type","Tipo","Art","Tipo"],
+        cal_sum_period:["Periodo","Period","Période","Periodo","Zeitraum","Período"],
+        cal_sum_no_end:["Senza scadenza","No end date","Sans échéance","Sin vencimiento","Ohne Ablauf","Sem fim"],
+        cal_sum_yearly:["ripetuto ogni anno","repeated every year","répété chaque année","repetido cada año","jährlich wiederholt","repetido todos os anos"],
+        cal_sum_slots:["Giorni e orari","Days and times","Jours et horaires","Días y horarios","Tage und Uhrzeiten","Dias e horários"],
+        cal_sum_rules:["Ricorrenze","Recurrences","Récurrences","Recurrencias","Wiederholungen","Recorrências"],
+        cal_sum_holidays:["Festività","Holidays","Jours fériés","Festivos","Feiertage","Feriados"],
+        cal_sum_holidays_none:["Non usate","Not used","Non utilisés","No usados","Nicht verwendet","Não usados"],
+        cal_sum_holidays_excluded:["Escluse ({place}, {n} giorni)","Excluded ({place}, {n} days)","Exclus ({place}, {n} jours)","Excluidos ({place}, {n} días)","Ausgeschlossen ({place}, {n} Tage)","Excluídos ({place}, {n} dias)"],
+        cal_sum_holidays_only:["Solo nei giorni festivi ({place}, {n} giorni)","Holidays only ({place}, {n} days)","Jours fériés uniquement ({place}, {n} jours)","Solo festivos ({place}, {n} días)","Nur Feiertage ({place}, {n} Tage)","Apenas feriados ({place}, {n} dias)"],
+        cal_sum_extras:["Esclusioni","Exclusions","Exclusions","Exclusiones","Ausschlüsse","Exclusões"],
+        cal_sum_extras_value:["{r} periodi esclusi · {l} feste locali","{r} excluded periods · {l} local holidays","{r} périodes exclues · {l} fêtes locales","{r} periodos excluidos · {l} festivos locales","{r} ausgeschlossene Zeiträume · {l} lokale Feiertage","{r} períodos excluídos · {l} feriados locais"],
+        cal_save_next_hint:["Il calendario viene salvato localmente: potrai applicarlo alle restrizioni dallo Step «Quando» della procedura guidata o con «Applica solo calendario».","The calendar is saved locally: apply it from the wizard “When” step or with “Apply calendar only”.","Le calendrier est enregistré localement : appliquez-le depuis l’étape « Quand » ou avec « Appliquer le calendrier seul ».","El calendario se guarda localmente: aplícalo desde el paso «Cuándo» o con «Aplicar solo calendario».","Der Kalender wird lokal gespeichert: Anwenden im Schritt „Wann“ oder mit „Nur Kalender anwenden“.","O calendário é guardado localmente: aplica-o no passo «Quando» ou com «Aplicar apenas calendário»."],
         cal_holiday_mode_only_hint:["Le fasce orarie si applicano solo alle festività (pubbliche e locali annuali) che cadono nei giorni della settimana selezionati; i periodi esclusi personalizzati restano esclusi.","Time slots apply only to holidays (public and local annual) falling on the selected weekdays; custom excluded periods stay excluded.","Les plages horaires ne s’appliquent qu’aux jours fériés (publics et locaux annuels) tombant les jours de semaine choisis ; les périodes exclues personnalisées restent exclues.","Las franjas horarias solo se aplican a los festivos (públicos y locales anuales) que caen en los días de la semana elegidos; los periodos excluidos personalizados siguen excluidos.","Zeitfenster gelten nur für Feiertage (gesetzliche und lokale jährliche), die auf die gewählten Wochentage fallen; eigene ausgeschlossene Zeiträume bleiben ausgeschlossen.","As faixas horárias aplicam-se apenas aos feriados (públicos e locais anuais) que caem nos dias da semana escolhidos; os períodos excluídos personalizados continuam excluídos."],
         cal_holiday_only_all_days_btn:["Tutti i giorni · Tutto il giorno","Every day · All day","Tous les jours · Toute la journée","Todos los días · Todo el día","Jeden Tag · Ganztägig","Todos os dias · Todo o dia"],
         cal_holiday_only_empty:["Nessuna festività nel periodo per i giorni della settimana selezionati: carica le festività o controlla le fasce orarie.","No holiday in the period on the selected weekdays: load the holidays or check the time slots.","Aucun jour férié dans la période pour les jours de semaine choisis : chargez les jours fériés ou vérifiez les plages horaires.","Ningún festivo en el periodo para los días de la semana elegidos: carga los festivos o revisa las franjas horarias.","Kein Feiertag im Zeitraum an den gewählten Wochentagen: Feiertage laden oder Zeitfenster prüfen.","Nenhum feriado no período nos dias da semana escolhidos: carrega os feriados ou verifica as faixas horárias."],
@@ -658,12 +702,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: calendari con restrizioni solo nei giorni festivi; il Tema Scuro segue WME e non il sistema operativo; supporto ufficiale a WME Studio (Chiaro, Scuro, Full Black, nome e icona nella barra script); avviso a ogni aggiornamento.",
-            "What's new: calendars with restrictions on holidays only; Dark Mode follows WME instead of the operating system; official WME Studio support (Light, Dark, Full Black, name and icon on the script bar); a notice after every update.",
-            "Nouveautés : calendriers avec restrictions uniquement les jours fériés ; le thème sombre suit WME et non le système ; prise en charge officielle de WME Studio (clair, sombre, Full Black, nom et icône) ; avis après chaque mise à jour.",
-            "Novedades: calendarios con restricciones solo en festivos; el modo oscuro sigue a WME y no al sistema operativo; soporte oficial de WME Studio (claro, oscuro, Full Black, nombre e icono); aviso tras cada actualización.",
-            "Neu: Kalender mit Einschränkungen nur an Feiertagen; der dunkle Modus folgt WME statt dem Betriebssystem; offizielle Unterstützung für WME Studio (Hell, Dunkel, Full Black, Name und Symbol); Hinweis nach jedem Update.",
-            "Novidades: calendários com restrições apenas nos feriados; o modo escuro segue o WME e não o sistema operativo; suporte oficial ao WME Studio (claro, escuro, Full Black, nome e ícone); aviso após cada atualização."
+            "Novità: i calendari avanzati si creano ora con una procedura guidata passo passo (Tipo, Nome e periodo, Giorni e orari, Festività, Esclusioni, Riepilogo), con controlli a ogni passaggio prima di salvare.",
+            "What's new: Advanced Calendars are now created with a step-by-step wizard (Type, Name and period, Days and times, Holidays, Exclusions, Summary), with checks at every step before saving.",
+            "Nouveautés : les calendriers avancés se créent désormais avec un assistant pas à pas (type, nom et période, jours et horaires, jours fériés, exclusions, récapitulatif), avec contrôles à chaque étape.",
+            "Novedades: los calendarios avanzados se crean ahora con un asistente paso a paso (tipo, nombre y periodo, días y horarios, festivos, exclusiones, resumen), con comprobaciones en cada paso.",
+            "Neu: Erweiterte Kalender werden jetzt mit einem Schritt-für-Schritt-Assistenten erstellt (Typ, Name und Zeitraum, Tage und Uhrzeiten, Feiertage, Ausnahmen, Zusammenfassung), mit Prüfungen bei jedem Schritt.",
+            "Novidades: os calendários avançados são agora criados com um assistente passo a passo (tipo, nome e período, dias e horários, feriados, exclusões, resumo), com verificações em cada passo."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -700,8 +744,6 @@
         cal_holiday_locality:["Località (facoltativa)","Locality (optional)","Localité (facultatif)","Localidad (opcional)","Ort (optional)","Localidade (opcional)"],
         cal_holiday_regions_count:["Regioni disponibili: {count} (puoi anche scrivere il codice manualmente).","Available regions: {count} (or type a code manually).","Régions disponibles : {count} (ou saisissez un code).","Regiones disponibles: {count} (o escribe el código).","Verfügbare Regionen: {count} (oder Code manuell eingeben).","Regiões disponíveis: {count} (ou escreve o código)."],
         cal_holiday_select_country_first:["Seleziona prima un Paese (es. IT, DE, PT).","Select a country first (e.g. IT, DE, PT).","Sélectionnez d’abord un pays (ex. FR, IT, DE).","Selecciona primero un país (p. ej. ES, IT, DE).","Wähle zuerst ein Land (z. B. DE, IT, PT).","Seleciona primeiro um país (ex. PT, IT, DE)."],
-        cal_excluded_section_title:["📅 Festività e periodi esclusi","📅 Holidays and excluded periods","📅 Jours fériés et périodes exclues","📅 Festivos y periodos excluidos","📅 Feiertage und ausgeschlossene Zeiträume","📅 Feriados e períodos excluídos"],
-        cal_excluded_intro:["Scegli se escludere le festività o attivare le restrizioni solo nei giorni festivi. Vacanze scolastiche e chiusure inserite qui sono sempre escluse.","Choose whether to exclude holidays or activate the restrictions only on holidays. School breaks and closures entered here are always excluded.","Choisissez d’exclure les jours fériés ou d’activer les restrictions uniquement les jours fériés. Les vacances scolaires et fermetures saisies ici sont toujours exclues.","Elige si excluir los festivos o activar las restricciones solo en festivos. Las vacaciones escolares y cierres indicados aquí siempre se excluyen.","Wähle, ob Feiertage ausgeschlossen werden oder die Einschränkungen nur an Feiertagen gelten. Hier eingetragene Schulferien und Schließungen sind immer ausgeschlossen.","Escolhe se queres excluir os feriados ou ativar as restrições apenas nos feriados. Férias escolares e encerramentos indicados aqui são sempre excluídos."],
         cal_excluded_ranges_title:["Periodi esclusi personalizzati (es. vacanze scolastiche, ferie)","Custom excluded periods (e.g. school holidays, closures)","Périodes exclues personnalisées (ex. vacances scolaires)","Periodos excluidos personalizados (p. ej. vacaciones escolares)","Benutzerdefinierte Ausschlusszeiträume (z. B. Schulferien)","Períodos excluídos personalizados (ex. férias escolares)"],
         cal_exclusion_reason_ph:["Motivo (es. Vacanze scolastiche)","Reason (e.g. School holidays)","Motif (ex. Vacances scolaires)","Motivo (p. ej. Vacaciones escolares)","Grund (z. B. Schulferien)","Motivo (ex. Férias escolares)"],
         cal_local_name_ph:["Nome (es. Santo Patrono)","Name (e.g. Local patron saint)","Nom (ex. Fête locale)","Nombre (p. ej. Fiesta local)","Name (z. B. Lokaler Feiertag)","Nome (ex. Feriado municipal)"],
@@ -4937,6 +4979,54 @@
         if (frames.length > MAX_DRAFT_TIME_FRAMES) throw Error("conversion_overbudget");
         return frames;
     }
+    // 4.0.2: Advanced Calendar step-by-step wizard (pure helpers).
+    const CAL_WIZARD_TYPES = ["weekly", "holidays", "special"];
+    function calendarWizardSteps(type) {
+        if (type === "holidays") return ["type", "period", "holidays", "slots", "extras", "summary"];
+        if (type === "special") return ["type", "period", "rules", "holidays", "extras", "summary"];
+        return ["type", "period", "slots", "holidays", "extras", "summary"];
+    }
+    function deriveCalendarWizardType(cal) {
+        if (cal?.holidayMode === "only") return "holidays";
+        if (Array.isArray(cal?.specialRules) && cal.specialRules.length && !(Array.isArray(cal?.slots) && cal.slots.length)) return "special";
+        return "weekly";
+    }
+    // Returns a label key describing why the editor cannot leave `step`, or "" when it can.
+    function calendarWizardStepError(step, type, c) {
+        if (!c) return "cal_invalid_error";
+        if (step === "period") {
+            if (!String(c.name || "").trim()) return "cal_wiz_err_name";
+            if (type === "holidays" && !c.startDate) return "cal_wiz_period_required";
+            if (c.startDate || c.endDate) {
+                if (!isScheduleDate(c.startDate) || !isScheduleDate(c.endDate) || c.startDate > c.endDate) return "cal_wiz_err_dates";
+            }
+            return "";
+        }
+        if (step === "slots") {
+            const slots = Array.isArray(c.slots) ? c.slots : [];
+            if (!slots.length) return "cal_wiz_err_slots_empty";
+            if (slots.some(sl => !Array.isArray(sl.weekdays) || !sl.weekdays.length)) return "cal_wiz_err_slot_days";
+            if (slots.some(sl => !sl.allDay && sl.fromTime === sl.toTime)) return "cal_wiz_err_slot_time";
+            return "";
+        }
+        if (step === "rules") {
+            return Array.isArray(c.specialRules) && c.specialRules.length ? "" : "cal_wiz_err_rules_empty";
+        }
+        if (step === "holidays") {
+            if (type === "holidays" && !c.holidayCountry) return "cal_wiz_err_holidays";
+            if (!c.holidayCountry) return "";
+            const snap = c.holidaySnapshot;
+            if (!snap || snap.country !== c.holidayCountry || (snap.region || "") !== (c.holidayRegion || "") ||
+                (snap.periodStart && snap.periodStart !== c.startDate) || (snap.periodEnd && snap.periodEnd !== c.endDate)) {
+                return "cal_wiz_err_holidays";
+            }
+            return "";
+        }
+        if (step === "summary") {
+            try { expandCalendarFrames(c); return ""; } catch (err) { return err?.message || "cal_invalid_error"; }
+        }
+        return "";
+    }
     function activeMonthlyOccurrenceDates(calendar) {
         const excluded = calendarExclusionSet(calendar);
         const dates = [];
@@ -6339,7 +6429,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7824,32 +7914,163 @@
             if (isStacked) editorDlg.remove();
         };
         const updateCalPreview = () => {
-            if (!previewBox) return;
-            previewBox.replaceChildren(node("strong", tr("cal_preview_title")));
-            try {
-                const candidate = buildCandidateCalendar();
-                const frames = expandCalendarFrames(candidate);
-                const okP = node("p", frames.length + " / " + MAX_DRAFT_TIME_FRAMES + " SAFE20");
-                okP.dataset.guidedCalendarPreviewCount = String(frames.length);
-                okP.style.cssText = "margin:4px 0;font-weight:700;color:var(--rmg-ok-text,#166534);";
-                previewBox.append(okP);
-                const ul = node("ul");
-                ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
-                for (const f of frames) ul.append(node("li", formatCalendarFrameLine(f)));
-                previewBox.append(ul);
-                if (saveBtn) saveBtn.disabled = false;
-            } catch (err) {
-                const errP = node("p", tr(err?.message || "cal_invalid_error"));
-                errP.setAttribute("role", "alert");
-                errP.dataset.guidedCalendarPreviewError = "true";
-                errP.style.cssText = "margin:4px 0 0;font-weight:600;color:var(--rmg-err-text,#991b1b);";
-                previewBox.append(errP);
-                if (saveBtn) saveBtn.disabled = true;
+            const candidate = buildCandidateCalendar();
+            let frames = null, errKey = "";
+            try { frames = expandCalendarFrames(candidate); } catch (err) { errKey = err?.message || "cal_invalid_error"; }
+            if (previewBox) {
+                if (calStep === "summary") {
+                    previewBox.replaceChildren(node("strong", tr("cal_preview_title")));
+                    if (frames) {
+                        const okP = node("p", frames.length + " / " + MAX_DRAFT_TIME_FRAMES + " SAFE20");
+                        okP.dataset.guidedCalendarPreviewCount = String(frames.length);
+                        okP.style.cssText = "margin:4px 0;font-weight:700;color:var(--rmg-ok-text,#166534);";
+                        previewBox.append(okP);
+                        const ul = node("ul");
+                        ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
+                        for (const f of frames) ul.append(node("li", formatCalendarFrameLine(f)));
+                        previewBox.append(ul);
+                    } else {
+                        const errP = node("p", tr(errKey));
+                        errP.setAttribute("role", "alert");
+                        errP.dataset.guidedCalendarPreviewError = "true";
+                        errP.style.cssText = "margin:4px 0 0;font-weight:600;color:var(--rmg-err-text,#991b1b);";
+                        previewBox.append(errP);
+                    }
+                } else {
+                    const p = node("p", frames ? tr("cal_wiz_preview_compact").replace("{n}", String(frames.length)) : (tr("cal_preview_title") + ": " + tr(errKey)));
+                    if (frames) p.dataset.guidedCalendarPreviewCount = String(frames.length);
+                    else p.dataset.guidedCalendarPreviewPending = "true";
+                    p.style.cssText = "margin:0;font-size:12px;font-weight:600;color:" + (frames ? "var(--rmg-ok-text,#166534)" : "var(--rmg-muted,#475569)") + ";";
+                    previewBox.replaceChildren(p);
+                }
             }
+            const stepErr = calendarWizardStepError(calStep, calType, candidate);
+            if (navErrP) navErrP.textContent = stepErr && calStep !== "summary" ? tr(stepErr) : "";
+            if (navNextBtn) navNextBtn.disabled = Boolean(stepErr);
+            if (saveBtn) saveBtn.disabled = !frames || Boolean(stepErr);
+        };
+        // Wizard state: type decides the sequence of steps; existing calendars open on the summary.
+        const isEditCal = Boolean(existingCalendar);
+        let calType = deriveCalendarWizardType(src);
+        let slotsBackup = null;
+        const requestedStep = editorOptions?.startStep === "rules" && !calendarWizardSteps(calType).includes("rules") ?
+            "extras" : editorOptions?.startStep;
+        let calStep = (requestedStep && calendarWizardSteps(calType).includes(requestedStep)) ?
+            requestedStep : (isEditCal ? "summary" : "type");
+        let calMaxVisited = isEditCal ? calendarWizardSteps(calType).length - 1 : calendarWizardSteps(calType).indexOf(calStep);
+        let navNextBtn = null;
+        let navErrP = null;
+        const DEFAULT_WEEKLY_SLOT = () => ({ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" });
+        const ALL_DAYS_SLOT = () => ({ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" });
+        const slotsArePristine = () => draftCal.slots.length === 1 && !draftCal.slots[0].allDay &&
+            draftCal.slots[0].fromTime === "08:00" && draftCal.slots[0].toTime === "18:00" &&
+            draftCal.slots[0].weekdays.join() === DEFAULT_WEEKLY_SLOT().weekdays.join();
+        const applyCalType = newType => {
+            if (newType === calType || !CAL_WIZARD_TYPES.includes(newType)) return;
+            if (newType === "holidays") {
+                draftCal.holidaySelectionEnabled = true;
+                draftCal.holidayMode = "only";
+                draftCal.ranged = true;
+                draftCal.repeatYearly = false;
+                if (!draftCal.slots.length) draftCal.slots = slotsBackup?.length ? slotsBackup : [ALL_DAYS_SLOT()];
+                if (slotsArePristine()) draftCal.slots = [ALL_DAYS_SLOT()];
+            } else if (draftCal.holidayMode === "only") {
+                draftCal.holidayMode = "exclude";
+                draftCal.holidaySelectionEnabled = false;
+            }
+            if (newType === "special") {
+                if (draftCal.slots.length) slotsBackup = draftCal.slots;
+                draftCal.slots = [];
+                draftCal.repeatYearly = false;
+                if (!draftCal.specialRules.length) {
+                    draftCal.specialRules.push({ kind: "monthly_nth_weekday", ordinal: 2, month: 1, weekday: "MONDAY", dayOfMonth: 1, offsetDays: 0, allDay: false, fromTime: "08:00", toTime: "14:00" });
+                }
+            } else if (!draftCal.slots.length) {
+                draftCal.slots = slotsBackup?.length ? slotsBackup : [newType === "holidays" ? ALL_DAYS_SLOT() : DEFAULT_WEEKLY_SLOT()];
+            }
+            calType = newType;
+            calMaxVisited = isEditCal ? calendarWizardSteps(calType).length - 1 : 0;
         };
         const ordinalLabel = ord => tr(ord === -1 ? "cal_ord_last" : ("cal_ord_" + ord));
         const renderEditor = () => {
+            hideFloatingTooltip();
+            const steps = calendarWizardSteps(calType);
+            if (!steps.includes(calStep)) calStep = steps[0];
+            const stepIdx = steps.indexOf(calStep);
+            if (isEditCal) calMaxVisited = steps.length - 1;
+            editorDlg.dataset.guidedCalStep = calStep;
             editorDlg.replaceChildren(node("h2", tr("cal_editor_title")));
+            // Clickable progress bar (same look as the restriction wizard).
+            const progressBar = node("div");
+            progressBar.className = "rmg-progress";
+            progressBar.dataset.guidedCalProgress = "true";
+            const progLbl = node("span", tr("step_progress") + " " + (stepIdx + 1) + " " + tr("step_of") + " " + steps.length);
+            progLbl.className = "rmg-progress-label";
+            progressBar.append(progLbl);
+            for (const [idx, stepId] of steps.entries()) {
+                const pill = node("button", (idx + 1) + ". " + tr("cal_wiz_step_" + stepId));
+                pill.type = "button";
+                pill.className = "rmg-step-pill";
+                pill.dataset.guidedCalProgressStep = stepId;
+                if (idx === stepIdx) {
+                    pill.dataset.state = "active";
+                    pill.setAttribute("aria-current", "step");
+                } else if (idx <= calMaxVisited) {
+                    pill.dataset.state = "done";
+                    pill.addEventListener("click", () => { calStep = stepId; renderEditor(); editorDlg.scrollTop = 0; });
+                } else {
+                    pill.disabled = true;
+                }
+                progressBar.append(pill);
+            }
+            editorDlg.append(progressBar);
+            const stepHead = node("h3", tr(calStep === "type" ? "cal_wiz_type_q" : "cal_wiz_step_" + calStep));
+            stepHead.style.cssText = "margin:4px 0 4px;";
+            editorDlg.append(stepHead);
+            const hintKey = {
+                period: "cal_wiz_period_hint",
+                slots: "cal_wiz_slots_hint",
+                rules: "cal_wiz_rules_hint",
+                holidays: calType === "holidays" ? "cal_wiz_holidays_hint_only" : "cal_wiz_holidays_hint_exclude",
+                extras: "cal_wiz_extras_hint",
+                summary: "cal_wiz_summary_hint"
+            }[calStep];
+            if (hintKey) {
+                const hint = node("p", tr(hintKey));
+                hint.dataset.guidedCalStepHint = calStep;
+                hint.style.cssText = "margin:0 0 10px;font-size:12px;color:var(--rmg-muted,#475569);";
+                editorDlg.append(hint);
+            }
+            let spMount = el => editorDlg.append(el);
+            if (calStep === "type") {
+                const typeBox = node("div");
+                typeBox.setAttribute("role", "radiogroup");
+                typeBox.dataset.guidedCalTypeGroup = "true";
+                typeBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:4px 0 8px;";
+                for (const t of CAL_WIZARD_TYPES) {
+                    const card = node("label"), radio = node("input");
+                    const selected = calType === t;
+                    card.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer;border-radius:var(--rmg-panel-radius,8px);" +
+                        "border:2px solid " + (selected ? "var(--rmg-accent,#1d4ed8)" : "var(--rmg-border,#cbd5e1)") + ";" +
+                        "background:" + (selected ? "var(--rmg-info-bg,#eff6ff)" : "var(--rmg-surface,#f8fafc)") + ";" +
+                        "color:" + (selected ? "var(--rmg-info-text,#1e3a8a)" : "var(--rmg-text,#1e293b)") + ";";
+                    radio.type = "radio";
+                    radio.name = ID + "-cal-type";
+                    radio.value = t;
+                    radio.checked = selected;
+                    radio.dataset.guidedCalTypeOption = t;
+                    radio.addEventListener("change", () => { if (radio.checked) { applyCalType(t); renderEditor(); } });
+                    const txt = node("div");
+                    const ttl = node("strong", tr("cal_type_" + t));
+                    ttl.style.cssText = "display:block;font-size:13px;";
+                    const desc = node("span", tr("cal_type_" + t + "_desc"));
+                    desc.style.cssText = "display:block;font-size:11.5px;margin-top:2px;opacity:.9;";
+                    txt.append(ttl, desc);
+                    card.append(radio, txt);
+                    typeBox.append(card);
+                }
+                editorDlg.append(typeBox);
+            } else if (calStep === "period") {
             const grid = node("div");
             grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;";
             const nameLbl = node("label", tr("cal_name_label"));
@@ -7868,8 +8089,13 @@
             tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
             tzInp.addEventListener("input", () => { draftCal.timeZone = tzInp.value; updateCalPreview(); });
             tzLbl.append(tzInp);
-            grid.append(nameLbl, tzLbl);
+            grid.append(nameLbl);
             editorDlg.append(grid);
+            const tzDetails = node("details");
+            tzDetails.dataset.guidedCalTimezoneMore = "true";
+            tzDetails.style.cssText = "margin:0 0 8px;font-size:12px;";
+            tzDetails.append(node("summary", tr("cal_wiz_timezone_more")), tzLbl);
+            editorDlg.append(tzDetails);
 
             // Date range
             const rangedLbl = node("label"), rangedChk = node("input");
@@ -7878,7 +8104,8 @@
             rangedChk.dataset.guidedCalRanged = "true";
             rangedChk.addEventListener("change", () => { draftCal.ranged = rangedChk.checked; renderEditor(); });
             rangedLbl.append(rangedChk, document.createTextNode(tr("cal_ranged_label")));
-            editorDlg.append(rangedLbl);
+            if (calType === "holidays") draftCal.ranged = true;
+            else editorDlg.append(rangedLbl);
             if (draftCal.ranged) {
                 const dRow = node("div");
                 dRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px;";
@@ -7897,10 +8124,12 @@
                 repChk.type = "checkbox"; repChk.checked = draftCal.repeatYearly;
                 repChk.addEventListener("change", () => { draftCal.repeatYearly = repChk.checked; updateCalPreview(); });
                 repLbl.append(repChk, document.createTextNode(tr("cal_repeat_yearly_label")));
-                dRow.append(repLbl);
+                if (calType === "weekly") dRow.append(repLbl);
                 editorDlg.append(dRow);
             }
 
+
+            } else if (calStep === "slots") {
             // Weekly slots
             const slotSec = node("section");
             slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
@@ -7908,6 +8137,17 @@
             const slotHint = node("p", tr("cal_slots_optional_hint"));
             slotHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
             slotSec.append(slotHint);
+            if (calType === "holidays") {
+                const onlyHint = node("p", tr("cal_holiday_mode_only_hint"));
+                onlyHint.dataset.guidedCalHolidayOnlyHint = "true";
+                onlyHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-info-text,#1e3a8a);";
+                const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
+                    draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
+                    renderEditor();
+                });
+                allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
+                slotSec.append(onlyHint, allDaysBtn);
+            }
             for (const [idx, slot] of draftCal.slots.entries()) {
                 const card = node("div");
                 card.style.cssText = "padding:6px;margin:6px 0;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
@@ -7956,294 +8196,8 @@
             }));
             editorDlg.append(slotSec);
 
-            // Excluded days and periods (always visible: public holidays + custom school/closure ranges + local annual holidays)
-            const excSec = node("section");
-            excSec.dataset.guidedCalExclusionsSection = "true";
-            excSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
-            const excHead = node("h4", tr("cal_excluded_section_title"));
-            excHead.style.cssText = "margin:0 0 4px;";
-            const excIntro = node("p", tr("cal_excluded_intro"));
-            excIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
-            excSec.append(excHead, excIntro);
 
-            // A. Public holidays (Nager.Holidays) with ISO 3166-1 / ISO 3166-2 autocomplete datalists
-            const holBox = node("div");
-            holBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
-            const holLbl = node("label"), holChk = node("input");
-            holLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700;";
-            holChk.type = "checkbox"; holChk.checked = draftCal.holidaySelectionEnabled;
-            holChk.dataset.guidedCalHolidaysToggle = "true";
-            holChk.addEventListener("change", () => {
-                draftCal.holidaySelectionEnabled = holChk.checked;
-                if (holChk.checked) {
-                    if (!draftCal.ranged) draftCal.ranged = true;
-                    draftCal.repeatYearly = false;
-                }
-                renderEditor();
-            });
-            holLbl.append(holChk, document.createTextNode(tr("cal_holidays_title")));
-            holBox.append(holLbl);
-            if (draftCal.holidaySelectionEnabled) {
-                const countriesListId = ID + "-cal-countries";
-                const regionsListId = ID + "-cal-regions";
-                const countryDatalist = node("datalist");
-                countryDatalist.id = countriesListId;
-                countryDatalist.dataset.guidedCalCountriesList = "true";
-                for (const item of holidayCountryOptions(lang)) {
-                    const opt = node("option", item.name);
-                    opt.value = item.code;
-                    opt.setAttribute("label", item.name);
-                    countryDatalist.append(opt);
-                }
-                const regionDatalist = node("datalist");
-                regionDatalist.id = regionsListId;
-                regionDatalist.dataset.guidedCalRegionsList = "true";
-
-                const hRow = node("div");
-                hRow.style.cssText = "display:grid;grid-template-columns:minmax(90px,1fr) minmax(135px,1.3fr) minmax(120px,1.2fr);gap:8px;align-items:end;margin-top:6px;";
-                const ccLbl = node("label", tr("cal_holiday_country"));
-                ccLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                const ccInp = node("input");
-                ccInp.type = "text"; ccInp.maxLength = 2; ccInp.value = draftCal.holidayCountry;
-                ccInp.placeholder = "IT, DE, PT…";
-                ccInp.setAttribute("list", countriesListId);
-                ccInp.dataset.guidedCalHolidayCountry = "true";
-                ccInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                ccLbl.append(ccInp);
-
-                const regLbl = node("label", tr("cal_holiday_region"));
-                regLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                const regInp = node("input");
-                regInp.type = "text"; regInp.value = draftCal.holidayRegion;
-                regInp.setAttribute("list", regionsListId);
-                regInp.dataset.guidedCalHolidayRegion = "true";
-                regInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                regLbl.append(regInp);
-
-                const locLbl = node("label", tr("cal_holiday_locality"));
-                locLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                const locInp = node("input");
-                locInp.type = "text"; locInp.maxLength = 90; locInp.value = draftCal.holidayLocality || "";
-                locInp.dataset.guidedCalHolidayLocality = "true";
-                locInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                locInp.addEventListener("input", () => { draftCal.holidayLocality = locInp.value; });
-                locLbl.append(locInp);
-
-                const regHelp = node("p", "");
-                regHelp.dataset.guidedCalRegionHelp = "true";
-                regHelp.style.cssText = "margin:4px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
-
-                const populateRegionsInPlace = (ccRaw) => {
-                    const cc = String(ccRaw || "").trim().toUpperCase();
-                    regionDatalist.replaceChildren();
-                    const opts = holidayRegionOptions(cc);
-                    for (const r of opts) {
-                        const o = node("option", r.name);
-                        o.value = r.code;
-                        o.setAttribute("label", r.name);
-                        regionDatalist.append(o);
-                    }
-                    const cleanedReg = sanitizeHolidayRegionForCountry(cc, draftCal.holidayRegion);
-                    if (cleanedReg !== draftCal.holidayRegion) {
-                        draftCal.holidayRegion = cleanedReg;
-                        regInp.value = cleanedReg;
-                    }
-                    regInp.placeholder = cc ? (cc + "-…") : "";
-                    regHelp.textContent = cc
-                        ? tr("cal_holiday_regions_count").replace("{count}", String(opts.length))
-                        : tr("cal_holiday_select_country_first");
-                };
-                populateRegionsInPlace(draftCal.holidayCountry);
-
-                const onCountryChange = () => {
-                    const prev = draftCal.holidayCountry;
-                    draftCal.holidayCountry = ccInp.value.trim().toUpperCase();
-                    if (draftCal.holidayCountry !== prev) {
-                        draftCal.holidaySnapshot = null;
-                        holidayLoadStatus = "";
-                    }
-                    populateRegionsInPlace(draftCal.holidayCountry);
-                    updateCalPreview();
-                };
-                ccInp.addEventListener("input", onCountryChange);
-                ccInp.addEventListener("change", onCountryChange);
-
-                const onRegionChange = () => {
-                    const prev = draftCal.holidayRegion;
-                    draftCal.holidayRegion = regInp.value.trim().toUpperCase();
-                    if (draftCal.holidayRegion !== prev) {
-                        draftCal.holidaySnapshot = null;
-                        holidayLoadStatus = "";
-                    }
-                    updateCalPreview();
-                };
-                regInp.addEventListener("input", onRegionChange);
-                regInp.addEventListener("change", onRegionChange);
-
-                const loadBtn = button("🌐 " + tr("cal_holiday_load_btn"), async () => {
-                    holidayLoadStatus = tr("cal_holiday_loading");
-                    holidayLoadError = false;
-                    renderEditor();
-                    try {
-                        const snap = await buildHolidaySnapshotFromApi(
-                            draftCal.holidayCountry, draftCal.holidayRegion, draftCal.startDate, draftCal.endDate
-                        );
-                        draftCal.holidaySnapshot = snap;
-                        holidayLoadStatus = tr("cal_holiday_loaded") + ": " + snap.dates.length;
-                        holidayLoadError = false;
-                    } catch (err) {
-                        holidayLoadStatus = tr(err?.message || "cal_network_error");
-                        holidayLoadError = true;
-                    }
-                    renderEditor();
-                });
-                loadBtn.dataset.guidedCalLoadHolidays = "true";
-                loadBtn.style.cssText = "margin-top:6px;padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
-                hRow.append(ccLbl, regLbl, locLbl);
-                holBox.append(countryDatalist, regionDatalist, hRow, regHelp, loadBtn);
-                const snapText = holidayLoadStatus || (draftCal.holidaySnapshot ?
-                    tr("cal_holiday_loaded") + ": " + draftCal.holidaySnapshot.dates.length + " (" + draftCal.holidaySnapshot.country + (draftCal.holidaySnapshot.region ? " / " + draftCal.holidaySnapshot.region : "") + ")" :
-                    tr("cal_holiday_none"));
-                const snapP = node("p", snapText);
-                snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-link,#1e3a8a)") + ";";
-                holBox.append(snapP);
-
-                // 4.0.1: choose whether holidays are excluded or are the only active days.
-                const modeSet = node("fieldset");
-                modeSet.dataset.guidedCalHolidayMode = "true";
-                modeSet.style.cssText = "margin:8px 0 0;padding:6px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);";
-                const modeLegend = node("legend", tr("cal_holiday_mode_label"));
-                modeLegend.style.cssText = "padding:0 4px;font-size:12px;font-weight:700;";
-                modeSet.append(modeLegend);
-                for (const mode of ["exclude", "only"]) {
-                    const lbl = node("label"), radio = node("input");
-                    lbl.style.cssText = "display:flex;align-items:flex-start;gap:6px;margin:3px 0;font-size:12px;cursor:pointer;";
-                    radio.type = "radio";
-                    radio.name = ID + "-cal-holiday-mode";
-                    radio.value = mode;
-                    radio.checked = draftCal.holidayMode === mode;
-                    radio.dataset.guidedCalHolidayModeOption = mode;
-                    radio.addEventListener("change", () => {
-                        if (!radio.checked) return;
-                        draftCal.holidayMode = mode;
-                        renderEditor();
-                    });
-                    lbl.append(radio, document.createTextNode(tr(mode === "only" ? "cal_holiday_mode_only" : "cal_holiday_mode_exclude")));
-                    modeSet.append(lbl);
-                }
-                if (draftCal.holidayMode === "only") {
-                    const hint = node("p", tr("cal_holiday_mode_only_hint"));
-                    hint.dataset.guidedCalHolidayOnlyHint = "true";
-                    hint.style.cssText = "margin:4px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
-                    const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
-                        draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
-                        renderEditor();
-                    });
-                    allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
-                    modeSet.append(hint, allDaysBtn);
-                }
-                holBox.append(modeSet);
-            }
-            excSec.append(holBox);
-
-            // B. Custom excluded date periods (e.g. school holidays, summer breaks) - always visible
-            const rangeBox = node("div");
-            rangeBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
-            const rangeTitle = node("strong", tr("cal_excluded_ranges_title"));
-            rangeTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
-            rangeBox.append(rangeTitle);
-            for (const [idx, r] of draftCal.excludedRanges.entries()) {
-                const row = node("div");
-                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:6px 0;padding:6px;border:1px solid var(--rmg-border,#f1f5f9);border-radius:5px;background:var(--rmg-surface,#f8fafc);";
-                const sLbl = node("label", tr("schedule_start"));
-                sLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
-                const s = node("input"); s.type = "date"; s.value = r.startDate || "";
-                s.dataset.guidedCalExclStart = String(idx);
-                s.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                sLbl.append(s);
-
-                const eLbl = node("label", tr("schedule_end"));
-                eLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
-                const e = node("input"); e.type = "date"; e.value = r.endDate || r.startDate || "";
-                e.dataset.guidedCalExclEnd = String(idx);
-                e.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                eLbl.append(e);
-
-                const onStart = () => {
-                    r.startDate = s.value;
-                    if (!r.endDate || r.endDate < s.value) { r.endDate = s.value; e.value = s.value; }
-                    updateCalPreview();
-                };
-                const onEnd = () => { r.endDate = e.value; updateCalPreview(); };
-                s.addEventListener("input", onStart); s.addEventListener("change", onStart);
-                e.addEventListener("input", onEnd); e.addEventListener("change", onEnd);
-
-                const lb = node("input"); lb.type = "text"; lb.value = r.label || "";
-                lb.placeholder = tr("cal_exclusion_reason_ph");
-                lb.dataset.guidedCalExclLabel = String(idx);
-                lb.style.cssText = "flex:1;min-width:130px;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                lb.addEventListener("input", () => { r.label = lb.value; updateCalPreview(); });
-                row.append(sLbl, eLbl, lb, button("×", () => { draftCal.excludedRanges.splice(idx, 1); renderEditor(); }));
-                rangeBox.append(row);
-            }
-            const addExclBtn = button("+ " + tr("cal_exclusion_add"), () => {
-                if (!draftCal.ranged) draftCal.ranged = true;
-                draftCal.repeatYearly = false;
-                if (draftCal.excludedRanges.length < MAX_CUSTOM_EXCLUSIONS) {
-                    draftCal.excludedRanges.push({ startDate: draftCal.startDate || `${curYear}-01-01`, endDate: draftCal.startDate || `${curYear}-01-01`, label: "" });
-                    renderEditor();
-                }
-            });
-            addExclBtn.dataset.guidedCalAddExclusion = "true";
-            addExclBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
-            rangeBox.append(addExclBtn);
-            excSec.append(rangeBox);
-
-            // C. Local annual holidays (e.g. Patron Saint)
-            const localBox = node("div");
-            localBox.style.cssText = "padding:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
-            const localTitle = node("strong", tr("cal_local_holidays_title"));
-            localTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
-            localBox.append(localTitle);
-            for (const [idx, h] of draftCal.localAnnualHolidays.entries()) {
-                const row = node("div");
-                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:5px 0;";
-                const nm = node("input"); nm.type = "text"; nm.value = h.name || "";
-                nm.placeholder = tr("cal_local_name_ph");
-                nm.style.cssText = "flex:1;min-width:130px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                nm.addEventListener("input", () => { h.name = nm.value; updateCalPreview(); });
-                const moLbl = node("label", tr("cal_month_label"));
-                moLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
-                const mo = node("select");
-                for (let m = 1; m <= 12; m++) {
-                    const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(h.month || 1) === m; mo.append(o);
-                }
-                mo.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                mo.addEventListener("change", () => { h.month = Number(mo.value); updateCalPreview(); });
-                moLbl.append(mo);
-                const dyLbl = node("label", tr("cal_day_label"));
-                dyLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
-                const dy = node("input"); dy.type = "number"; dy.min = "1"; dy.max = "31"; dy.value = String(h.day || 1);
-                dy.style.cssText = "display:block;width:54px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                dy.addEventListener("input", () => { h.day = Number(dy.value); updateCalPreview(); });
-                dyLbl.append(dy);
-                row.append(nm, moLbl, dyLbl, button("×", () => { draftCal.localAnnualHolidays.splice(idx, 1); renderEditor(); }));
-                localBox.append(row);
-            }
-            const addLocalBtn = button("+ " + tr("cal_local_holiday_add"), () => {
-                if (!draftCal.ranged) draftCal.ranged = true;
-                draftCal.repeatYearly = false;
-                if (draftCal.localAnnualHolidays.length < MAX_LOCAL_ANNUAL_HOLIDAYS) {
-                    draftCal.localAnnualHolidays.push({ name: "", month: 1, day: 1 });
-                    renderEditor();
-                }
-            });
-            addLocalBtn.dataset.guidedCalAddLocalHoliday = "true";
-            addLocalBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
-            localBox.append(addLocalBtn);
-            excSec.append(localBox);
-            editorDlg.append(excSec);
-
+            } else if (calStep === "rules") {
             // Special & Monthly recurrences (always visible: e.g. 2nd Monday of the month, 1st Sunday, Easter)
             const spSec = node("section");
             spSec.dataset.guidedCalSpecialSection = "true";
@@ -8387,6 +8341,9 @@
             if (draftCal.specialRules.length > 0 && draftCal.slots.length > 0) {
                 const onlyMonthlyBtn = button(tr("cal_special_only_btn"), () => {
                     draftCal.slots = [];
+                    calType = "special";
+                    calStep = "rules";
+                    calMaxVisited = calendarWizardSteps(calType).indexOf("rules");
                     renderEditor();
                 });
                 onlyMonthlyBtn.dataset.guidedCalOnlySpecial = "true";
@@ -8394,35 +8351,540 @@
                 spBtns.append(onlyMonthlyBtn);
             }
             spSec.append(spBtns);
-            editorDlg.append(spSec);
+            spMount(spSec);
 
-            previewBox = node("div");
-            previewBox.dataset.guidedCalPreview = "true";
-            previewBox.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
-            editorDlg.append(previewBox);
 
-            const footer = node("div");
-            footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
-            saveBtn = button(tr("cal_save_btn"), () => {
-                try {
-                    const saved = writeLocalCalendar(storage, buildCandidateCalendar());
-                    selectedCalendarId = saved.id;
-                    calendarStatusMessage = tr("cal_saved_ok");
-                    calendarStatusIsError = false;
-                    closeEditorDlg();
-                    renderPanel();
-                    if (typeof editorOptions?.onSaved === "function") {
-                        editorOptions.onSaved(saved);
+            } else if (calStep === "holidays") {
+            // A. Public holidays (Nager.Holidays) with ISO 3166-1 / ISO 3166-2 autocomplete datalists
+            const holBox = node("div");
+            holBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            const holLbl = node("label"), holChk = node("input");
+            holLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700;";
+            holChk.type = "checkbox"; holChk.checked = draftCal.holidaySelectionEnabled;
+            holChk.dataset.guidedCalHolidaysToggle = "true";
+            holChk.addEventListener("change", () => {
+                draftCal.holidaySelectionEnabled = holChk.checked;
+                if (holChk.checked) {
+                    if (!draftCal.ranged) draftCal.ranged = true;
+                    draftCal.repeatYearly = false;
+                }
+                renderEditor();
+            });
+            holLbl.append(holChk, document.createTextNode(tr("cal_wiz_holidays_exclude_label")));
+            if (calType === "holidays") {
+                draftCal.holidaySelectionEnabled = true;
+                draftCal.holidayMode = "only";
+                const srcTitle = node("strong", tr("cal_holidays_title"));
+                srcTitle.style.cssText = "display:block;font-size:12px;";
+                holBox.append(srcTitle);
+            } else {
+                draftCal.holidayMode = "exclude";
+                holBox.append(holLbl);
+            }
+            if (draftCal.holidaySelectionEnabled) {
+                const countriesListId = ID + "-cal-countries";
+                const regionsListId = ID + "-cal-regions";
+                const countryDatalist = node("datalist");
+                countryDatalist.id = countriesListId;
+                countryDatalist.dataset.guidedCalCountriesList = "true";
+                for (const item of holidayCountryOptions(lang)) {
+                    const opt = node("option", item.name);
+                    opt.value = item.code;
+                    opt.setAttribute("label", item.name);
+                    countryDatalist.append(opt);
+                }
+                const regionDatalist = node("datalist");
+                regionDatalist.id = regionsListId;
+                regionDatalist.dataset.guidedCalRegionsList = "true";
+
+                const hRow = node("div");
+                hRow.style.cssText = "display:grid;grid-template-columns:minmax(90px,1fr) minmax(135px,1.3fr) minmax(120px,1.2fr);gap:8px;align-items:end;margin-top:6px;";
+                const ccLbl = node("label", tr("cal_holiday_country"));
+                ccLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                const ccInp = node("input");
+                ccInp.type = "text"; ccInp.maxLength = 2; ccInp.value = draftCal.holidayCountry;
+                ccInp.placeholder = "IT, DE, PT…";
+                ccInp.setAttribute("list", countriesListId);
+                ccInp.dataset.guidedCalHolidayCountry = "true";
+                ccInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                ccLbl.append(ccInp);
+
+                const regLbl = node("label", tr("cal_holiday_region"));
+                regLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                const regInp = node("input");
+                regInp.type = "text"; regInp.value = draftCal.holidayRegion;
+                regInp.setAttribute("list", regionsListId);
+                regInp.dataset.guidedCalHolidayRegion = "true";
+                regInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                regLbl.append(regInp);
+
+                const locLbl = node("label", tr("cal_holiday_locality"));
+                locLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                const locInp = node("input");
+                locInp.type = "text"; locInp.maxLength = 90; locInp.value = draftCal.holidayLocality || "";
+                locInp.dataset.guidedCalHolidayLocality = "true";
+                locInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                locInp.addEventListener("input", () => { draftCal.holidayLocality = locInp.value; });
+                locLbl.append(locInp);
+
+                const regHelp = node("p", "");
+                regHelp.dataset.guidedCalRegionHelp = "true";
+                regHelp.style.cssText = "margin:4px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
+
+                const populateRegionsInPlace = (ccRaw) => {
+                    const cc = String(ccRaw || "").trim().toUpperCase();
+                    regionDatalist.replaceChildren();
+                    const opts = holidayRegionOptions(cc);
+                    for (const r of opts) {
+                        const o = node("option", r.name);
+                        o.value = r.code;
+                        o.setAttribute("label", r.name);
+                        regionDatalist.append(o);
                     }
-                } catch (err) {
-                    calendarStatusMessage = tr(err?.message || "cal_invalid_error");
-                    calendarStatusIsError = true;
+                    const cleanedReg = sanitizeHolidayRegionForCountry(cc, draftCal.holidayRegion);
+                    if (cleanedReg !== draftCal.holidayRegion) {
+                        draftCal.holidayRegion = cleanedReg;
+                        regInp.value = cleanedReg;
+                    }
+                    regInp.placeholder = cc ? (cc + "-…") : "";
+                    regHelp.textContent = cc
+                        ? tr("cal_holiday_regions_count").replace("{count}", String(opts.length))
+                        : tr("cal_holiday_select_country_first");
+                };
+                populateRegionsInPlace(draftCal.holidayCountry);
+
+                const onCountryChange = () => {
+                    const prev = draftCal.holidayCountry;
+                    draftCal.holidayCountry = ccInp.value.trim().toUpperCase();
+                    if (draftCal.holidayCountry !== prev) {
+                        draftCal.holidaySnapshot = null;
+                        holidayLoadStatus = "";
+                    }
+                    populateRegionsInPlace(draftCal.holidayCountry);
                     updateCalPreview();
+                };
+                ccInp.addEventListener("input", onCountryChange);
+                ccInp.addEventListener("change", onCountryChange);
+
+                const onRegionChange = () => {
+                    const prev = draftCal.holidayRegion;
+                    draftCal.holidayRegion = regInp.value.trim().toUpperCase();
+                    if (draftCal.holidayRegion !== prev) {
+                        draftCal.holidaySnapshot = null;
+                        holidayLoadStatus = "";
+                    }
+                    updateCalPreview();
+                };
+                regInp.addEventListener("input", onRegionChange);
+                regInp.addEventListener("change", onRegionChange);
+
+                const loadBtn = button("🌐 " + tr("cal_holiday_load_btn"), async () => {
+                    holidayLoadStatus = tr("cal_holiday_loading");
+                    holidayLoadError = false;
+                    renderEditor();
+                    try {
+                        const snap = await buildHolidaySnapshotFromApi(
+                            draftCal.holidayCountry, draftCal.holidayRegion, draftCal.startDate, draftCal.endDate
+                        );
+                        draftCal.holidaySnapshot = snap;
+                        holidayLoadStatus = tr("cal_holiday_loaded") + ": " + snap.dates.length;
+                        holidayLoadError = false;
+                    } catch (err) {
+                        holidayLoadStatus = tr(err?.message || "cal_network_error");
+                        holidayLoadError = true;
+                    }
+                    renderEditor();
+                });
+                loadBtn.dataset.guidedCalLoadHolidays = "true";
+                loadBtn.style.cssText = "margin-top:6px;padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+                hRow.append(ccLbl, regLbl, locLbl);
+                holBox.append(countryDatalist, regionDatalist, hRow, regHelp, loadBtn);
+                const snapText = holidayLoadStatus || (draftCal.holidaySnapshot ?
+                    tr("cal_holiday_loaded") + ": " + draftCal.holidaySnapshot.dates.length + " (" + draftCal.holidaySnapshot.country + (draftCal.holidaySnapshot.region ? " / " + draftCal.holidaySnapshot.region : "") + ")" :
+                    tr("cal_holiday_none"));
+                const snapP = node("p", snapText);
+                snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-link,#1e3a8a)") + ";";
+                holBox.append(snapP);
+
+            }
+            editorDlg.append(holBox);
+
+
+            } else if (calStep === "extras") {
+            const excSec = node("section");
+            excSec.dataset.guidedCalExclusionsSection = "true";
+            if (calType === "holidays") {
+                const onlyNote = node("p", tr("cal_wiz_extras_only_hint"));
+                onlyNote.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-info-text,#1e3a8a);";
+                excSec.append(onlyNote);
+            }
+            // B. Custom excluded date periods (e.g. school holidays, summer breaks) - always visible
+            const rangeBox = node("div");
+            rangeBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            const rangeTitle = node("strong", tr("cal_excluded_ranges_title"));
+            rangeTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
+            rangeBox.append(rangeTitle);
+            for (const [idx, r] of draftCal.excludedRanges.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:6px 0;padding:6px;border:1px solid var(--rmg-border,#f1f5f9);border-radius:5px;background:var(--rmg-surface,#f8fafc);";
+                const sLbl = node("label", tr("schedule_start"));
+                sLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
+                const s = node("input"); s.type = "date"; s.value = r.startDate || "";
+                s.dataset.guidedCalExclStart = String(idx);
+                s.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                sLbl.append(s);
+
+                const eLbl = node("label", tr("schedule_end"));
+                eLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
+                const e = node("input"); e.type = "date"; e.value = r.endDate || r.startDate || "";
+                e.dataset.guidedCalExclEnd = String(idx);
+                e.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                eLbl.append(e);
+
+                const onStart = () => {
+                    r.startDate = s.value;
+                    if (!r.endDate || r.endDate < s.value) { r.endDate = s.value; e.value = s.value; }
+                    updateCalPreview();
+                };
+                const onEnd = () => { r.endDate = e.value; updateCalPreview(); };
+                s.addEventListener("input", onStart); s.addEventListener("change", onStart);
+                e.addEventListener("input", onEnd); e.addEventListener("change", onEnd);
+
+                const lb = node("input"); lb.type = "text"; lb.value = r.label || "";
+                lb.placeholder = tr("cal_exclusion_reason_ph");
+                lb.dataset.guidedCalExclLabel = String(idx);
+                lb.style.cssText = "flex:1;min-width:130px;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                lb.addEventListener("input", () => { r.label = lb.value; updateCalPreview(); });
+                row.append(sLbl, eLbl, lb, button("×", () => { draftCal.excludedRanges.splice(idx, 1); renderEditor(); }));
+                rangeBox.append(row);
+            }
+            const addExclBtn = button("+ " + tr("cal_exclusion_add"), () => {
+                if (!draftCal.ranged) draftCal.ranged = true;
+                draftCal.repeatYearly = false;
+                if (draftCal.excludedRanges.length < MAX_CUSTOM_EXCLUSIONS) {
+                    draftCal.excludedRanges.push({ startDate: draftCal.startDate || `${curYear}-01-01`, endDate: draftCal.startDate || `${curYear}-01-01`, label: "" });
+                    renderEditor();
                 }
             });
-            saveBtn.dataset.guidedCalSaveBtn = "true";
-            saveBtn.style.cssText = "padding:7px 12px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-weight:700;";
-            footer.append(saveBtn, button(tr("close"), closeEditorDlg));
+            addExclBtn.dataset.guidedCalAddExclusion = "true";
+            addExclBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+            rangeBox.append(addExclBtn);
+            excSec.append(rangeBox);
+
+            // C. Local annual holidays (e.g. Patron Saint)
+            const localBox = node("div");
+            localBox.style.cssText = "padding:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            const localTitle = node("strong", tr("cal_local_holidays_title"));
+            localTitle.style.cssText = "display:block;font-size:12px;margin-bottom:4px;";
+            localBox.append(localTitle);
+            for (const [idx, h] of draftCal.localAnnualHolidays.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:5px 0;";
+                const nm = node("input"); nm.type = "text"; nm.value = h.name || "";
+                nm.placeholder = tr("cal_local_name_ph");
+                nm.style.cssText = "flex:1;min-width:130px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                nm.addEventListener("input", () => { h.name = nm.value; updateCalPreview(); });
+                const moLbl = node("label", tr("cal_month_label"));
+                moLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
+                const mo = node("select");
+                for (let m = 1; m <= 12; m++) {
+                    const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(h.month || 1) === m; mo.append(o);
+                }
+                mo.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                mo.addEventListener("change", () => { h.month = Number(mo.value); updateCalPreview(); });
+                moLbl.append(mo);
+                const dyLbl = node("label", tr("cal_day_label"));
+                dyLbl.style.cssText = "display:block;font-size:11px;font-weight:600;";
+                const dy = node("input"); dy.type = "number"; dy.min = "1"; dy.max = "31"; dy.value = String(h.day || 1);
+                dy.style.cssText = "display:block;width:54px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                dy.addEventListener("input", () => { h.day = Number(dy.value); updateCalPreview(); });
+                dyLbl.append(dy);
+                row.append(nm, moLbl, dyLbl, button("×", () => { draftCal.localAnnualHolidays.splice(idx, 1); renderEditor(); }));
+                localBox.append(row);
+            }
+            const addLocalBtn = button("+ " + tr("cal_local_holiday_add"), () => {
+                if (!draftCal.ranged) draftCal.ranged = true;
+                draftCal.repeatYearly = false;
+                if (draftCal.localAnnualHolidays.length < MAX_LOCAL_ANNUAL_HOLIDAYS) {
+                    draftCal.localAnnualHolidays.push({ name: "", month: 1, day: 1 });
+                    renderEditor();
+                }
+            });
+            addLocalBtn.dataset.guidedCalAddLocalHoliday = "true";
+            addLocalBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
+            localBox.append(addLocalBtn);
+            excSec.append(localBox);
+            editorDlg.append(excSec);
+
+
+                if (calType !== "special") {
+                    const spDetails = node("details");
+                    spDetails.dataset.guidedCalExtraSpecial = "true";
+                    spDetails.open = draftCal.specialRules.length > 0;
+                    spDetails.style.cssText = "margin:8px 0;";
+                    const spSum = node("summary", tr("cal_wiz_extras_special_title"));
+                    spSum.style.cssText = "cursor:pointer;font-weight:700;font-size:12px;";
+                    spDetails.append(spSum);
+                    spDetails.addEventListener("toggle", () => {
+                        if (spDetails.open && spDetails.children.length === 1) renderExtraSpecial();
+                    });
+                    const renderExtraSpecial = () => {
+                        spMount = el => spDetails.append(el);
+            // Special & Monthly recurrences (always visible: e.g. 2nd Monday of the month, 1st Sunday, Easter)
+            const spSec = node("section");
+            spSec.dataset.guidedCalSpecialSection = "true";
+            spSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
+            const spHead = node("h4", "📆 " + tr("cal_special_title"));
+            spHead.style.cssText = "margin:0 0 4px;";
+            const spIntro = node("p", tr("cal_special_intro"));
+            spIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+            spSec.append(spHead, spIntro);
+
+            const hasMonthlyRule = draftCal.specialRules.some(calIsMonthlyRule);
+            const hasAnnualRule = draftCal.specialRules.some(r => r.kind === "nth_weekday" || r.kind === "easter");
+            if (hasMonthlyRule || hasAnnualRule) {
+                const winRow = node("div");
+                winRow.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0;";
+                if (hasMonthlyRule) {
+                    const mwLbl = node("label", tr("cal_monthly_start"));
+                    mwLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                    const mwInp = node("input"); mwInp.type = "month"; mwInp.value = draftCal.monthlyWindowStart;
+                    mwInp.dataset.guidedCalMonthlyStart = "true";
+                    mwInp.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    const onMw = () => { draftCal.monthlyWindowStart = mwInp.value; updateCalPreview(); };
+                    mwInp.addEventListener("input", onMw); mwInp.addEventListener("change", onMw);
+                    mwLbl.append(mwInp);
+
+                    const mmLbl = node("label", tr("cal_monthly_months"));
+                    mmLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                    const mmInp = node("input"); mmInp.type = "number"; mmInp.min = "1"; mmInp.max = String(MAX_MONTHLY_MONTHS);
+                    mmInp.value = String(draftCal.monthlyWindowMonths);
+                    mmInp.dataset.guidedCalMonthlyMonths = "true";
+                    mmInp.style.cssText = "display:block;width:64px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    mmInp.addEventListener("input", () => { draftCal.monthlyWindowMonths = Number(mmInp.value); updateCalPreview(); });
+                    mmLbl.append(mmInp);
+
+                    const renInline = button(tr("cal_renew_inline_btn"), () => {
+                        try {
+                            const renewed = buildRenewedMonthlyCalendar(buildCandidateCalendar());
+                            draftCal.monthlyWindowStart = renewed.monthlyWindowStart;
+                            renderEditor();
+                        } catch (_) {}
+                    });
+                    renInline.dataset.guidedCalRenewInline = "true";
+                    renInline.style.cssText = "padding:5px 8px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:5px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    winRow.append(mwLbl, mmLbl, renInline);
+                }
+                if (hasAnnualRule) {
+                    const syLbl = node("label", tr("cal_special_years"));
+                    syLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
+                    const syRow = node("div"); syRow.style.cssText = "display:flex;gap:4px;";
+                    const sy1 = node("input"); sy1.type = "number"; sy1.value = String(draftCal.specialStartYear);
+                    sy1.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    sy1.addEventListener("input", () => { draftCal.specialStartYear = Number(sy1.value); updateCalPreview(); });
+                    const sy2 = node("input"); sy2.type = "number"; sy2.value = String(draftCal.specialEndYear);
+                    sy2.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    sy2.addEventListener("input", () => { draftCal.specialEndYear = Number(sy2.value); updateCalPreview(); });
+                    syRow.append(sy1, sy2); syLbl.append(syRow);
+                    winRow.append(syLbl);
+                }
+                spSec.append(winRow);
+            }
+            for (const [idx, rule] of draftCal.specialRules.entries()) {
+                const row = node("div");
+                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+                const kindSel = node("select");
+                kindSel.dataset.guidedCalSpecialKind = String(idx);
+                kindSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                for (const [k, lblKey] of [
+                    ["monthly_nth_weekday", "cal_special_monthly_nth"],
+                    ["monthly_day", "cal_special_monthly_day"],
+                    ["nth_weekday", "cal_special_nth"],
+                    ["easter", "cal_special_easter"]
+                ]) {
+                    const o = node("option", tr(lblKey)); o.value = k; o.selected = rule.kind === k; kindSel.append(o);
+                }
+                kindSel.addEventListener("change", () => { rule.kind = kindSel.value; renderEditor(); });
+                row.append(kindSel);
+                if (rule.kind === "monthly_nth_weekday" || rule.kind === "nth_weekday") {
+                    const ordSel = node("select");
+                    ordSel.dataset.guidedCalSpecialOrdinal = String(idx);
+                    ordSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    for (const ord of [1, 2, 3, 4, 5, -1]) {
+                        const o = node("option", ordinalLabel(ord)); o.value = String(ord); o.selected = Number(rule.ordinal) === ord; ordSel.append(o);
+                    }
+                    ordSel.addEventListener("change", () => { rule.ordinal = Number(ordSel.value); updateCalPreview(); });
+                    const wdSel = node("select");
+                    wdSel.dataset.guidedCalSpecialWeekday = String(idx);
+                    wdSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    for (const wd of WEEKDAYS) {
+                        const o = node("option", tr(wd)); o.value = wd; o.selected = rule.weekday === wd; wdSel.append(o);
+                    }
+                    wdSel.addEventListener("change", () => { rule.weekday = wdSel.value; updateCalPreview(); });
+                    row.append(ordSel, wdSel);
+                    if (rule.kind === "nth_weekday") {
+                        const moSel = node("select");
+                        moSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                        for (let m = 1; m <= 12; m++) {
+                            const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(rule.month || 1) === m; moSel.append(o);
+                        }
+                        moSel.addEventListener("change", () => { rule.month = Number(moSel.value); updateCalPreview(); });
+                        row.append(moSel);
+                    }
+                } else if (rule.kind === "monthly_day") {
+                    const dm = node("input"); dm.type = "number"; dm.min = "1"; dm.max = "31"; dm.value = String(rule.dayOfMonth || 1);
+                    dm.dataset.guidedCalSpecialDay = String(idx);
+                    dm.style.cssText = "width:58px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    dm.addEventListener("input", () => { rule.dayOfMonth = Number(dm.value); updateCalPreview(); });
+                    row.append(node("span", tr("cal_day_label") + ":"), dm);
+                } else if (rule.kind === "easter") {
+                    const off = node("input"); off.type = "number"; off.min = "-60"; off.max = "60"; off.value = String(rule.offsetDays ?? 0);
+                    off.style.cssText = "width:60px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                    off.addEventListener("input", () => { rule.offsetDays = Number(off.value); updateCalPreview(); });
+                    row.append(node("span", tr("cal_offset_days_label") + ":"), off);
+                }
+                const ad = node("input"); ad.type = "checkbox"; ad.checked = Boolean(rule.allDay);
+                ad.addEventListener("change", () => { rule.allDay = ad.checked; renderEditor(); });
+                const adL = node("label"); adL.append(ad, document.createTextNode(" " + tr("schedule_all_day")));
+                row.append(adL);
+                if (!rule.allDay) {
+                    for (const prop of ["fromTime", "toTime"]) {
+                        const ti = node("input"); ti.type = "time"; ti.value = rule[prop] || (prop === "fromTime" ? "08:00" : "18:00");
+                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                        ti.addEventListener("input", () => { rule[prop] = ti.value; updateCalPreview(); });
+                        row.append(ti);
+                    }
+                }
+                row.append(button("×", () => { draftCal.specialRules.splice(idx, 1); renderEditor(); }));
+                spSec.append(row);
+            }
+            const spBtns = node("div");
+            spBtns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;";
+            const addSpBtn = button("+ " + tr("cal_special_add"), () => {
+                if (draftCal.specialRules.length < 8) {
+                    draftCal.repeatYearly = false;
+                    draftCal.specialRules.push({ kind: "monthly_nth_weekday", ordinal: 2, month: 1, weekday: "MONDAY", dayOfMonth: 1, offsetDays: 0, allDay: false, fromTime: "08:00", toTime: "14:00" });
+                    renderEditor();
+                }
+            });
+            addSpBtn.dataset.guidedCalAddSpecial = "true";
+            addSpBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+            spBtns.append(addSpBtn);
+            if (draftCal.specialRules.length > 0 && draftCal.slots.length > 0) {
+                const onlyMonthlyBtn = button(tr("cal_special_only_btn"), () => {
+                    draftCal.slots = [];
+                    calType = "special";
+                    calStep = "rules";
+                    calMaxVisited = calendarWizardSteps(calType).indexOf("rules");
+                    renderEditor();
+                });
+                onlyMonthlyBtn.dataset.guidedCalOnlySpecial = "true";
+                onlyMonthlyBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
+                spBtns.append(onlyMonthlyBtn);
+            }
+            spSec.append(spBtns);
+            spMount(spSec);
+
+
+                    };
+                    if (spDetails.open) renderExtraSpecial();
+                    editorDlg.append(spDetails);
+                }
+            } else if (calStep === "summary") {
+                const sumCard = node("div");
+                sumCard.dataset.guidedCalSummary = "true";
+                sumCard.style.cssText = "margin:0 0 8px;padding:10px 12px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12.5px;";
+                const nameT = node("strong", draftCal.name.trim() || "—");
+                nameT.style.cssText = "display:block;font-size:14px;margin-bottom:6px;";
+                sumCard.append(nameT);
+                const row = (labelKey, value, key) => {
+                    const r = node("div");
+                    r.dataset.guidedCalSummaryRow = key;
+                    r.style.cssText = "margin:3px 0;";
+                    const b = node("b", tr(labelKey) + ": ");
+                    r.append(b, document.createTextNode(value));
+                    sumCard.append(r);
+                };
+                row("cal_sum_type", tr("cal_type_" + calType), "type");
+                const cand = buildCandidateCalendar();
+                const periodText = cand.startDate ? (formatReadableDateSpan(cand.startDate, cand.endDate, tr) + (cand.repeatYearly ? " (" + tr("cal_sum_yearly") + ")" : "")) : tr("cal_sum_no_end");
+                row("cal_sum_period", periodText, "period");
+                if (cand.slots.length) {
+                    row("cal_sum_slots", cand.slots.map(sl => formatReadableWeekdays(sl.weekdays, tr) + " · " +
+                        (sl.allDay ? tr("schedule_all_day") : (sl.fromTime + "–" + sl.toTime))).join(" | "), "slots");
+                }
+                if (cand.specialRules.length) row("cal_sum_rules", String(cand.specialRules.length), "rules");
+                let holText = tr("cal_sum_holidays_none");
+                if (cand.holidayCountry) {
+                    let n = 0;
+                    try { n = calendarHolidayDateSet(normalizeStoredCalendar(cand)).size; } catch (_) {}
+                    const place = cand.holidayCountry + (cand.holidayRegion ? " / " + cand.holidayRegion : "");
+                    holText = tr(cand.holidayMode === "only" ? "cal_sum_holidays_only" : "cal_sum_holidays_excluded")
+                        .replace("{place}", place).replace("{n}", String(n));
+                }
+                row("cal_sum_holidays", holText, "holidays");
+                row("cal_sum_extras", tr("cal_sum_extras_value").replace("{r}", String(cand.excludedRanges.length)).replace("{l}", String(cand.localAnnualHolidays.length)), "extras");
+                editorDlg.append(sumCard);
+                const nextHint = node("p", tr("cal_save_next_hint"));
+                nextHint.style.cssText = "margin:0 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+                editorDlg.append(nextHint);
+            }
+
+            previewBox = null;
+            if (calStep !== "type" && calStep !== "period") {
+                previewBox = node("div");
+                previewBox.dataset.guidedCalPreview = "true";
+                previewBox.style.cssText = "margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
+                editorDlg.append(previewBox);
+            }
+            navErrP = node("p", "");
+            navErrP.setAttribute("role", "alert");
+            navErrP.dataset.guidedCalStepError = "true";
+            navErrP.style.cssText = "margin:8px 0 0;font-size:12px;font-weight:600;color:var(--rmg-err-text,#991b1b);";
+            editorDlg.append(navErrP);
+
+            const footer = node("div");
+            footer.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;";
+            navNextBtn = null;
+            saveBtn = null;
+            if (stepIdx > 0) {
+                const backBtn = button("← " + tr("back"), () => { calStep = steps[stepIdx - 1]; renderEditor(); editorDlg.scrollTop = 0; });
+                backBtn.dataset.guidedCalBack = "true";
+                footer.append(backBtn);
+            }
+            if (calStep !== "summary") {
+                navNextBtn = button(tr("next") + " →", () => {
+                    if (calendarWizardStepError(calStep, calType, buildCandidateCalendar())) { updateCalPreview(); return; }
+                    calStep = steps[stepIdx + 1];
+                    calMaxVisited = Math.max(calMaxVisited, stepIdx + 1);
+                    renderEditor();
+                    editorDlg.scrollTop = 0;
+                }, "primary");
+                navNextBtn.dataset.guidedCalNext = "true";
+                footer.append(navNextBtn);
+            }
+            if (calStep === "summary" || isEditCal) {
+                saveBtn = button(tr("cal_save_btn"), () => {
+                    try {
+                        const saved = writeLocalCalendar(storage, buildCandidateCalendar());
+                        selectedCalendarId = saved.id;
+                        calendarStatusMessage = tr("cal_saved_ok");
+                        calendarStatusIsError = false;
+                        closeEditorDlg();
+                        renderPanel();
+                        if (typeof editorOptions?.onSaved === "function") {
+                            editorOptions.onSaved(saved);
+                        }
+                    } catch (err) {
+                        calendarStatusMessage = tr(err?.message || "cal_invalid_error");
+                        calendarStatusIsError = true;
+                        updateCalPreview();
+                    }
+                }, "success");
+                saveBtn.dataset.guidedCalSaveBtn = "true";
+                footer.append(saveBtn);
+            }
+            footer.append(button(tr("close"), closeEditorDlg));
             editorDlg.append(footer);
             updateCalPreview();
         };
@@ -8465,7 +8927,7 @@
                 if (al.monthly && targetCal) {
                     const renBtn = button(tr("cal_renew_btn"), () => {
                         const renewed = buildRenewedMonthlyCalendar(targetCal);
-                        openCalendarEditor(renewed);
+                        openCalendarEditor(renewed, { startStep: "rules" });
                     });
                     renBtn.dataset.guidedCalRenewBtn = al.id;
                     renBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:5px;background:var(--rmg-bg,#fff);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11px;font-weight:600;";
@@ -9100,6 +9562,8 @@
             }
             const prefilled = item.monthly ? buildRenewedMonthlyCalendar(cal) : cal;
             openCalendarEditor(prefilled, {
+                // Renewal: open the wizard where the dates to extend live.
+                startStep: item.monthly ? "rules" : "period",
                 onSaved: savedCal => {
                     if (focusRes.ok && cl) {
                         const zoneLabel = clusters.length > 1

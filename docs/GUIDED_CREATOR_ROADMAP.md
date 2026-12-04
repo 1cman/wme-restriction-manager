@@ -1132,6 +1132,22 @@ Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembr
 
 Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.1` (same code as Alpha `4.0.1-alpha.4`, stable identity), `docs/RELEASE_NOTES_4.0.1.md`, README/CHANGELOG/AGENTS/STATO updated; PR `fix/4.0.1-dark-mode-wme-studio` → `main`, then GitHub Release `v4.0.1` via `draft-release.yml` and publication (triggers Tampermonkey auto-update and the one-time update notice).
 
+## `4.0.2-alpha.1` — Advanced Calendar step-by-step wizard (2026-12-04, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** use the same step-by-step guided approach of the restriction wizard for Advanced Calendars instead of one large panel, so editors are helped to make the right decisions.
+
+- **Pure helpers (exported, tested in Node):** `CAL_WIZARD_TYPES` (`weekly` / `holidays` / `special`), `calendarWizardSteps(type)` (weekly: type → period → slots → holidays → extras → summary; holidays: type → period → holidays → slots → extras → summary; special: type → period → rules → holidays → extras → summary), `deriveCalendarWizardType(cal)` (`holidayMode: "only"` → holidays; monthly/special rules without weekly slots → special; otherwise weekly), `calendarWizardStepError(step, type, cal)` (name, dates, slots, rules, holiday snapshot coherent with country/region/period, final `expandCalendarFrames`).
+- **Editor (`openCalendarEditor`):** progress pills (`data-guided-cal-progress-step`, visited steps clickable), step heading + hint, type radio cards (`data-guided-cal-type-option`) that pre-fill defaults (holidays: Nager holidays on, `holidayMode: "only"`, all-days/all-day slot; special: weekly slots set aside and a sample *2nd Monday 08:00–14:00* rule; weekly: slots restored), timezone moved under *Altre opzioni*, compact live preview on intermediate steps, natural-language summary card (`data-guided-cal-summary`) + full SAFE20 preview, Next disabled with the reason (`data-guided-cal-step-error`), Save only on the summary (on every step when editing an existing calendar). Existing section code reused per step (low regression risk). Renewal entry points open at `period` or `rules` (`editorOptions.startStep`).
+- **UX change:** the *exclude / only* radio menu after loading holidays is removed; the mode follows the step-1 type. Labels removed: `cal_holiday_mode_label`, `cal_holiday_mode_exclude`, `cal_holiday_mode_only`, `cal_excluded_section_title`, `cal_excluded_intro`; ~50 `cal_wiz_*` / `cal_type_*` / `cal_sum_*` labels added in 6 languages, without technical jargon.
+- **Unchanged:** calendar data model, `rmcal:` storage, JSON backup, presets, restriction wizard, SDK write path, stable `4.0.1`.
+- **Tests:** fake-DOM flows rewritten for the wizard (weekly with validation errors, pill navigation, holidays load/mismatch, exclusions, summary, save, edit-on-summary; holidays-only IT 2027; special type from Step 7 quick-create; renewal start steps) + pure helper checks. Headless Chromium harness walked all steps in Light and Dark without console errors.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"funziona tutto"*).**
+
+## Release `4.0.2` (2026-12-04)
+
+Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.2` (same code as Alpha `4.0.2-alpha.1`, stable identity), `docs/RELEASE_NOTES_4.0.2.md`, README/CHANGELOG/AGENTS/STATO updated; PR `develop/v4-guided-restrictions` → `main`, then GitHub Release `v4.0.2` via `draft-release.yml` and publication by the editor (triggers Tampermonkey auto-update and the one-time update notice).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
