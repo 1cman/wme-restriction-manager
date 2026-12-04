@@ -56,6 +56,12 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Codice promosso in `dist/Restriction_Manager.user.js` (`4.0.0`) e unito su `main` tramite PR #5.
 - Bozza GitHub Release `v4.0.0` creata con asset `Restriction_Manager.user.js` e note ufficiali da `docs/RELEASE_NOTES_4.0.0.md`, pronta per la pubblicazione definitiva (che attiva l'auto-aggiornamento Tampermonkey degli utenti `3.2.0`).
 
+### Iterazione in corso: `4.0.1-alpha.1` (solo su `develop/v4-guided-restrictions`)
+- **Fix Tema Scuro su WME senza script di tema:** rimosso il fallback `prefers-color-scheme: dark` (WME nativo è sempre chiaro); nuovo `resolveWmeThemeMode` (`light`/`dark`/`black`) con priorità WME Studio → `wz-theme`/`data-theme`/classi esatte → luminanza sfondo opaco → chiaro.
+- **Contrasto:** tutti i colori inline chiari (editor calendari, procedura guidata, sezioni laterali) convertiti in token `--rmg-*` con fallback.
+- **Integrazione ufficiale WME Studio:** nome e icona sulla barra script (`data-script-name`, `data-icon-url`), rilevamento `html[data-wme-studio*]` con `MutationObserver` (pausa = Studio assente), variabili Studio mappate una sola volta con fallback, Full Black, movimento ridotto, modalità fluttuante (notifier sotto `#app-head`).
+- Stabile `4.0.0` in `dist/` **non toccata**; promozione `4.0.1` solo dopo le ulteriori correzioni richieste e il collaudo live. Accettazione live: **in attesa**.
+
 ---
 
 ## 5. Regole e preferenze importanti da ricordare

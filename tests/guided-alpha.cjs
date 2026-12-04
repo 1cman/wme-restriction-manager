@@ -7218,7 +7218,8 @@ assert.equal(a.labels.launch_existing.length,6);
 
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'dark':null,className:''}},{}),true);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:'wz-dark'}},{}),true);
-  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:true})}),true);
+  // 4.0.1-alpha.1 regression: vanilla WME is always light, OS prefers-color-scheme:dark must NOT darken the UI.
+  assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:true})}),false);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:k=>k==='theme'?'light':null,className:''}},{matchMedia:()=>({matches:true})}),false);
   assert.equal(a.detectWmeDarkMode({documentElement:{getAttribute:()=>null,className:''}},{matchMedia:()=>({matches:false})}),false);
 
@@ -7473,7 +7474,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // Release Candidate 4.0.0-rc.1: Clean Human-Readable Step 6 Summary, GPL-3.0-or-later License & RC Identity
  {
-  assert.equal(a.VERSION,'4.0.0-rc.1');
+  assert.ok(/^4\.0\./.test(a.VERSION),'RC identity retained across 4.0.x alpha iterations');
   assert.ok(/\/\/\s*@name\s+Restriction Manager 4\.0 RC$/m.test(src),'RC userscript must use clean RC @name');
   assert.ok(/\/\/\s*@license\s+GPL-3\.0-or-later$/m.test(src),'RC userscript must declare @license GPL-3.0-or-later');
   const licenseTxt=fs.readFileSync(path.join(__dirname,'..','LICENSE'),'utf8');
@@ -7609,6 +7610,227 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(fullStep6Text.includes('· Nessuno'),false,'Step 6 must NEVER show trailing "· Nessuno" for regular lane');
   assert.equal(fullStep6Text.includes(a.labels.red_schedule_intro[0]),false,'Step 6 must NOT display misplaced Step 7 instruction text');
   assert.equal(warnsRc.length,0,'No warnings allowed during 4.0.0-rc.1 summary test');
+ }
+
+ // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
+ {
+  assert.equal(a.VERSION,'4.0.1-alpha.1');
+  assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
+  assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
+  assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
+  assert.ok(src.includes('dataset.scriptName')&&src.includes('dataset.iconUrl'),'Tab label must expose Studio script-bar metadata');
+  // Every Studio variable used in CSS must carry a fallback (var(--wme-studio-x) without fallback cancels the declaration).
+  const studioVarUses=src.match(/var\(--(?:wme-studio-[a-z-]+|ws-font)\s*\)/g)||[];
+  assert.equal(studioVarUses.length,0,'Every WME Studio CSS variable must have a fallback: '+studioVarUses.join(', '));
+  for(const v of ['--wme-studio-accent','--wme-studio-on-accent','--wme-studio-surface','--wme-studio-bg','--wme-studio-input',
+   '--wme-studio-hover','--wme-studio-text','--wme-studio-text-secondary','--wme-studio-text-muted','--wme-studio-border',
+   '--wme-studio-border-strong','--wme-studio-button-radius','--wme-studio-panel-radius','--wme-studio-radius','--ws-font']){
+   assert.ok(src.includes('var('+v+','),'Studio variable must be mapped once with fallback: '+v);
+  }
+  // No prefers-color-scheme fallback anywhere in the theme resolver.
+  const resolverSrc=src.slice(src.indexOf('function resolveWmeThemeMode'),src.indexOf('function detectWmeDarkMode'));
+  assert.ok(resolverSrc.length>0&&!resolverSrc.includes('prefers-color-scheme'),'Theme resolver must not use prefers-color-scheme');
+
+  // 1. detectWmeStudioState
+  const mkRoot=(attrs={},cls='')=>({getAttribute:k=>Object.prototype.hasOwnProperty.call(attrs,k)?attrs[k]:null,className:cls,dataset:{}});
+  const docOf=(attrs,cls,extra={})=>({documentElement:mkRoot(attrs,cls),...extra});
+  assert.deepEqual(a.detectWmeStudioState({}),{on:false,theme:null,floating:false,corners:null,motion:null,addons:false});
+  assert.equal(a.detectWmeStudioState(docOf({})).on,false,'No Studio attributes => Studio absent');
+  // Paused: data-wme-studio removed while a stale theme attribute lingers
+  const paused=docOf({'data-wme-studio-theme':'dark','data-wme-studio-compact':'on'});
+  assert.equal(a.detectWmeStudioState(paused).on,false,'Paused Studio (data-wme-studio missing) must be treated as absent');
+  assert.equal(a.detectWmeStudioState(paused).floating,false);
+  assert.equal(a.detectWmeDarkMode(paused,{matchMedia:()=>({matches:true})}),false,'Paused Studio + OS dark => light');
+  const full=a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'black','data-wme-studio-compact':'on',
+   'data-wme-studio-corners':'flat','data-wme-studio-motion':'reduced','data-wme-studio-addons':'on'}));
+  assert.deepEqual(full,{on:true,theme:'black',floating:true,corners:'flat',motion:'reduced',addons:true});
+  const std=a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'light','data-wme-studio-addons':'off'}));
+  assert.deepEqual(std,{on:true,theme:'light',floating:false,corners:null,motion:null,addons:false});
+  assert.equal(a.detectWmeStudioState(docOf({'data-wme-studio':'on','data-wme-studio-theme':'neon'})).theme,null,'Unknown Studio theme => null');
+
+  // 2. resolveWmeThemeMode / parseCssRgbLuminance
+  assert.ok(Math.abs(a.parseCssRgbLuminance('rgb(255, 255, 255)')-1)<1e-9);
+  assert.equal(a.parseCssRgbLuminance('rgba(0, 0, 0, 0)'),null,'Transparent backgrounds are ignored');
+  assert.equal(a.parseCssRgbLuminance('transparent'),null);
+  assert.ok(a.parseCssRgbLuminance('rgb(24, 26, 27)')<0.35);
+  const winOS={matchMedia:()=>({matches:true})};
+  assert.equal(a.resolveWmeThemeMode(docOf({}),winOS),'light','Vanilla WME + OS dark mode => light (image-4 regression)');
+  assert.equal(a.resolveWmeThemeMode(docOf({'color-scheme':'light dark'}),winOS),'light');
+  assert.equal(a.resolveWmeThemeMode(docOf({},'map-dark-overlay something'),winOS),'light','Hyphenated class must not match dark');
+  assert.equal(a.resolveWmeThemeMode(docOf({'wz-theme':'dark'}),{}),'dark','WME Dark Mode script (wz-theme) => dark');
+  assert.equal(a.resolveWmeThemeMode(docOf({'wz-theme':'light'}),winOS),'light');
+  for(const t of ['light','dark','black']){
+   assert.equal(a.resolveWmeThemeMode(docOf({'data-wme-studio':'on','data-wme-studio-theme':t,'wz-theme':'light'}),{}),t,'Studio theme wins: '+t);
+  }
+  const sidebar={id:'sidebar'};
+  const mkCs=bg=>({getComputedStyle:el=>({backgroundColor:el===sidebar?bg:'rgba(0, 0, 0, 0)'})});
+  const docSb=docOf({},'',{querySelector:s=>s.includes('#sidebar')?sidebar:null});
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(24, 26, 27)')),'dark','Opaque dark sidebar => dark');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(5, 5, 5)')),'black','Opaque near-black sidebar => black');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgb(255, 255, 255)')),'light');
+  assert.equal(a.resolveWmeThemeMode(docSb,mkCs('rgba(0, 0, 0, 0)')),'light','Transparent probes => default light');
+  assert.equal(a.detectWmeDarkMode(docOf({'data-wme-studio':'on','data-wme-studio-theme':'black'}),{}),true);
+
+  // 3. computeNotifierTop (Floating mode guidance)
+  assert.equal(a.computeNotifierTop(null,false,900),64,'Standard layout without header => default 64px');
+  assert.equal(a.computeNotifierTop(null,true,900),null,'Floating mode without header => keep old position');
+  assert.equal(a.computeNotifierTop({bottom:50,width:0},true,900),null,'Zero-width header is treated as missing');
+  assert.equal(a.computeNotifierTop({bottom:56,width:800},false,900),62);
+  assert.equal(a.computeNotifierTop({bottom:120,width:600},true,900),128,'Floating header island => 8px below it');
+  assert.equal(a.computeNotifierTop({bottom:880,width:600},true,900),16,'Header near bottom => clamp to 16px');
+
+  // 4. Fake-DOM end-to-end: tab metadata, vanilla WME + OS dark stays light, live Studio switching
+  const storeS=new Map();
+  const storageS={get length(){return storeS.size;},key(i){return Array.from(storeS.keys())[i]??null;},
+   getItem(k){return storeS.has(k)?storeS.get(k):null;},setItem(k,v){storeS.set(k,String(v));},removeItem(k){storeS.delete(k);}};
+  const mkElS=(tag)=>{
+   const el={
+    tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+    textContent:'',title:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+    get isConnected(){let p=this;while(p){if(p===docS.body||p===docS.head)return true;p=p.parentElement;}return false;},
+    append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+    remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+    setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+    closest(){return null;},getClientRects(){return [];},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+    showModal(){this.open=true;},close(){this.open=false;},
+    querySelectorAll(sel){
+     const out=[];
+     const walk=n=>{for(const c of n.children){
+      if(c.tagName==='TEXT')continue;
+      const m=sel.split(',').some(p=>{
+       const s=p.trim();
+       if(s.startsWith('#'))return c.id===s.slice(1);
+       if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+       return c.tagName===s.toUpperCase();
+      });
+      if(m)out.push(c);walk(c);
+     }};
+     walk(this);return out;
+    },
+    querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+   };
+   return el;
+  };
+  const appHead={getBoundingClientRect:()=>({top:12,bottom:70,left:300,width:900,height:58})};
+  const docS={
+   hidden:false,head:null,body:null,documentElement:null,listeners:{},
+   createElement(t){return mkElS(t);},
+   createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+   addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+   getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+   querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+   querySelector(s){if(s==='#app-head')return appHead;return this.querySelectorAll(s)[0]||null;}
+  };
+  docS.head=mkElS('head');docS.body=mkElS('body');docS.documentElement=mkElS('html');
+  const paneS=docS.createElement('div');
+  const tabLblS=docS.createElement('span');
+  docS.body.append(paneS);
+  const observersS=[];
+  const segS={id:9300,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+   geometry:{coordinates:[[9.19,45.464],[9.191,45.465]]},restrictions:[]};
+  const warnsS=[];
+  const sbS={
+   window:{},document:docS,
+   MutationObserver:class{constructor(cb){this.cb=cb;observersS.push(this);this.targets=[];}observe(t,o){this.targets.push({t,o});}disconnect(){}},
+   unsafeWindow:{
+    location:{href:'https://www.waze.com/it/editor?env=row'},
+    innerHeight:900,
+    matchMedia:()=>({matches:true}), // OS dark mode ON: must NOT darken vanilla WME
+    getComputedStyle:el=>({backgroundColor:el===docS.body?'rgb(255, 255, 255)':'rgba(0, 0, 0, 0)'}),
+    addEventListener:()=>{},
+    getWmeSdk:()=>({
+     Sidebar:{registerScriptTab:async()=>({tabLabel:tabLblS,tabPane:paneS})},
+     Settings:{getLocale:async()=>({localeCode:'it'})},
+     Editing:{getSelection:async()=>({objectType:'segment',ids:[9300]}),undo:async()=>{}},
+     DataModel:{
+      Segments:{
+       getById:async()=>JSON.parse(JSON.stringify(segS)),
+       getAddress:async()=>({street:{name:'Via Roma'},city:{name:'Milano'},country:{id:106,name:'Italy',abbr:'IT'}}),
+       hasPermissions:async()=>true,isRoadTypeDrivable:async()=>true,isTollSegment:async()=>false
+      },
+      Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+     }
+    }),
+    localStorage:storageS,
+    confirm:()=>true
+   },
+   console:{warn:(...args)=>warnsS.push(args.join(' '))},
+   setTimeout,clearTimeout,setInterval:()=>1,
+   Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+  };
+  sbS.window=sbS.unsafeWindow;
+  vm.runInNewContext(src,sbS,{filename:file});
+  await new Promise(r=>setTimeout(r,50));
+
+  // A) WME Studio script-bar metadata on the tab label
+  assert.equal(tabLblS.textContent,'RM 4.0 RC','Short tab text preserved');
+  assert.equal(tabLblS.dataset.scriptName,'Restriction Manager','Without GM_info, Studio name falls back to Restriction Manager');
+  assert.equal(tabLblS.attrs['data-script-name'],'Restriction Manager');
+  assert.equal(tabLblS.dataset.iconUrl,a.STUDIO_ICON_URL);
+  assert.equal(tabLblS.attrs['data-icon-url'],a.STUDIO_ICON_URL);
+
+  // B) Vanilla WME + OS dark => root stays light, Studio off
+  const rootS=docS.getElementById('rm-guided-alpha-root');
+  assert.ok(rootS,'Root must render');
+  assert.equal(rootS.attrs['data-rmg-theme'],'light','Vanilla WME with OS dark mode must keep light theme');
+  assert.equal(rootS.attrs['data-rmg-mode'],'light');
+  assert.equal(rootS.attrs['data-rmg-studio'],'off');
+  const styleS=docS.getElementById('rm-guided-alpha-styles');
+  assert.ok(styleS&&styleS.textContent.includes('html[data-wme-studio="on"]'),'Stylesheet must map Studio variables under html[data-wme-studio="on"]');
+  assert.ok(styleS.textContent.includes('[data-rmg-mode="black"]'),'Stylesheet must define Full Black tokens');
+  assert.ok(styleS.textContent.includes('data-wme-studio-motion="reduced"'),'Stylesheet must honour reduced motion');
+  const obsS=observersS.find(o=>o.targets.some(x=>x.t===docS.documentElement));
+  assert.ok(obsS,'A MutationObserver must watch <html> attributes');
+  const watched=obsS.targets.find(x=>x.t===docS.documentElement).o.attributeFilter;
+  for(const k of ['data-wme-studio','data-wme-studio-theme','data-wme-studio-compact','data-wme-studio-motion'])
+   assert.ok(watched.includes(k),'Observer must watch '+k);
+
+  // C) Open the Calendar Editor in light mode, then switch Studio to Full Black + Floating + reduced motion live
+  const newCalS=paneS.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarNewBtn==='true');
+  assert.ok(newCalS,'Sidebar must expose New Calendar button');
+  newCalS.click();
+  const calDlgS=docS.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgS&&calDlgS.open&&calDlgS.dataset?.guidedCalendarEditor==='true','Calendar editor must open');
+  assert.equal(calDlgS.attrs['data-rmg-theme'],'light');
+  const html=docS.documentElement;
+  html.setAttribute('data-wme-studio','on');
+  html.setAttribute('data-wme-studio-theme','black');
+  html.setAttribute('data-wme-studio-compact','on');
+  html.setAttribute('data-wme-studio-motion','reduced');
+  obsS.cb([]);
+  for(const el of [rootS,calDlgS]){
+   assert.equal(el.attrs['data-rmg-theme'],'dark','Studio black must switch to dark tokens live');
+   assert.equal(el.attrs['data-rmg-mode'],'black','Studio black must activate Full Black mode');
+   assert.equal(el.attrs['data-rmg-studio'],'on');
+   assert.equal(el.attrs['data-rmg-motion'],'reduced');
+  }
+  // Calendar editor (image-3 regression): no raw light-only backgrounds/text without a theme token
+  const rawLight=[];
+  const walkS=n=>{for(const c of (n.children||[])){
+   if(c.tagName==='TEXT')continue;
+   const css=Object.values(c.style||{}).filter(v=>typeof v==='string').join(';');
+   const stripped=css.replace(/var\(--rmg-[a-z0-9-]+,[^)]*\)/g,'');
+   if(/(^|[;\s])(background|color)\s*:\s*#(?!16a34a|fff\b)/i.test(stripped))rawLight.push((c.tagName)+': '+css);
+   walkS(c);
+  }};
+  walkS(calDlgS);
+  assert.deepEqual(rawLight,[],'Calendar editor must only use themed colours');
+  // Studio paused: data-wme-studio removed (theme attribute lingers) => back to light
+  html.removeAttribute('data-wme-studio');
+  obsS.cb([]);
+  assert.equal(rootS.attrs['data-rmg-theme'],'light','Paused Studio must fall back to the script own (light) look');
+  assert.equal(rootS.attrs['data-rmg-studio'],'off');
+  assert.equal(rootS.attrs['data-rmg-motion'],'normal');
+  // WME Dark Mode script (wz-theme) without Studio
+  html.setAttribute('wz-theme','dark');
+  obsS.cb([]);
+  assert.equal(rootS.attrs['data-rmg-theme'],'dark','wz-theme="dark" without Studio => dark');
+  assert.equal(rootS.attrs['data-rmg-mode'],'dark');
+  calDlgS.close();
+  assert.equal(warnsS.length,0,'No warnings allowed during 4.0.1-alpha.1 theme test: '+warnsS.join(' | '));
  }
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

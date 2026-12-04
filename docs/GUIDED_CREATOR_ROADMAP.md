@@ -1069,6 +1069,28 @@ For an associated restriction, the diagnostic compares engine conditions from th
 - **Validation & docs:** updated `tests/validate.cjs` for `4.0.0` invariants (`node scripts/check-release.cjs 4.0.0` ready), updated `CHANGELOG.md`, `README.md`, `docs/RELEASE_NOTES_4.0.0.md`, `STATO_PROGETTO.md`, and `AGENTS.md`.
 - **Release process:** merged PR #5 into `main` and created draft GitHub Release `v4.0.0` with the `Restriction_Manager.user.js` asset attached, ready for final maintainer publication.
 
+## Alpha `4.0.1-alpha.1` — Dark Mode fix on vanilla WME + official WME Studio integration (2026-12-04)
+
+**Reported problem (screenshots from editors on stable `4.0.0`, without any theme script):**
+- *Sidebar (image-4):* white titles on WME's white sidebar and dark accordions on a light panel. **Root cause:** `detectWmeDarkMode` fell back to `matchMedia("(prefers-color-scheme: dark)")`; vanilla WME has **no** native dark theme, so an OS in dark mode switched the script to dark tokens over a light WME. A `color-scheme: light dark` value could also false-match `.includes("dark")`.
+- *Calendar editor / wizard (image-3):* inside dark dialogs many inner cards still used hard-coded light backgrounds (`#f8fafc`, `#fff`, `#eff6ff`, …) while inheriting light text → white on white; muted/error/info colours lacked dark contrast.
+
+**Implemented in `4.0.1-alpha.1` (only on `develop/v4-guided-restrictions`; stable `4.0.0` in `dist/` untouched, `0` bytes diff vs `main`):**
+- **Theme resolver `resolveWmeThemeMode(doc, win)` → `light | dark | black`** (pure, exported): 1) WME Studio when `html[data-wme-studio="on"]` + `data-wme-studio-theme`; 2) explicit `wz-theme` / `data-theme` / `theme` attributes and exact class tokens (e.g. *WME Dark Mode* sets `wz-theme`); 3) opaque computed background luminance of `#sidebar, #edit-panel`, `body`, `<html>` (transparent ignored); 4) default **light**. **No `prefers-color-scheme` fallback.** `detectWmeDarkMode` is now a thin wrapper.
+- **Official WME Studio integration** (per Studio *Settings › Developers* spec provided by the editor):
+  - `detectWmeStudioState(doc)` reads `data-wme-studio`, `-theme`, `-compact`, `-corners`, `-motion`, `-addons`; a missing `data-wme-studio` (not installed / **paused**) means "Studio absent", even if stale attributes linger.
+  - Script bar: `tabLabel.dataset.scriptName` / `dataset.iconUrl` (+ `data-*` attributes and `title`), from `GM_info.script` when available, fallback name `Restriction Manager` and an embedded square 64 px SVG (`STUDIO_ICON_URL`, also declared as `@icon`).
+  - CSS: Studio variables (`--wme-studio-*`, `--ws-font`) mapped **once** to the script's `--rmg-*` tokens under `html[data-wme-studio="on"]`, **always with fallbacks**; the rest of the UI uses only `--rmg-*`.
+  - Live updates: `MutationObserver` on `<html>`/`<body>` attributes (`data-wme-studio*`, `wz-theme`, `data-theme`, `theme`, `class`, `style`) → `syncAllGuidedThemes()` re-themes sidebar root, wizard, calendar editor, notifier, native button and tooltip (`data-rmg-theme`, `data-rmg-mode`, `data-rmg-studio`, `data-rmg-motion`).
+  - **Full Black** tokens (`[data-rmg-mode="black"]`), **reduced motion** (`data-wme-studio-motion="reduced"` disables transitions/animations).
+  - **Floating mode:** notifier placed under `#app-head` measured safely (`computeNotifierTop`, exported), re-measured on `resize`; missing header in Floating mode keeps the previous position.
+- **Contrast fixes:** every hard-coded light-only inline colour in sidebar, calendar editor, expiry/notification centre, presets/calendars/backup sections, existing-restriction cards, conflict preflight, controlled-apply box, delete previews and all wizard steps converted to `--rmg-*` tokens (with fallbacks); red/green/azure restriction-type cards use `--rmg-kind-{red,green,blue}-{bg,active,border,text}` readable in Light/Dark/Black. Only the solid green/red action buttons (white text) remain fixed colours by design.
+- **Safety invariants preserved:** single `updateSegment` call site in `executeControlledSegmentWrite`, zero `Editing.save`, zero `window.fetch`, 6 languages, `@version === VERSION`, no backup/preset format change. `@name` / tab text `RM 4.0 RC` and `ID` kept to stay co-installable with the stable.
+
+**Verification.** `node --check` on both userscripts, `tests/validate.cjs` (stable `4.0.0`, untouched) and `tests/guided-alpha.cjs` pass. New `4.0.1-alpha.1` block: Studio state (absent / paused / light / dark / black / floating / corners / motion / addons), theme regressions (OS dark + vanilla WME → light; `color-scheme: light dark`; hyphenated classes; `wz-theme`; opaque/transparent probes), `computeNotifierTop`, all Studio variables carry a fallback, and a fake-DOM end-to-end test (tab metadata, vanilla WME + OS dark keeps root light, live switch to Studio Full Black + Floating + reduced motion re-themes root and open calendar editor, calendar editor free of raw light colours, Studio pause → light, `wz-theme="dark"` → dark, 0 warnings). The old assertion expecting `matchMedia` dark → `true` was inverted as a regression test.
+
+**Live acceptance pending** (WME Standard and Beta, with and without WME Studio: Light / Dark / Full Black / Floating / Pause / reduced motion; script bar name and icon via Studio's *Script tabs report*).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
