@@ -1,0 +1,507 @@
+# User Guide — Restriction Manager for Waze Map Editor
+
+> Reference version: **4.0.2** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
+
+Restriction Manager helps editors in four ways:
+- create, edit and delete **segment and lane restrictions** with a step-by-step guided wizard;
+- reuse them with **presets**;
+- describe complex schedules with **advanced calendars**;
+- keep an eye on **expiration dates**.
+
+**Golden rule:** the script never saves anything to Waze on its own. Every change is applied as a **pending edit** in WME. You can then:
+- review it;
+- undo it with **Ctrl+Z**;
+- save it yourself with WME's **Save** button.
+
+---
+
+## Contents
+
+1. [Installation and updates](#1-installation-and-updates)
+2. [Where to find the script in WME](#2-where-to-find-the-script-in-wme)
+3. [Creating a guided restriction](#3-creating-a-guided-restriction)
+4. [Existing restrictions: edit, delete, delete and recreate](#4-existing-restrictions-edit-delete-delete-and-recreate)
+5. [Several segments at once (up to 20)](#5-several-segments-at-once-up-to-20)
+6. [Local presets](#6-local-presets)
+7. [Advanced calendars](#7-advanced-calendars)
+8. [JSON backup](#8-json-backup)
+9. [Expirations, notifications and Google Sheet](#9-expirations-notifications-and-google-sheet)
+10. [Light/dark theme and WME Studio](#10-lightdark-theme-and-wme-studio)
+11. [Safety limits and blocking messages](#11-safety-limits-and-blocking-messages)
+12. [FAQ and troubleshooting](#12-faq-and-troubleshooting)
+
+---
+
+## 1. Installation and updates
+
+1. Install the **Tampermonkey** extension in your browser.
+2. Open the install link <https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js> and confirm **Install**.
+3. Open [WME Standard](https://www.waze.com/editor) or [WME Beta](https://beta.waze.com/editor).
+
+**Updates**
+- Tampermonkey updates the script automatically. To force a check: Tampermonkey icon → *Check for updates*.
+- Presets, calendars, expirations and backups are kept.
+- The first time WME loads after an update, the notice *"Restriction Manager updated to version …"* appears **once**:
+  - in the WME notification bell, or in a box in the script tab;
+  - its **What's new** button opens the release notes.
+
+**Network permissions.** The script only goes online when you ask it to:
+- `nagerholidays.com` — to download public holidays (*Load holidays* button);
+- `script.google.com` — only if you connect your own Google Sheet for expirations.
+
+The first time, Tampermonkey asks you to allow the domain: choose *Always allow* (or *Allow domain*).
+
+> Tip: export a **JSON Backup** (chapter 8) before a major update.
+
+---
+
+## 2. Where to find the script in WME
+
+There are two entry points.
+
+**The "Restriction Manager" tab** in WME's left sidebar contains:
+- the selection status (*"Select one or more segments on the map (max 20)."*);
+- the **Create guided restriction** button (or **Edit guided restriction** if the segment already has restrictions);
+- the list of existing restrictions with their edit buttons;
+- the collapsible sections **Local presets**, **Advanced calendars**, **JSON Backup**, **Expirations & Google Sheet**.
+
+**The WME segment panel:** a **Create guided restriction** / **Edit guided restriction** button appears next to WME's native *Add/Edit restrictions* command.
+
+The **?** button next to section titles shows a short help text. WME's native button always remains available.
+
+**Segment country.** The script reads the country from the segment's address, not from the editor language. The country decides which permits are offered and whether license plate rules are available.
+
+---
+
+## 3. Creating a guided restriction
+
+Select **one segment** (or several, see chapter 5) and click **Create guided restriction**. The wizard opens:
+- the **"Step X of Y"** bar is at the top; steps already visited are clickable to jump straight back;
+- **Back / Next** move one step at a time.
+
+There are 5 or 6 steps depending on the restriction type:
+
+| Type | Steps |
+|---|---|
+| 🔴 No entry (no motorcycles) | Where → Type → Vehicles → Dates & times → Summary |
+| 🔴 No entry with motorcycles | Where → Type → Vehicles → **Conditions** (engine) → Dates & times → Summary |
+| 🟢 Access allowed | Where → Type → Vehicles → **Conditions** (permit/occupancy/plate) → Dates & times → Summary |
+| 🔵 Toll-free exemption | Where → Type → Vehicles → Dates & times → Summary |
+
+### 3.1 Where it applies
+
+One screen with three choices, already filled with the most common values:
+
+- **Which direction?**
+  - *A to B*, *B to A* or *Both directions*;
+  - on a one-way segment only the existing direction is offered.
+- **What does it apply to?**
+  - *Entire segment*, *Left lane*, *Center lane* or *Right lane* (relative to the driving direction);
+  - with *Entire segment* a warning reminds you that it can have a major impact on routing.
+- **Requested lane type:**
+  - *None* (normal), or a special lane: **HOV**, **Toll-free carpool** (HOT), **Express**, **Public transport**, **Fast**.
+
+### 3.2 Restriction type
+
+Three colored cards:
+
+- 🔴 **No entry (with optional exceptions)** — blocks passage.
+- 🟢 **Access allowed (authorized traffic only)** — everything is blocked except the vehicles you choose.
+- 🔵 **Toll-free passage exemption** — the stretch is tolled, except for the vehicles you choose.
+
+### 3.3 Vehicles
+
+There are four selectable categories:
+- **Private cars**;
+- **Electric vehicles**;
+- **Motorcycles**;
+- **Taxis**.
+
+What a selection means depends on the type:
+
+- 🔴 **No entry:**
+  - **no selection = ALL vehicles prohibited**;
+  - with one or more vehicles selected, the ban applies **only to those**; the others remain allowed.
+- 🟢 **Access allowed:** choose **at least one** authorized vehicle; all the others remain blocked.
+- 🔵 **Toll-free:** choose **at least one** exempt vehicle; the others pay the toll.
+
+### 3.4 Conditions
+
+**🟢 Access allowed — conditions per vehicle.** Each chosen vehicle has its own conditions, independent of the others:
+
+- **Requires a permit:**
+  - search the permit by typing its name (alphabetical list for the segment's country);
+  - you can select one or more;
+  - a permit chosen for *Private cars* does **not** automatically apply to *Electric vehicles*.
+- **Requires minimum occupancy** — from 2 to 4.
+- **Requires a license plate rule:**
+  - only available in the countries enabled by Waze: Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru;
+  - the rule can be *ends with even digit*, *odd digit*, or *ends with* a given digit.
+- **No condition** — the vehicle is allowed directly.
+
+If you choose both a permit and occupancy, **both** are required.
+
+**🔴 No entry with Motorcycles — engine conditions (optional).** Tick *Limit the prohibition by engine* to ban only some motorcycles:
+
+- **Fuel powered** — engine size in **cc**: *All*, *Less than (<)* or *Less than or equal to (≤)* a threshold.
+- **Fully electric** — power in **kW**, with the same options.
+
+Without engine conditions, all motorcycles are banned.
+
+### 3.5 Dates & times
+
+- **Start date** and **End date** (both optional):
+  - without dates the restriction is *Always active (no date limit)*;
+  - with an end date you can get a warning before it expires (chapter 9).
+- **Days of the week**, with the *All*, *Mon–Fri* and *Weekend* shortcuts.
+- **Time ranges:**
+  - *From* / *To*, or *All day*;
+  - **Add time range** adds more ranges, for example morning and afternoon;
+  - **overnight ranges** are allowed (e.g. 22:00–06:00): the range starts on the chosen days and ends the next day.
+- **Set different schedules for A→B and B→A** — if the restriction applies in both directions, each direction can have its own schedule. *Copy A→B schedule to B→A* starts from the same values.
+- **Or use a saved calendar:**
+  - pick an advanced calendar (chapter 7) and the time frames are taken from it;
+  - **➕ Create advanced calendar** creates one on the fly without leaving the wizard.
+- **Additional info (optional)** — a descriptive note, like the WME field of the same name. It does not change routing.
+
+**SAFE20 limit:** at most **20 time frames** and **20 restrictions** per operation. If you exceed it, *Next* stays disabled and a message explains what to reduce.
+
+### 3.6 Summary and apply
+
+The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**:
+
+- **Before** — the segment's current restrictions;
+- **After** — what will remain, with the new restriction highlighted;
+- **Kept restrictions** — the other restrictions stay untouched.
+
+To apply it:
+1. Review the preview.
+2. Tick **"I reviewed the Before/After preview and want to apply this pending edit in WME."**
+3. Click **Apply pending edit in WME**.
+
+The script applies the change and **checks it again right away**:
+- if everything matches, you see *"Pending edit applied in WME and verified"*;
+- if something does not match, it **undoes the change automatically**.
+
+4. Check the segment in WME and click **Save** (or **Ctrl+Z** to undo).
+
+---
+
+## 4. Existing restrictions: edit, delete, delete and recreate
+
+If the segment already has restrictions, the script warns you immediately: *"Warning: existing restrictions on this segment"*. The list shows each restriction's direction, lane, rule, dates, days and vehicles.
+
+Each restriction has these buttons:
+
+- **Guided edit:**
+  - opens the wizard with the values already loaded;
+  - a quick-jump row (*Where, Lane type, Type, Vehicles, Conditions, Dates & times, Summary & apply*) takes you straight to the part you want to change.
+- **Delete:**
+  - shows a Before/After preview that removes **only** that restriction;
+  - then you confirm and click *Apply pending deletion in WME*.
+- **Delete and recreate** — removes the restriction and guides you to create a new one in its place, in a single operation.
+- **💾 Save as preset** — saves that single restriction as a reusable preset.
+- **Edit in native WME panel** — opens WME's native panel.
+
+**What is never touched:**
+- restrictions **protected by WME** (not editable): they are marked as such and kept as they are;
+- restrictions with data the script cannot interpret: they are kept as they are and must be edited in the native panel.
+
+**Conflicts.** You cannot add a new restriction that overlaps or may conflict with an existing one. That covers the same direction, lane and times, or data that cannot be checked. In that case creation is blocked. You can either:
+- edit or delete the existing restriction first;
+- or choose a separate direction, lane or schedule.
+
+---
+
+## 5. Several segments at once (up to 20)
+
+Select up to **20 segments** and click **Create guided restriction (N segments)**.
+
+- The wizard is the same as for one segment, with two differences:
+  - only directions common to all segments are offered;
+  - the permit list is only available if all segments are in the same country.
+- The conflict check runs on **every** segment: one conflicting segment is enough to block the addition.
+- The SAFE20 limit covers the whole operation; the *Total operation estimate (SAFE20)* updates as you fill in the wizard.
+- **Apply pending edits in WME (all segments)** applies and checks one segment at a time:
+  - if one fails, **all** edits of the group are undone automatically;
+  - to undo by hand after a success, press Ctrl+Z once per segment.
+
+**Bulk delete.** With several segments selected, **🗑 Delete editable restrictions** removes the editable restrictions on all of them:
+- it first shows a summary of what will be removed and which protected restrictions remain;
+- the deletion is applied as a pending edit.
+
+To edit a **single** existing restriction, select only its segment.
+
+---
+
+## 6. Local presets
+
+A preset is a set of restrictions saved in your browser. You can re-apply it in one click on 1–20 segments.
+
+**Creating a preset:**
+- **Save from segment** — select one segment that has restrictions, type a name and save. All its restrictions are saved.
+- **💾 Save as preset** — in the list of existing restrictions, saves a single restriction.
+- **Save this configuration as a local preset** — in the wizard summary, type a name and click *Save preset*.
+
+**Using a preset:**
+1. Select one or more segments.
+2. Pick the preset from the list and click **Preview and apply**.
+3. Review the preview, confirm and apply as pending, then **Save** in WME.
+
+How presets behave:
+- On one-way segments the direction is **inverted automatically** (A→B ↔ B→A) when needed, with a warning.
+- If the preset conflicts with existing restrictions, applying it is blocked.
+- **Rename** and **Delete** manage your presets.
+- You can **link an advanced calendar** to a preset (chapter 7). When the preset is applied, dates and times come from the calendar.
+
+Presets are stored only in the current browser: use the **JSON Backup** to keep them or move them to another PC.
+
+---
+
+## 7. Advanced calendars
+
+An advanced calendar describes *when* a restriction is active, even in complex cases. Examples:
+- national or regional holidays;
+- school holidays;
+- patron saint days;
+- markets on the 2nd Monday of the month;
+- Easter.
+
+The script turns it automatically into WME time frames (20 at most).
+
+### 7.1 Creating a calendar: the 6-step wizard
+
+In the **Advanced calendars** section click **New calendar**. You can also start from the *Dates & times* step of the wizard with **➕ Create advanced calendar**.
+
+The **"Step X of 6"** bar shows where you are. *Next* stays disabled until the step is complete, and what is missing is written under the buttons.
+
+**Step 1 — Type: "When should the restriction be active?"**
+
+| Choice | Examples | What it prepares |
+|---|---|---|
+| **Every week, on fixed days and times** | Limited traffic zone Mon–Fri 8–18, schools, weekly markets | Weekly time ranges |
+| **On holidays only** | Road closed at Christmas, Easter and on public holidays | Holidays active, every day all day |
+| **On special recurring dates** | Market on the 2nd Monday of the month, on the 15th, at Easter | A sample recurrence to adapt |
+
+**Step 2 — Name and period**
+- **Calendar name:** use something recognizable, e.g. *Old town LTZ*, *Local market*.
+- **Limit to an exact date range:**
+  - set a start and an end date;
+  - with an end date you will get a warning before it expires;
+  - dates are mandatory for *On holidays only*.
+- **Repeat yearly** — weekly type only.
+- **Time zone (advanced)** — usually no need to change it (e.g. `Europe/Rome`).
+
+**Step 3 — Days and times** (weekly and holidays types)
+- Each range has its own days (*All*, *Mon–Fri*, *Weekend* or single days) and *From/To* times, or *All day*.
+- **Add time range** adds more ranges, for example morning and afternoon.
+- In the *On holidays only* type this step comes **after** the holidays:
+  - the **Every day · All day** button sets the most common choice;
+  - ranges apply only to holidays falling on the chosen weekdays (e.g. *Mon–Fri* = only weekday holidays).
+
+**Step 3 — Recurrences** (special recurring dates type)
+
+Add one or more recurrences with **+ Recurrence**:
+
+| Recurrence | Example |
+|---|---|
+| *Monthly: Nth weekday* | 2nd Monday of the month, last Sunday |
+| *Monthly: day of month (1–31)* | the 15th of every month |
+| *Yearly: Nth weekday* | 1st Sunday of May |
+| *Easter (± days)* | Easter = 0, Easter Monday = +1 |
+
+- For monthly recurrences, set the **start month** (YYYY-MM) and the **number of months** (1–20).
+- For yearly ones and Easter, set the **years**.
+
+**Step 4 — Holidays**
+- Choose the **Country** (ISO code, e.g. `IT`). The list offers 249 countries with autocomplete.
+- Optionally choose the **Region** (e.g. `IT-25`) and locality.
+- Click **Load holidays**. The holidays for the period are downloaded from Nager.Holidays and stored in the calendar, so there is no need to download them again.
+- **Weekly or special type:** tick **Exclude public holidays** if the restriction must **not** be active on holidays.
+- **On holidays only type:** the loaded holidays are the **only** active days. Consecutive holidays (Easter + Easter Monday, 25–26 December) become a single time frame.
+- If you change country, region or period after loading, the script asks you to load the holidays again.
+
+**Step 5 — Exclusions** (optional)
+- **Custom excluded periods** (*+ Exclusion*):
+  - for example school holidays or closures, with a reason;
+  - the restriction is **not** active in these periods, whatever the type.
+- **Local annual holidays** (*+ Local holiday*), e.g. a patron saint day:
+  - in the weekly and special types they are excluded like the other holidays;
+  - in the *On holidays only* type they are **added** to the active days.
+- **Additional special dates (advanced)** — adds recurrences to a weekly calendar too.
+
+**Step 6 — Summary**
+- A card sums up:
+  - **Type**;
+  - **Period**;
+  - **Days and times** (or *Recurrences*);
+  - **Holidays**: *Not used*, *Excluded (IT, n days)* or *Holidays only (IT, n days)*;
+  - **Exclusions**.
+- Below it, the **Generated time frames preview (SAFE20)** lists the frames that will be created in WME.
+- Click **Save calendar**. The calendar is saved in your browser.
+
+### 7.2 Using a calendar
+
+- **In the guided wizard:** at the *Dates & times* step, pick the calendar under **Or use a saved calendar**.
+- **Apply calendar only:**
+  - select one or more segments, choose the calendar and click the button;
+  - **only dates and times** of the existing editable restrictions are updated; vehicles and conditions stay untouched;
+  - a preview is shown before applying.
+- **Link to preset / Unlink from preset:** the selected preset will use the calendar's dates and times.
+
+### 7.3 Editing, renewing, deleting
+
+- **Edit:**
+  - opens the calendar directly on the **Summary**;
+  - use the step bar to go to the part you want to change;
+  - **Save calendar** is available on every step.
+- **Renew:**
+  - for calendars with monthly recurrences, prepares the window of the following months;
+  - **🔄 Prepare monthly renewal** in the *Dates & times* step does the same.
+- **Delete:** any linked presets are unlinked.
+- **Expiry warnings:** expired or expiring calendars are marked *Expired* / *Expiring soon* in the section and appear in the notifications (chapter 9).
+
+---
+
+## 8. JSON backup
+
+In the **JSON Backup** section:
+
+- **⬇️ Export JSON** downloads `wme-restrictions-calendars.json` with **all** presets and calendars.
+- **⬆️ Import JSON** loads a backup:
+  - items with the same name or ID are overwritten; the others stay untouched;
+  - if the file contains invalid data, the import is cancelled **without changes**.
+
+The backup is compatible with version 3.2.0 backups.
+
+⚠️ An *On holidays only* calendar imported into a version older than 4.0.1 would be read as *exclude holidays*.
+
+Use it to:
+- keep a safety copy before an update;
+- move presets and calendars to another browser or PC;
+- share them with other editors.
+
+---
+
+## 9. Expirations, notifications and Google Sheet
+
+The **Expirations & Google Sheet** section tracks restrictions that have an **end date**.
+
+### 9.1 Expiration register
+
+- Restrictions created with the wizard and an end date are registered automatically. They stay *Waiting for WME Save* until you click **Save** in WME.
+- **Track from segment** adds the restrictions with an end date already on the selected segment.
+- Each entry has three buttons:
+  - **Go to segment**;
+  - **Mark renewed**;
+  - **Remove**.
+- **🔄 Refresh notifications now** recalculates the warnings.
+
+### 9.2 Notifications in WME
+
+- Warnings start **30 days** before expiry by default; you can set this from 1 to 180 days.
+- They appear in the **WME notification bell** with a pop-up message, through *WME Alert System*. If the bell is not available, an internal card is shown instead.
+- Nearby expirations are grouped by **zone**.
+- Clicking **Update** in a notification:
+  1. moves the map to the segments;
+  2. selects them;
+  3. opens the renewal screen (dates and times, or the calendar).
+- When a zone is done, a button takes you to the **next zone**.
+
+### 9.3 Google Sheet (optional)
+
+Expirations already work in the browser. The Google Sheet is only a backup and a way to sync them across several PCs.
+
+1. Click **Set up Google Sheet**.
+2. Open a new Google Sheet → *Extensions → Apps Script*.
+3. Click **Copy Apps Script code** and paste it into the Apps Script editor. The code already contains your personal security key.
+4. *Deploy → New deployment → Web app*, access *Anyone*, then copy the URL ending in `/exec`.
+5. Paste the URL into the script and click **Test & save**.
+
+After that:
+- **Sync now** sends confirmed expirations and downloads those added from other browsers;
+- **Disconnect Google Sheet** goes back to local storage only.
+
+> Never share your Sheet URL, security key, license plate values or permit identifiers when asking for help or reporting a problem.
+
+---
+
+## 10. Light/dark theme and WME Studio
+
+- The script follows **WME's theme**, not the operating system's:
+  - with WME light it is light;
+  - with a dark theme script (e.g. *WME Dark Mode*) or a WME dark theme it turns dark;
+  - it switches immediately, without reloading.
+- **WME Studio** is officially supported:
+  - name and icon on the script bar;
+  - Light, Dark and Full Black themes;
+  - Studio colors and corners;
+  - reduced motion and floating mode.
+
+---
+
+## 11. Safety limits and blocking messages
+
+The script prefers to **block** rather than risk damaging existing data. The most common blocks:
+
+| Message | What to do |
+|---|---|
+| *Additional restriction blocked: potential conflict / overlap* | Edit or delete the existing restriction first, or choose a separate direction, lane or schedule. |
+| *Existing restrictions could not be read from WME* | Check the native panel; reload WME if needed. |
+| *SAFE20 limit exceeded* | Reduce time ranges, recurrences or segments (max 20). |
+| *Insufficient segment permissions* | Your editor level does not allow editing that segment. |
+| *Road type is non-drivable* | Vehicle restrictions do not apply to that road type. |
+| *This road is already set to "toll" for all vehicles* | 🔵 exemptions cannot be added while the global *Toll road* option is on in the WME panel. |
+| *License plate rules are not enabled in this segment's country* | Plate rules only work in the 8 countries enabled by Waze. |
+| *Selection changed. Close and reopen the wizard.* | You changed segment or the restrictions changed: reopen the wizard. |
+| *Mismatch or error after apply: the edit was automatically undone* | No harm done: the edit was withdrawn. Try again or use the native panel. |
+
+**Guarantees:**
+- no automatic saving to Waze;
+- no change to the global *Toll road* option;
+- protected and uninterpretable restrictions are never altered.
+
+---
+
+## 12. FAQ and troubleshooting
+
+**I applied the restriction but it is not on Waze.**
+It is pending: click **Save** in WME.
+
+**I want to undo what I just applied.**
+Press **Ctrl+Z** in WME before saving, once per segment.
+
+**The *Next* button is grey.**
+What is missing is written under the buttons. Examples:
+- no vehicle chosen for 🟢;
+- inverted dates;
+- a time range without days;
+- holidays not loaded.
+
+***Load holidays* does not work.**
+Allow `nagerholidays.com` in Tampermonkey and check your connection.
+
+**I cannot find the permit I need.**
+The list depends on the segment's country. If the permit is not there, use the native WME panel.
+
+**Can I change the cc/kW thresholds of an existing motorcycle restriction?**
+Yes:
+1. Open the restriction with **Guided edit**.
+2. Go to the *Conditions* step.
+3. Tick *Limit the prohibition by engine* and enter the new thresholds.
+
+If you leave the box unticked, the existing engine conditions are **kept** as they are.
+
+**I changed PC or browser and cannot see my presets and calendars.**
+They are stored in the browser. Export the **JSON Backup** from the old browser and import it into the new one.
+
+**How do I report a problem?**
+Open an issue at <https://github.com/1cman/wme-restriction-manager/issues/new/choose>, with:
+- the script version;
+- WME Standard or Beta;
+- your browser and Tampermonkey versions;
+- the steps to reproduce;
+- what you expected.
+
+Do not include license plates, permit identifiers, Google Sheet URLs or keys.

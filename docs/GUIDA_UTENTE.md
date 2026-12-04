@@ -1,7 +1,7 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
 > Versione di riferimento: **4.0.2** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
-> Progetto della community, non è un prodotto ufficiale Waze.
+> Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
 
