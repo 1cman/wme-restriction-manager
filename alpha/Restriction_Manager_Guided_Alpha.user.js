@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.2-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.2-alpha.1: step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.3-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.3-alpha.1: optional automatic preset backup on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.2-alpha.1";
+    const VERSION = "4.0.3-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -48,6 +48,8 @@
     const EXPIRY_WARNING_DAYS = 30;
     const EXPIRY_STORAGE_KEY = "rmexp:entries";
     const EXPIRY_CONFIG_KEY = "rmexp:config";
+    const PRESET_SYNC_META_KEY = "rmpreset:sync";
+    const PRESET_SHEET_CELL_LIMIT = 45000;
     const EXPIRY_STATUSES = Object.freeze(["PENDING_SAVE", "ACTIVE", "DONE"]);
     const EXPIRY_SHEET_COLUMNS = Object.freeze([
         "entryId","segmentId","permalink","streetCity","country",
@@ -59,7 +61,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.2";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.3";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -512,6 +514,17 @@
         preset_two_way_badge:["doppio senso","two-way","double sens","doble sentido","beide Richtungen","dois sentidos"],
         preset_corrupt_error:["Preset non leggibile o formato non supportato.","Preset is unreadable or uses an unsupported format.","Préréglage illisible ou format non pris en charge.","Preajuste ilegible o formato no compatible.","Vorlage unlesbar oder nicht unterstütztes Format.","Predefinição ilegível ou formato não suportado."],
         preset_storage_unavailable:["Archivio locale del browser (localStorage) non disponibile.","Browser local storage (localStorage) is unavailable.","Stockage local du navigateur (localStorage) indisponible.","Almacenamiento local del navegador (localStorage) no disponible.","Lokaler Browserspeicher (localStorage) nicht verfügbar.","Armazenamento local do navegador (localStorage) indisponível."],
+        preset_sync_label:["Salva automaticamente anche i preset nel foglio «Preset» di questo Foglio Google","Also save presets automatically to the “Preset” sheet of this Google Sheet","Enregistrer aussi automatiquement les préréglages dans la feuille « Preset » de ce Google Sheet","Guardar también automáticamente los preajustes en la hoja «Preset» de esta Hoja de Google","Voreinstellungen zusätzlich automatisch im Blatt „Preset“ dieser Google-Tabelle speichern","Guardar também automaticamente as predefinições na folha «Preset» desta Folha do Google"],
+        preset_sync_hint:["Ogni preset creato, modificato o eliminato viene salvato sul Foglio e ripristinato sugli altri browser collegati. Se avevi già collegato il Foglio, copia di nuovo il codice Apps Script, incollalo al posto del precedente e pubblica una nuova versione (Esegui deployment → Gestisci deployment → Modifica → Nuova versione): l'URL resta lo stesso. Il foglio «Preset» contiene i dati completi dei preset (anche pass e regole targa): non condividerlo.","Every preset you create, edit or delete is saved to the Sheet and restored in the other linked browsers. If the Sheet was already linked, copy the Apps Script code again, paste it over the old one and publish a new version (Deploy → Manage deployments → Edit → New version): the URL stays the same. The “Preset” sheet holds the full preset data (including permits and plate rules): do not share it.","Chaque préréglage créé, modifié ou supprimé est enregistré dans la feuille et restauré dans les autres navigateurs liés. Si la feuille était déjà liée, copiez à nouveau le code Apps Script, collez-le à la place de l’ancien et publiez une nouvelle version (Déployer → Gérer les déploiements → Modifier → Nouvelle version) : l’URL reste la même. La feuille « Preset » contient les données complètes des préréglages (y compris pass et règles de plaque) : ne la partagez pas.","Cada preajuste creado, modificado o eliminado se guarda en la hoja y se restaura en los demás navegadores vinculados. Si la hoja ya estaba vinculada, copia de nuevo el código de Apps Script, pégalo en lugar del anterior y publica una nueva versión (Implementar → Gestionar implementaciones → Editar → Nueva versión): la URL no cambia. La hoja «Preset» contiene los datos completos de los preajustes (también pases y reglas de matrícula): no la compartas.","Jede erstellte, geänderte oder gelöschte Voreinstellung wird im Blatt gespeichert und in den anderen verbundenen Browsern wiederhergestellt. War die Tabelle bereits verbunden, kopiere den Apps-Script-Code erneut, ersetze damit den alten und veröffentliche eine neue Version (Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Neue Version): die URL bleibt gleich. Das Blatt „Preset“ enthält die vollständigen Daten der Voreinstellungen (auch Berechtigungen und Kennzeichenregeln): nicht teilen.","Cada predefinição criada, alterada ou eliminada é guardada na folha e restaurada nos outros navegadores ligados. Se a folha já estava ligada, copie de novo o código Apps Script, cole-o no lugar do anterior e publique uma nova versão (Implementar → Gerir implementações → Editar → Nova versão): o URL mantém-se. A folha «Preset» contém os dados completos das predefinições (incluindo passes e regras de matrícula): não a partilhe."],
+        preset_sync_active:["Salvataggio automatico dei preset sul Foglio Google attivo","Automatic preset backup to Google Sheet is on","Sauvegarde automatique des préréglages dans Google Sheet activée","Copia automática de los preajustes en Hoja de Google activada","Automatische Sicherung der Voreinstellungen in Google Tabellen aktiv","Cópia automática das predefinições na Folha do Google ativa"],
+        preset_sync_last:["ultimo salvataggio {time}","last saved {time}","dernier enregistrement {time}","último guardado {time}","zuletzt gespeichert {time}","última gravação {time}"],
+        preset_sync_ok:["Preset salvati sul Foglio Google: {n} (aggiornati da altri browser: {i}).","Presets saved to Google Sheet: {n} (updated from other browsers: {i}).","Préréglages enregistrés dans Google Sheet : {n} (mis à jour depuis d’autres navigateurs : {i}).","Preajustes guardados en Hoja de Google: {n} (actualizados desde otros navegadores: {i}).","In Google Tabellen gespeicherte Voreinstellungen: {n} (aus anderen Browsern aktualisiert: {i}).","Predefinições guardadas na Folha do Google: {n} (atualizadas de outros navegadores: {i})."],
+        preset_sync_now_btn:["Salva ora sul Foglio","Save to Sheet now","Enregistrer maintenant","Guardar ahora en la hoja","Jetzt im Blatt speichern","Guardar agora na folha"],
+        preset_sync_script_outdated:["Il codice Apps Script del Foglio è di una versione precedente e non può salvare i preset: in «Configura Foglio Google» copia di nuovo il codice, incollalo al posto del precedente e pubblica una nuova versione del deployment.","The Sheet's Apps Script code is from an older version and cannot save presets: in “Set up Google Sheet” copy the code again, paste it over the old one and publish a new deployment version.","Le code Apps Script de la feuille provient d’une version antérieure et ne peut pas enregistrer les préréglages : dans « Configurer Google Sheet », copiez à nouveau le code, collez-le à la place de l’ancien et publiez une nouvelle version du déploiement.","El código de Apps Script de la hoja es de una versión anterior y no puede guardar preajustes: en «Configurar Hoja de Google» copia de nuevo el código, pégalo en lugar del anterior y publica una nueva versión de la implementación.","Der Apps-Script-Code der Tabelle stammt aus einer älteren Version und kann keine Voreinstellungen speichern: Kopiere unter „Google Sheet einrichten“ den Code erneut, ersetze damit den alten und veröffentliche eine neue Bereitstellungsversion.","O código Apps Script da folha é de uma versão anterior e não consegue guardar predefinições: em «Configurar Folha Google» copie de novo o código, cole-o no lugar do anterior e publique uma nova versão da implementação."],
+        preset_sync_too_large:["{n} preset troppo grandi per il Foglio: conservali con il Backup JSON.","{n} presets are too large for the Sheet: keep them with the JSON Backup.","{n} préréglages trop volumineux pour la feuille : conservez-les avec la sauvegarde JSON.","{n} preajustes demasiado grandes para la hoja: consérvalos con la copia JSON.","{n} Voreinstellungen sind zu groß für das Blatt: sichere sie mit dem JSON-Backup.","{n} predefinições demasiado grandes para a folha: guarde-as com a cópia JSON."],
+        preset_sync_invalid:["{n} preset non validi ignorati.","{n} invalid presets ignored.","{n} préréglages non valides ignorés.","{n} preajustes no válidos ignorados.","{n} ungültige Voreinstellungen ignoriert.","{n} predefinições inválidas ignoradas."],
+        preset_local_warning:["I preset sono salvati solo in questo browser: se cancelli i dati di navigazione, cambi browser o PC, potrebbero andare persi. Esporta regolarmente il Backup JSON oppure attiva il salvataggio automatico sul Foglio Google (Scadenze e Foglio Google → Configura Foglio Google).","Presets are stored only in this browser: clearing browsing data or changing browser or PC can lose them. Export the JSON Backup regularly or turn on automatic saving to Google Sheet (Expirations & Google Sheet → Set up Google Sheet).","Les préréglages sont enregistrés uniquement dans ce navigateur : effacer les données de navigation ou changer de navigateur ou de PC peut les faire perdre. Exportez régulièrement la sauvegarde JSON ou activez l’enregistrement automatique dans Google Sheet (Échéances et Google Sheet → Configurer Google Sheet).","Los preajustes se guardan solo en este navegador: si borras los datos de navegación o cambias de navegador o PC, podrían perderse. Exporta regularmente la copia JSON o activa el guardado automático en Hoja de Google (Vencimientos y Hoja de Google → Configurar Hoja de Google).","Voreinstellungen werden nur in diesem Browser gespeichert: Beim Löschen der Browserdaten oder beim Wechsel von Browser oder PC können sie verloren gehen. Exportiere regelmäßig das JSON-Backup oder aktiviere das automatische Speichern in Google Tabellen (Ablaufdaten & Google Sheet → Google Sheet einrichten).","As predefinições são guardadas apenas neste navegador: se apagar os dados de navegação ou mudar de navegador ou PC, podem perder-se. Exporte regularmente a cópia JSON ou ative a gravação automática na Folha do Google (Validades e Folha Google → Configurar Folha Google)."],
+        backup_local_warning:["Preset e calendari sono salvati solo in questo browser: senza un backup potrebbero andare persi se cancelli i dati di navigazione o cambi browser o PC. Esporta regolarmente il JSON (i preset possono anche essere salvati in automatico sul Foglio Google).","Presets and calendars are stored only in this browser: without a backup they can be lost if you clear browsing data or change browser or PC. Export the JSON regularly (presets can also be saved automatically to Google Sheet).","Préréglages et calendriers sont enregistrés uniquement dans ce navigateur : sans sauvegarde, ils peuvent être perdus si vous effacez les données de navigation ou changez de navigateur ou de PC. Exportez régulièrement le JSON (les préréglages peuvent aussi être enregistrés automatiquement dans Google Sheet).","Preajustes y calendarios se guardan solo en este navegador: sin una copia podrían perderse si borras los datos de navegación o cambias de navegador o PC. Exporta regularmente el JSON (los preajustes también pueden guardarse automáticamente en Hoja de Google).","Voreinstellungen und Kalender werden nur in diesem Browser gespeichert: Ohne Backup können sie beim Löschen der Browserdaten oder beim Wechsel von Browser oder PC verloren gehen. Exportiere regelmäßig das JSON (Voreinstellungen können auch automatisch in Google Tabellen gespeichert werden).","Predefinições e calendários são guardados apenas neste navegador: sem uma cópia podem perder-se se apagar os dados de navegação ou mudar de navegador ou PC. Exporte regularmente o JSON (as predefinições também podem ser guardadas automaticamente na Folha do Google)."],
         cal_section_title:["Calendari avanzati","Advanced calendars","Calendriers avancés","Calendarios avanzados","Erweiterte Kalender","Calendários avançados"],
         cal_select_placeholder:["-- Seleziona un calendario --","-- Select a calendar --","-- Sélectionnez un calendrier --","-- Selecciona un calendario --","-- Kalender auswählen --","-- Seleciona um calendário --"],
         cal_none_saved:["Nessun calendario avanzato salvato.","No advanced calendars saved.","Aucun calendrier avancé enregistré.","No hay calendarios avanzados guardados.","Keine erweiterten Kalender gespeichert.","Nenhum calendário avançado guardado."],
@@ -702,12 +715,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: i calendari avanzati si creano ora con una procedura guidata passo passo (Tipo, Nome e periodo, Giorni e orari, Festività, Esclusioni, Riepilogo), con controlli a ogni passaggio prima di salvare.",
-            "What's new: Advanced Calendars are now created with a step-by-step wizard (Type, Name and period, Days and times, Holidays, Exclusions, Summary), with checks at every step before saving.",
-            "Nouveautés : les calendriers avancés se créent désormais avec un assistant pas à pas (type, nom et période, jours et horaires, jours fériés, exclusions, récapitulatif), avec contrôles à chaque étape.",
-            "Novedades: los calendarios avanzados se crean ahora con un asistente paso a paso (tipo, nombre y periodo, días y horarios, festivos, exclusiones, resumen), con comprobaciones en cada paso.",
-            "Neu: Erweiterte Kalender werden jetzt mit einem Schritt-für-Schritt-Assistenten erstellt (Typ, Name und Zeitraum, Tage und Uhrzeiten, Feiertage, Ausnahmen, Zusammenfassung), mit Prüfungen bei jedem Schritt.",
-            "Novidades: os calendários avançados são agora criados com um assistente passo a passo (tipo, nome e período, dias e horários, feriados, exclusões, resumo), com verificações em cada passo."
+            "Novità: i preset possono essere salvati in automatico nel foglio «Preset» del tuo Foglio Google delle scadenze (da attivare in Configura Foglio Google, con il codice Apps Script aggiornato). Avviso quando i dati sono solo nel browser.",
+            "What's new: presets can be saved automatically to the “Preset” sheet of your expirations Google Sheet (turn it on in Set up Google Sheet, with the updated Apps Script code). A notice when data is stored only in the browser.",
+            "Nouveautés : les préréglages peuvent être enregistrés automatiquement dans la feuille « Preset » de votre Google Sheet des échéances (à activer dans Configurer Google Sheet, avec le code Apps Script à jour).",
+            "Novedades: los preajustes pueden guardarse automáticamente en la hoja «Preset» de tu Hoja de Google de vencimientos (actívalo en Configurar Hoja de Google, con el código Apps Script actualizado).",
+            "Neu: Voreinstellungen können automatisch im Blatt „Preset“ deiner Ablaufdaten-Tabelle gespeichert werden (unter Google Sheet einrichten aktivieren, mit aktualisiertem Apps-Script-Code).",
+            "Novidades: as predefinições podem ser guardadas automaticamente na folha «Preset» da sua Folha Google de validades (ative em Configurar Folha Google, com o código Apps Script atualizado)."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -5493,7 +5506,11 @@
         const lastSyncAt = typeof src.lastSyncAt === "string" && src.lastSyncAt.trim()
             ? src.lastSyncAt.trim().slice(0, 40)
             : null;
-        return { sheetUrl, syncToken, warnDays, lastSyncAt };
+        const presetSync = src.presetSync === true;
+        const presetLastSyncAt = typeof src.presetLastSyncAt === "string" && src.presetLastSyncAt.trim()
+            ? src.presetLastSyncAt.trim().slice(0, 40)
+            : null;
+        return { sheetUrl, syncToken, warnDays, lastSyncAt, presetSync, presetLastSyncAt };
     }
     function normalizeExpiryEntry(raw) {
         if (!raw || typeof raw !== "object") return null;
@@ -5698,6 +5715,9 @@
             'const SHEET_NAME = "RM_Scadenze";',
             'const SYNC_TOKEN = "' + safeToken + '";',
             'const COLUMNS = ["entryId","segmentId","permalink","streetCity","country","summary","calendarName","expirationDate","status","updatedAt","note"];',
+            "// Restriction Manager 4.0.3+: optional automatic preset backup in a separate sheet.",
+            'const PRESET_SHEET_NAME = "Preset";',
+            'const PRESET_COLUMNS = ["name","updatedAt","deleted","presetJson"];',
             "",
             "function getSheet_() {",
             "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
@@ -5729,6 +5749,53 @@
             "  const rows = entries.map(e => COLUMNS.map(c => e[c] == null ? \"\" : String(e[c])));",
             "  sh.getRange(2, 1, rows.length, COLUMNS.length).setValues(rows);",
             "}",
+            "function getPresetSheet_() {",
+            "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+            "  let sh = ss.getSheetByName(PRESET_SHEET_NAME);",
+            "  if (!sh) sh = ss.insertSheet(PRESET_SHEET_NAME);",
+            "  if (sh.getLastRow() === 0) {",
+            "    sh.appendRow(PRESET_COLUMNS);",
+            "    sh.setFrozenRows(1);",
+            "  }",
+            "  return sh;",
+            "}",
+            "function readPresetRows_(sh) {",
+            "  const last = sh.getLastRow();",
+            "  if (last < 2) return [];",
+            "  const vals = sh.getRange(2, 1, last - 1, PRESET_COLUMNS.length).getValues();",
+            "  return vals.filter(r => r[0] !== \"\" && r[0] != null).map(r => ({",
+            "    name: String(r[0]),",
+            "    updatedAt: r[1] == null ? \"\" : String(r[1]),",
+            "    deleted: String(r[2]) === \"true\",",
+            "    presetJson: r[3] == null ? \"\" : String(r[3])",
+            "  }));",
+            "}",
+            "function asText_(v) {",
+            "  const t = v == null ? \"\" : String(v);",
+            "  return /^[=+\\-@]/.test(t) ? \"'\" + t : t;",
+            "}",
+            "function writePresetRows_(sh, rows) {",
+            "  const last = sh.getLastRow();",
+            "  if (last >= 2) sh.getRange(2, 1, last - 1, PRESET_COLUMNS.length).clearContent();",
+            "  if (!rows.length) return;",
+            "  const range = sh.getRange(2, 1, rows.length, PRESET_COLUMNS.length);",
+            "  range.setNumberFormat(\"@\");",
+            "  range.setValues(rows.map(r => [asText_(r.name), asText_(r.updatedAt), r.deleted ? \"true\" : \"\", r.deleted ? \"\" : String(r.presetJson || \"\")]));",
+            "}",
+            "function syncPresets_(incoming) {",
+            "  const sh = getPresetSheet_();",
+            "  const byName = {};",
+            "  readPresetRows_(sh).forEach(r => { byName[r.name] = r; });",
+            "  (Array.isArray(incoming) ? incoming : []).forEach(p => {",
+            "    if (!p || typeof p.name !== \"string\" || !p.name) return;",
+            "    const row = { name: p.name, updatedAt: String(p.updatedAt || \"\"), deleted: p.deleted === true, presetJson: p.deleted === true ? \"\" : String(p.presetJson || \"\") };",
+            "    const prev = byName[p.name];",
+            "    if (!prev || row.updatedAt > prev.updatedAt) byName[p.name] = row;",
+            "  });",
+            "  const rows = Object.keys(byName).sort().map(k => byName[k]);",
+            "  writePresetRows_(sh, rows);",
+            "  return rows;",
+            "}",
             "function jsonOut_(obj) {",
             "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
             "}",
@@ -5738,10 +5805,13 @@
             "    if (SYNC_TOKEN && String(req.token || \"\") !== SYNC_TOKEN) {",
             "      return jsonOut_({ ok: false, error: \"unauthorized\" });",
             "    }",
+            "    if (req.action === \"presets_sync\") {",
+            "      return jsonOut_({ ok: true, presetsSupported: true, presets: syncPresets_(req.presets) });",
+            "    }",
             "    const sh = getSheet_();",
             "    const existing = readRows_(sh);",
             "    if (req.action === \"ping\" || req.action === \"list\") {",
-            "      return jsonOut_({ ok: true, entries: existing });",
+            "      return jsonOut_({ ok: true, presetsSupported: true, entries: existing });",
             "    }",
             "    const byId = {};",
             "    existing.forEach(item => { byId[item.entryId] = item; });",
@@ -6206,6 +6276,174 @@
             }
         });
     }
+    // 4.0.3: Optional automatic preset backup on the personal Google Sheet ("Preset" sheet).
+    // The rtmgr: preset format is never changed: sync metadata lives in a separate key.
+    function presetContentHash(text) {
+        let h = 0x811c9dc5;
+        const str = String(text == null ? "" : text);
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h.toString(16).padStart(8, "0");
+    }
+    function normalizePresetSyncMeta(raw) {
+        const src = raw && typeof raw === "object" ? raw : {};
+        const presets = {};
+        const list = src.presets && typeof src.presets === "object" ? src.presets : {};
+        for (const name of Object.keys(list)) {
+            const m = list[name];
+            if (!isValidPresetName(name) || !m || typeof m !== "object") continue;
+            presets[name.trim()] = {
+                hash: typeof m.hash === "string" ? m.hash.slice(0, 16) : "",
+                updatedAt: typeof m.updatedAt === "string" ? m.updatedAt.slice(0, 40) : "",
+                deleted: m.deleted === true
+            };
+        }
+        return { v: 1, synced: src.synced === true, presets };
+    }
+    function readPresetSyncMeta(storage) {
+        if (!storage || typeof storage.getItem !== "function") return normalizePresetSyncMeta({});
+        try {
+            const raw = storage.getItem(PRESET_SYNC_META_KEY);
+            return normalizePresetSyncMeta(raw ? JSON.parse(raw) : {});
+        } catch (_) {
+            return normalizePresetSyncMeta({});
+        }
+    }
+    function writePresetSyncMeta(storage, meta) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        const normalized = normalizePresetSyncMeta(meta);
+        storage.setItem(PRESET_SYNC_META_KEY, JSON.stringify(normalized));
+        return normalized;
+    }
+    function localPresetsFingerprint(storage) {
+        if (!storage || typeof storage.getItem !== "function") return "";
+        return presetContentHash(listLocalPresets(storage)
+            .map(name => name + "\u0000" + String(storage.getItem(PRESET_STORAGE_PREFIX + name)))
+            .join("\u0001"));
+    }
+    // Rows to upload: every valid local preset (with its last-change time) plus tombstones for deleted ones.
+    // A preset never synced from this browser gets an empty time, so on first activation the Sheet copy wins.
+    function collectPresetSyncRows(storage, nowIso) {
+        const meta = readPresetSyncMeta(storage);
+        const now = String(nowIso || new Date().toISOString());
+        const names = listLocalPresets(storage);
+        const rows = [];
+        const next = {};
+        let tooLarge = 0;
+        let invalid = 0;
+        for (const name of names) {
+            const raw = storage.getItem(PRESET_STORAGE_PREFIX + name);
+            if (raw === null || raw === undefined) continue;
+            try {
+                normalizeStoredPreset(JSON.parse(raw));
+            } catch (_) {
+                invalid++;
+                continue;
+            }
+            const hash = presetContentHash(raw);
+            const m = meta.presets[name];
+            const updatedAt = m && !m.deleted && m.hash === hash ? m.updatedAt : (m || meta.synced ? now : "");
+            next[name] = { hash, updatedAt, deleted: false };
+            if (raw.length > PRESET_SHEET_CELL_LIMIT) {
+                tooLarge++;
+                continue;
+            }
+            rows.push({ name, updatedAt, deleted: false, presetJson: raw });
+        }
+        for (const name of Object.keys(meta.presets)) {
+            if (next[name]) continue;
+            const m = meta.presets[name];
+            const updatedAt = m.deleted ? m.updatedAt : now;
+            next[name] = { hash: "", updatedAt, deleted: true };
+            rows.push({ name, updatedAt, deleted: true, presetJson: "" });
+        }
+        return { rows, meta: { v: 1, synced: meta.synced, presets: next }, tooLarge, invalid };
+    }
+    // Applies the merged Sheet rows locally: newer remote changes win; invalid rows are ignored, never written.
+    function applyRemotePresetRows(storage, remoteRows, meta) {
+        const base = normalizePresetSyncMeta(meta);
+        const presets = { ...base.presets };
+        let imported = 0, removed = 0, invalid = 0;
+        for (const r of Array.isArray(remoteRows) ? remoteRows : []) {
+            const name = typeof r?.name === "string" ? r.name.trim() : "";
+            if (!isValidPresetName(name)) { invalid++; continue; }
+            const ts = typeof r.updatedAt === "string" ? r.updatedAt.slice(0, 40) : "";
+            const deleted = r.deleted === true;
+            const local = presets[name];
+            const remoteWins = !local || ts > local.updatedAt || (!base.synced && local.updatedAt === "" && !deleted);
+            if (!remoteWins) continue;
+            if (deleted) {
+                if (storage.getItem(PRESET_STORAGE_PREFIX + name) !== null) {
+                    storage.removeItem(PRESET_STORAGE_PREFIX + name);
+                    removed++;
+                }
+                presets[name] = { hash: "", updatedAt: ts, deleted: true };
+                continue;
+            }
+            const json = typeof r.presetJson === "string" ? r.presetJson : "";
+            try {
+                normalizeStoredPreset(JSON.parse(json));
+            } catch (_) {
+                invalid++;
+                continue;
+            }
+            const hash = presetContentHash(json);
+            if (storage.getItem(PRESET_STORAGE_PREFIX + name) !== json) {
+                storage.setItem(PRESET_STORAGE_PREFIX + name, json);
+                imported++;
+            }
+            presets[name] = { hash, updatedAt: ts, deleted: false };
+        }
+        return { meta: { v: 1, synced: true, presets }, imported, removed, invalid };
+    }
+    function callPresetSheetApi(sheetUrl, rows = [], syncToken = "", gmRequestFn = null) {
+        const cleanUrl = String(sheetUrl || "").trim();
+        if (!isValidExpirySheetUrl(cleanUrl)) return Promise.reject(Error("exp_invalid_sheet_url"));
+        const reqFn = gmRequestFn || (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : null);
+        if (typeof reqFn !== "function") return Promise.reject(Error("exp_network_denied"));
+        const body = JSON.stringify({
+            action: "presets_sync",
+            token: String(syncToken || ""),
+            presets: (Array.isArray(rows) ? rows : []).map(r => ({
+                name: String(r.name), updatedAt: String(r.updatedAt || ""), deleted: r.deleted === true,
+                presetJson: r.deleted === true ? "" : String(r.presetJson || "")
+            }))
+        });
+        return new Promise((resolve, reject) => {
+            try {
+                reqFn({
+                    method: "POST",
+                    url: cleanUrl,
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    data: body,
+                    timeout: 30000,
+                    onload(res) {
+                        if (res.status < 200 || res.status >= 300) { reject(Error("exp_network_error")); return; }
+                        try {
+                            const data = JSON.parse(res.responseText || "{}");
+                            if (!data || data.ok !== true) {
+                                reject(Error(data?.error === "unauthorized" ? "exp_sheet_auth_error" : "exp_network_error"));
+                                return;
+                            }
+                            if (data.presetsSupported !== true || !Array.isArray(data.presets)) {
+                                reject(Error("preset_sync_script_outdated"));
+                                return;
+                            }
+                            resolve({ ok: true, presets: data.presets });
+                        } catch (_) {
+                            reject(Error("exp_network_error"));
+                        }
+                    },
+                    onerror() { reject(Error("exp_network_error")); },
+                    ontimeout() { reject(Error("exp_network_error")); }
+                });
+            } catch (_) {
+                reject(Error("exp_network_error"));
+            }
+        });
+    }
     // Phase 6G: Pure multi-segment bulk delete plan (removes ONLY editable:true rows; preserves editable:false lossless).
     function buildMultiSegmentDeletePlan(segmentEntries, options = {}) {
         const entries = Array.isArray(segmentEntries) ? segmentEntries : [];
@@ -6429,7 +6667,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7296,6 +7534,60 @@
     let selectedPresetName = "";
     let presetStatusMessage = "";
     let presetStatusIsError = false;
+    // 4.0.3: automatic preset backup on the Google Sheet (opt-in).
+    let presetSyncing = false;
+    let presetSyncTimer = null;
+    let lastPresetFingerprint = null;
+    let presetSyncState = { message: "", isError: false };
+    function formatLocalDateTime(iso) {
+        const d = new Date(String(iso || ""));
+        if (!Number.isFinite(d.getTime())) return "";
+        const p2 = n => String(n).padStart(2, "0");
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+    }
+    async function syncPresetsToSheet(silent = true) {
+        const storage = getPresetStorage();
+        if (!storage || presetSyncing) return false;
+        const cfg = readExpiryConfig(storage);
+        if (!cfg.sheetUrl || !cfg.presetSync) return false;
+        presetSyncing = true;
+        try {
+            const nowIso = new Date().toISOString();
+            const collected = collectPresetSyncRows(storage, nowIso);
+            const res = await callPresetSheetApi(cfg.sheetUrl, collected.rows, cfg.syncToken);
+            const applied = applyRemotePresetRows(storage, res.presets, collected.meta);
+            writePresetSyncMeta(storage, applied.meta);
+            writeExpiryConfig(storage, { ...readExpiryConfig(storage), presetLastSyncAt: nowIso });
+            lastPresetFingerprint = localPresetsFingerprint(storage);
+            const notes = [];
+            if (collected.tooLarge) notes.push(tr("preset_sync_too_large").replace("{n}", String(collected.tooLarge)));
+            if (collected.invalid + applied.invalid) notes.push(tr("preset_sync_invalid").replace("{n}", String(collected.invalid + applied.invalid)));
+            presetSyncState = {
+                message: tr("preset_sync_ok")
+                    .replace("{n}", String(collected.rows.filter(r => !r.deleted).length))
+                    .replace("{i}", String(applied.imported + applied.removed)) + (notes.length ? " " + notes.join(" ") : ""),
+                isError: notes.length > 0
+            };
+            renderPanel();
+            return true;
+        } catch (err) {
+            presetSyncState = { message: tr(err?.message || "exp_network_error"), isError: true };
+            renderPanel();
+            return false;
+        } finally {
+            presetSyncing = false;
+        }
+    }
+    // Any local preset change (save, rename, delete, calendar link, backup import) is detected by fingerprint
+    // and uploaded automatically a moment later; the first render after loading WME also pulls the Sheet copy.
+    function schedulePresetSyncIfChanged(storage, cfg) {
+        if (!storage || !cfg.sheetUrl || !cfg.presetSync) return;
+        const fp = localPresetsFingerprint(storage);
+        if (fp === lastPresetFingerprint) return;
+        lastPresetFingerprint = fp;
+        if (presetSyncTimer) clearTimeout(presetSyncTimer);
+        presetSyncTimer = setTimeout(() => { presetSyncTimer = null; syncPresetsToSheet(true).catch(() => {}); }, 1500);
+    }
     function renderSaveDraftPresetBox(container, candidateRestrictions, internalMotorSpecs, sourceSegment) {
         if (!Array.isArray(candidateRestrictions) || !candidateRestrictions.length) return;
         const details = node("details");
@@ -7653,6 +7945,33 @@
                 (presetStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             body.append(msg);
         }
+        const syncCfg = readExpiryConfig(storage);
+        const syncOn = Boolean(syncCfg.sheetUrl && syncCfg.presetSync);
+        const syncBox = node("div");
+        syncBox.dataset.guidedPresetSyncNote = syncOn ? "on" : "off";
+        syncBox.style.cssText = "margin-top:8px;padding:7px 9px;border-radius:var(--rmg-sm-radius,6px);font-size:12px;line-height:1.4;" + (syncOn ?
+            "border:1px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);" :
+            "border:1px solid var(--rmg-warn-border,#d97706);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);");
+        if (syncOn) {
+            const when = formatLocalDateTime(syncCfg.presetLastSyncAt);
+            syncBox.append(node("div", "☁️ " + tr("preset_sync_active") + (when ? " · " + tr("preset_sync_last").replace("{time}", when) : "")));
+            if (presetSyncState.message) {
+                const st = node("div", presetSyncState.message);
+                st.setAttribute("role", "status");
+                st.dataset.guidedPresetSyncStatus = presetSyncState.isError ? "error" : "ok";
+                st.style.cssText = "margin-top:4px;font-weight:600;color:" + (presetSyncState.isError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
+                syncBox.append(st);
+            }
+            const nowBtn = button("☁️ " + tr("preset_sync_now_btn"), () => { syncPresetsToSheet(false).catch(() => {}); });
+            nowBtn.dataset.guidedPresetSyncNowBtn = "true";
+            nowBtn.disabled = presetSyncing;
+            nowBtn.style.cssText = "margin-top:6px;padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+            syncBox.append(nowBtn);
+        } else {
+            syncBox.append(node("div", "⚠️ " + tr("preset_local_warning")));
+        }
+        body.append(syncBox);
+        schedulePresetSyncIfChanged(storage, syncCfg);
         return wrap;
     }
     function formatCalendarFrameLine(frame) {
@@ -9130,7 +9449,10 @@
         importBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         btns.append(exportBtn, importBtn);
-        body.append(btns, fileInput);
+        const localNote = node("p", "⚠️ " + tr("backup_local_warning"));
+        localNote.dataset.guidedBackupLocalNote = "true";
+        localNote.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);font-size:12px;line-height:1.4;";
+        body.append(localNote, btns, fileInput);
         if (backupStatusMessage) {
             const msg = node("p", backupStatusMessage);
             msg.setAttribute("role", "status");
@@ -9346,10 +9668,11 @@
             const res = await callExpirySheetApi(cfg.sheetUrl, action, local, cfg.syncToken);
             const merged = mergeRemoteExpiryEntries(local, res.entries);
             writeExpiryEntries(storage, merged);
-            writeExpiryConfig(storage, { ...cfg, lastSyncAt: new Date().toISOString() });
+            writeExpiryConfig(storage, { ...readExpiryConfig(storage), lastSyncAt: new Date().toISOString() });
             if (!silent) {
                 expiryStatusMessage = tr("exp_sync_ok") + " (" + merged.length + ").";
                 expiryStatusIsError = false;
+                if (cfg.presetSync) syncPresetsToSheet(false).catch(() => {});
             }
             updateTabBadge();
             renderPanel();
@@ -9908,6 +10231,18 @@
         daysIn.style.cssText = "display:block;width:110px;padding:6px 8px;margin-top:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);font:inherit;";
         daysLbl.append(daysIn);
 
+        const presetSyncLbl = node("label");
+        presetSyncLbl.style.cssText = "display:flex;gap:7px;align-items:flex-start;font-weight:600;margin-top:12px;cursor:pointer;";
+        const presetSyncIn = node("input");
+        presetSyncIn.type = "checkbox";
+        presetSyncIn.checked = cfg.presetSync;
+        presetSyncIn.dataset.guidedExpPresetSync = "true";
+        presetSyncIn.style.cssText = "margin-top:2px;";
+        presetSyncLbl.append(presetSyncIn, document.createTextNode(tr("preset_sync_label")));
+        const presetSyncHint = node("p", tr("preset_sync_hint"));
+        presetSyncHint.dataset.guidedExpPresetSyncHint = "true";
+        presetSyncHint.style.cssText = "margin:4px 0 0 22px;font-size:12px;color:var(--rmg-text-secondary,#334155);line-height:1.4;";
+
         const modalStatus = node("p", "");
         modalStatus.setAttribute("role", "status");
         modalStatus.dataset.guidedExpModalStatus = "true";
@@ -9933,10 +10268,19 @@
                 const res = await callExpirySheetApi(url, "sync", local, token);
                 const merged = mergeRemoteExpiryEntries(local, res.entries);
                 writeExpiryEntries(storage, merged);
-                writeExpiryConfig(storage, { sheetUrl: url, syncToken: token, warnDays, lastSyncAt: new Date().toISOString() });
+                writeExpiryConfig(storage, { ...readExpiryConfig(storage), sheetUrl: url, syncToken: token, warnDays, lastSyncAt: new Date().toISOString(), presetSync: presetSyncIn.checked });
                 expiryStatusMessage = tr("exp_sync_ok") + " (" + merged.length + ").";
                 expiryStatusIsError = false;
                 updateTabBadge();
+                if (presetSyncIn.checked) {
+                    lastPresetFingerprint = null;
+                    const ok = await syncPresetsToSheet(false);
+                    if (!ok) {
+                        modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
+                        modalStatus.textContent = presetSyncState.message || tr("exp_network_error");
+                        return;
+                    }
+                }
                 renderPanel();
                 dialog.close();
             } catch (err) {
@@ -9958,11 +10302,14 @@
                 return;
             }
             writeExpiryConfig(storage, {
+                ...readExpiryConfig(storage),
                 sheetUrl: url,
                 syncToken: tokenIn.value.trim(),
                 warnDays,
-                lastSyncAt: cfg.lastSyncAt
+                lastSyncAt: cfg.lastSyncAt,
+                presetSync: presetSyncIn.checked
             });
+            if (presetSyncIn.checked) lastPresetFingerprint = null;
             updateTabBadge();
             renderPanel();
             dialog.close();
@@ -9973,7 +10320,7 @@
         footer.append(testSaveBtn, saveOnlyBtn);
         if (cfg.sheetUrl) {
             const disconnectBtn = button(tr("exp_disconnect_btn"), () => {
-                writeExpiryConfig(storage, { sheetUrl: "", syncToken: tokenIn.value.trim(), warnDays: Number(daysIn.value) || EXPIRY_WARNING_DAYS, lastSyncAt: null });
+                writeExpiryConfig(storage, { ...readExpiryConfig(storage), sheetUrl: "", syncToken: tokenIn.value.trim(), warnDays: Number(daysIn.value) || EXPIRY_WARNING_DAYS, lastSyncAt: null });
                 expiryStatusMessage = tr("exp_sheet_not_linked");
                 expiryStatusIsError = false;
                 updateTabBadge();
@@ -9986,7 +10333,7 @@
         }
         footer.append(button(tr("close"), () => dialog.close()));
 
-        dialog.replaceChildren(title, intro, stepsList, tokenLbl, copyBtn, copyStatus, urlLbl, daysLbl, modalStatus, footer);
+        dialog.replaceChildren(title, intro, stepsList, tokenLbl, copyBtn, copyStatus, urlLbl, daysLbl, presetSyncLbl, presetSyncHint, modalStatus, footer);
         dialog.showModal();
     }
     function renderExpirySection() {

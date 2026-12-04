@@ -1148,6 +1148,19 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.2` (same code as Alpha `4.0.2-alpha.1`, stable identity), `docs/RELEASE_NOTES_4.0.2.md`, README/CHANGELOG/AGENTS/STATO updated; PR `develop/v4-guided-restrictions` → `main`, then GitHub Release `v4.0.2` via `draft-release.yml` and publication by the editor (triggers Tampermonkey auto-update and the one-time update notice).
 
+## `4.0.3-alpha.1` — Optional automatic preset backup on the Google Sheet (2026-12-04, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** besides the JSON backup, optionally save presets automatically to the Google Sheet already used for expirations, in a separate sheet named "Preset", and warn that browser-only data can be lost without saving or backup.
+
+- **Config:** `normalizeExpiryConfig` gains `presetSync` (only explicit `true`) and `presetLastSyncAt`; all config writes now spread the current config so the flag is never dropped.
+- **Pure helpers (exported, tested):** `presetContentHash` (FNV-1a), `normalizePresetSyncMeta` / `readPresetSyncMeta` / `writePresetSyncMeta` (key `rmpreset:sync`, outside the `rtmgr:` prefix and outside backups), `localPresetsFingerprint`, `collectPresetSyncRows` (valid presets only, timestamp = last local change; never-synced browser => empty timestamp so the Sheet wins on first activation; tombstones for deletions; > 45,000 chars => kept local and counted), `applyRemotePresetRows` (newest wins, validates with `normalizeStoredPreset`, invalid rows ignored), `callPresetSheetApi` (same `script.google.com` URL validation and personal token; rejects `preset_sync_script_outdated` when the deployed script lacks `presetsSupported`).
+- **Apps Script template:** new `Preset` sheet (`name`, `updatedAt`, `deleted`, `presetJson`, plain-text format, formula-looking values prefixed with an apostrophe), `presets_sync` action with last-writer-wins merge; `ping`/`list` announce `presetsSupported`. Expiry handling unchanged.
+- **UI:** checkbox + hint (how to update an existing deployment, privacy note) in *Set up Google Sheet*; Presets section shows either the data-loss warning or the active status, last save time, result and *Save to Sheet now*; JSON Backup section shows a data-loss note. Auto-upload is triggered by a fingerprint change detected at render time (debounced 1.5 s), which also pulls once after WME loads. *Sync now* in the Expirations section also syncs presets. 11 new labels in 6 languages.
+- **Tests:** the generated Apps Script runs in `vm` against a fake `SpreadsheetApp`: two-browser round trip (upload, fresh pull byte-identical, edit and delete propagation, newest wins, re-creation beats tombstone), outdated-script detection, wrong token, invalid rows, cell-size limit, formula-looking names, backup unaffected; headless Chromium checked notes, setup checkbox and active status in Light/Dark.
+- **Not included:** advanced calendars are not synced to the Sheet (JSON backup only).
+
+**Live acceptance: to be confirmed by the editor in WME (requires updating the Apps Script deployment).**
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

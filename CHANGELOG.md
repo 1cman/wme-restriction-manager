@@ -2,6 +2,14 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [Unreleased] — 4.0.3 (Alpha `4.0.3-alpha.1`)
+### Added
+- **Optional automatic preset backup on the personal Google Sheet:** in *Set up Google Sheet* a new checkbox saves presets to a separate **"Preset"** sheet of the expirations Google Sheet (columns `name`, `updatedAt`, `deleted`, `presetJson`). Every local change (save, rename, delete, calendar link, backup import) is uploaded automatically a moment later; at WME start the presets changed in other linked browsers are downloaded. Newest change wins; on first activation in a browser the Sheet copy wins for same-name presets; deletions travel as tombstones; invalid or hand-edited rows are ignored, never written. Presets larger than one Sheet cell (45,000 characters) stay local and are reported. *Save to Sheet now* button in the Presets section.
+- Updated Apps Script code (still one Web App, same URL): the expiry sync is unchanged and the new `presets_sync` action manages the "Preset" sheet; an older deployed script is detected and the editor is asked to paste the new code and publish a new deployment version.
+- **Data-loss notes:** the Presets section (when the Sheet backup is off) and the JSON Backup section now warn that presets and calendars are stored only in the browser and can be lost without a backup.
+### Compatibility & Safety
+- The `rtmgr:` preset format, calendars and JSON backup are unchanged; sync metadata lives in a separate key (`rmpreset:sync`), not in backups. Opt-in, off by default; network only to the editor's own `script.google.com` Web App, with the existing personal key. No WME write or Save involved. Stable `4.0.2` unchanged.
+
 ## [4.0.2] — 2026-12-04
 ### Changed
 - **Advanced Calendars — step-by-step wizard:** the single-panel calendar editor is replaced by the same guided, step-by-step approach as the restriction wizard, with a clickable progress bar (*Passo X di 6*) and Back / Next buttons. Step 1 asks *when the restriction should be active* (every week on fixed days and times / only on holidays / on special recurring dates) and pre-fills sensible defaults; then *Name and period*, *Days and times* (or *Special dates*), *Holidays*, *Exclusions*, and a plain-language *Summary* with the SAFE20 frame preview and the Save button. Each step is checked before moving on (missing name, inverted dates, empty slots, holidays not loaded or loaded for another country/period...), with the reason shown under the buttons. Existing calendars open directly on the Summary, with Save available on every step; renewals open on *Name and period* or on the monthly rules.

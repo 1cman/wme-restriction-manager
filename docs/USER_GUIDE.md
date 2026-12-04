@@ -255,7 +255,9 @@ How presets behave:
 - **Rename** and **Delete** manage your presets.
 - You can **link an advanced calendar** to a preset (chapter 7). When the preset is applied, dates and times come from the calendar.
 
-Presets are stored only in the current browser: use the **JSON Backup** to keep them or move them to another PC.
+⚠️ Presets are stored **only in the current browser**: clearing browsing data or changing browser or PC can lose them. The section reminds you with a warning. To protect them:
+- export the **JSON Backup** regularly (chapter 8);
+- or, from version 4.0.3, turn on **automatic preset saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic preset backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
 
 ---
 
@@ -366,6 +368,8 @@ Add one or more recurrences with **+ Recurrence**:
 
 ## 8. JSON backup
 
+⚠️ Presets and calendars are stored **only in the browser**: without a backup they can be lost if you clear browsing data or change browser or PC. The section reminds you with a warning.
+
 In the **JSON Backup** section:
 
 - **⬇️ Export JSON** downloads `wme-restrictions-calendars.json` with **all** presets and calendars.
@@ -424,6 +428,28 @@ After that:
 - **Disconnect Google Sheet** goes back to local storage only.
 
 > Never share your Sheet URL, security key, license plate values or permit identifiers when asking for help or reporting a problem.
+
+### 9.4 Automatic preset saving to Google Sheet (optional, from version 4.0.3)
+
+The same Google Sheet used for expirations can also keep your **presets**, in a separate sheet called **"Preset"**.
+
+1. Open **Set up Google Sheet** and tick **Also save presets automatically to the "Preset" sheet of this Google Sheet**.
+2. **If you linked the Sheet before 4.0.3**, update the Apps Script code:
+   - click **Copy Apps Script code** and paste it into the Apps Script editor over the old code;
+   - *Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy*;
+   - the URL stays the same: no need to change it in the script.
+3. Click **Test & save**.
+
+How it works:
+- every preset you create, edit, rename or delete is saved to the Sheet a few seconds later;
+- when WME opens, the script downloads presets created or changed in other browsers linked to the same Sheet;
+- if the same preset was changed in two browsers, the most recent change wins;
+- the **first time** you turn it on in a browser, if the Sheet already has a preset with the same name, the Sheet copy wins;
+- **Sync now** (Expirations section) and **Save to Sheet now** (Presets section) force an immediate save.
+
+If the Apps Script code is from an older version, a message asks you to update it; expirations keep working.
+
+> The "Preset" sheet holds the full preset data, including any permits and license plate rules: do not share it. Advanced calendars are not saved to the Sheet: use the JSON Backup for them.
 
 ---
 
