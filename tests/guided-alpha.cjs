@@ -7032,6 +7032,7 @@ assert.equal(a.labels.launch_existing.length,6);
   };
   let written6F=null;
   const warns6F=[];
+  const holidayReqs6F=[];
   const sb6F={
    window:{},document:fakeDoc6F,
    unsafeWindow:{
@@ -7063,6 +7064,7 @@ assert.equal(a.labels.launch_existing.length,6);
     localStorage:vmStorage6F,
     confirm:()=>true
    },
+   GM_xmlhttpRequest(opts){holidayReqs6F.push(opts.url);opts.onload({status:200,responseText:'[]'});},
    console:{warn:(...args)=>warns6F.push(args.join(' '))},
    setTimeout,clearTimeout,setInterval:()=>1,
    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
@@ -7133,6 +7135,45 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(savedCalsA[0].excludedRanges[0].label,'Vacanze scolastiche');
   const expandedSchool=a.expandCalendarFrames(savedCalsA[0]);
   assert.equal(expandedSchool.length,2,'2026-12-01..2027-01-31 excluding 2026-12-23..2027-01-06 must split into 2 intervals');
+
+  // 4.0.1: Holidays menu -> "Solo nei giorni festivi" (Jan–Dec 2027, IT)
+  newCalBtn6F.click();
+  const calDlgH=fakeDoc6F.getElementById('rm-guided-alpha-dialog');
+  assert.ok(calDlgH&&calDlgH.open,'Calendar editor must reopen');
+  const inpH=k=>calDlgH.querySelectorAll('input').find(i=>Object.entries(i.dataset||{}).some(([kk,v])=>kk+'='+v===k));
+  const fire=(el,ev)=>{for(const fn of (el.listeners[ev]||[]))fn({});};
+  const rangedH=inpH('guidedCalRanged=true');rangedH.checked=true;fire(rangedH,'change');
+  const dsH=inpH('guidedCalDate=startDate');dsH.value='2027-01-01';fire(dsH,'change');
+  const deH=inpH('guidedCalDate=endDate');deH.value='2027-12-31';fire(deH,'change');
+  const holH=inpH('guidedCalHolidaysToggle=true');holH.checked=true;fire(holH,'change');
+  const ccH=inpH('guidedCalHolidayCountry=true');ccH.value='IT';fire(ccH,'input');
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalLoadHolidays==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  assert.ok(holidayReqs6F.some(u=>/\/IT\/2027$/.test(u)),'Load holidays must query Nager.Holidays IT/2027');
+  const modeFs=calDlgH.querySelectorAll('fieldset').find(f=>f.dataset?.guidedCalHolidayMode==='true');
+  assert.ok(modeFs,'Holiday mode menu must appear next to the holidays loader');
+  const radios=calDlgH.querySelectorAll('input').filter(i=>i.dataset?.guidedCalHolidayModeOption);
+  assert.deepEqual(radios.map(r=>r.dataset.guidedCalHolidayModeOption),['exclude','only']);
+  assert.equal(radios[0].checked,true,'Default must stay "exclude" (3.2.0 behaviour)');
+  assert.equal(radios[0].name,radios[1].name);
+  radios[1].checked=true;fire(radios[1],'change');
+  assert.ok(calDlgH.querySelectorAll('p').some(p=>p.dataset?.guidedCalHolidayOnlyHint==='true'),'Holidays-only hint must be shown');
+  assert.ok(calDlgH.querySelectorAll('h4').some(h=>h.textContent===a.labels.cal_holidays_only_section_title[0]),'Section title must switch to holidays');
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalHolidayOnlyAllDays==='true').click();
+  const nameH=inpH('guidedCalName=true');nameH.value='Solo festivi 2027';fire(nameH,'input');
+  const countH=calDlgH.querySelectorAll('p').find(p=>p.dataset?.guidedCalendarPreviewCount);
+  assert.ok(countH,'Preview must render frames: '+calDlgH.querySelectorAll('p').filter(p=>p.dataset?.guidedCalendarPreviewError).map(p=>p.textContent).join('|'));
+  const expectedH=a.expandCalendarFrames({name:'x',timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',
+   slots:[{weekdays:[...a.WEEKDAYS],allDay:true}],holidaySelectionEnabled:true,holidayMode:'only',holidayCountry:'IT',holidayRegion:'',
+   holidaySnapshot:{country:'IT',region:'',firstYear:2027,lastYear:2027,dates:a.calItalianHolidays(2027),periodStart:'2027-01-01',periodEnd:'2027-12-31'}}).length;
+  assert.equal(countH.dataset.guidedCalendarPreviewCount,String(expectedH));
+  calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalSaveBtn==='true').click();
+  assert.equal(calDlgH.open,false,'Holidays-only calendar must save');
+  const savedH=a.listLocalCalendars(vmStorage6F).find(c=>c.name==='Solo festivi 2027');
+  assert.ok(savedH&&savedH.holidayMode==='only'&&savedH.holidayCountry==='IT');
+  assert.ok(a.expandCalendarFrames(savedH).every(f=>savedH.holidaySnapshot.dates.includes(f.startDate)),'Every frame must start on a holiday');
+  a.deleteLocalCalendar(vmStorage6F,savedH.id);
+  assert.equal(a.listLocalCalendars(vmStorage6F).length,1);
 
   // C: Open Wizard -> navigate to Step 7 -> click "Crea calendario avanzato" -> stacked dialog opens!
   const openWiz6F=pane6F.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]);
@@ -7624,7 +7665,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.1-alpha.3');
+  assert.equal(a.VERSION,'4.0.1-alpha.4');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -7917,5 +7958,6 @@ assert.equal(a.labels.launch_existing.length,6);
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');
  require('./lib/update-notice-checks.cjs').runUpdateNoticeChecks(a,src,'alpha');
+ require('./lib/holiday-mode-checks.cjs').runHolidayModeChecks(a,'alpha');
  console.log('PASS: guided alpha vehicle requirement, alphabetic permit autocomplete and read-only guards');
 })().catch(e=>{console.error(e);process.exitCode=1;});

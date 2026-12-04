@@ -1115,6 +1115,19 @@ Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembr
 
 **Live acceptance: confirmed by the editor in WME (2026-12-04, *"l'avviso funziona"*).** Original test plan: with the stable `4.0.0` installed and some presets/calendars, install `4.0.1` (or the Alpha `4.0.1-alpha.3` over `alpha.2`) → bell + snackbar + tab banner once; reload → nothing.
 
+## `4.0.1-alpha.4` — Advanced Calendars: "Holidays only" mode (2026-12-04)
+
+**Editor request:** besides excluding public holidays from an advanced calendar, allow restrictions **only** on holidays (e.g. calendar Jan–Dec 2027 → *Load holidays* → menu: exclude them, or create the restrictions only on holiday days).
+
+- **Model:** `normalizeStoredCalendar` accepts `holidayMode: "exclude" | "only"`; missing/empty → `"exclude"` (3.2.0 / 4.0.0 calendars and backups unchanged); any other value, or `"only"` without public holidays nor local annual holidays → `cal_invalid_error` (never silently reversed). Same constraints as exclusions (fixed period, no yearly repeat, no overnight slots, max period length).
+- **Expansion (`expandCalendarFrames`):** new pure `calendarHolidayDateSet` (snapshot + local annual holidays in the period). In `"only"` mode, for each time slot the holidays falling on its weekdays — minus custom excluded periods — are grouped in runs of consecutive days, one frame per run (`startDate..endDate`, weekdays of the run, slot times). `calendarExclusionSet` keeps only custom periods in `"only"` mode, so special/monthly rules are not dropped because they fall on a holiday. No matching holiday → `cal_holiday_only_empty`; over 20 frames → `conversion_overbudget` (SAFE20, never truncated).
+- **Editor UI:** checkbox renamed *Festività pubbliche (Nager.Holidays)*; under the loader a radio menu *Come usare le festività* (*Escludi i giorni festivi* default / *Solo nei giorni festivi*); in "only" mode a hint, a one-click *Tutti i giorni · Tutto il giorno* slot, and the section title/intro switch to *Giorni festivi ed esclusioni*. Live preview shows the frames. 6 languages.
+- **Example (IT 2027, every day all day):** 10 frames — 1 Jan, 6 Jan, 28–29 Mar (Easter), 25 Apr, 1 May, 2 Jun, 15 Aug, 1 Nov, 8 Dec, 25–26 Dec. Mon–Fri 08:00–20:00 → 6 frames.
+- **Compatibility note:** a `"only"` calendar imported into 3.2.0 / 4.0.0 would be read as "exclude" (older versions ignore the field).
+- **Tests:** shared `tests/lib/holiday-mode-checks.cjs` (stable + alpha): defaults/invalid values, IT 2027 frames, weekday/time filtering, custom exclusions win, local holiday merging, exclude mode unchanged, explicit empty error, SAFE20 20 vs 22, backup round trip. Alpha fake-DOM: enable holidays, set 2027, load (Nager IT/2027 mocked), menu with 2 options defaulting to exclude, switch to "only", hint/title, all-days button, preview count, save with `holidayMode: "only"`.
+
+**Live acceptance pending** (WME Standard and Beta).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

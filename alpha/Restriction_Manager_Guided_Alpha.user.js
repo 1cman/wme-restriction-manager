@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.1-alpha.3
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.3: one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.1-alpha.4
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.1-alpha.4: "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.1-alpha.3";
+    const VERSION = "4.0.1-alpha.4";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -528,7 +528,15 @@
         cal_ranged_label:["Limita a un intervallo di date preciso","Limit to an exact date range","Limiter à une période précise","Limitar a un intervalo de fechas","Auf einen genauen Zeitraum begrenzen","Limitar a um intervalo de datas"],
         cal_repeat_yearly_label:["Ripeti ogni anno","Repeat yearly","Répéter chaque année","Repetir cada año","Jährlich wiederholen","Repetir todos os anos"],
         cal_slots_title:["Fasce settimanali","Weekly time slots","Plages hebdomadaires","Franjas semanales","Wöchentliche Zeitfenster","Horários semanais"],
-        cal_holidays_title:["Escludi festività pubbliche (Nager.Holidays)","Exclude public holidays (Nager.Holidays)","Exclure les jours fériés (Nager.Holidays)","Excluir festivos públicos (Nager.Holidays)","Gesetzliche Feiertage ausschließen (Nager.Holidays)","Excluir feriados públicos (Nager.Holidays)"],
+        cal_holidays_title:["Festività pubbliche (Nager.Holidays)","Public holidays (Nager.Holidays)","Jours fériés (Nager.Holidays)","Festivos públicos (Nager.Holidays)","Gesetzliche Feiertage (Nager.Holidays)","Feriados públicos (Nager.Holidays)"],
+        cal_holiday_mode_label:["Come usare le festività","How to use the holidays","Utilisation des jours fériés","Cómo usar los festivos","Verwendung der Feiertage","Como usar os feriados"],
+        cal_holiday_mode_exclude:["Escludi i giorni festivi (restrizione NON attiva nelle festività)","Exclude holidays (restriction NOT active on holidays)","Exclure les jours fériés (restriction NON active les jours fériés)","Excluir los festivos (restricción NO activa en festivos)","Feiertage ausschließen (Einschränkung an Feiertagen NICHT aktiv)","Excluir os feriados (restrição NÃO ativa nos feriados)"],
+        cal_holiday_mode_only:["Solo nei giorni festivi (restrizione attiva SOLO nelle festività)","Holidays only (restriction active ONLY on holidays)","Jours fériés uniquement (restriction active UNIQUEMENT les jours fériés)","Solo festivos (restricción activa SOLO en festivos)","Nur an Feiertagen (Einschränkung NUR an Feiertagen aktiv)","Apenas feriados (restrição ativa APENAS nos feriados)"],
+        cal_holiday_mode_only_hint:["Le fasce orarie si applicano solo alle festività (pubbliche e locali annuali) che cadono nei giorni della settimana selezionati; i periodi esclusi personalizzati restano esclusi.","Time slots apply only to holidays (public and local annual) falling on the selected weekdays; custom excluded periods stay excluded.","Les plages horaires ne s’appliquent qu’aux jours fériés (publics et locaux annuels) tombant les jours de semaine choisis ; les périodes exclues personnalisées restent exclues.","Las franjas horarias solo se aplican a los festivos (públicos y locales anuales) que caen en los días de la semana elegidos; los periodos excluidos personalizados siguen excluidos.","Zeitfenster gelten nur für Feiertage (gesetzliche und lokale jährliche), die auf die gewählten Wochentage fallen; eigene ausgeschlossene Zeiträume bleiben ausgeschlossen.","As faixas horárias aplicam-se apenas aos feriados (públicos e locais anuais) que caem nos dias da semana escolhidos; os períodos excluídos personalizados continuam excluídos."],
+        cal_holiday_only_all_days_btn:["Tutti i giorni · Tutto il giorno","Every day · All day","Tous les jours · Toute la journée","Todos los días · Todo el día","Jeden Tag · Ganztägig","Todos os dias · Todo o dia"],
+        cal_holiday_only_empty:["Nessuna festività nel periodo per i giorni della settimana selezionati: carica le festività o controlla le fasce orarie.","No holiday in the period on the selected weekdays: load the holidays or check the time slots.","Aucun jour férié dans la période pour les jours de semaine choisis : chargez les jours fériés ou vérifiez les plages horaires.","Ningún festivo en el periodo para los días de la semana elegidos: carga los festivos o revisa las franjas horarias.","Kein Feiertag im Zeitraum an den gewählten Wochentagen: Feiertage laden oder Zeitfenster prüfen.","Nenhum feriado no período nos dias da semana escolhidos: carrega os feriados ou verifica as faixas horárias."],
+        cal_holidays_only_section_title:["🎉 Giorni festivi ed esclusioni","🎉 Holidays and exclusions","🎉 Jours fériés et exclusions","🎉 Festivos y exclusiones","🎉 Feiertage und Ausschlüsse","🎉 Feriados e exclusões"],
+        cal_holidays_only_intro:["Modalità «Solo nei giorni festivi»: le festività qui sotto (pubbliche e locali annuali) sono gli unici giorni in cui la restrizione è attiva; i periodi personalizzati restano esclusi.","“Holidays only” mode: the holidays below (public and local annual) are the only days the restriction is active; custom periods stay excluded.","Mode « Jours fériés uniquement » : les jours fériés ci-dessous (publics et locaux annuels) sont les seuls jours actifs ; les périodes personnalisées restent exclues.","Modo «Solo festivos»: los festivos de abajo (públicos y locales anuales) son los únicos días activos; los periodos personalizados siguen excluidos.","Modus „Nur an Feiertagen“: Die Feiertage unten (gesetzliche und lokale jährliche) sind die einzigen aktiven Tage; eigene Zeiträume bleiben ausgeschlossen.","Modo «Apenas feriados»: os feriados abaixo (públicos e locais anuais) são os únicos dias ativos; os períodos personalizados continuam excluídos."],
         cal_holiday_country:["Paese ISO (2 lettere, es. IT)","Country ISO (2 letters, e.g. IT)","Pays ISO (2 lettres, ex. FR)","País ISO (2 letras, ej. ES)","Land ISO (2 Buchstaben, z. B. DE)","País ISO (2 letras, ex. PT)"],
         cal_holiday_region:["Regione ISO opzionale (es. IT-25)","Optional Region ISO (e.g. DE-BY)","Région ISO facultative (ex. FR-IDF)","Región ISO opcional (ej. ES-MD)","Optionale Region ISO (z. B. DE-BY)","Região ISO opcional (ex. PT-11)"],
         cal_holiday_load_btn:["Carica festività","Load holidays","Charger les jours fériés","Cargar festivos","Feiertage laden","Carregar feriados"],
@@ -652,12 +660,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: il Tema Scuro segue WME e non più il sistema operativo; supporto ufficiale a WME Studio (Chiaro, Scuro, Full Black, nome e icona nella barra script); avviso a ogni aggiornamento dello script.",
-            "What's new: Dark Mode now follows WME instead of the operating system; official WME Studio support (Light, Dark, Full Black, name and icon on the script bar); a notice after every script update.",
-            "Nouveautés : le thème sombre suit WME et non plus le système d'exploitation ; prise en charge officielle de WME Studio (clair, sombre, Full Black, nom et icône dans la barre des scripts) ; avis après chaque mise à jour du script.",
-            "Novedades: el modo oscuro sigue a WME y ya no al sistema operativo; soporte oficial de WME Studio (claro, oscuro, Full Black, nombre e icono en la barra de scripts); aviso tras cada actualización del script.",
-            "Neu: Der dunkle Modus folgt WME statt dem Betriebssystem; offizielle Unterstützung für WME Studio (Hell, Dunkel, Full Black, Name und Symbol in der Skriptleiste); Hinweis nach jedem Skript-Update.",
-            "Novidades: o modo escuro segue o WME e não mais o sistema operativo; suporte oficial ao WME Studio (claro, escuro, Full Black, nome e ícone na barra de scripts); aviso após cada atualização do script."
+            "Novità: calendari con restrizioni solo nei giorni festivi; il Tema Scuro segue WME e non il sistema operativo; supporto ufficiale a WME Studio (Chiaro, Scuro, Full Black, nome e icona nella barra script); avviso a ogni aggiornamento.",
+            "What's new: calendars with restrictions on holidays only; Dark Mode follows WME instead of the operating system; official WME Studio support (Light, Dark, Full Black, name and icon on the script bar); a notice after every update.",
+            "Nouveautés : calendriers avec restrictions uniquement les jours fériés ; le thème sombre suit WME et non le système ; prise en charge officielle de WME Studio (clair, sombre, Full Black, nom et icône) ; avis après chaque mise à jour.",
+            "Novedades: calendarios con restricciones solo en festivos; el modo oscuro sigue a WME y no al sistema operativo; soporte oficial de WME Studio (claro, oscuro, Full Black, nombre e icono); aviso tras cada actualización.",
+            "Neu: Kalender mit Einschränkungen nur an Feiertagen; der dunkle Modus folgt WME statt dem Betriebssystem; offizielle Unterstützung für WME Studio (Hell, Dunkel, Full Black, Name und Symbol); Hinweis nach jedem Update.",
+            "Novidades: calendários com restrições apenas nos feriados; o modo escuro segue o WME e não o sistema operativo; suporte oficial ao WME Studio (claro, escuro, Full Black, nome e ícone); aviso após cada atualização."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -4680,6 +4688,12 @@
             return { startDate: start, endDate: end, label: String(item?.label || "").trim().slice(0, 90) };
         });
         const hasExclusions = Boolean(holidayCountry) || excludedRanges.length > 0 || localAnnualHolidays.length > 0;
+        // 4.0.1: "exclude" (default, 3.2.0 behaviour) or "only" (restriction active only on holidays).
+        // An "only" calendar without a holiday source is rejected, never silently turned into "exclude".
+        const rawHolidayMode = value.holidayMode === undefined || value.holidayMode === null || value.holidayMode === "" ? "exclude" : value.holidayMode;
+        if (rawHolidayMode !== "exclude" && rawHolidayMode !== "only") throw Error("cal_invalid_error");
+        const holidayMode = rawHolidayMode;
+        if (holidayMode === "only" && !holidayCountry && !localAnnualHolidays.length) throw Error("cal_invalid_error");
         if (holidayCountry) {
             const firstYear = startDate ? Number(startDate.slice(0,4)) : 0;
             const lastYear = endDate ? Number(endDate.slice(0,4)) : 0;
@@ -4785,15 +4799,16 @@
         return {
             id: (typeof value.id === "string" && /^cal-[\w-]{6,100}$/.test(value.id)) ? value.id : null,
             name, timeZone, startDate, endDate, repeatYearly, slots,
-            holidaySelectionEnabled: Boolean(holidayCountry), excludedRanges,
+            holidaySelectionEnabled: Boolean(holidayCountry), holidayMode, excludedRanges,
             holidayCountry, holidayRegion, holidayLocality, holidaySnapshot, localAnnualHolidays,
             specialRules: normalizedSpecial, specialStartYear, specialEndYear, monthlyWindowStart, monthlyWindowMonths
         };
     }
-    function calendarExclusionSet(calendar) {
+    // Public (snapshot) + local annual holidays inside the calendar period.
+    function calendarHolidayDateSet(calendar) {
         const c = calendar;
         const result = new Set();
-        if (!c.holidayCountry && !c.excludedRanges?.length && !c.localAnnualHolidays?.length) return result;
+        if (!c?.startDate || !c?.endDate) return result;
         if (c.holidayCountry && c.holidaySnapshot) {
             for (const day of c.holidaySnapshot.dates) {
                 if (day >= c.startDate && day <= c.endDate) result.add(day);
@@ -4804,6 +4819,17 @@
                 const date = calYmdUTC(year, h.month, h.day);
                 if (isScheduleDate(date) && date >= c.startDate && date <= c.endDate) result.add(date);
             }
+        }
+        return result;
+    }
+    // Days on which the calendar is NOT active. In "only" mode holidays are the active days,
+    // so only the custom excluded periods remain exclusions.
+    function calendarExclusionSet(calendar) {
+        const c = calendar;
+        const result = new Set();
+        if (!c.holidayCountry && !c.excludedRanges?.length && !c.localAnnualHolidays?.length) return result;
+        if (c.holidayMode !== "only") {
+            for (const day of calendarHolidayDateSet(c)) result.add(day);
         }
         for (const period of (c.excludedRanges || [])) {
             const begin = period.startDate > c.startDate ? period.startDate : c.startDate;
@@ -4824,8 +4850,30 @@
         const excluded = calendarExclusionSet(cal);
         const hasExclusions = Boolean(cal.holidayCountry) || cal.excludedRanges.length > 0 || cal.localAnnualHolidays.length > 0;
         const frames = [];
+        const holidaysOnly = cal.holidayMode === "only";
+        // "only": one frame per run of consecutive holidays (e.g. 25–26 Dec) on the slot's weekdays.
+        const activeHolidays = holidaysOnly ? [...calendarHolidayDateSet(cal)].filter(d => !excluded.has(d)).sort() : [];
         for (const slot of cal.slots) {
-            if (hasExclusions) {
+            if (holidaysOnly) {
+                const days = activeHolidays.filter(d => slot.weekdays.includes(calWeekdayAt(calDateUTC(d))));
+                let run = [];
+                const flush = () => {
+                    if (!run.length) return;
+                    const wd = new Set(run.map(d => calWeekdayAt(calDateUTC(d))));
+                    frames.push({
+                        dayAlternation: null, endDate: run[run.length - 1],
+                        fromTime: slot.allDay ? null : slot.fromTime,
+                        repeatYearly: null, startDate: run[0], timeZone: cal.timeZone,
+                        toTime: slot.allDay ? null : slot.toTime, weekdays: WEEKDAYS.filter(x => wd.has(x))
+                    });
+                    run = [];
+                };
+                for (const d of days) {
+                    if (run.length && calAddDays(run[run.length - 1], 1) !== d) flush();
+                    run.push(d);
+                }
+                flush();
+            } else if (hasExclusions) {
                 const cuts = [...excluded].filter(d => slot.weekdays.includes(calWeekdayAt(calDateUTC(d)))).sort();
                 let start = cal.startDate;
                 for (const cut of cuts) {
@@ -4887,7 +4935,7 @@
                 });
             }
         }
-        if (!frames.length) throw Error("cal_invalid_error");
+        if (!frames.length) throw Error(holidaysOnly ? "cal_holiday_only_empty" : "cal_invalid_error");
         if (frames.length > MAX_DRAFT_TIME_FRAMES) throw Error("conversion_overbudget");
         return frames;
     }
@@ -6293,7 +6341,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7687,6 +7735,7 @@
                 toTime: s.toTime || "18:00"
             })) : [{ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" }],
             holidaySelectionEnabled: Boolean(src?.holidaySelectionEnabled && src?.holidayCountry),
+            holidayMode: src?.holidayMode === "only" ? "only" : "exclude",
             holidayCountry: src?.holidayCountry || defaultCC,
             holidayRegion: src?.holidayRegion || "",
             holidayLocality: src?.holidayLocality || "",
@@ -7715,6 +7764,7 @@
                 toTime: s.allDay ? null : s.toTime
             })),
             holidaySelectionEnabled: Boolean(draftCal.holidaySelectionEnabled),
+            holidayMode: draftCal.holidaySelectionEnabled && draftCal.holidayMode === "only" ? "only" : "exclude",
             holidayCountry: draftCal.holidaySelectionEnabled ? draftCal.holidayCountry.trim().toUpperCase() : "",
             holidayRegion: draftCal.holidaySelectionEnabled ? draftCal.holidayRegion.trim().toUpperCase() : "",
             holidayLocality: draftCal.holidayLocality || "",
@@ -7912,9 +7962,10 @@
             const excSec = node("section");
             excSec.dataset.guidedCalExclusionsSection = "true";
             excSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
-            const excHead = node("h4", tr("cal_excluded_section_title"));
+            const onlyMode = draftCal.holidaySelectionEnabled && draftCal.holidayMode === "only";
+            const excHead = node("h4", tr(onlyMode ? "cal_holidays_only_section_title" : "cal_excluded_section_title"));
             excHead.style.cssText = "margin:0 0 4px;";
-            const excIntro = node("p", tr("cal_excluded_intro"));
+            const excIntro = node("p", tr(onlyMode ? "cal_holidays_only_intro" : "cal_excluded_intro"));
             excIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
             excSec.append(excHead, excIntro);
 
@@ -8059,6 +8110,42 @@
                 const snapP = node("p", snapText);
                 snapP.style.cssText = "margin:5px 0 0;font-size:12px;font-weight:600;color:" + (holidayLoadError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-link,#1e3a8a)") + ";";
                 holBox.append(snapP);
+
+                // 4.0.1: choose whether holidays are excluded or are the only active days.
+                const modeSet = node("fieldset");
+                modeSet.dataset.guidedCalHolidayMode = "true";
+                modeSet.style.cssText = "margin:8px 0 0;padding:6px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);";
+                const modeLegend = node("legend", tr("cal_holiday_mode_label"));
+                modeLegend.style.cssText = "padding:0 4px;font-size:12px;font-weight:700;";
+                modeSet.append(modeLegend);
+                for (const mode of ["exclude", "only"]) {
+                    const lbl = node("label"), radio = node("input");
+                    lbl.style.cssText = "display:flex;align-items:flex-start;gap:6px;margin:3px 0;font-size:12px;cursor:pointer;";
+                    radio.type = "radio";
+                    radio.name = ID + "-cal-holiday-mode";
+                    radio.value = mode;
+                    radio.checked = draftCal.holidayMode === mode;
+                    radio.dataset.guidedCalHolidayModeOption = mode;
+                    radio.addEventListener("change", () => {
+                        if (!radio.checked) return;
+                        draftCal.holidayMode = mode;
+                        renderEditor();
+                    });
+                    lbl.append(radio, document.createTextNode(tr(mode === "only" ? "cal_holiday_mode_only" : "cal_holiday_mode_exclude")));
+                    modeSet.append(lbl);
+                }
+                if (draftCal.holidayMode === "only") {
+                    const hint = node("p", tr("cal_holiday_mode_only_hint"));
+                    hint.dataset.guidedCalHolidayOnlyHint = "true";
+                    hint.style.cssText = "margin:4px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+                    const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
+                        draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
+                        renderEditor();
+                    });
+                    allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
+                    modeSet.append(hint, allDaysBtn);
+                }
+                holBox.append(modeSet);
             }
             excSec.append(holBox);
 
