@@ -2,13 +2,13 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [4.0.1] — Unreleased (branch `fix/4.0.1-dark-mode-wme-studio`)
+## [4.0.1] — 2026-12-04
 ### Fixed
 - **Dark Mode on plain WME:** Restriction Manager no longer follows the operating system's dark mode (`prefers-color-scheme`). WME has no native dark theme, so with an OS in dark mode the sidebar showed white titles on WME's white panel. The theme now follows only explicit WME/theme-script signals (`wz-theme`, `data-theme`, exact `dark`/`light` classes) and, as a fallback, the luminance of the actually rendered page background; a white WME always keeps the Light theme.
 - **Readability in Dark Mode:** remaining hard-coded light colours (Advanced Calendar editor, wizard steps, sidebar sections) converted to theme tokens; darker accent so white button text meets WCAG AA.
 ### Added
 - **Official WME Studio support:** script name and icon on Studio's script bar (`data-script-name`, `data-icon-url`, `@icon`), Light / Dark / Full Black themes from `html[data-wme-studio-theme]`, Studio colours and corner sizes (always with fallbacks), reduced motion and Floating mode placement of the notification card.
-- **Advanced Calendars — "Holidays only" mode:** after loading public holidays (Nager.Holidays), a menu lets the editor either *exclude* them (previous behaviour, still the default) or create restrictions **only on holidays**. Consecutive holidays (e.g. Easter Sunday + Monday, 25–26 December) become one time frame; local annual holidays count as holidays; custom excluded periods still win; time slots and weekdays filter which holidays apply (one-click *Every day · All day*). SAFE20 stays fail-closed. Saved in the calendar as `holidayMode: "only"` (absent = `"exclude"`).
+- **Advanced Calendars — "Holidays only" mode** (editor section renamed *Holidays and excluded periods*): after loading public holidays (Nager.Holidays), a menu lets the editor either *exclude* them (previous behaviour, still the default) or create restrictions **only on holidays**. Consecutive holidays (e.g. Easter Sunday + Monday, 25–26 December) become one time frame; local annual holidays count as holidays; custom excluded periods still win; time slots and weekdays filter which holidays apply (one-click *Every day · All day*). SAFE20 stays fail-closed. Saved in the calendar as `holidayMode: "only"` (absent = `"exclude"`).
 - **"Restriction Manager updated" notice:** after Tampermonkey installs a new version, the first WME load shows a one-time notice in the native WME bell + snackbar (via *WME Alert System*), or a banner in the script tab when it is not available, with the highlights in 6 languages and a *What's new* link to the release notes. Fresh installs stay silent; updates from `4.0.0` are recognised by existing presets/calendars/expiry data. No network call: only the last seen version is remembered locally (`GM_setValue`).
 - **Live theme switching** without reloading WME (lightweight `MutationObserver` on `<html>`/`<body>`), also for *WME Dark Mode* and future native themes.
 ### Compatibility & Safety

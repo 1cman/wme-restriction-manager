@@ -7158,7 +7158,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(radios[0].name,radios[1].name);
   radios[1].checked=true;fire(radios[1],'change');
   assert.ok(calDlgH.querySelectorAll('p').some(p=>p.dataset?.guidedCalHolidayOnlyHint==='true'),'Holidays-only hint must be shown');
-  assert.ok(calDlgH.querySelectorAll('h4').some(h=>h.textContent===a.labels.cal_holidays_only_section_title[0]),'Section title must switch to holidays');
+  assert.ok(calDlgH.querySelectorAll('h4').some(h=>h.textContent==='📅 Festività e periodi esclusi'),'Single neutral section title for both holiday modes');
   calDlgH.querySelectorAll('button').find(b=>b.dataset?.guidedCalHolidayOnlyAllDays==='true').click();
   const nameH=inpH('guidedCalName=true');nameH.value='Solo festivi 2027';fire(nameH,'input');
   const countH=calDlgH.querySelectorAll('p').find(p=>p.dataset?.guidedCalendarPreviewCount);

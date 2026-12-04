@@ -1126,7 +1126,11 @@ Requested by the editor after the live acceptance of `4.0.1-alpha.2` (*"mi sembr
 - **Compatibility note:** a `"only"` calendar imported into 3.2.0 / 4.0.0 would be read as "exclude" (older versions ignore the field).
 - **Tests:** shared `tests/lib/holiday-mode-checks.cjs` (stable + alpha): defaults/invalid values, IT 2027 frames, weekday/time filtering, custom exclusions win, local holiday merging, exclude mode unchanged, explicit empty error, SAFE20 20 vs 22, backup round trip. Alpha fake-DOM: enable holidays, set 2027, load (Nager IT/2027 mocked), menu with 2 options defaulting to exclude, switch to "only", hint/title, all-days button, preview count, save with `holidayMode: "only"`.
 
-**Live acceptance pending** (WME Standard and Beta).
+**Live acceptance: confirmed by the editor in WME (2026-12-04, *"funziona tutto"*).** Follow-up: single neutral section title for both modes, *📅 Festività e periodi esclusi* — *"Scegli se escludere le festività o attivare le restrizioni solo nei giorni festivi. Vacanze scolastiche e chiusure inserite qui sono sempre escluse."* (per-mode title/intro labels removed).
+
+## Release `4.0.1` (2026-12-04)
+
+Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.1` (same code as Alpha `4.0.1-alpha.4`, stable identity), `docs/RELEASE_NOTES_4.0.1.md`, README/CHANGELOG/AGENTS/STATO updated; PR `fix/4.0.1-dark-mode-wme-studio` → `main`, then GitHub Release `v4.0.1` via `draft-release.yml` and publication (triggers Tampermonkey auto-update and the one-time update notice).
 
 ## Acceptance criteria before real editing
 
