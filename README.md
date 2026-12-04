@@ -15,7 +15,7 @@
 
 ### [Install the latest stable userscript (v4.0.2) / Installa l'ultima versione stabile (v4.0.2)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
 
-[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [Release Notes 4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
+[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
 
 1. Install **Tampermonkey** in your browser. / Installa **Tampermonkey** nel browser.
 2. Open the installation link above and install the userscript (users already on `3.2.0`, `4.0.0` or `4.0.1` update automatically while keeping all saved presets, calendars and JSON backup compatibility). / Apri il link qui sopra e installa lo script (chi usa già la `3.2.0`, la `4.0.0` o la `4.0.1` si aggiorna automaticamente mantenendo preset, calendari e compatibilità dei backup JSON).
