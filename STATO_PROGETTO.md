@@ -73,8 +73,11 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Alpha `4.0.3-alpha.1` (su `develop/v4-guided-restrictions`, non rilasciata separatamente)
 - **Salvataggio automatico facoltativo dei preset sul Foglio Google** delle scadenze, in un foglio separato «Preset» (casella in *Configura Foglio Google*; codice Apps Script aggiornato, stesso URL con nuova versione del deployment). Ultima modifica vince, eliminazioni propagate, prima attivazione: vale la copia del Foglio. Avvisi di possibile perdita dei dati nel browser nelle sezioni Preset e Backup JSON. Formato preset/backup invariato. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
 
-### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.4-alpha.1`
-- **Salvataggio automatico facoltativo anche dei calendari avanzati** in un foglio separato «Calendari» dello stesso Foglio Google (seconda casella in *Configura Foglio Google*, indipendente da quella dei preset; nuova azione Apps Script `calendars_sync`, metadati `rmcalsync:meta`). Stesso comportamento dei preset; stato e avviso di perdita dati nella sezione Calendari avanzati. Corretto il pulsante «Salva ora sul Foglio» che restava disattivato dopo un salvataggio. Formato calendari/backup invariato. Collaudo live: **da confermare** (serve ricopiare il codice Apps Script e pubblicare una nuova versione del deployment).
+### Alpha `4.0.4-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
+- **Salvataggio automatico facoltativo anche dei calendari avanzati** in un foglio separato «Calendari» dello stesso Foglio Google (seconda casella in *Configura Foglio Google*, indipendente da quella dei preset; nuova azione Apps Script `calendars_sync`, metadati `rmcalsync:meta`). Stesso comportamento dei preset; stato e avviso di perdita dati nella sezione Calendari avanzati. Corretto il pulsante «Salva ora sul Foglio» che restava disattivato dopo un salvataggio. Formato calendari/backup invariato. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
+
+### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.5-alpha.1`
+- **Controllo generale e interfaccia più moderna** (solo presentazione): scelte di direzione/ambito/corsia a pulsante (il passo 1 sta in una schermata), descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Chiudi/Indietro/Avanti sempre visibili e nello stesso ordine in entrambe le procedure, via e città del segmento in alto, niente riquadro vuoto «restrizioni presenti · 0» al passo 1, contorni di focus da tastiera, scorrimento che non trascina la mappa. Logica, scrittura SDK e formati invariati. Collaudo live: **da confermare**.
 
 ---
 

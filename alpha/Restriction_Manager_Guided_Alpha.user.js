@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.4-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.4-alpha.1: optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.5-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.5-alpha.1: modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.4-alpha.1";
+    const VERSION = "4.0.5-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +62,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.4";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.5";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -302,6 +302,9 @@
         BLOCKED:["Transito vietato (con eventuali eccezioni)","No entry (with optional exceptions)","Accès interdit (avec exceptions éventuelles)","Acceso prohibido (con excepciones opcionales)","Durchfahrt verboten (mit möglichen Ausnahmen)","Passagem proibida (com exceções opcionais)"],
         ALLOWED:["Transito consentito (solo ai veicoli autorizzati)","Access allowed (authorized traffic only)","Accès autorisé (véhicules autorisés uniquement)","Acceso permitido (solo vehículos autorizados)","Zufahrt erlaubt (nur berechtigte Fahrzeuge)","Acesso permitido (apenas veículos autorizados)"],
         TOLL:["Transito esente da pedaggio","Toll-free passage exemption","Exemption de péage","Tránsito exento de peaje","Mautbefreite Durchfahrt","Trânsito isento de portagem"],
+        kind_desc_BLOCKED:["Vieta il transito a tutti o solo ad alcuni tipi di veicolo.","Blocks all vehicles, or only some vehicle types.","Interdit le passage à tous ou seulement à certains types de véhicules.","Prohíbe el paso a todos o solo a algunos tipos de vehículo.","Sperrt die Durchfahrt für alle oder nur für bestimmte Fahrzeugtypen.","Proíbe a passagem a todos ou apenas a alguns tipos de veículo."],
+        kind_desc_ALLOWED:["Vietato a tutti tranne i veicoli autorizzati (anche con pass o numero minimo di occupanti).","Blocked for everyone except authorized vehicles (also with permits or minimum occupancy).","Interdit à tous sauf aux véhicules autorisés (aussi avec permis ou nombre minimal d’occupants).","Prohibido a todos salvo a los vehículos autorizados (también con permisos u ocupación mínima).","Für alle gesperrt außer für berechtigte Fahrzeuge (auch mit Genehmigung oder Mindestbesetzung).","Proibido a todos exceto aos veículos autorizados (também com autorizações ou ocupação mínima)."],
+        kind_desc_TOLL:["Strada a pedaggio per tutti, tranne i tipi di veicolo scelti, che ne sono esenti.","Tolled for everyone except the chosen vehicle types, which are exempt.","À péage pour tous, sauf pour les types de véhicules choisis, qui en sont exemptés.","De peaje para todos, salvo los tipos de vehículo elegidos, que están exentos.","Mautpflichtig für alle außer den gewählten Fahrzeugtypen, die befreit sind.","Com portagem para todos, exceto os tipos de veículo escolhidos, que ficam isentos."],
         blocked_vehicle_step:["A quali veicoli vuoi vietare il transito?","Which vehicles should be prohibited?","Quels véhicules doivent être interdits ?","¿Qué vehículos quieres prohibir?","Welche Fahrzeugarten sollen gesperrt werden?","Que veículos pretende proibir?"],
         vehicles_optional:["Nessuna selezione = transito vietato a TUTTI. Seleziona uno o più tipi di veicolo per vietare il transito SOLO a quelli scelti; gli altri restano autorizzati.","No selection = ALL vehicles prohibited. Select vehicle types to prohibit ONLY those types; others remain allowed.","Aucun choix : TOUS les véhicules interdits. Sinon seuls les types choisis sont interdits.","Sin selección: TODOS prohibidos. Con selección, solo se prohíben los tipos elegidos.","Ohne Auswahl: ALLE Fahrzeuge gesperrt. Mit Auswahl nur die gewählten Arten.","Sem seleção: TODOS proibidos. Com seleção apenas os tipos escolhidos."],
         vehicles_allowed:["Seleziona almeno un tipo di veicolo autorizzato. Tutte le altre categorie rimangono vietate; pass e occupanti si impostano nel passaggio successivo.","Select at least one allowed vehicle type. All other traffic stays blocked; permits and occupancy are configured next.","Choisissez au moins un type de véhicule autorisé. Les autres restent interdits ; permis et occupants à l'étape suivante.","Selecciona al menos un tipo de vehículo autorizado. Los demás siguen prohibidos; permisos y ocupantes se configuran después.","Wähle mindestens eine zugelassene Fahrzeugart. Alle anderen bleiben gesperrt; Berechtigungen und Insassen folgen.","Selecione pelo menos um tipo de veículo autorizado. Os restantes ficam bloqueados; autorizações e ocupantes seguem-se."],
@@ -722,12 +725,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: anche i calendari avanzati possono essere salvati in automatico, nel foglio «Calendari» del tuo Foglio Google delle scadenze (attivalo in Configura Foglio Google e pubblica una nuova versione del codice Apps Script aggiornato).",
-            "What's new: advanced calendars can now also be saved automatically, to the “Calendari” sheet of your expirations Google Sheet (turn it on in Set up Google Sheet and deploy a new version of the updated Apps Script code).",
-            "Nouveautés : les calendriers avancés peuvent aussi être enregistrés automatiquement dans la feuille « Calendari » de votre Google Sheet des échéances (à activer dans Configurer Google Sheet, avec le code Apps Script à jour).",
-            "Novedades: los calendarios avanzados también pueden guardarse automáticamente en la hoja «Calendari» de tu Hoja de Google de vencimientos (actívalo en Configurar Hoja de Google, con el código Apps Script actualizado).",
-            "Neu: Auch erweiterte Kalender können automatisch im Blatt „Calendari“ deiner Ablaufdaten-Tabelle gespeichert werden (unter Google Sheet einrichten aktivieren, mit aktualisiertem Apps-Script-Code).",
-            "Novidades: os calendários avançados também podem ser guardados automaticamente na folha «Calendari» da sua Folha Google de validades (ative em Configurar Folha Google, com o código Apps Script atualizado)."
+            "Novità: procedura guidata più moderna e compatta: scelte a pulsante, descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Avanti/Indietro sempre visibili e via/città del segmento in alto.",
+            "What's new: a more modern, compact wizard: button-style choices, a description for each restriction type, a progress bar, Next/Back buttons always visible and the segment's street/city at the top.",
+            "Nouveautés : assistant plus moderne et compact : choix sous forme de boutons, description de chaque type de restriction, barre de progression, boutons Suivant/Retour toujours visibles et rue/ville du segment en haut.",
+            "Novedades: asistente más moderno y compacto: opciones en forma de botón, descripción de cada tipo de restricción, barra de progreso, botones Siguiente/Atrás siempre visibles y calle/ciudad del segmento arriba.",
+            "Neu: modernerer, kompakter Assistent: Auswahl als Schaltflächen, Beschreibung jedes Einschränkungstyps, Fortschrittsbalken, Weiter/Zurück immer sichtbar und Straße/Ort des Segments oben.",
+            "Novidades: assistente mais moderno e compacto: opções em forma de botão, descrição de cada tipo de restrição, barra de progresso, botões Seguinte/Voltar sempre visíveis e rua/cidade do segmento no topo."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -6987,6 +6990,26 @@
                 `#${ID}-root{color:var(--rmg-text,#1e293b);font-family:var(--rmg-font,inherit);}`+
                 `.rmg-dialog{background:var(--rmg-bg,#fff)!important;color:var(--rmg-text,#202938)!important;border-color:var(--rmg-border,#9ca3af)!important;border-radius:var(--rmg-panel-radius,14px)!important;font-family:var(--rmg-font,system-ui,sans-serif);box-shadow:0 16px 40px rgba(15,23,42,.38);}`+
                 `.rmg-dialog::backdrop{background:rgba(15,23,42,.52);}`+
+                // 4.0.5: modern look (shadow, scroll containment, sticky actions, pill choices, focus rings).
+                `.rmg-dialog{box-shadow:0 24px 48px -12px rgba(15,23,42,.38);overscroll-behavior:contain;accent-color:var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-dialog h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em;}`+
+                `.rmg-context-line{margin:0 0 8px;color:var(--rmg-muted,#475569);font-size:12.5px;}`+
+                `.rmg-dialog-footer{position:sticky;bottom:-20px;z-index:2;margin:16px -20px -20px!important;padding:12px 20px;`+
+                `background:var(--rmg-bg,#fff);border-top:1px solid var(--rmg-border,#cbd5e1);}`+
+                `.rmg-dialog-footer[data-rmg-pad="18"]{bottom:-18px;margin:12px -18px -18px!important;padding:12px 18px;}`+
+                `.rmg-choice-group{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;}`+
+                `.rmg-choice{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--rmg-border,#cbd5e1);`+
+                `border-radius:999px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#1e293b);font-weight:600;font-size:12.5px;cursor:pointer;`+
+                `transition:border-color .12s ease,background-color .12s ease;}`+
+                `.rmg-choice:hover{border-color:var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-choice:has(input:checked){border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);box-shadow:inset 0 0 0 1px var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-choice:has(input:focus-visible),.rmg-kind-card:has(input:focus-visible){outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-kind-text{display:flex;flex-direction:column;gap:2px;}`+
+                `.rmg-kind-desc{font-weight:400;font-size:12px;opacity:.85;}`+
+                `.rmg-btn{transition:filter .12s ease,border-color .12s ease,box-shadow .12s ease;}`+
+                `.rmg-btn-secondary:hover:not(:disabled){border-color:var(--rmg-accent,#1d4ed8)!important;}`+
+                `.rmg-btn:focus-visible,.rmg-step-pill:focus-visible,.rmg-accordion>summary:focus-visible,.rmg-existing-list>summary:focus-visible{outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-existing-list{font-size:13px;}.rmg-existing-list>summary{font-size:13px;font-weight:700!important;}`+
                 `[data-rmg-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),[data-rmg-theme] select,[data-rmg-theme] textarea{background:var(--rmg-input-bg,#fff)!important;color:var(--rmg-input-text,#0f172a)!important;border-color:var(--rmg-border-strong,#9ca3af)!important;border-radius:var(--rmg-sm-radius,6px);}`+
                 `[data-rmg-theme="dark"] .rmg-accordion{background:var(--rmg-surface)!important;border-color:var(--rmg-border)!important;}`+
                 `[data-rmg-theme="dark"] .rmg-accordion>summary{color:var(--rmg-text)!important;}`+
@@ -6999,7 +7022,9 @@
                 `.rmg-btn-danger:hover:not(:disabled){background:#b91c1c!important;}`+
                 `.rmg-day-quick:hover{border-color:var(--rmg-accent,#2563eb)!important;color:var(--rmg-link,#1d4ed8)!important;}`+
                 `.rmg-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 12px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
-                `.rmg-progress-label{font-size:11.5px;font-weight:700;color:var(--rmg-muted,#475569);margin-right:4px;}`+
+                `.rmg-progress-label{flex-basis:100%;font-size:11.5px;font-weight:700;color:var(--rmg-muted,#475569);margin:0 0 4px;padding-bottom:6px;`+
+                `background:linear-gradient(var(--rmg-accent,#1d4ed8),var(--rmg-accent,#1d4ed8)) left bottom/var(--rm-step-fill,0%) 3px no-repeat,`+
+                `linear-gradient(var(--rmg-border,#cbd5e1),var(--rmg-border,#cbd5e1)) left bottom/100% 3px no-repeat;}`+
                 `.rmg-step-pill{padding:3px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:999px;font-size:11.5px;font-weight:600;background:var(--rmg-bg,#fff);color:var(--rmg-muted,#475569);cursor:default;}`+
                 `.rmg-step-pill[data-state="active"]{border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);}`+
                 `.rmg-step-pill[data-state="done"]{border-color:var(--rmg-info-border,#93c5fd);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;}`+
@@ -7254,6 +7279,7 @@
         const data=listExistingRestrictions(segment);
         const wrap=node("details");
         wrap.open=expanded;
+        wrap.className="rmg-existing-list";
         wrap.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);"+
             "margin-top:10px;padding:9px;background:var(--rmg-surface,#f8fafc);";
         const heading=node("summary",tr("existing_list")+
@@ -8438,6 +8464,7 @@
             progressBar.dataset.guidedCalProgress = "true";
             const progLbl = node("span", tr("step_progress") + " " + (stepIdx + 1) + " " + tr("step_of") + " " + steps.length);
             progLbl.className = "rmg-progress-label";
+            progressBar.style?.setProperty?.("--rm-step-fill", Math.round((stepIdx + 1) / steps.length * 100) + "%");
             progressBar.append(progLbl);
             for (const [idx, stepId] of steps.entries()) {
                 const pill = node("button", (idx + 1) + ". " + tr("cal_wiz_step_" + stepId));
@@ -9277,6 +9304,10 @@
 
             const footer = node("div");
             footer.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;";
+            footer.className = "rmg-dialog-footer";
+            footer.dataset.rmgPad = "18";
+            // Same order as the restriction wizard: Close, Back, Next/Save.
+            footer.append(button(tr("close"), closeEditorDlg));
             navNextBtn = null;
             saveBtn = null;
             if (stepIdx > 0) {
@@ -9316,7 +9347,6 @@
                 saveBtn.dataset.guidedCalSaveBtn = "true";
                 footer.append(saveBtn);
             }
-            footer.append(button(tr("close"), closeEditorDlg));
             editorDlg.append(footer);
             updateCalPreview();
         };
@@ -10735,7 +10765,10 @@
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
-        root.append(node("p",tr("country")+": "+(context.country?.name || tr("unknown"))+" · "+tr("observed")+": "+count));
+        const sideWhere=typeof context.segments?.[0]?.streetCity==="string"?context.segments[0].streetCity:"";
+        const sideCtx=node("p",(sideWhere?"📍 "+sideWhere+" · ":"")+tr("country")+": "+(context.country?.name || tr("unknown"))+" · "+tr("observed")+": "+count);
+        sideCtx.className="rmg-context-line";
+        root.append(sideCtx);
         const existingAlert=renderExistingAlert(context.segment);
         if(existingAlert)root.append(existingAlert);
         const launch=attachTooltip(button(tr(launchButtonLabelKey(context.segment)),openWizard,"primary"),"tip_launch");
@@ -11177,7 +11210,7 @@
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
         dialog.className="rmg-dialog";
-        dialog.style.cssText="width:min(500px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
+        dialog.style.cssText="width:min(580px,94vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
         syncGuidedTheme(dialog);
         dialog.addEventListener("close",hideFloatingTooltip);
         for(const eventType of ["keydown","keyup","keypress"]){
@@ -11307,6 +11340,13 @@
             permitIds:[],minPassengers:null,licensePlateRule:null
         });
         let radioGroupSeq=0;
+        function wizardContextLine(ctx){
+            const where=!ctx?.isMultiSegment&&typeof ctx?.segments?.[0]?.streetCity==="string"?ctx.segments[0].streetCity:"";
+            const line=node("p",(where?"📍 "+where+" · ":"")+tr("country")+": "+(ctx?.country?.name || tr("unknown")));
+            line.className="rmg-context-line";
+            line.dataset.guidedContextLine="true";
+            return line;
+        }
         const options = (keys,value,onChange,groupName="") => {
             const box=node("div");
             const radioName=ID+"-choice-"+(groupName||String(++radioGroupSeq));
@@ -11320,7 +11360,8 @@
                     label.dataset.restrictionType=k;
                     const kindVar={BLOCKED:"red",ALLOWED:"green",TOLL:"blue"}[k]||"blue";
                     label.dataset.rmgKind=kindVar;
-                    label.style.cssText="display:flex;align-items:center;gap:9px;margin:6px 0;padding:10px 12px;"+
+                    label.className="rmg-kind-card";
+                    label.style.cssText="display:flex;align-items:center;gap:10px;margin:6px 0;padding:10px 12px;"+
                         "border:2px solid "+(selected?"var(--rmg-kind-"+kindVar+"-border,"+colors.border+")":"transparent")+";border-radius:var(--rmg-panel-radius,8px);"+
                         "background:"+(selected?"var(--rmg-kind-"+kindVar+"-active,"+colors.active+")":"var(--rmg-kind-"+kindVar+"-bg,"+colors.background+")")+";"+
                         "color:var(--rmg-kind-"+kindVar+"-text,#1e293b);font-weight:600;cursor:pointer;";
@@ -11328,11 +11369,27 @@
                     input.style.margin="0";
                     input.style.flexShrink="0";
                 } else {
-                    label.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;";
-                    input.style.accentColor="#2563eb";
+                    // 4.0.5: compact pill choices (radio stays visible and keyboard-accessible).
+                    label.className="rmg-choice";
                     input.style.margin="0";
                 }
-                label.append(input,document.createTextNode(tr(k)));box.append(label);
+                if(colors){
+                    const text=node("span");
+                    text.className="rmg-kind-text";
+                    const title=node("span",tr(k));
+                    title.className="rmg-kind-title";
+                    const desc=node("span",tr("kind_desc_"+k));
+                    desc.className="rmg-kind-desc";
+                    text.append(title,desc);
+                    label.append(input,text);
+                }else{
+                    label.append(input,document.createTextNode(tr(k)));
+                }
+                box.append(label);
+            }
+            if(keys!==RESTRICTION_TYPES){
+                box.className="rmg-choice-group";
+                box.setAttribute("role","radiogroup");
             }
             return box;
         };
@@ -11886,7 +11943,7 @@
                 tr(actionMode==="EDIT"?"launch_existing":launchButtonLabelKey(current.segment));
             dialog.replaceChildren(
                 node("h2",headingText),
-                node("p",tr("country")+": "+(current.country?.name || tr("unknown")))
+                wizardContextLine(current)
             );
             // Visual progress bar (steps already visited are clickable to jump back directly)
             const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
@@ -11898,6 +11955,7 @@
             const progLbl=node("span",tr("step_progress")+" "+(curSeqIdx+1)+" "+tr("step_of")+" "+seq.length);
             progLbl.className="rmg-progress-label";
             progLbl.dataset.guidedProgressText="true";
+            progressBar.style?.setProperty?.("--rm-step-fill",Math.round((curSeqIdx+1)/seq.length*100)+"%");
             progressBar.append(progLbl);
             for(let idx=0;idx<seq.length;idx++){
                 const sId=seq[idx];
@@ -11986,7 +12044,10 @@
                     if(targetIndex===null){
                         const existingAlert=renderExistingAlert(current.segment);
                         if(existingAlert)dialog.append(existingAlert);
-                        dialog.append(renderExistingRestrictionList(current.segment,true));
+                        // 4.0.5: no empty "existing restrictions · 0" box in step 1 (unknown data is still shown).
+                        const existingData=listExistingRestrictions(current.segment);
+                        if(!existingData.available||existingData.entries.length)
+                            dialog.append(renderExistingRestrictionList(current.segment,true));
                     }
                     dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
                     const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
@@ -12729,6 +12790,7 @@
                 dialog.append(step6ApplyBox);
             }
             const footer=node("div");footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
+            footer.className="rmg-dialog-footer";
             footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
             if(step>0)footer.append(button(tr("back"),()=>{
                 const previous=previousWizardStep(step,draft.restrictionType,draft.vehicleTypes);

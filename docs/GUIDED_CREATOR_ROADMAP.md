@@ -1172,7 +1172,19 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Fix:** `syncKindToSheet` re-rendered while the syncing flag was still set, leaving *Save to Sheet now* disabled until the next render; the flag is now cleared in `finally` before `renderPanel()` (regression check in tests).
 - **Tests:** calendar round trip on the fake `SpreadsheetApp` (two browsers, fresh pull identical, edit/delete propagation, Preset sheet untouched, presets untouched, mismatched id ignored, outdated 4.0.3 script, wrong token, backup excludes `rmcalsync`); headless Chromium checked the calendar note (off/on), the setup checkbox and the enabled *Save now* button.
 
-**Live acceptance: to be confirmed by the editor in WME (requires pasting the new Apps Script code and publishing a new deployment version).**
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.5-alpha.1` — General review and modernised wizard UI (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** general check of the script, simplify steps where possible, review the interface and buttons and make it more modern.
+
+- **Review method:** headless Chromium harness with a fake SDK (selected two-way segment, permits, optional existing restriction): every wizard step (red and green paths), sidebar sections, calendar wizard (Light/Dark) and an end-to-end create → controlled pending write → post-write verification run (single `updateSegment`, verification passed, manual Save message).
+- **Findings fixed (UI only):** step 1 needed scrolling (982 px of content in an 807 px window) because direction/scope/lane were long vertical radio lists, and the Next button was off-screen; restriction type cards had no explanation; progress chips wrapped on two lines; empty "existing restrictions · 0" box repeated in step 1; calendar wizard button order differed from the restriction wizard; no visible keyboard focus on buttons/chips; existing-restriction box used a larger font than the other sections; scrolling inside dialogs could chain to the map.
+- **Changes:** `options()` renders non-kind radios as `.rmg-choice` pills in a `role="radiogroup"` (`:has(input:checked)` / `:has(input:focus-visible)` states, radios still visible); kind cards get `kind_desc_*` (6 languages); `wizardContextLine` shows street/city + country; sticky `.rmg-dialog-footer` in both wizards; progress label with a CSS progress track (`--rm-step-fill`, defensive `style?.setProperty?.`); empty existing list hidden in step 1 (unknown still shown); focus rings, hover, dialog shadow, `overscroll-behavior: contain`; main wizard width 580 px.
+- **Unchanged:** drafts, step sequence, conflict gate, controlled write, presets/calendars/backup/Sheet sync formats.
+- **Tests:** new source checks for pills, descriptions, sticky footers, hidden empty list, context line, calendar button order; all suites green.
+
+**Live acceptance: to be confirmed by the editor in WME Standard and Beta (visual check in Light/Dark, WME Studio).**
 
 ## Acceptance criteria before real editing
 

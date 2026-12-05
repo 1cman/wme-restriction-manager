@@ -2,7 +2,21 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.4 (Alpha `4.0.4-alpha.1`)
+## [Unreleased] — 4.0.5 (Alpha `4.0.5-alpha.1`)
+### Changed
+- **More modern, compact restriction wizard** (general review requested by the editor):
+  - direction, lane scope and lane type are shown as button-style choices (accessible radio group) instead of long vertical lists, so step 1 fits on one screen;
+  - each restriction type card (No entry / Access allowed / Toll exemption) has a one-line description;
+  - the progress area shows *Step X of Y* with a progress bar, and the step chips stay on one row;
+  - *Close / Back / Next* stay visible at the bottom of the window while scrolling, in both the restriction and calendar wizards, now with the same order;
+  - the segment's street and city are shown under the title (wizard and sidebar);
+  - the empty *Existing restrictions · 0* box is no longer shown in step 1 (unknown data is still shown);
+  - keyboard focus rings, hover feedback and a soft shadow on all dialogs; the wizard window is a little wider (580 px).
+- Scrolling inside a dialog no longer chains to the WME map behind it (`overscroll-behavior: contain`).
+### Compatibility & Safety
+- Presentation only: no change to drafts, conflict checks, SDK writes, presets, calendars, backup or Sheet sync. Manual WME Save only. Stable `4.0.2` unchanged.
+
+## 4.0.4 (Alpha `4.0.4-alpha.1`, confirmed live 2026-12-05, not released separately)
 ### Added
 - **Optional automatic backup of advanced calendars on the personal Google Sheet:** in *Set up Google Sheet* a second checkbox saves advanced calendars to a separate **"Calendari"** sheet of the expirations Google Sheet (columns `id`, `name`, `updatedAt`, `deleted`, `calendarJson`), with the same behaviour as presets: automatic upload a moment after every change, download of calendars changed in other linked browsers at WME start, newest change wins, Sheet copy wins on first activation, deletions as tombstones, invalid rows ignored, calendars larger than one cell kept local and reported. Status, data-loss note and *Save to Sheet now* button in the Advanced calendars section. Presets and calendars are switched on independently.
 - Updated Apps Script code (new `calendars_sync` action, `Calendari` sheet); a script deployed with 4.0.3 is detected as outdated and the editor is asked to paste the new code and publish a new deployment version (same URL).

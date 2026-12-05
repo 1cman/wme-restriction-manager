@@ -7719,7 +7719,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.4-alpha.1');
+  assert.equal(a.VERSION,'4.0.5-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8173,6 +8173,19 @@ assert.equal(a.labels.launch_existing.length,6);
    const fn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
    const fin=fn.slice(fn.indexOf('} finally {'));
    assert.ok(fin.indexOf('ui.syncing = false')>=0&&fin.indexOf('ui.syncing = false')<fin.indexOf('renderPanel()'),'The sync flag is cleared before re-rendering, so "Save now" is enabled again');
+  }
+  // 4.0.5: modernised wizard layout (presentation only, no change to drafts or SDK writes).
+  for(const k of ['kind_desc_BLOCKED','kind_desc_ALLOWED','kind_desc_TOLL']){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+k);
+  }
+  assert.ok(src.includes('label.className="rmg-choice"')&&src.includes('box.className="rmg-choice-group"')&&src.includes('box.setAttribute("role","radiogroup")'),'Direction/scope/lane radios are rendered as an accessible pill group');
+  assert.ok(src.includes('tr("kind_desc_"+k)'),'Restriction type cards show a description');
+  assert.ok((src.match(/className *= *"rmg-dialog-footer"|className="rmg-dialog-footer"/g)||[]).length>=2&&src.includes('.rmg-dialog-footer{position:sticky;'),'Wizard and calendar wizard keep their action buttons visible (sticky footer)');
+  assert.ok(src.includes('if(!existingData.available||existingData.entries.length)'),'Step 1 hides the empty existing-restrictions box but keeps unknown data visible');
+  assert.ok(src.includes('dataset.guidedContextLine="true"')&&src.includes('overscroll-behavior:contain'),'Wizard shows street/city context and contains scroll chaining');
+  {
+   const calFooter=src.slice(src.indexOf('footer.dataset.rmgPad = "18";'),src.indexOf('editorDlg.append(footer);'));
+   assert.ok(calFooter.indexOf('tr("close")')>=0&&calFooter.indexOf('tr("close")')<calFooter.indexOf('tr("back")'),'Calendar wizard buttons follow the restriction wizard order: Close, Back, Next/Save');
   }
   // 4.0.4: advanced calendars on the "Calendari" sheet (same engine, separate opt-in flag and metadata).
   assert.equal(a.normalizeExpiryConfig({}).calendarSync,false);
