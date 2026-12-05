@@ -142,7 +142,7 @@ Limite **SAFE20**: al massimo **20 fasce** e **20 restrizioni** per operazione. 
 
 ### 3.6 Riepilogo e applicazione
 
-Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**, chiuso all'apertura (clicca sul titolo per aprirlo):
+Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**, chiuso all'apertura (clicca sul titolo o sulla freccetta ▾ per aprirlo):
 
 - **Prima** — le restrizioni attuali del segmento;
 - **Dopo** — cosa resterà, con la nuova restrizione evidenziata;

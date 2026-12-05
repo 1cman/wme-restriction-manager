@@ -2,7 +2,11 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.6 (Alpha `4.0.6-alpha.1`)
+## [Unreleased] — 4.0.7 (Alpha `4.0.7-alpha.1`)
+### Changed
+- **Visible arrow on every expandable box:** WME hides the browser's disclosure triangle, so a collapsed box such as *Before/After summary* gave no hint that it could be opened. Every expandable box in the sidebar and in the dialogs (Before/After, existing restrictions, *Save this configuration as a local preset*…) now shows a ▾ arrow on the right, like the sidebar sections, which turns when the box is open; hovering the title highlights it. Presentation only.
+
+## 4.0.6 (Alpha `4.0.6-alpha.1`, confirmed live 2026-12-05, not released separately)
 ### Changed
 - **Data-loss notices only where needed:** without a linked Google Sheet all notices stay. With the Sheet linked, the Presets / Advanced calendars sections warn only if that kind is not saved to the Sheet (as before), and the JSON Backup notice now names only what is not saved there (presets or calendars) and disappears when both are saved.
 - **Leaner summary:** the time zone is shown only once (the "Default WME time zone" check in *Check before applying*; the fixed, sometimes inaccurate "Time zone · WME default" line under *After* was removed with its two labels), and the *Before/After summary* starts collapsed (one click to open; the colored summary card stays visible), so the summary fits on one screen.

@@ -169,7 +169,7 @@ Without engine conditions, all motorcycles are banned.
 
 ### 3.6 Summary and apply
 
-The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**, collapsed at first (click its title to open it):
+The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**, collapsed at first (click its title or the ▾ arrow to open it):
 
 - **Before** — the segment's current restrictions;
 - **After** — what will remain, with the new restriction highlighted;

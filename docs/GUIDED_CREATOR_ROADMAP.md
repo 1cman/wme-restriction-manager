@@ -1195,6 +1195,16 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Sidebar refresh — not changed:** official SDK docs (www.waze.com) were unreachable from the session and no public typings package exists, so event names could not be verified (AGENTS: do not invent SDK names). The 1.2 s poll is already skipped when the tab is hidden, renders only when the snapshot key changes, and also re-attaches the native-panel button and detects native edits/undo, which selection events alone would not cover. Possible future step after verifying names live: event-triggered refresh plus a slower safety poll.
 - **Tests:** all combinations of `backupLocalWarningKey`, labels, removed time-zone line, collapsed Before/After (single and multi).
 
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.7-alpha.1` — Visible arrow on expandable boxes (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback (live screenshot):** with *Before/After summary* collapsed, users may not understand it can be opened; add a down arrow or similar.
+
+- **Cause:** WME's stylesheet hides the native `<summary>` marker; only the four sidebar accordions had a manual "▾" caret.
+- **Change (CSS only):** every non-accordion `<details>` inside the script root and `.rmg-dialog` gets a flex `summary` with `::after` "▾" pushed to the right, rotated 180° when `[open]`; the accordion carets rotate too; hover colour on summaries. Harness with WME-like `summary{list-style:none}` confirmed closed ▾ / open ▴ in the wizard summary, existing-restriction boxes and sidebar.
+- **Tests:** source checks for the chevron and its open state.
+
 **Live acceptance: to be confirmed by the editor in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing

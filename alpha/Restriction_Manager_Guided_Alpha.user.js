@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.6-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.6-alpha.1: tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.7-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.7-alpha.1: visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.6-alpha.1";
+    const VERSION = "4.0.7-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +62,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.6";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.7";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -725,12 +725,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: riepilogo più snello (fuso orario indicato una sola volta, anteprima Prima/Dopo chiusa e apribile con un clic) e avvisi di possibile perdita dei dati mostrati solo per ciò che non è salvato sul Foglio Google.",
-            "What's new: a leaner summary (time zone shown only once, Before/After preview collapsed and opened with one click) and data-loss notices shown only for what is not saved to Google Sheet.",
-            "Nouveautés : récapitulatif allégé (fuseau horaire indiqué une seule fois, aperçu Avant/Après replié et ouvert d’un clic) et avertissements de perte de données seulement pour ce qui n’est pas enregistré dans Google Sheet.",
-            "Novedades: resumen más ligero (zona horaria indicada una sola vez, vista Antes/Después plegada y abierta con un clic) y avisos de posible pérdida de datos solo para lo que no se guarda en Hoja de Google.",
-            "Neu: schlankere Zusammenfassung (Zeitzone nur einmal, Vorher/Nachher-Vorschau eingeklappt und per Klick zu öffnen) und Hinweise auf möglichen Datenverlust nur für das, was nicht in Google Sheet gespeichert wird.",
-            "Novidades: resumo mais simples (fuso horário indicado uma só vez, pré-visualização Antes/Depois fechada e aberta com um clique) e avisos de possível perda de dados apenas para o que não é guardado na Folha Google."
+            "Novità: tutti i riquadri apribili (come «Riepilogo Prima/Dopo» e le restrizioni già presenti) mostrano una freccetta ▾ che ruota quando il riquadro è aperto, così è chiaro che si possono espandere.",
+            "What's new: every expandable box (such as “Before/After summary” and the existing restrictions) now shows a ▾ arrow that turns when the box is open, so it is clear it can be expanded.",
+            "Nouveautés : tous les encadrés dépliables (comme « Résumé Avant/Après » et les restrictions existantes) affichent une flèche ▾ qui pivote à l’ouverture, pour montrer qu’ils peuvent être dépliés.",
+            "Novedades: todos los recuadros desplegables (como «Resumen Antes/Después» y las restricciones existentes) muestran una flecha ▾ que gira al abrirse, para que quede claro que se pueden expandir.",
+            "Neu: Alle aufklappbaren Bereiche (z. B. „Vorher/Nachher-Übersicht“ und vorhandene Einschränkungen) zeigen einen Pfeil ▾, der sich beim Öffnen dreht, damit klar ist, dass sie aufklappbar sind.",
+            "Novidades: todas as caixas expansíveis (como «Resumo Antes/Depois» e as restrições existentes) mostram uma seta ▾ que roda quando a caixa está aberta, para ficar claro que podem ser expandidas."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -7009,6 +7009,13 @@
                 `.rmg-btn{transition:filter .12s ease,border-color .12s ease,box-shadow .12s ease;}`+
                 `.rmg-btn-secondary:hover:not(:disabled){border-color:var(--rmg-accent,#1d4ed8)!important;}`+
                 `.rmg-btn:focus-visible,.rmg-step-pill:focus-visible,.rmg-accordion>summary:focus-visible,.rmg-existing-list>summary:focus-visible{outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `#${ID}-root details:not(.rmg-accordion)>summary,.rmg-dialog details:not(.rmg-accordion)>summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;}`+
+                `#${ID}-root details:not(.rmg-accordion)>summary::-webkit-details-marker,.rmg-dialog details:not(.rmg-accordion)>summary::-webkit-details-marker{display:none;}`+
+                // 4.0.7: WME hides the native disclosure triangle, so every expandable box gets the same visible chevron as the sidebar sections.
+                `#${ID}-root details:not(.rmg-accordion)>summary::after,.rmg-dialog details:not(.rmg-accordion)>summary::after{content:"▾";margin-left:auto;padding-left:8px;font-size:12px;color:var(--rmg-muted,#475569);transition:transform .15s ease;}`+
+                `#${ID}-root details[open]:not(.rmg-accordion)>summary::after,.rmg-dialog details[open]:not(.rmg-accordion)>summary::after,.rmg-accordion[open]>summary>span:last-child{transform:rotate(180deg);}`+
+                `.rmg-accordion>summary>span:last-child{display:inline-block;transition:transform .15s ease;}`+
+                `#${ID}-root details>summary:hover,.rmg-dialog details>summary:hover{color:var(--rmg-link,#1d4ed8)!important;}`+
                 `.rmg-existing-list{font-size:13px;}.rmg-existing-list>summary{font-size:13px;font-weight:700!important;}`+
                 `[data-rmg-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),[data-rmg-theme] select,[data-rmg-theme] textarea{background:var(--rmg-input-bg,#fff)!important;color:var(--rmg-input-text,#0f172a)!important;border-color:var(--rmg-border-strong,#9ca3af)!important;border-radius:var(--rmg-sm-radius,6px);}`+
                 `[data-rmg-theme="dark"] .rmg-accordion{background:var(--rmg-surface)!important;border-color:var(--rmg-border)!important;}`+

@@ -7719,7 +7719,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.6-alpha.1');
+  assert.equal(a.VERSION,'4.0.7-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8174,6 +8174,9 @@ assert.equal(a.labels.launch_existing.length,6);
    const fin=fn.slice(fn.indexOf('} finally {'));
    assert.ok(fin.indexOf('ui.syncing = false')>=0&&fin.indexOf('ui.syncing = false')<fin.indexOf('renderPanel()'),'The sync flag is cleared before re-rendering, so "Save now" is enabled again');
   }
+  // 4.0.7: WME hides the native disclosure triangle; every expandable box shows a rotating chevron.
+  assert.ok(src.includes('details:not(.rmg-accordion)>summary::after,.rmg-dialog details:not(.rmg-accordion)>summary::after{content:"▾";'),'Expandable boxes show a visible chevron');
+  assert.ok(src.includes('details[open]:not(.rmg-accordion)>summary::after')&&src.includes('.rmg-accordion[open]>summary>span:last-child{transform:rotate(180deg);}'),'Chevron turns when the box is open, sidebar sections included');
   // 4.0.6: data-loss notes only for what is not saved to the linked Sheet; leaner summary.
   {
    const k=src.slice(src.indexOf('function backupLocalWarningKey'),src.indexOf('function renderSheetSyncBox'));
