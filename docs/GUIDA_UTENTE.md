@@ -1,6 +1,6 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.2** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
+> Versione di riferimento: **4.0.3** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
@@ -49,10 +49,10 @@ La prima volta Tampermonkey chiede di autorizzare il dominio: scegli *Consenti s
 Ci sono due punti di accesso:
 
 - **Scheda «Restriction Manager»** nella barra laterale sinistra di WME. Contiene:
-  - lo stato della selezione (*«Seleziona uno o più segmenti sulla mappa (massimo 20).»*);
+  - lo stato della selezione (*«Seleziona uno o più segmenti sulla mappa (massimo 20).»*); con un segmento selezionato compare anche una riga con via, città e Paese (es. *«📍 Via Roma, Milano · Paese: Italia»*);
   - il pulsante **Crea restrizione guidata** (o **Modifica restrizione guidata** se il segmento ha già restrizioni);
   - l'elenco delle restrizioni già presenti, con i pulsanti di modifica;
-  - le sezioni richiudibili **Preset locali**, **Calendari avanzati**, **Backup JSON**, **Scadenze e Foglio Google**.
+  - le sezioni richiudibili **Preset locali**, **Calendari avanzati**, **Backup JSON**, **Scadenze e Foglio Google**: la freccetta **▾** accanto al titolo indica che si possono aprire e chiudere con un clic (ruota quando la sezione è aperta).
 - **Pannello del segmento** di WME: accanto al comando nativo *Aggiungi/Modifica restrizioni* compare il pulsante **Crea restrizione guidata** / **Modifica restrizione guidata**.
 
 Il pulsante **?** accanto ai titoli mostra un breve aiuto. Il pulsante nativo di WME resta sempre utilizzabile.
@@ -63,7 +63,10 @@ Il pulsante **?** accanto ai titoli mostra un breve aiuto. Il pulsante nativo di
 
 ## 3. Creare una restrizione guidata
 
-Seleziona **un segmento** (o più segmenti, vedi capitolo 5) e clicca **Crea restrizione guidata**. Si apre la procedura con la barra **«Passo X di Y»**: i passaggi già visitati sono cliccabili per tornare indietro direttamente; i pulsanti **Indietro / Avanti** spostano di un passo.
+Seleziona **un segmento** (o più segmenti, vedi capitolo 5) e clicca **Crea restrizione guidata**. Si apre la procedura:
+
+- in alto ci sono la riga con via, città e Paese del segmento e la barra di avanzamento **«Passo X di Y»**; i passaggi già visitati sono cliccabili per tornare indietro direttamente;
+- in basso i pulsanti **Chiudi / Indietro / Avanti** restano sempre visibili, anche quando il contenuto è lungo e scorre.
 
 I passaggi sono 5 o 6 a seconda del tipo di restrizione:
 
@@ -76,7 +79,7 @@ I passaggi sono 5 o 6 a seconda del tipo di restrizione:
 
 ### 3.1 Dove si applica
 
-Una sola schermata con tre scelte, già precompilate con i valori più comuni:
+Una sola schermata con tre domande: ogni risposta è un pulsante da cliccare (quello scelto si evidenzia) ed è già precompilata con il valore più comune. Se il segmento ha già restrizioni, qui compare anche il riquadro **«Restrizioni già presenti sul segmento»**; se non ne ha, il riquadro non viene mostrato.
 
 - **In quale direzione?** — *Da A verso B*, *Da B verso A* o *Entrambe le direzioni*. Su un senso unico è proposta solo la direzione esistente.
 - **A cosa si applica?** — *Intero Segmento*, *Corsia sinistra*, *Corsia centrale* o *Corsia destra* (rispetto al senso di marcia). Con *Intero Segmento* compare l'avviso che la restrizione può avere un grande impatto sul routing.
@@ -84,7 +87,7 @@ Una sola schermata con tre scelte, già precompilate con i valori più comuni:
 
 ### 3.2 Tipo di restrizione
 
-Tre schede colorate:
+Tre schede colorate, ognuna con una breve descrizione che spiega cosa fa:
 
 - 🔴 **Transito vietato (con eventuali eccezioni)** — vieta il passaggio.
 - 🟢 **Transito consentito (solo ai veicoli autorizzati)** — tutto è vietato tranne i veicoli che scegli.
@@ -142,7 +145,7 @@ Limite **SAFE20**: al massimo **20 fasce** e **20 restrizioni** per operazione. 
 
 ### 3.6 Riepilogo e applicazione
 
-Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**, chiuso all'apertura (clicca sul titolo o sulla freccetta ▾ per aprirlo):
+Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**, chiuso all'apertura (clicca sul titolo o sulla freccetta ▾ per aprirlo). Il fuso orario usato per date e orari è indicato una sola volta, nel riquadro **«Verifica prima di applicare»**.
 
 - **Prima** — le restrizioni attuali del segmento;
 - **Dopo** — cosa resterà, con la nuova restrizione evidenziata;
