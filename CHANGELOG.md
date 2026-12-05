@@ -2,7 +2,7 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.7 (Alpha `4.0.7-alpha.1`)
+## [Unreleased] — 4.0.7 (Alpha `4.0.7-alpha.1`, confirmed live 2026-12-05)
 ### Changed
 - **Visible arrow on every expandable box:** WME hides the browser's disclosure triangle, so a collapsed box such as *Before/After summary* gave no hint that it could be opened. Every expandable box in the sidebar and in the dialogs (Before/After, existing restrictions, *Save this configuration as a local preset*…) now shows a ▾ arrow on the right, like the sidebar sections, which turns when the box is open; hovering the title highlights it. Presentation only.
 

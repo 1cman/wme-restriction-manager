@@ -1205,7 +1205,7 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Change (CSS only):** every non-accordion `<details>` inside the script root and `.rmg-dialog` gets a flex `summary` with `::after` "▾" pushed to the right, rotated 180° when `[open]`; the accordion carets rotate too; hover colour on summaries. Harness with WME-like `summary{list-style:none}` confirmed closed ▾ / open ▴ in the wizard summary, existing-restriction boxes and sidebar.
 - **Tests:** source checks for the chevron and its open state.
 
-**Live acceptance: to be confirmed by the editor in WME Standard and Beta.**
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
 
 ## Acceptance criteria before real editing
 
