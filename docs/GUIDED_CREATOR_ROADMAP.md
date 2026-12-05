@@ -1207,6 +1207,10 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 **Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
 
+## Stable `4.0.3` (2026-12-05)
+
+Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alpha.1` (all Alphas 4.0.3–4.0.7 confirmed live). The build changes only identity (`ID`, tab label, `scriptName`), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the five Alphas). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.3` green. Notes: `docs/RELEASE_NOTES_4.0.3.md`. Users who already linked the Google Sheet must deploy a new version of the Apps Script code to enable the preset/calendar backup.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

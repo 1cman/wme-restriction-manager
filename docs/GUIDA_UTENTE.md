@@ -330,7 +330,7 @@ Aggiungi una o più ricorrenze con **+ Ricorrenza**:
 
 ⚠️ Anche i calendari sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. Finché non sono salvati sul Foglio Google la sezione lo ricorda con un avviso. Per proteggerli:
 - esporta regolarmente il **Backup JSON** (capitolo 8);
-- oppure, dalla versione 4.0.4, attiva il **salvataggio automatico dei calendari sul Foglio Google** (capitolo 9.4). Quando è attivo, la sezione mostra *«Salvataggio automatico dei calendari sul Foglio Google attivo»* con l'ora dell'ultimo salvataggio e il pulsante **Salva ora sul Foglio**.
+- oppure, dalla versione 4.0.3, attiva il **salvataggio automatico dei calendari sul Foglio Google** (capitolo 9.4). Quando è attivo, la sezione mostra *«Salvataggio automatico dei calendari sul Foglio Google attivo»* con l'ora dell'ultimo salvataggio e il pulsante **Salva ora sul Foglio**.
 
 ---
 
@@ -395,14 +395,14 @@ Da quel momento **Sincronizza ora** invia le scadenze confermate e scarica quell
 
 > Non condividere mai l'URL del tuo Foglio, la chiave di sicurezza, i numeri di targa o gli identificativi dei pass quando chiedi aiuto o segnali un problema.
 
-### 9.4 Salvataggio automatico di preset e calendari sul Foglio Google (facoltativo, dalla versione 4.0.3 / 4.0.4)
+### 9.4 Salvataggio automatico di preset e calendari sul Foglio Google (facoltativo, dalla versione 4.0.3)
 
-Lo stesso Foglio Google delle scadenze può conservare anche i **preset** (dalla 4.0.3), in un foglio separato chiamato **«Preset»**, e i **calendari avanzati** (dalla 4.0.4), in un foglio separato chiamato **«Calendari»**. Le due opzioni sono indipendenti.
+Lo stesso Foglio Google delle scadenze può conservare anche i **preset**, in un foglio separato chiamato **«Preset»**, e i **calendari avanzati**, in un foglio separato chiamato **«Calendari»**. Le due opzioni sono indipendenti.
 
 1. Apri **Configura Foglio Google** e spunta una o entrambe le caselle:
    - **Salva automaticamente anche i preset nel foglio «Preset» di questo Foglio Google**;
    - **Salva automaticamente anche i calendari avanzati nel foglio «Calendari» di questo Foglio Google**.
-2. **Se avevi già collegato il Foglio con una versione precedente** (per i calendari: anche se hai collegato il Foglio con la 4.0.3), aggiorna il codice Apps Script:
+2. **Se avevi già collegato il Foglio con una versione precedente** (con la 4.0.2 o precedenti, oppure con una versione Alpha che non gestiva ancora i calendari), aggiorna il codice Apps Script:
    - clicca **Copia codice Apps Script** e incollalo nell'editor di Apps Script al posto del codice precedente;
    - *Esegui deployment → Gestisci deployment → Modifica (matita) → Versione: Nuova versione → Esegui deployment*;
    - l'URL resta lo stesso: non serve cambiarlo nello script.

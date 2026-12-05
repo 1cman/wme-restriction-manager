@@ -67,6 +67,9 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
 
+### Rilascio `4.0.3` (5 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.7-alpha.1`)
+- Riunisce le Alpha 4.0.3–4.0.7, tutte confermate live: salvataggio automatico facoltativo di preset e calendari sul Foglio Google (fogli «Preset» e «Calendari»; chi ha già collegato il Foglio deve ripubblicare il codice Apps Script), avvisi di possibile perdita dei dati solo dove servono, procedura guidata modernizzata, riepilogo più snello con freccette sui riquadri apribili. Note: `docs/RELEASE_NOTES_4.0.3.md`. La stabile si genera dalla Alpha cambiando solo identità (ID, nome scheda, scriptName), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e testo `update_highlights`.
+
 ### Rilascio `4.0.2` (4 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.2-alpha.1`)
 - **Calendari avanzati con procedura guidata passo passo** (richiesta dell'editor): 6 passaggi con barra di avanzamento cliccabile — *Tipo* (ogni settimana / solo nei giorni festivi / date ricorrenti speciali, con valori predefiniti), *Nome e periodo*, *Giorni e orari* (o *Date speciali*), *Festività*, *Esclusioni*, *Riepilogo* in linguaggio naturale con anteprima SAFE20 e Salva. Controllo a ogni passaggio con motivo visibile; calendari esistenti aperti sul Riepilogo. La modalità «Solo nei giorni festivi» si sceglie al passo 1 (menu radio rimosso). Modello dati, backup, preset e scrittura SDK invariati; stabile `4.0.1` non toccata. Collaudo live: **confermato** dall'editor (4 dicembre 2026, *"funziona tutto"*).
 

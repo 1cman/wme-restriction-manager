@@ -366,7 +366,7 @@ Add one or more recurrences with **+ Recurrence**:
 
 ⚠️ Calendars too are stored **only in the browser you are using**: if you clear browsing data or change browser or PC, they can be lost. Until they are saved to Google Sheet, the section reminds you with a warning. To protect them:
 - export the **JSON Backup** regularly (chapter 8);
-- or, from version 4.0.4, turn on **automatic calendar saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic calendar backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
+- or, from version 4.0.3, turn on **automatic calendar saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic calendar backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
 
 ---
 
@@ -433,14 +433,14 @@ After that:
 
 > Never share your Sheet URL, security key, license plate values or permit identifiers when asking for help or reporting a problem.
 
-### 9.4 Automatic saving of presets and calendars to Google Sheet (optional, from version 4.0.3 / 4.0.4)
+### 9.4 Automatic saving of presets and calendars to Google Sheet (optional, from version 4.0.3)
 
-The same Google Sheet used for expirations can also keep your **presets** (from 4.0.3), in a separate sheet called **"Preset"**, and your **advanced calendars** (from 4.0.4), in a separate sheet called **"Calendari"**. The two options are independent.
+The same Google Sheet used for expirations can also keep your **presets**, in a separate sheet called **"Preset"**, and your **advanced calendars**, in a separate sheet called **"Calendari"**. The two options are independent.
 
 1. Open **Set up Google Sheet** and tick one or both boxes:
    - **Also save presets automatically to the "Preset" sheet of this Google Sheet**;
    - **Also save advanced calendars automatically to the "Calendari" sheet of this Google Sheet**.
-2. **If you linked the Sheet with an earlier version** (for calendars: also if you linked it with 4.0.3), update the Apps Script code:
+2. **If you linked the Sheet with an earlier version** (4.0.2 or earlier, or an Alpha that did not yet handle calendars), update the Apps Script code:
    - click **Copy Apps Script code** and paste it into the Apps Script editor over the old code;
    - *Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy*;
    - the URL stays the same: no need to change it in the script.
