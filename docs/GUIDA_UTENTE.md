@@ -142,7 +142,7 @@ Limite **SAFE20**: al massimo **20 fasce** e **20 restrizioni** per operazione. 
 
 ### 3.6 Riepilogo e applicazione
 
-Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**:
+Il riepilogo mostra una scheda colorata in linguaggio semplice (*Dove*, *Regola*, *Periodo*, giorni e orari) e il **Riepilogo Prima/Dopo**, chiuso all'apertura (clicca sul titolo per aprirlo):
 
 - **Prima** — le restrizioni attuali del segmento;
 - **Dopo** — cosa resterà, con la nuova restrizione evidenziata;
@@ -223,7 +223,7 @@ Sui sensi unici la direzione viene **invertita automaticamente** (A→B ↔ B→
 
 **Gestione:** *Rinomina* ed *Elimina*. A un preset si può **collegare un calendario avanzato** (capitolo 7): applicando il preset, le date e gli orari vengono presi dal calendario.
 
-⚠️ I preset sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. La sezione lo ricorda con un avviso. Per proteggerli:
+⚠️ I preset sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. Finché non sono salvati sul Foglio Google la sezione lo ricorda con un avviso. Per proteggerli:
 - esporta regolarmente il **Backup JSON** (capitolo 8);
 - oppure, dalla versione 4.0.3, attiva il **salvataggio automatico dei preset sul Foglio Google** (capitolo 9.4). Quando è attivo, la sezione mostra *«Salvataggio automatico dei preset sul Foglio Google attivo»* con l'ora dell'ultimo salvataggio e il pulsante **Salva ora sul Foglio**.
 
@@ -328,7 +328,7 @@ Aggiungi una o più ricorrenze con **+ Ricorrenza**:
 - **Elimina:** gli eventuali preset collegati vengono scollegati.
 - **Avvisi di scadenza:** i calendari scaduti o in scadenza compaiono nella sezione con l'etichetta *Scaduto* / *In scadenza* e nelle notifiche (capitolo 9).
 
-⚠️ Anche i calendari sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. La sezione lo ricorda con un avviso. Per proteggerli:
+⚠️ Anche i calendari sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. Finché non sono salvati sul Foglio Google la sezione lo ricorda con un avviso. Per proteggerli:
 - esporta regolarmente il **Backup JSON** (capitolo 8);
 - oppure, dalla versione 4.0.4, attiva il **salvataggio automatico dei calendari sul Foglio Google** (capitolo 9.4). Quando è attivo, la sezione mostra *«Salvataggio automatico dei calendari sul Foglio Google attivo»* con l'ora dell'ultimo salvataggio e il pulsante **Salva ora sul Foglio**.
 
@@ -336,7 +336,7 @@ Aggiungi una o più ricorrenze con **+ Ricorrenza**:
 
 ## 8. Backup JSON
 
-⚠️ Preset e calendari sono salvati **solo nel browser**: senza un backup possono andare persi se cancelli i dati di navigazione o cambi browser o PC. La sezione lo ricorda con un avviso. In alternativa o in aggiunta puoi attivare il salvataggio automatico sul Foglio Google (capitolo 9.4).
+⚠️ Preset e calendari sono salvati **solo nel browser**: senza un backup possono andare persi se cancelli i dati di navigazione o cambi browser o PC. La sezione lo ricorda con un avviso, che indica solo ciò che non è salvato sul Foglio Google e sparisce quando preset e calendari sono entrambi salvati lì. In alternativa o in aggiunta puoi attivare il salvataggio automatico sul Foglio Google (capitolo 9.4).
 
 Nella sezione **Backup JSON**:
 

@@ -1184,7 +1184,18 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Unchanged:** drafts, step sequence, conflict gate, controlled write, presets/calendars/backup/Sheet sync formats.
 - **Tests:** new source checks for pills, descriptions, sticky footers, hidden empty list, context line, calendar button order; all suites green.
 
-**Live acceptance: to be confirmed by the editor in WME Standard and Beta (visual check in Light/Dark, WME Studio).**
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.6-alpha.1` — Notices only where needed, leaner summary (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor decisions after the 4.0.5 review:** keep the data-loss notices without the Google Sheet, but show them only for sections not saved to the Sheet once it is linked; show the time zone only once; start the Before/After box collapsed; keep the "RM 4.0 RC" name in the Alpha; switch the sidebar refresh to SDK selection events only if it works better.
+
+- **Notices:** pure `backupLocalWarningKey(cfg)` → `backup_local_warning` (no Sheet or nothing synced), `backup_local_warning_calendars` / `backup_local_warning_presets` (one kind synced), `null` (both synced: no note). Preset/calendar section notes were already per kind (`renderSheetSyncBox`). 2 new labels × 6 languages.
+- **Summary:** removed the unconditional `calendar_draft_zone · calendar_zone_unset` line under *After* (it also showed "WME default" when a calendar set a time zone); the conditional `serializer_timezone_unset` check stays. Labels removed. Single and multi-segment Before/After `<details>` start closed; harness: summary 733 px (was 1263 px), one time-zone mention when expanded, end-to-end pending write still verified.
+- **Sidebar refresh — not changed:** official SDK docs (www.waze.com) were unreachable from the session and no public typings package exists, so event names could not be verified (AGENTS: do not invent SDK names). The 1.2 s poll is already skipped when the tab is hidden, renders only when the snapshot key changes, and also re-attaches the native-panel button and detects native edits/undo, which selection events alone would not cover. Possible future step after verifying names live: event-triggered refresh plus a slower safety poll.
+- **Tests:** all combinations of `backupLocalWarningKey`, labels, removed time-zone line, collapsed Before/After (single and multi).
+
+**Live acceptance: to be confirmed by the editor in WME Standard and Beta.**
 
 ## Acceptance criteria before real editing
 

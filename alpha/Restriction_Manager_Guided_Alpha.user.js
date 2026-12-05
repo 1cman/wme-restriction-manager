@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.5-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.5-alpha.1: modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.6-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.6-alpha.1: tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.5-alpha.1";
+    const VERSION = "4.0.6-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +62,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.5";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.6";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -392,8 +392,6 @@
         motor_internal_unavailable:["Modello interno WME non disponibile: impossibile conservare in sicurezza le condizioni motore moto.","Internal WME model unavailable: cannot safely preserve motorcycle engine conditions.","Modèle interne WME indisponible : impossible de conserver sûrement les conditions moteur moto.","Modelo interno WME no disponible: no se pueden conservar con seguridad las condiciones de motor de moto.","Internes WME-Modell nicht verfügbar: Motorrad-Motorbedingungen können nicht sicher erhalten werden.","Modelo interno WME indisponível: impossível preservar com segurança as condições de motor de moto."],
         motor_preserved_auto:["conservate automaticamente","preserved automatically","conservées automatiquement","conservadas automáticamente","automatisch erhalten","preservadas automaticamente"],
         motor_edit_preserve_note:["Questa restrizione contiene già condizioni motore moto: modificando direzione, corsia, date o orari verranno conservate automaticamente. Per cambiare le soglie cc/kW usa il pannello nativo WME.","This restriction already includes motorcycle engine conditions: editing direction, lane, dates or times will preserve them automatically. To change the cc/kW limits themselves, use the native WME panel.","Cette restriction contient déjà des conditions moteur moto : modifier le sens, la voie, les dates ou les horaires les conservera automatiquement. Pour changer les seuils cm³/kW, utilisez le panneau natif WME.","Esta restricción ya incluye condiciones de motor de moto: al cambiar dirección, carril, fechas u horarios se conservarán automáticamente. Para modificar los límites cc/kW usa el panel nativo de WME.","Diese Beschränkung enthält bereits Motorrad-Motorbedingungen: beim Ändern von Richtung, Spur, Daten oder Zeiten bleiben sie automatisch erhalten. Zum Ändern der cm³/kW-Grenzen das native WME-Panel nutzen.","Esta restrição já inclui condições de motor de moto: alterar sentido, via, datas ou horários preserva-as automaticamente. Para mudar os limites cc/kW usa o painel nativo do WME."],
-        calendar_draft_zone:["Fuso orario","Time zone","Fuseau horaire","Zona horaria","Zeitzone","Fuso horário"],
-        calendar_zone_unset:["Predefinito di WME","WME default","Par défaut WME","Predeterminada de WME","WME-Standard","Predefinido do WME"],
         budget_total:["Totale previsto restrizioni / fasce","Projected total restrictions / frames","Total prévu restrictions / plages","Total previsto restricciones / intervalos","Geplante Gesamtzahl Beschränkungen / Zeitfenster","Total previsto restrições / intervalos"],
         budget_unknown:["Stima non disponibile: dati delle restrizioni esistenti assenti o incompleti.","Estimate unavailable: existing restriction data missing or incomplete.","Estimation indisponible : données des restrictions incomplètes.","Estimación no disponible: faltan datos.","Schätzung nicht verfügbar: Bestandsdaten fehlen.","Estimativa indisponível: dados existentes incompletos."],
         toll_schedule_intro:["Le fasce orarie si applicano all'esenzione dei veicoli scelti. Gli altri restano soggetti al pedaggio.","Time ranges apply to the selected exempt vehicles. All other vehicles remain subject to toll.","Les plages horaires s’appliquent aux véhicules exemptés. Les autres restent soumis au péage.","Las franjas horarias se aplican a los vehículos exentos. Los demás siguen sujetos al peaje.","Die Zeitfenster gelten für die befreiten Fahrzeuge. Alle anderen bleiben mautpflichtig.","Os horários aplicam-se aos veículos isentos. Os restantes continuam sujeitos a portagem."],
@@ -534,6 +532,8 @@
         preset_sync_too_large:["{n} preset troppo grandi per il Foglio: conservali con il Backup JSON.","{n} presets are too large for the Sheet: keep them with the JSON Backup.","{n} préréglages trop volumineux pour la feuille : conservez-les avec la sauvegarde JSON.","{n} preajustes demasiado grandes para la hoja: consérvalos con la copia JSON.","{n} Voreinstellungen sind zu groß für das Blatt: sichere sie mit dem JSON-Backup.","{n} predefinições demasiado grandes para a folha: guarde-as com a cópia JSON."],
         preset_sync_invalid:["{n} preset non validi ignorati.","{n} invalid presets ignored.","{n} préréglages non valides ignorés.","{n} preajustes no válidos ignorados.","{n} ungültige Voreinstellungen ignoriert.","{n} predefinições inválidas ignoradas."],
         preset_local_warning:["I preset sono salvati solo in questo browser: se cancelli i dati di navigazione, cambi browser o PC, potrebbero andare persi. Esporta regolarmente il Backup JSON oppure attiva il salvataggio automatico sul Foglio Google (Scadenze e Foglio Google → Configura Foglio Google).","Presets are stored only in this browser: clearing browsing data or changing browser or PC can lose them. Export the JSON Backup regularly or turn on automatic saving to Google Sheet (Expirations & Google Sheet → Set up Google Sheet).","Les préréglages sont enregistrés uniquement dans ce navigateur : effacer les données de navigation ou changer de navigateur ou de PC peut les faire perdre. Exportez régulièrement la sauvegarde JSON ou activez l’enregistrement automatique dans Google Sheet (Échéances et Google Sheet → Configurer Google Sheet).","Los preajustes se guardan solo en este navegador: si borras los datos de navegación o cambias de navegador o PC, podrían perderse. Exporta regularmente la copia JSON o activa el guardado automático en Hoja de Google (Vencimientos y Hoja de Google → Configurar Hoja de Google).","Voreinstellungen werden nur in diesem Browser gespeichert: Beim Löschen der Browserdaten oder beim Wechsel von Browser oder PC können sie verloren gehen. Exportiere regelmäßig das JSON-Backup oder aktiviere das automatische Speichern in Google Tabellen (Ablaufdaten & Google Sheet → Google Sheet einrichten).","As predefinições são guardadas apenas neste navegador: se apagar os dados de navegação ou mudar de navegador ou PC, podem perder-se. Exporte regularmente a cópia JSON ou ative a gravação automática na Folha do Google (Validades e Folha Google → Configurar Folha Google)."],
+        backup_local_warning_presets:["I calendari sono salvati sul Foglio Google, ma i preset solo in questo browser: senza un backup potrebbero andare persi. Esporta regolarmente il JSON oppure attiva anche il salvataggio dei preset sul Foglio.","Calendars are saved to Google Sheet, but presets only in this browser: without a backup they can be lost. Export the JSON regularly or also turn on preset saving to the Sheet.","Les calendriers sont enregistrés dans Google Sheet, mais les préréglages uniquement dans ce navigateur : sans sauvegarde, ils peuvent être perdus. Exportez régulièrement le JSON ou activez aussi l’enregistrement des préréglages dans le Sheet.","Los calendarios se guardan en Hoja de Google, pero los preajustes solo en este navegador: sin una copia podrían perderse. Exporta regularmente el JSON o activa también el guardado de preajustes en la Hoja.","Kalender werden in Google Sheet gespeichert, Voreinstellungen aber nur in diesem Browser: Ohne Backup können sie verloren gehen. Exportiere regelmäßig das JSON oder aktiviere auch das Speichern der Voreinstellungen in der Tabelle.","Os calendários são guardados na Folha Google, mas as predefinições apenas neste navegador: sem uma cópia podem perder-se. Exporte regularmente o JSON ou ative também a gravação das predefinições na Folha."],
+        backup_local_warning_calendars:["I preset sono salvati sul Foglio Google, ma i calendari solo in questo browser: senza un backup potrebbero andare persi. Esporta regolarmente il JSON oppure attiva anche il salvataggio dei calendari sul Foglio.","Presets are saved to Google Sheet, but calendars only in this browser: without a backup they can be lost. Export the JSON regularly or also turn on calendar saving to the Sheet.","Les préréglages sont enregistrés dans Google Sheet, mais les calendriers uniquement dans ce navigateur : sans sauvegarde, ils peuvent être perdus. Exportez régulièrement le JSON ou activez aussi l’enregistrement des calendriers dans le Sheet.","Los preajustes se guardan en Hoja de Google, pero los calendarios solo en este navegador: sin una copia podrían perderse. Exporta regularmente el JSON o activa también el guardado de calendarios en la Hoja.","Voreinstellungen werden in Google Sheet gespeichert, Kalender aber nur in diesem Browser: Ohne Backup können sie verloren gehen. Exportiere regelmäßig das JSON oder aktiviere auch das Speichern der Kalender in der Tabelle.","As predefinições são guardadas na Folha Google, mas os calendários apenas neste navegador: sem uma cópia podem perder-se. Exporte regularmente o JSON ou ative também a gravação dos calendários na Folha."],
         backup_local_warning:["Preset e calendari sono salvati solo in questo browser: senza un backup potrebbero andare persi se cancelli i dati di navigazione o cambi browser o PC. Esporta regolarmente il JSON oppure attiva il salvataggio automatico di preset e calendari sul Foglio Google.","Presets and calendars are stored only in this browser: without a backup they can be lost if you clear browsing data or change browser or PC. Export the JSON regularly or turn on automatic saving of presets and calendars to Google Sheet.","Préréglages et calendriers sont enregistrés uniquement dans ce navigateur : sans sauvegarde, ils peuvent être perdus si vous effacez les données de navigation ou changez de navigateur ou de PC. Exportez régulièrement le JSON ou activez l’enregistrement automatique des préréglages et calendriers dans Google Sheet.","Preajustes y calendarios se guardan solo en este navegador: sin una copia podrían perderse si borras los datos de navegación o cambias de navegador o PC. Exporta regularmente el JSON o activa el guardado automático de preajustes y calendarios en Hoja de Google.","Voreinstellungen und Kalender werden nur in diesem Browser gespeichert: Ohne Backup können sie beim Löschen der Browserdaten oder beim Wechsel von Browser oder PC verloren gehen. Exportiere regelmäßig das JSON oder aktiviere das automatische Speichern von Voreinstellungen und Kalendern in Google Sheet.","Predefinições e calendários são guardados apenas neste navegador: sem uma cópia podem perder-se se apagar os dados de navegação ou mudar de navegador ou PC. Exporte regularmente o JSON ou ative a gravação automática de predefinições e calendários na Folha Google."],
         cal_section_title:["Calendari avanzati","Advanced calendars","Calendriers avancés","Calendarios avanzados","Erweiterte Kalender","Calendários avançados"],
         cal_select_placeholder:["-- Seleziona un calendario --","-- Select a calendar --","-- Sélectionnez un calendrier --","-- Selecciona un calendario --","-- Kalender auswählen --","-- Seleciona um calendário --"],
@@ -725,12 +725,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: procedura guidata più moderna e compatta: scelte a pulsante, descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Avanti/Indietro sempre visibili e via/città del segmento in alto.",
-            "What's new: a more modern, compact wizard: button-style choices, a description for each restriction type, a progress bar, Next/Back buttons always visible and the segment's street/city at the top.",
-            "Nouveautés : assistant plus moderne et compact : choix sous forme de boutons, description de chaque type de restriction, barre de progression, boutons Suivant/Retour toujours visibles et rue/ville du segment en haut.",
-            "Novedades: asistente más moderno y compacto: opciones en forma de botón, descripción de cada tipo de restricción, barra de progreso, botones Siguiente/Atrás siempre visibles y calle/ciudad del segmento arriba.",
-            "Neu: modernerer, kompakter Assistent: Auswahl als Schaltflächen, Beschreibung jedes Einschränkungstyps, Fortschrittsbalken, Weiter/Zurück immer sichtbar und Straße/Ort des Segments oben.",
-            "Novidades: assistente mais moderno e compacto: opções em forma de botão, descrição de cada tipo de restrição, barra de progresso, botões Seguinte/Voltar sempre visíveis e rua/cidade do segmento no topo."
+            "Novità: riepilogo più snello (fuso orario indicato una sola volta, anteprima Prima/Dopo chiusa e apribile con un clic) e avvisi di possibile perdita dei dati mostrati solo per ciò che non è salvato sul Foglio Google.",
+            "What's new: a leaner summary (time zone shown only once, Before/After preview collapsed and opened with one click) and data-loss notices shown only for what is not saved to Google Sheet.",
+            "Nouveautés : récapitulatif allégé (fuseau horaire indiqué une seule fois, aperçu Avant/Après replié et ouvert d’un clic) et avertissements de perte de données seulement pour ce qui n’est pas enregistré dans Google Sheet.",
+            "Novedades: resumen más ligero (zona horaria indicada una sola vez, vista Antes/Después plegada y abierta con un clic) y avisos de posible pérdida de datos solo para lo que no se guarda en Hoja de Google.",
+            "Neu: schlankere Zusammenfassung (Zeitzone nur einmal, Vorher/Nachher-Vorschau eingeklappt und per Klick zu öffnen) und Hinweise auf möglichen Datenverlust nur für das, was nicht in Google Sheet gespeichert wird.",
+            "Novidades: resumo mais simples (fuso horário indicado uma só vez, pré-visualização Antes/Depois fechada e aberta com um clique) e avisos de possível perda de dados apenas para o que não é guardado na Folha Google."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -7723,6 +7723,16 @@
         ui.timer = setTimeout(() => { ui.timer = null; syncKindToSheet(kind, true).catch(() => {}); }, 1500);
     }
     // Status box shown in the Presets / Advanced calendars sections: data-loss warning or active backup status.
+    // Which data-loss note the JSON Backup section shows (null = everything is saved to the linked Sheet).
+    function backupLocalWarningKey(cfg) {
+        const linked = Boolean(cfg?.sheetUrl);
+        const presets = linked && cfg.presetSync === true;
+        const calendars = linked && cfg.calendarSync === true;
+        if (presets && calendars) return null;
+        if (presets) return "backup_local_warning_calendars";
+        if (calendars) return "backup_local_warning_presets";
+        return "backup_local_warning";
+    }
     function renderSheetSyncBox(kind, storage) {
         const ui = sheetSyncUi[kind];
         const cfg = readExpiryConfig(storage);
@@ -9593,10 +9603,15 @@
         importBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         btns.append(exportBtn, importBtn);
-        const localNote = node("p", "⚠️ " + tr("backup_local_warning"));
-        localNote.dataset.guidedBackupLocalNote = "true";
-        localNote.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);font-size:12px;line-height:1.4;";
-        body.append(localNote, btns, fileInput);
+        // 4.0.6: with the Google Sheet linked, warn only about what is not saved there.
+        const backupWarnKey = backupLocalWarningKey(readExpiryConfig(storage));
+        if (backupWarnKey) {
+            const localNote = node("p", "⚠️ " + tr(backupWarnKey));
+            localNote.dataset.guidedBackupLocalNote = backupWarnKey;
+            localNote.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);font-size:12px;line-height:1.4;";
+            body.append(localNote);
+        }
+        body.append(btns, fileInput);
         if (backupStatusMessage) {
             const msg = node("p", backupStatusMessage);
             msg.setAttribute("role", "status");
@@ -11469,7 +11484,7 @@
             const savedCalendarFrames=activeSavedCalendarFrames();
             if(isMulti){
                 const details=node("details");
-                details.open=true;
+                details.open=false; // 4.0.6: collapsed by default, the summary card above already shows the essentials
                 details.dataset.guidedMultiBeforeAfter="true";
                 details.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;"+
                     "margin-top:12px;background:var(--rmg-surface,#f8fafc);";
@@ -11544,7 +11559,8 @@
             }
             const preview=previewDraftBeforeAfter(current.segment,schedule);
             const details=node("details");
-            details.open=true;
+            details.open=false; // 4.0.6: collapsed by default
+            details.dataset.guidedBeforeAfter="true";
             details.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;"+
                 "margin-top:12px;background:var(--rmg-surface,#f8fafc);";
             const heading=node("summary",tr("before_after_title"));
@@ -11678,7 +11694,7 @@
             }else{
                 for(const frame of preview.after.additions)additions.append(node("li",formatScheduleFrame(frame)));
             }
-            details.append(additions,node("p",tr("calendar_draft_zone")+" · "+tr("calendar_zone_unset")));
+            details.append(additions);
             if(draft.restrictionType==="TOLL")details.append(node("p",tr("toll_rule_native_note")));
             renderPlanStatus();
             details.append(planBox);

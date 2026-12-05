@@ -2,7 +2,15 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.5 (Alpha `4.0.5-alpha.1`)
+## [Unreleased] — 4.0.6 (Alpha `4.0.6-alpha.1`)
+### Changed
+- **Data-loss notices only where needed:** without a linked Google Sheet all notices stay. With the Sheet linked, the Presets / Advanced calendars sections warn only if that kind is not saved to the Sheet (as before), and the JSON Backup notice now names only what is not saved there (presets or calendars) and disappears when both are saved.
+- **Leaner summary:** the time zone is shown only once (the "Default WME time zone" check in *Check before applying*; the fixed, sometimes inaccurate "Time zone · WME default" line under *After* was removed with its two labels), and the *Before/After summary* starts collapsed (one click to open; the colored summary card stays visible), so the summary fits on one screen.
+### Not changed
+- The sidebar keeps polling every 1.2 s: the SDK event names could not be verified from official sources in this session, and the poll also re-attaches the button next to WME's native *Add/Edit restrictions* and picks up native edits/undo.
+- Presentation only: drafts, conflict checks, SDK writes and storage formats unchanged. Stable `4.0.2` unchanged.
+
+## 4.0.5 (Alpha `4.0.5-alpha.1`, confirmed live 2026-12-05, not released separately)
 ### Changed
 - **More modern, compact restriction wizard** (general review requested by the editor):
   - direction, lane scope and lane type are shown as button-style choices (accessible radio group) instead of long vertical lists, so step 1 fits on one screen;

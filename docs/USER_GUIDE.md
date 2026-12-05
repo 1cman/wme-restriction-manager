@@ -169,7 +169,7 @@ Without engine conditions, all motorcycles are banned.
 
 ### 3.6 Summary and apply
 
-The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**:
+The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**, collapsed at first (click its title to open it):
 
 - **Before** — the segment's current restrictions;
 - **After** — what will remain, with the new restriction highlighted;
@@ -255,7 +255,7 @@ How presets behave:
 - **Rename** and **Delete** manage your presets.
 - You can **link an advanced calendar** to a preset (chapter 7). When the preset is applied, dates and times come from the calendar.
 
-⚠️ Presets are stored **only in the current browser**: clearing browsing data or changing browser or PC can lose them. The section reminds you with a warning. To protect them:
+⚠️ Presets are stored **only in the current browser**: clearing browsing data or changing browser or PC can lose them. Until they are saved to Google Sheet, the section reminds you with a warning. To protect them:
 - export the **JSON Backup** regularly (chapter 8);
 - or, from version 4.0.3, turn on **automatic preset saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic preset backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
 
@@ -364,7 +364,7 @@ Add one or more recurrences with **+ Recurrence**:
 - **Delete:** any linked presets are unlinked.
 - **Expiry warnings:** expired or expiring calendars are marked *Expired* / *Expiring soon* in the section and appear in the notifications (chapter 9).
 
-⚠️ Calendars too are stored **only in the browser you are using**: if you clear browsing data or change browser or PC, they can be lost. The section reminds you with a warning. To protect them:
+⚠️ Calendars too are stored **only in the browser you are using**: if you clear browsing data or change browser or PC, they can be lost. Until they are saved to Google Sheet, the section reminds you with a warning. To protect them:
 - export the **JSON Backup** regularly (chapter 8);
 - or, from version 4.0.4, turn on **automatic calendar saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic calendar backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
 
@@ -372,7 +372,7 @@ Add one or more recurrences with **+ Recurrence**:
 
 ## 8. JSON backup
 
-⚠️ Presets and calendars are stored **only in the browser**: without a backup they can be lost if you clear browsing data or change browser or PC. The section reminds you with a warning. Instead or as well, you can turn on automatic saving to Google Sheet (chapter 9.4).
+⚠️ Presets and calendars are stored **only in the browser**: without a backup they can be lost if you clear browsing data or change browser or PC. The section reminds you with a warning that names only what is not saved to Google Sheet, and disappears when both presets and calendars are saved there. Instead or as well, you can turn on automatic saving to Google Sheet (chapter 9.4).
 
 In the **JSON Backup** section:
 

@@ -76,8 +76,11 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Alpha `4.0.4-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
 - **Salvataggio automatico facoltativo anche dei calendari avanzati** in un foglio separato «Calendari» dello stesso Foglio Google (seconda casella in *Configura Foglio Google*, indipendente da quella dei preset; nuova azione Apps Script `calendars_sync`, metadati `rmcalsync:meta`). Stesso comportamento dei preset; stato e avviso di perdita dati nella sezione Calendari avanzati. Corretto il pulsante «Salva ora sul Foglio» che restava disattivato dopo un salvataggio. Formato calendari/backup invariato. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
 
-### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.5-alpha.1`
-- **Controllo generale e interfaccia più moderna** (solo presentazione): scelte di direzione/ambito/corsia a pulsante (il passo 1 sta in una schermata), descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Chiudi/Indietro/Avanti sempre visibili e nello stesso ordine in entrambe le procedure, via e città del segmento in alto, niente riquadro vuoto «restrizioni presenti · 0» al passo 1, contorni di focus da tastiera, scorrimento che non trascina la mappa. Logica, scrittura SDK e formati invariati. Collaudo live: **da confermare**.
+### Alpha `4.0.5-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
+- **Controllo generale e interfaccia più moderna** (solo presentazione): scelte di direzione/ambito/corsia a pulsante (il passo 1 sta in una schermata), descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Chiudi/Indietro/Avanti sempre visibili e nello stesso ordine in entrambe le procedure, via e città del segmento in alto, niente riquadro vuoto «restrizioni presenti · 0» al passo 1, contorni di focus da tastiera, scorrimento che non trascina la mappa. Logica, scrittura SDK e formati invariati. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
+
+### Sviluppo in corso su `develop/v4-guided-restrictions`: Alpha `4.0.6-alpha.1`
+- **Avvisi solo dove servono:** senza Foglio Google restano tutti; con il Foglio collegato compaiono solo per le sezioni non salvate sul Foglio (il Backup JSON nomina solo preset o calendari non salvati e sparisce se entrambi lo sono). **Riepilogo più snello:** fuso orario indicato una sola volta, riquadro Prima/Dopo chiuso all'apertura. Nome «RM 4.0 RC» mantenuto nella Alpha. Aggiornamento del pannello: resta il controllo ogni 1,2 s (nomi eventi SDK non verificabili da fonti ufficiali; il controllo ricollega anche il pulsante accanto al comando nativo). Collaudo live: **da confermare**.
 
 ---
 

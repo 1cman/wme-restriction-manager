@@ -7719,7 +7719,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.5-alpha.1');
+  assert.equal(a.VERSION,'4.0.6-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8173,6 +8173,25 @@ assert.equal(a.labels.launch_existing.length,6);
    const fn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
    const fin=fn.slice(fn.indexOf('} finally {'));
    assert.ok(fin.indexOf('ui.syncing = false')>=0&&fin.indexOf('ui.syncing = false')<fin.indexOf('renderPanel()'),'The sync flag is cleared before re-rendering, so "Save now" is enabled again');
+  }
+  // 4.0.6: data-loss notes only for what is not saved to the linked Sheet; leaner summary.
+  {
+   const k=src.slice(src.indexOf('function backupLocalWarningKey'),src.indexOf('function renderSheetSyncBox'));
+   const sb={};new Function('sb',k+';sb.f=backupLocalWarningKey;')(sb);
+   const url='https://script.google.com/macros/s/x/exec';
+   assert.equal(sb.f({}),'backup_local_warning','No Sheet: full warning');
+   assert.equal(sb.f({sheetUrl:'',presetSync:true,calendarSync:true}),'backup_local_warning','Flags without a linked Sheet do not hide the warning');
+   assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:false}),'backup_local_warning');
+   assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:false}),'backup_local_warning_calendars');
+   assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:true}),'backup_local_warning_presets');
+   assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:true}),null,'Everything on the Sheet: no backup warning');
+   for(const key of ['backup_local_warning_presets','backup_local_warning_calendars'])
+    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===6&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+key);
+   assert.ok(src.includes('localNote.dataset.guidedBackupLocalNote = backupWarnKey;'));
+   assert.equal(a.labels.calendar_zone_unset,undefined,'The duplicated time-zone line was removed with its labels');
+   assert.ok(!src.includes('tr("calendar_draft_zone")'));
+   assert.ok(src.includes('details.open=false; // 4.0.6: collapsed by default\n')||src.includes('details.open=false; // 4.0.6: collapsed by default'),'Before/After starts collapsed');
+   assert.ok(!/details\.open=true;\s*details\.dataset\.guidedMultiBeforeAfter/.test(src),'Multi-segment Before/After starts collapsed too');
   }
   // 4.0.5: modernised wizard layout (presentation only, no change to drafts or SDK writes).
   for(const k of ['kind_desc_BLOCKED','kind_desc_ALLOWED','kind_desc_TOLL']){
