@@ -2,7 +2,16 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [Unreleased] — 4.0.3 (Alpha `4.0.3-alpha.1`)
+## [Unreleased] — 4.0.4 (Alpha `4.0.4-alpha.1`)
+### Added
+- **Optional automatic backup of advanced calendars on the personal Google Sheet:** in *Set up Google Sheet* a second checkbox saves advanced calendars to a separate **"Calendari"** sheet of the expirations Google Sheet (columns `id`, `name`, `updatedAt`, `deleted`, `calendarJson`), with the same behaviour as presets: automatic upload a moment after every change, download of calendars changed in other linked browsers at WME start, newest change wins, Sheet copy wins on first activation, deletions as tombstones, invalid rows ignored, calendars larger than one cell kept local and reported. Status, data-loss note and *Save to Sheet now* button in the Advanced calendars section. Presets and calendars are switched on independently.
+- Updated Apps Script code (new `calendars_sync` action, `Calendari` sheet); a script deployed with 4.0.3 is detected as outdated and the editor is asked to paste the new code and publish a new deployment version (same URL).
+### Fixed
+- *Save to Sheet now* stayed disabled after an automatic save until the next panel refresh (4.0.3); the sync flag is now cleared before re-rendering.
+### Compatibility & Safety
+- The `rmcal:` calendar format, presets and JSON backup are unchanged; calendar sync metadata lives in a separate key (`rmcalsync:meta`), not in backups. Opt-in, off by default. No WME write or Save involved. Stable `4.0.2` unchanged.
+
+## 4.0.3 (Alpha `4.0.3-alpha.1`, confirmed live 2026-12-05, not released separately)
 ### Added
 - **Optional automatic preset backup on the personal Google Sheet:** in *Set up Google Sheet* a new checkbox saves presets to a separate **"Preset"** sheet of the expirations Google Sheet (columns `name`, `updatedAt`, `deleted`, `presetJson`). Every local change (save, rename, delete, calendar link, backup import) is uploaded automatically a moment later; at WME start the presets changed in other linked browsers are downloaded. Newest change wins; on first activation in a browser the Sheet copy wins for same-name presets; deletions travel as tombstones; invalid or hand-edited rows are ignored, never written. Presets larger than one Sheet cell (45,000 characters) stay local and are reported. *Save to Sheet now* button in the Presets section.
 - Updated Apps Script code (still one Web App, same URL): the expiry sync is unchanged and the new `presets_sync` action manages the "Preset" sheet; an older deployed script is detected and the editor is asked to paste the new code and publish a new deployment version.

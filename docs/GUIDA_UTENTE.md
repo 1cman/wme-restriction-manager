@@ -328,11 +328,15 @@ Aggiungi una o più ricorrenze con **+ Ricorrenza**:
 - **Elimina:** gli eventuali preset collegati vengono scollegati.
 - **Avvisi di scadenza:** i calendari scaduti o in scadenza compaiono nella sezione con l'etichetta *Scaduto* / *In scadenza* e nelle notifiche (capitolo 9).
 
+⚠️ Anche i calendari sono salvati **solo nel browser in uso**: se cancelli i dati di navigazione, cambi browser o PC, possono andare persi. La sezione lo ricorda con un avviso. Per proteggerli:
+- esporta regolarmente il **Backup JSON** (capitolo 8);
+- oppure, dalla versione 4.0.4, attiva il **salvataggio automatico dei calendari sul Foglio Google** (capitolo 9.4). Quando è attivo, la sezione mostra *«Salvataggio automatico dei calendari sul Foglio Google attivo»* con l'ora dell'ultimo salvataggio e il pulsante **Salva ora sul Foglio**.
+
 ---
 
 ## 8. Backup JSON
 
-⚠️ Preset e calendari sono salvati **solo nel browser**: senza un backup possono andare persi se cancelli i dati di navigazione o cambi browser o PC. La sezione lo ricorda con un avviso.
+⚠️ Preset e calendari sono salvati **solo nel browser**: senza un backup possono andare persi se cancelli i dati di navigazione o cambi browser o PC. La sezione lo ricorda con un avviso. In alternativa o in aggiunta puoi attivare il salvataggio automatico sul Foglio Google (capitolo 9.4).
 
 Nella sezione **Backup JSON**:
 
@@ -391,27 +395,30 @@ Da quel momento **Sincronizza ora** invia le scadenze confermate e scarica quell
 
 > Non condividere mai l'URL del tuo Foglio, la chiave di sicurezza, i numeri di targa o gli identificativi dei pass quando chiedi aiuto o segnali un problema.
 
-### 9.4 Salvataggio automatico dei preset sul Foglio Google (facoltativo, dalla versione 4.0.3)
+### 9.4 Salvataggio automatico di preset e calendari sul Foglio Google (facoltativo, dalla versione 4.0.3 / 4.0.4)
 
-Lo stesso Foglio Google delle scadenze può conservare anche i **preset**, in un foglio separato chiamato **«Preset»**.
+Lo stesso Foglio Google delle scadenze può conservare anche i **preset** (dalla 4.0.3), in un foglio separato chiamato **«Preset»**, e i **calendari avanzati** (dalla 4.0.4), in un foglio separato chiamato **«Calendari»**. Le due opzioni sono indipendenti.
 
-1. Apri **Configura Foglio Google** e spunta **Salva automaticamente anche i preset nel foglio «Preset» di questo Foglio Google**.
-2. **Se avevi già collegato il Foglio prima della 4.0.3**, aggiorna il codice Apps Script:
+1. Apri **Configura Foglio Google** e spunta una o entrambe le caselle:
+   - **Salva automaticamente anche i preset nel foglio «Preset» di questo Foglio Google**;
+   - **Salva automaticamente anche i calendari avanzati nel foglio «Calendari» di questo Foglio Google**.
+2. **Se avevi già collegato il Foglio con una versione precedente** (per i calendari: anche se hai collegato il Foglio con la 4.0.3), aggiorna il codice Apps Script:
    - clicca **Copia codice Apps Script** e incollalo nell'editor di Apps Script al posto del codice precedente;
    - *Esegui deployment → Gestisci deployment → Modifica (matita) → Versione: Nuova versione → Esegui deployment*;
    - l'URL resta lo stesso: non serve cambiarlo nello script.
 3. Clicca **Verifica e salva**.
 
-Come funziona:
-- ogni preset creato, modificato, rinominato o eliminato viene salvato sul Foglio pochi secondi dopo;
-- all'apertura di WME lo script scarica dal Foglio i preset creati o modificati su altri browser collegati allo stesso Foglio;
-- se lo stesso preset è stato cambiato in due browser, vince la modifica più recente;
-- alla **prima attivazione** su un browser, se sul Foglio esiste già un preset con lo stesso nome, vale la copia del Foglio;
-- **Sincronizza ora** (sezione Scadenze) e **Salva ora sul Foglio** (sezione Preset) forzano un salvataggio immediato.
+Come funziona (uguale per preset e calendari):
+- ogni preset o calendario creato, modificato, rinominato o eliminato viene salvato sul Foglio pochi secondi dopo;
+- all'apertura di WME lo script scarica dal Foglio gli elementi creati o modificati su altri browser collegati allo stesso Foglio;
+- se lo stesso elemento è stato cambiato in due browser, vince la modifica più recente;
+- alla **prima attivazione** su un browser, se sul Foglio esiste già un preset con lo stesso nome (o un calendario con lo stesso identificativo), vale la copia del Foglio;
+- **Sincronizza ora** (sezione Scadenze) e **Salva ora sul Foglio** (sezioni Preset e Calendari avanzati) forzano un salvataggio immediato;
+- un preset o calendario troppo grande per una cella del Foglio resta solo nel browser e viene segnalato.
 
 Se il codice Apps Script è di una versione precedente, compare un messaggio che chiede di aggiornarlo: le scadenze continuano a funzionare.
 
-> Il foglio «Preset» contiene i dati completi dei preset, compresi eventuali pass e regole sulle targhe: non condividerlo. I calendari avanzati non vengono salvati sul Foglio: per loro usa il Backup JSON.
+> I fogli «Preset» e «Calendari» contengono i dati completi, compresi eventuali pass e regole sulle targhe: non condividerli. Il Backup JSON resta utile come copia di sicurezza da conservare a parte.
 
 ---
 

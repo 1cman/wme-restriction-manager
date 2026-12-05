@@ -364,11 +364,15 @@ Add one or more recurrences with **+ Recurrence**:
 - **Delete:** any linked presets are unlinked.
 - **Expiry warnings:** expired or expiring calendars are marked *Expired* / *Expiring soon* in the section and appear in the notifications (chapter 9).
 
+⚠️ Calendars too are stored **only in the browser you are using**: if you clear browsing data or change browser or PC, they can be lost. The section reminds you with a warning. To protect them:
+- export the **JSON Backup** regularly (chapter 8);
+- or, from version 4.0.4, turn on **automatic calendar saving to Google Sheet** (chapter 9.4). When it is on, the section shows *"Automatic calendar backup to Google Sheet is on"* with the time of the last save and a **Save to Sheet now** button.
+
 ---
 
 ## 8. JSON backup
 
-⚠️ Presets and calendars are stored **only in the browser**: without a backup they can be lost if you clear browsing data or change browser or PC. The section reminds you with a warning.
+⚠️ Presets and calendars are stored **only in the browser**: without a backup they can be lost if you clear browsing data or change browser or PC. The section reminds you with a warning. Instead or as well, you can turn on automatic saving to Google Sheet (chapter 9.4).
 
 In the **JSON Backup** section:
 
@@ -429,27 +433,30 @@ After that:
 
 > Never share your Sheet URL, security key, license plate values or permit identifiers when asking for help or reporting a problem.
 
-### 9.4 Automatic preset saving to Google Sheet (optional, from version 4.0.3)
+### 9.4 Automatic saving of presets and calendars to Google Sheet (optional, from version 4.0.3 / 4.0.4)
 
-The same Google Sheet used for expirations can also keep your **presets**, in a separate sheet called **"Preset"**.
+The same Google Sheet used for expirations can also keep your **presets** (from 4.0.3), in a separate sheet called **"Preset"**, and your **advanced calendars** (from 4.0.4), in a separate sheet called **"Calendari"**. The two options are independent.
 
-1. Open **Set up Google Sheet** and tick **Also save presets automatically to the "Preset" sheet of this Google Sheet**.
-2. **If you linked the Sheet before 4.0.3**, update the Apps Script code:
+1. Open **Set up Google Sheet** and tick one or both boxes:
+   - **Also save presets automatically to the "Preset" sheet of this Google Sheet**;
+   - **Also save advanced calendars automatically to the "Calendari" sheet of this Google Sheet**.
+2. **If you linked the Sheet with an earlier version** (for calendars: also if you linked it with 4.0.3), update the Apps Script code:
    - click **Copy Apps Script code** and paste it into the Apps Script editor over the old code;
    - *Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy*;
    - the URL stays the same: no need to change it in the script.
 3. Click **Test & save**.
 
-How it works:
-- every preset you create, edit, rename or delete is saved to the Sheet a few seconds later;
-- when WME opens, the script downloads presets created or changed in other browsers linked to the same Sheet;
-- if the same preset was changed in two browsers, the most recent change wins;
-- the **first time** you turn it on in a browser, if the Sheet already has a preset with the same name, the Sheet copy wins;
-- **Sync now** (Expirations section) and **Save to Sheet now** (Presets section) force an immediate save.
+How it works (same for presets and calendars):
+- every preset or calendar you create, edit, rename or delete is saved to the Sheet a few seconds later;
+- when WME opens, the script downloads items created or changed in other browsers linked to the same Sheet;
+- if the same item was changed in two browsers, the most recent change wins;
+- the **first time** you turn it on in a browser, if the Sheet already has a preset with the same name (or a calendar with the same ID), the Sheet copy wins;
+- **Sync now** (Expirations section) and **Save to Sheet now** (Presets and Advanced calendars sections) force an immediate save;
+- a preset or calendar too large for one Sheet cell stays only in the browser and is reported.
 
 If the Apps Script code is from an older version, a message asks you to update it; expirations keep working.
 
-> The "Preset" sheet holds the full preset data, including any permits and license plate rules: do not share it. Advanced calendars are not saved to the Sheet: use the JSON Backup for them.
+> The "Preset" and "Calendari" sheets hold the full data, including any permits and license plate rules: do not share them. The JSON Backup is still useful as a separate safety copy.
 
 ---
 

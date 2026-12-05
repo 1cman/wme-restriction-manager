@@ -1157,9 +1157,22 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 - **Apps Script template:** new `Preset` sheet (`name`, `updatedAt`, `deleted`, `presetJson`, plain-text format, formula-looking values prefixed with an apostrophe), `presets_sync` action with last-writer-wins merge; `ping`/`list` announce `presetsSupported`. Expiry handling unchanged.
 - **UI:** checkbox + hint (how to update an existing deployment, privacy note) in *Set up Google Sheet*; Presets section shows either the data-loss warning or the active status, last save time, result and *Save to Sheet now*; JSON Backup section shows a data-loss note. Auto-upload is triggered by a fingerprint change detected at render time (debounced 1.5 s), which also pulls once after WME loads. *Sync now* in the Expirations section also syncs presets. 11 new labels in 6 languages.
 - **Tests:** the generated Apps Script runs in `vm` against a fake `SpreadsheetApp`: two-browser round trip (upload, fresh pull byte-identical, edit and delete propagation, newest wins, re-creation beats tombstone), outdated-script detection, wrong token, invalid rows, cell-size limit, formula-looking names, backup unaffected; headless Chromium checked notes, setup checkbox and active status in Light/Dark.
-- **Not included:** advanced calendars are not synced to the Sheet (JSON backup only).
+- **Not included (added in 4.0.4):** advanced calendars were not synced to the Sheet in this version.
 
-**Live acceptance: to be confirmed by the editor in WME (requires updating the Apps Script deployment).**
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.4-alpha.1` — Optional automatic backup of advanced calendars on the Google Sheet (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** after confirming 4.0.3 live, also allow the advanced calendars to be backed up.
+
+- **Generic engine:** the 4.0.3 preset sync is refactored into a kind-based engine (`SHEET_SYNC_KINDS`: `presets` → `rtmgr:` + `rmpreset:sync`, `calendars` → `rmcal:` + `rmcalsync:meta`) with `collectSheetSyncRows`, `applyRemoteSheetRows`, `normalizeSheetSyncMeta`, `localSyncFingerprint`, `postSheetSyncRequest`; the 4.0.3 preset functions are kept as wrappers with the same row fields. Calendars are validated with `normalizeStoredCalendar` and the row `id` must match the stored id.
+- **Config:** `calendarSync` (only explicit `true`) and `calendarLastSyncAt`, independent from `presetSync`.
+- **Apps Script template:** generic `syncItems_` helpers; new `Calendari` sheet (`id`, `name`, `updatedAt`, `deleted`, `calendarJson`) and `calendars_sync` action; `ping`/`list` announce `calendarsSupported`. A 4.0.3 deployment answers without the flag and is reported as outdated. Preset and expiry handling unchanged.
+- **UI:** second checkbox in *Set up Google Sheet* (shared hint updated for both sheets); Advanced calendars section shows the data-loss warning or the active status with last save, result and *Save to Sheet now*; *Sync now* also syncs calendars when enabled. 6 new labels in 6 languages; update highlights for 4.0.4.
+- **Fix:** `syncKindToSheet` re-rendered while the syncing flag was still set, leaving *Save to Sheet now* disabled until the next render; the flag is now cleared in `finally` before `renderPanel()` (regression check in tests).
+- **Tests:** calendar round trip on the fake `SpreadsheetApp` (two browsers, fresh pull identical, edit/delete propagation, Preset sheet untouched, presets untouched, mismatched id ignored, outdated 4.0.3 script, wrong token, backup excludes `rmcalsync`); headless Chromium checked the calendar note (off/on), the setup checkbox and the enabled *Save now* button.
+
+**Live acceptance: to be confirmed by the editor in WME (requires pasting the new Apps Script code and publishing a new deployment version).**
 
 ## Acceptance criteria before real editing
 
