@@ -7719,7 +7719,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.2-alpha.1');
+  assert.equal(a.VERSION,'4.0.7-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8048,6 +8048,219 @@ assert.equal(a.labels.launch_existing.length,6);
    for(const txt of a.labels[k])assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum)\b/i.test(txt),'No technical jargon in '+k+': '+txt);
   }
   assert.ok(!/(cal_holiday_mode_label|cal_excluded_section_title)/.test(src),'Labels replaced by the wizard must be removed');
+ }
+ // 4.0.3: optional automatic preset backup on the personal Google Sheet ("Preset" sheet).
+ {
+  const vm=require('node:vm');
+  const mem=()=>{const m=new Map();return {get length(){return m.size;},key:i=>[...m.keys()][i]??null,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),_m:m};};
+  const rule=(from)=>({defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   timeFrames:[{startDate:null,endDate:null,fromTime:from,toTime:'12:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],vehicleRules:{}});
+  const preset=(from)=>({formatVersion:5,legacy:false,sourceDirection:'A_TO_B',sourceDirectionLabel:'A→B',motorcycleDataCaptured:false,restrictions:[rule(from)],motorcycleConditions:[[]],calendarId:null});
+  // Config: opt-in flag, default off, kept by normalization.
+  assert.equal(a.normalizeExpiryConfig({}).presetSync,false);
+  assert.equal(a.normalizeExpiryConfig({presetSync:true,presetLastSyncAt:'2027-01-01T00:00:00.000Z'}).presetSync,true);
+  assert.equal(a.normalizeExpiryConfig({presetSync:'yes'}).presetSync,false,'Only an explicit true enables preset sync');
+  assert.equal(a.PRESET_SYNC_META_KEY.startsWith(a.PRESET_STORAGE_PREFIX),false,'Sync metadata must never look like a preset');
+  assert.equal(a.presetContentHash('abc'),a.presetContentHash('abc'));
+  assert.notEqual(a.presetContentHash('abc'),a.presetContentHash('abd'));
+
+  // Emulated Apps Script Web App built from the template the editor copies (fake SpreadsheetApp).
+  const makeServer=(token)=>{
+   const sheets=new Map();
+   const mkSheet=()=>{const rows=[];return {rows,appendRow:r=>rows.push(r.map(String)),setFrozenRows:()=>{},getLastRow:()=>{let n=rows.length;while(n>0&&rows[n-1].every(v=>v===''))n--;return n;},
+    getRange:(r,c,nr,nc)=>({getValues:()=>{const out=[];for(let i=0;i<nr;i++){const row=rows[r-1+i]||[];out.push(Array.from({length:nc},(_,j)=>row[c-1+j]??''));}return out;},
+     clearContent:()=>{for(let i=0;i<nr;i++){const row=rows[r-1+i];if(row)for(let j=0;j<nc;j++)row[c-1+j]='';}},
+     setNumberFormat:()=>{},
+     setValues:vals=>{vals.forEach((v,i)=>{rows[r-1+i]=rows[r-1+i]||[];v.forEach((x,j)=>{rows[r-1+i][c-1+j]=typeof x==='string'&&x.startsWith("'")?x.slice(1):x;});});}})};};
+   const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:n=>sheets.get(n)||null,insertSheet:n=>{const sh=mkSheet();sheets.set(n,sh);return sh;}})},
+    ContentService:{createTextOutput:t=>({text:t,setMimeType(){return this;}}),MimeType:{JSON:'json'}}};
+   vm.createContext(ctx);
+   vm.runInContext(a.generateAppsScriptTemplate(token),ctx);
+   const gm=opts=>{const out=ctx.doPost({postData:{contents:opts.data}});opts.onload({status:200,responseText:out.text});};
+   return {gm,sheets,ctx};
+  };
+  const tpl=a.generateAppsScriptTemplate('tok');
+  assert.ok(tpl.includes('const PRESET_SHEET_NAME = "Preset";')&&tpl.includes('presets_sync')&&tpl.includes('RM_Scadenze'),'Template keeps expiries and adds the "Preset" sheet');
+  const srv=makeServer('tok');
+  const url='https://script.google.com/macros/s/AKfycbTEST/exec';
+  // Expiry sync with the new template still works and announces preset support.
+  const ping=await a.callExpirySheetApi(url,'ping',[],'tok',srv.gm);
+  assert.ok(ping.ok);
+  await assert.rejects(()=>a.callPresetSheetApi(url,[],'wrong',srv.gm),/exp_sheet_auth_error/);
+  await assert.rejects(()=>a.callPresetSheetApi('https://evil.com/x',[],'tok',srv.gm),/exp_invalid_sheet_url/);
+  // An Apps Script deployed with an older version answers without preset support => explicit "update the code" error.
+  await assert.rejects(()=>a.callPresetSheetApi(url,[],'tok',o=>o.onload({status:200,responseText:JSON.stringify({ok:true,entries:[]})})),/preset_sync_script_outdated/);
+
+  const sync=async(storage,now)=>{
+   const c=a.collectPresetSyncRows(storage,now);
+   const res=await a.callPresetSheetApi(url,c.rows,'tok',srv.gm);
+   const ap=a.applyRemotePresetRows(storage,res.presets,c.meta);
+   a.writePresetSyncMeta(storage,ap.meta);
+   return {c,ap};
+  };
+  // Browser A: two presets, first sync uploads both to the "Preset" sheet.
+  const A=mem();
+  a.writeLocalPreset(A,'ZTL Centro',preset('08:00'));
+  a.writeLocalPreset(A,'Mercato',preset('07:00'));
+  const r1=await sync(A,'2027-01-01T10:00:00.000Z');
+  assert.equal(r1.c.rows.length,2);
+  assert.ok(r1.c.rows.every(r=>r.updatedAt===''),'Never-synced presets carry no timestamp (the Sheet copy wins on first activation)');
+  const presetSheet=srv.sheets.get('Preset');
+  assert.ok(presetSheet,'A separate sheet named "Preset" is created');
+  assert.equal(JSON.stringify(presetSheet.rows[0]),JSON.stringify(['name','updatedAt','deleted','presetJson']));
+  assert.equal(presetSheet.getLastRow(),3);
+  assert.ok(srv.sheets.get('RM_Scadenze'),'Expiry sheet untouched/present');
+  // Browser B (fresh): pulls both presets, byte-identical, valid.
+  const B=mem();
+  const r2=await sync(B,'2027-01-02T10:00:00.000Z');
+  assert.equal(r2.ap.imported,2);
+  assert.equal(B.getItem('rtmgr:ZTL Centro'),A.getItem('rtmgr:ZTL Centro'),'Preset JSON restored unchanged (rtmgr: format kept)');
+  assert.deepEqual(a.listLocalPresets(B),['Mercato','ZTL Centro']);
+  // Nothing changed => nothing re-imported, timestamps stable.
+  const r3=await sync(B,'2027-01-02T11:00:00.000Z');
+  assert.equal(r3.ap.imported+r3.ap.removed,0);
+  // B edits a preset and deletes another; A receives both changes.
+  a.writeLocalPreset(B,'ZTL Centro',preset('09:00'));
+  a.deleteLocalPreset(B,'Mercato');
+  const r4=await sync(B,'2027-01-03T10:00:00.000Z');
+  assert.ok(r4.c.rows.find(r=>r.name==='Mercato'&&r.deleted&&r.updatedAt==='2027-01-03T10:00:00.000Z'),'Deletion travels as a tombstone');
+  assert.ok(r4.c.rows.find(r=>r.name==='ZTL Centro'&&!r.deleted&&r.updatedAt==='2027-01-03T10:00:00.000Z'));
+  const r5=await sync(A,'2027-01-04T10:00:00.000Z');
+  assert.equal(r5.ap.imported,1);
+  assert.equal(r5.ap.removed,1);
+  assert.equal(a.readLocalPreset(A,'Mercato'),null);
+  assert.equal(a.readLocalPreset(A,'ZTL Centro').restrictions[0].timeFrames[0].fromTime,'09:00');
+  // A newer local edit wins over the older Sheet copy.
+  a.writeLocalPreset(A,'ZTL Centro',preset('10:00'));
+  await sync(A,'2027-01-05T10:00:00.000Z');
+  await sync(B,'2027-01-06T10:00:00.000Z');
+  assert.equal(a.readLocalPreset(B,'ZTL Centro').restrictions[0].timeFrames[0].fromTime,'10:00');
+  // A preset created later in a synced browser gets a real timestamp and is not overwritten by older Sheet rows.
+  a.writeLocalPreset(B,'Mercato',preset('06:00'));
+  const r6=await sync(B,'2027-01-07T10:00:00.000Z');
+  assert.ok(r6.c.rows.find(r=>r.name==='Mercato'&&!r.deleted&&r.updatedAt==='2027-01-07T10:00:00.000Z'),'Re-created preset beats its old tombstone');
+  assert.equal(a.readLocalPreset(B,'Mercato').restrictions[0].timeFrames[0].fromTime,'06:00');
+  // Invalid rows on the Sheet (hand-edited) are ignored and never written locally.
+  const C=mem();
+  const bad=a.applyRemotePresetRows(C,[{name:'Rotto',updatedAt:'2027-02-01',deleted:false,presetJson:'{"restrictions":[]}'},{name:'*Clipboard*',updatedAt:'x',presetJson:'{}'}],a.normalizePresetSyncMeta({}));
+  assert.equal(bad.invalid,2);
+  assert.equal(C.getItem('rtmgr:Rotto'),null);
+  // Too-large presets stay local and are reported (single Sheet cell limit).
+  const D=mem();
+  const big=preset('08:00');big.sourceDirectionLabel='x'.repeat(a.PRESET_SHEET_CELL_LIMIT);
+  D.setItem('rtmgr:Enorme',JSON.stringify(big));
+  const cBig=a.collectPresetSyncRows(D,'2027-03-01T00:00:00.000Z');
+  assert.equal(cBig.tooLarge,1);
+  assert.equal(cBig.rows.length,0);
+  // Formula-looking names are stored as text on the Sheet.
+  const E=mem();
+  a.writeLocalPreset(E,'=SUM(A1)',preset('08:00'));
+  await sync(E,'2027-03-02T00:00:00.000Z');
+  assert.ok(presetSheet.rows.some(r=>r[0]==='=SUM(A1)'),'Name kept verbatim (apostrophe prefix only protects the cell)');
+  // The preset format and backup format are unchanged: sync metadata is not part of the backup.
+  const backup=a.buildBackupPayload(A);
+  assert.ok(!JSON.stringify(backup).includes('rmpreset:sync'));
+  // UI wiring and notes.
+  for(const k of ['preset_sync_label','preset_sync_hint','preset_sync_active','preset_sync_last','preset_sync_ok','preset_sync_now_btn','preset_sync_script_outdated','preset_sync_too_large','preset_sync_invalid','preset_local_warning','backup_local_warning']){
+   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+  }
+  assert.ok(/persi/.test(a.labels.preset_local_warning[0])&&/persi/.test(a.labels.backup_local_warning[0]),'Data-loss note present (IT)');
+  assert.ok(src.includes('"guidedPresetSyncNote"')&&src.includes('"guidedCalendarSyncNote"')&&src.includes('dataset.guidedBackupLocalNote')&&src.includes('dataset.guidedExpPresetSync')&&src.includes('dataset.guidedExpCalendarSync'),'Preset/calendar/backup notes and setup checkboxes rendered');
+  assert.ok(src.includes('body.append(renderSheetSyncBox("presets", storage));')&&src.includes('body.append(renderSheetSyncBox("calendars", storage));'),'Status box in both sections');
+  assert.ok(!/Editing\.save|\.save\(\)/.test(src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function renderSheetSyncBox'))),'Sheet sync never saves WME');
+
+  {
+   const fn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
+   const fin=fn.slice(fn.indexOf('} finally {'));
+   assert.ok(fin.indexOf('ui.syncing = false')>=0&&fin.indexOf('ui.syncing = false')<fin.indexOf('renderPanel()'),'The sync flag is cleared before re-rendering, so "Save now" is enabled again');
+  }
+  // 4.0.7: WME hides the native disclosure triangle; every expandable box shows a rotating chevron.
+  assert.ok(src.includes('details:not(.rmg-accordion)>summary::after,.rmg-dialog details:not(.rmg-accordion)>summary::after{content:"▾";'),'Expandable boxes show a visible chevron');
+  assert.ok(src.includes('details[open]:not(.rmg-accordion)>summary::after')&&src.includes('.rmg-accordion[open]>summary>span:last-child{transform:rotate(180deg);}'),'Chevron turns when the box is open, sidebar sections included');
+  // 4.0.6: data-loss notes only for what is not saved to the linked Sheet; leaner summary.
+  {
+   const k=src.slice(src.indexOf('function backupLocalWarningKey'),src.indexOf('function renderSheetSyncBox'));
+   const sb={};new Function('sb',k+';sb.f=backupLocalWarningKey;')(sb);
+   const url='https://script.google.com/macros/s/x/exec';
+   assert.equal(sb.f({}),'backup_local_warning','No Sheet: full warning');
+   assert.equal(sb.f({sheetUrl:'',presetSync:true,calendarSync:true}),'backup_local_warning','Flags without a linked Sheet do not hide the warning');
+   assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:false}),'backup_local_warning');
+   assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:false}),'backup_local_warning_calendars');
+   assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:true}),'backup_local_warning_presets');
+   assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:true}),null,'Everything on the Sheet: no backup warning');
+   for(const key of ['backup_local_warning_presets','backup_local_warning_calendars'])
+    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===6&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+key);
+   assert.ok(src.includes('localNote.dataset.guidedBackupLocalNote = backupWarnKey;'));
+   assert.equal(a.labels.calendar_zone_unset,undefined,'The duplicated time-zone line was removed with its labels');
+   assert.ok(!src.includes('tr("calendar_draft_zone")'));
+   assert.ok(src.includes('details.open=false; // 4.0.6: collapsed by default\n')||src.includes('details.open=false; // 4.0.6: collapsed by default'),'Before/After starts collapsed');
+   assert.ok(!/details\.open=true;\s*details\.dataset\.guidedMultiBeforeAfter/.test(src),'Multi-segment Before/After starts collapsed too');
+  }
+  // 4.0.5: modernised wizard layout (presentation only, no change to drafts or SDK writes).
+  for(const k of ['kind_desc_BLOCKED','kind_desc_ALLOWED','kind_desc_TOLL']){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+k);
+  }
+  assert.ok(src.includes('label.className="rmg-choice"')&&src.includes('box.className="rmg-choice-group"')&&src.includes('box.setAttribute("role","radiogroup")'),'Direction/scope/lane radios are rendered as an accessible pill group');
+  assert.ok(src.includes('tr("kind_desc_"+k)'),'Restriction type cards show a description');
+  assert.ok((src.match(/className *= *"rmg-dialog-footer"|className="rmg-dialog-footer"/g)||[]).length>=2&&src.includes('.rmg-dialog-footer{position:sticky;'),'Wizard and calendar wizard keep their action buttons visible (sticky footer)');
+  assert.ok(src.includes('if(!existingData.available||existingData.entries.length)'),'Step 1 hides the empty existing-restrictions box but keeps unknown data visible');
+  assert.ok(src.includes('dataset.guidedContextLine="true"')&&src.includes('overscroll-behavior:contain'),'Wizard shows street/city context and contains scroll chaining');
+  {
+   const calFooter=src.slice(src.indexOf('footer.dataset.rmgPad = "18";'),src.indexOf('editorDlg.append(footer);'));
+   assert.ok(calFooter.indexOf('tr("close")')>=0&&calFooter.indexOf('tr("close")')<calFooter.indexOf('tr("back")'),'Calendar wizard buttons follow the restriction wizard order: Close, Back, Next/Save');
+  }
+  // 4.0.4: advanced calendars on the "Calendari" sheet (same engine, separate opt-in flag and metadata).
+  assert.equal(a.normalizeExpiryConfig({}).calendarSync,false);
+  assert.equal(a.normalizeExpiryConfig({calendarSync:true}).calendarSync,true);
+  assert.ok(!a.CALENDAR_SYNC_META_KEY.startsWith(a.CAL_STORAGE_PREFIX),'Calendar sync metadata must never look like a calendar');
+  assert.notEqual(a.CALENDAR_SYNC_META_KEY,a.PRESET_SYNC_META_KEY);
+  assert.ok(tpl.includes('const CALENDAR_SHEET_NAME = "Calendari";')&&tpl.includes('calendars_sync'));
+  await assert.rejects(()=>a.callCalendarSheetApi(url,[],'tok',o=>o.onload({status:200,responseText:JSON.stringify({ok:true,presetsSupported:true,presets:[]})})),/preset_sync_script_outdated/,'A 4.0.3 script (presets only) is detected as outdated for calendars');
+  await assert.rejects(()=>a.callCalendarSheetApi(url,[],'wrong',srv.gm),/exp_sheet_auth_error/);
+  const cal=(id,name,from)=>a.normalizeStoredCalendar({id,name,timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',repeatYearly:false,
+   slots:[{weekdays:['MONDAY','TUESDAY'],allDay:false,fromTime:from,toTime:'18:00'}],holidaySelectionEnabled:false});
+  const csync=async(storage,now)=>{
+   const c=a.collectCalendarSyncRows(storage,now);
+   const res=await a.callCalendarSheetApi(url,c.rows,'tok',srv.gm);
+   const ap=a.applyRemoteCalendarRows(storage,res.calendars,c.meta);
+   a.writeSheetSyncMeta(storage,ap.meta,'calendars');
+   return {c,ap};
+  };
+  const CA=mem();
+  a.writeLocalCalendar(CA,cal('cal-000001','ZTL Centro','08:00'));
+  a.writeLocalCalendar(CA,cal('cal-000002','Mercato','07:00'));
+  a.writeLocalPreset(CA,'Solo preset',preset('08:00'));
+  const k1=await csync(CA,'2027-01-01T10:00:00.000Z');
+  assert.equal(k1.c.rows.length,2,'Only calendars travel on the calendar sync');
+  assert.ok(k1.c.rows.every(r=>/^cal-/.test(r.id)&&r.name&&r.calendarJson));
+  const calSheet=srv.sheets.get('Calendari');
+  assert.ok(calSheet,'A separate sheet named "Calendari" is created');
+  assert.equal(JSON.stringify(calSheet.rows[0]),JSON.stringify(['id','name','updatedAt','deleted','calendarJson']));
+  assert.ok(calSheet.rows.some(r=>r[0]==='cal-000001'&&r[1]==='ZTL Centro'),'Readable calendar name column');
+  assert.ok(srv.sheets.get('Preset').rows.every(r=>r[0]!=='cal-000001'),'Preset sheet untouched by calendar sync');
+  const CB=mem();
+  const k2=await csync(CB,'2027-01-02T10:00:00.000Z');
+  assert.equal(k2.ap.imported,2);
+  assert.equal(CB.getItem('rmcal:cal-000001'),CA.getItem('rmcal:cal-000001'),'Calendar JSON restored unchanged (rmcal: format kept)');
+  assert.deepEqual(a.listLocalCalendars(CB).map(c=>c.name),['Mercato','ZTL Centro']);
+  a.writeLocalCalendar(CB,cal('cal-000001','ZTL Centro','09:00'));
+  a.deleteLocalCalendar(CB,'cal-000002');
+  await csync(CB,'2027-01-03T10:00:00.000Z');
+  const k3=await csync(CA,'2027-01-04T10:00:00.000Z');
+  assert.equal(k3.ap.imported,1);
+  assert.equal(k3.ap.removed,1);
+  assert.equal(a.readLocalCalendar(CA,'cal-000002'),null);
+  assert.equal(a.readLocalCalendar(CA,'cal-000001').slots[0].fromTime,'09:00');
+  assert.ok(a.readLocalPreset(CA,'Solo preset'),'Calendar sync never touches presets');
+  // A calendar row whose JSON id does not match its key (hand-edited) is ignored.
+  const badCal=a.applyRemoteCalendarRows(mem(),[{id:'cal-xxxxxx',name:'X',updatedAt:'2027-02-01',deleted:false,calendarJson:CA.getItem('rmcal:cal-000001')}],a.normalizeSheetSyncMeta({},'calendars'));
+  assert.equal(badCal.invalid,1);
+  for(const k of ['cal_sync_label','cal_sync_active','cal_sync_ok','cal_sync_too_large','cal_sync_invalid','cal_local_warning']){
+   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+  }
+  assert.ok(/persi/.test(a.labels.cal_local_warning[0])&&/calendari/.test(a.labels.backup_local_warning[0]));
+  const backup2=a.buildBackupPayload(CA);
+  assert.ok(!JSON.stringify(backup2).includes('rmcalsync'),'Calendar sync metadata is not part of the JSON backup');
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

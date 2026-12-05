@@ -67,8 +67,27 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
 
+### Rilascio `4.0.3` (5 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.7-alpha.1`)
+- Riunisce le Alpha 4.0.3–4.0.7, tutte confermate live: salvataggio automatico facoltativo di preset e calendari sul Foglio Google (fogli «Preset» e «Calendari»; chi ha già collegato il Foglio deve ripubblicare il codice Apps Script), avvisi di possibile perdita dei dati solo dove servono, procedura guidata modernizzata, riepilogo più snello con freccette sui riquadri apribili. Note: `docs/RELEASE_NOTES_4.0.3.md`. La stabile si genera dalla Alpha cambiando solo identità (ID, nome scheda, scriptName), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e testo `update_highlights`.
+
 ### Rilascio `4.0.2` (4 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.2-alpha.1`)
 - **Calendari avanzati con procedura guidata passo passo** (richiesta dell'editor): 6 passaggi con barra di avanzamento cliccabile — *Tipo* (ogni settimana / solo nei giorni festivi / date ricorrenti speciali, con valori predefiniti), *Nome e periodo*, *Giorni e orari* (o *Date speciali*), *Festività*, *Esclusioni*, *Riepilogo* in linguaggio naturale con anteprima SAFE20 e Salva. Controllo a ogni passaggio con motivo visibile; calendari esistenti aperti sul Riepilogo. La modalità «Solo nei giorni festivi» si sceglie al passo 1 (menu radio rimosso). Modello dati, backup, preset e scrittura SDK invariati; stabile `4.0.1` non toccata. Collaudo live: **confermato** dall'editor (4 dicembre 2026, *"funziona tutto"*).
+
+### Alpha `4.0.3-alpha.1` (su `develop/v4-guided-restrictions`, non rilasciata separatamente)
+- **Salvataggio automatico facoltativo dei preset sul Foglio Google** delle scadenze, in un foglio separato «Preset» (casella in *Configura Foglio Google*; codice Apps Script aggiornato, stesso URL con nuova versione del deployment). Ultima modifica vince, eliminazioni propagate, prima attivazione: vale la copia del Foglio. Avvisi di possibile perdita dei dati nel browser nelle sezioni Preset e Backup JSON. Formato preset/backup invariato. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
+
+### Alpha `4.0.4-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
+- **Salvataggio automatico facoltativo anche dei calendari avanzati** in un foglio separato «Calendari» dello stesso Foglio Google (seconda casella in *Configura Foglio Google*, indipendente da quella dei preset; nuova azione Apps Script `calendars_sync`, metadati `rmcalsync:meta`). Stesso comportamento dei preset; stato e avviso di perdita dati nella sezione Calendari avanzati. Corretto il pulsante «Salva ora sul Foglio» che restava disattivato dopo un salvataggio. Formato calendari/backup invariato. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
+
+### Alpha `4.0.5-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
+- **Controllo generale e interfaccia più moderna** (solo presentazione): scelte di direzione/ambito/corsia a pulsante (il passo 1 sta in una schermata), descrizione di ogni tipo di restrizione, barra di avanzamento, pulsanti Chiudi/Indietro/Avanti sempre visibili e nello stesso ordine in entrambe le procedure, via e città del segmento in alto, niente riquadro vuoto «restrizioni presenti · 0» al passo 1, contorni di focus da tastiera, scorrimento che non trascina la mappa. Logica, scrittura SDK e formati invariati. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*).
+
+### Alpha `4.0.6-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
+- **Avvisi solo dove servono:** senza Foglio Google restano tutti; con il Foglio collegato compaiono solo per le sezioni non salvate sul Foglio (il Backup JSON nomina solo preset o calendari non salvati e sparisce se entrambi lo sono). **Riepilogo più snello:** fuso orario indicato una sola volta, riquadro Prima/Dopo chiuso all'apertura. Nome «RM 4.0 RC» mantenuto nella Alpha. Aggiornamento del pannello: resta il controllo ogni 1,2 s (nomi eventi SDK non verificabili da fonti ufficiali; il controllo ricollega anche il pulsante accanto al comando nativo). Collaudo live: **confermato** dall'editor (5 dicembre 2026).
+
+### Ultima Alpha su `develop/v4-guided-restrictions`: `4.0.7-alpha.1`
+- **Freccetta ▾ su tutti i riquadri apribili** (richiesta dell'editor: con «Riepilogo Prima/Dopo» chiuso non era chiaro che si potesse aprire, perché WME nasconde la freccetta nativa). La freccetta ruota quando il riquadro è aperto, anche nelle sezioni del pannello. Solo CSS. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*). Le Alpha 4.0.3–4.0.7 sono tutte confermate live e pronte per un eventuale rilascio stabile.
+
 ---
 
 ## 5. Regole e preferenze importanti da ricordare

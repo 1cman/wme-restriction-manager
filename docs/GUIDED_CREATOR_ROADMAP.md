@@ -1148,6 +1148,69 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4.0.2` (same code as Alpha `4.0.2-alpha.1`, stable identity), `docs/RELEASE_NOTES_4.0.2.md`, README/CHANGELOG/AGENTS/STATO updated; PR `develop/v4-guided-restrictions` → `main`, then GitHub Release `v4.0.2` via `draft-release.yml` and publication by the editor (triggers Tampermonkey auto-update and the one-time update notice).
 
+## `4.0.3-alpha.1` — Optional automatic preset backup on the Google Sheet (2026-12-04, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** besides the JSON backup, optionally save presets automatically to the Google Sheet already used for expirations, in a separate sheet named "Preset", and warn that browser-only data can be lost without saving or backup.
+
+- **Config:** `normalizeExpiryConfig` gains `presetSync` (only explicit `true`) and `presetLastSyncAt`; all config writes now spread the current config so the flag is never dropped.
+- **Pure helpers (exported, tested):** `presetContentHash` (FNV-1a), `normalizePresetSyncMeta` / `readPresetSyncMeta` / `writePresetSyncMeta` (key `rmpreset:sync`, outside the `rtmgr:` prefix and outside backups), `localPresetsFingerprint`, `collectPresetSyncRows` (valid presets only, timestamp = last local change; never-synced browser => empty timestamp so the Sheet wins on first activation; tombstones for deletions; > 45,000 chars => kept local and counted), `applyRemotePresetRows` (newest wins, validates with `normalizeStoredPreset`, invalid rows ignored), `callPresetSheetApi` (same `script.google.com` URL validation and personal token; rejects `preset_sync_script_outdated` when the deployed script lacks `presetsSupported`).
+- **Apps Script template:** new `Preset` sheet (`name`, `updatedAt`, `deleted`, `presetJson`, plain-text format, formula-looking values prefixed with an apostrophe), `presets_sync` action with last-writer-wins merge; `ping`/`list` announce `presetsSupported`. Expiry handling unchanged.
+- **UI:** checkbox + hint (how to update an existing deployment, privacy note) in *Set up Google Sheet*; Presets section shows either the data-loss warning or the active status, last save time, result and *Save to Sheet now*; JSON Backup section shows a data-loss note. Auto-upload is triggered by a fingerprint change detected at render time (debounced 1.5 s), which also pulls once after WME loads. *Sync now* in the Expirations section also syncs presets. 11 new labels in 6 languages.
+- **Tests:** the generated Apps Script runs in `vm` against a fake `SpreadsheetApp`: two-browser round trip (upload, fresh pull byte-identical, edit and delete propagation, newest wins, re-creation beats tombstone), outdated-script detection, wrong token, invalid rows, cell-size limit, formula-looking names, backup unaffected; headless Chromium checked notes, setup checkbox and active status in Light/Dark.
+- **Not included (added in 4.0.4):** advanced calendars were not synced to the Sheet in this version.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.4-alpha.1` — Optional automatic backup of advanced calendars on the Google Sheet (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** after confirming 4.0.3 live, also allow the advanced calendars to be backed up.
+
+- **Generic engine:** the 4.0.3 preset sync is refactored into a kind-based engine (`SHEET_SYNC_KINDS`: `presets` → `rtmgr:` + `rmpreset:sync`, `calendars` → `rmcal:` + `rmcalsync:meta`) with `collectSheetSyncRows`, `applyRemoteSheetRows`, `normalizeSheetSyncMeta`, `localSyncFingerprint`, `postSheetSyncRequest`; the 4.0.3 preset functions are kept as wrappers with the same row fields. Calendars are validated with `normalizeStoredCalendar` and the row `id` must match the stored id.
+- **Config:** `calendarSync` (only explicit `true`) and `calendarLastSyncAt`, independent from `presetSync`.
+- **Apps Script template:** generic `syncItems_` helpers; new `Calendari` sheet (`id`, `name`, `updatedAt`, `deleted`, `calendarJson`) and `calendars_sync` action; `ping`/`list` announce `calendarsSupported`. A 4.0.3 deployment answers without the flag and is reported as outdated. Preset and expiry handling unchanged.
+- **UI:** second checkbox in *Set up Google Sheet* (shared hint updated for both sheets); Advanced calendars section shows the data-loss warning or the active status with last save, result and *Save to Sheet now*; *Sync now* also syncs calendars when enabled. 6 new labels in 6 languages; update highlights for 4.0.4.
+- **Fix:** `syncKindToSheet` re-rendered while the syncing flag was still set, leaving *Save to Sheet now* disabled until the next render; the flag is now cleared in `finally` before `renderPanel()` (regression check in tests).
+- **Tests:** calendar round trip on the fake `SpreadsheetApp` (two browsers, fresh pull identical, edit/delete propagation, Preset sheet untouched, presets untouched, mismatched id ignored, outdated 4.0.3 script, wrong token, backup excludes `rmcalsync`); headless Chromium checked the calendar note (off/on), the setup checkbox and the enabled *Save now* button.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.5-alpha.1` — General review and modernised wizard UI (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor request:** general check of the script, simplify steps where possible, review the interface and buttons and make it more modern.
+
+- **Review method:** headless Chromium harness with a fake SDK (selected two-way segment, permits, optional existing restriction): every wizard step (red and green paths), sidebar sections, calendar wizard (Light/Dark) and an end-to-end create → controlled pending write → post-write verification run (single `updateSegment`, verification passed, manual Save message).
+- **Findings fixed (UI only):** step 1 needed scrolling (982 px of content in an 807 px window) because direction/scope/lane were long vertical radio lists, and the Next button was off-screen; restriction type cards had no explanation; progress chips wrapped on two lines; empty "existing restrictions · 0" box repeated in step 1; calendar wizard button order differed from the restriction wizard; no visible keyboard focus on buttons/chips; existing-restriction box used a larger font than the other sections; scrolling inside dialogs could chain to the map.
+- **Changes:** `options()` renders non-kind radios as `.rmg-choice` pills in a `role="radiogroup"` (`:has(input:checked)` / `:has(input:focus-visible)` states, radios still visible); kind cards get `kind_desc_*` (6 languages); `wizardContextLine` shows street/city + country; sticky `.rmg-dialog-footer` in both wizards; progress label with a CSS progress track (`--rm-step-fill`, defensive `style?.setProperty?.`); empty existing list hidden in step 1 (unknown still shown); focus rings, hover, dialog shadow, `overscroll-behavior: contain`; main wizard width 580 px.
+- **Unchanged:** drafts, step sequence, conflict gate, controlled write, presets/calendars/backup/Sheet sync formats.
+- **Tests:** new source checks for pills, descriptions, sticky footers, hidden empty list, context line, calendar button order; all suites green.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.6-alpha.1` — Notices only where needed, leaner summary (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor decisions after the 4.0.5 review:** keep the data-loss notices without the Google Sheet, but show them only for sections not saved to the Sheet once it is linked; show the time zone only once; start the Before/After box collapsed; keep the "RM 4.0 RC" name in the Alpha; switch the sidebar refresh to SDK selection events only if it works better.
+
+- **Notices:** pure `backupLocalWarningKey(cfg)` → `backup_local_warning` (no Sheet or nothing synced), `backup_local_warning_calendars` / `backup_local_warning_presets` (one kind synced), `null` (both synced: no note). Preset/calendar section notes were already per kind (`renderSheetSyncBox`). 2 new labels × 6 languages.
+- **Summary:** removed the unconditional `calendar_draft_zone · calendar_zone_unset` line under *After* (it also showed "WME default" when a calendar set a time zone); the conditional `serializer_timezone_unset` check stays. Labels removed. Single and multi-segment Before/After `<details>` start closed; harness: summary 733 px (was 1263 px), one time-zone mention when expanded, end-to-end pending write still verified.
+- **Sidebar refresh — not changed:** official SDK docs (www.waze.com) were unreachable from the session and no public typings package exists, so event names could not be verified (AGENTS: do not invent SDK names). The 1.2 s poll is already skipped when the tab is hidden, renders only when the snapshot key changes, and also re-attaches the native-panel button and detects native edits/undo, which selection events alone would not cover. Possible future step after verifying names live: event-triggered refresh plus a slower safety poll.
+- **Tests:** all combinations of `backupLocalWarningKey`, labels, removed time-zone line, collapsed Before/After (single and multi).
+
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## `4.0.7-alpha.1` — Visible arrow on expandable boxes (2026-12-05, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback (live screenshot):** with *Before/After summary* collapsed, users may not understand it can be opened; add a down arrow or similar.
+
+- **Cause:** WME's stylesheet hides the native `<summary>` marker; only the four sidebar accordions had a manual "▾" caret.
+- **Change (CSS only):** every non-accordion `<details>` inside the script root and `.rmg-dialog` gets a flex `summary` with `::after` "▾" pushed to the right, rotated 180° when `[open]`; the accordion carets rotate too; hover colour on summaries. Harness with WME-like `summary{list-style:none}` confirmed closed ▾ / open ▴ in the wizard summary, existing-restriction boxes and sidebar.
+- **Tests:** source checks for the chevron and its open state.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-05, "collaudato in WME, funziona tutto").**
+
+## Stable `4.0.3` (2026-12-05)
+
+Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alpha.1` (all Alphas 4.0.3–4.0.7 confirmed live). The build changes only identity (`ID`, tab label, `scriptName`), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the five Alphas). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.3` green. Notes: `docs/RELEASE_NOTES_4.0.3.md`. Users who already linked the Google Sheet must deploy a new version of the Apps Script code to enable the preset/calendar backup.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

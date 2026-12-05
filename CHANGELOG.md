@@ -2,6 +2,64 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.3] — 2026-12-05
+Stable release with the same code as Alpha `4.0.7-alpha.1` (identity, version and update highlights aside). It includes everything from Alphas `4.0.3-alpha.1` to `4.0.7-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
+### Added
+- Optional automatic saving of presets ("Preset" sheet) and advanced calendars ("Calendari" sheet) to the personal expirations Google Sheet, with restore in other linked browsers. If the Sheet is already linked, the Apps Script code must be copied again and a new deployment version published (same URL).
+- Data-loss notices when presets/calendars are stored only in the browser (only for what is not saved to the Sheet once it is linked).
+### Changed
+- More modern, compact restriction wizard: pill choices, restriction type descriptions, progress bar, sticky Close/Back/Next buttons (same order in the calendar wizard), street/city context, no empty "existing · 0" box in step 1, focus rings, scroll containment.
+- Leaner summary: time zone shown once, Before/After collapsed by default, visible ▾ arrow on every expandable box.
+### Fixed
+- *Save to Sheet now* could stay disabled after a sync until the next panel refresh.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged; sync metadata in separate keys (`rmpreset:sync`, `rmcalsync:meta`). Restriction writes unchanged; manual WME Save only.
+
+## Alpha history included in 4.0.3
+
+### 4.0.7 (Alpha `4.0.7-alpha.1`, confirmed live 2026-12-05)
+#### Changed
+- **Visible arrow on every expandable box:** WME hides the browser's disclosure triangle, so a collapsed box such as *Before/After summary* gave no hint that it could be opened. Every expandable box in the sidebar and in the dialogs (Before/After, existing restrictions, *Save this configuration as a local preset*…) now shows a ▾ arrow on the right, like the sidebar sections, which turns when the box is open; hovering the title highlights it. Presentation only.
+
+### 4.0.6 (Alpha `4.0.6-alpha.1`, confirmed live 2026-12-05)
+#### Changed
+- **Data-loss notices only where needed:** without a linked Google Sheet all notices stay. With the Sheet linked, the Presets / Advanced calendars sections warn only if that kind is not saved to the Sheet (as before), and the JSON Backup notice now names only what is not saved there (presets or calendars) and disappears when both are saved.
+- **Leaner summary:** the time zone is shown only once (the "Default WME time zone" check in *Check before applying*; the fixed, sometimes inaccurate "Time zone · WME default" line under *After* was removed with its two labels), and the *Before/After summary* starts collapsed (one click to open; the colored summary card stays visible), so the summary fits on one screen.
+#### Not changed
+- The sidebar keeps polling every 1.2 s: the SDK event names could not be verified from official sources in this session, and the poll also re-attaches the button next to WME's native *Add/Edit restrictions* and picks up native edits/undo.
+- Presentation only: drafts, conflict checks, SDK writes and storage formats unchanged. Stable `4.0.2` unchanged.
+
+### 4.0.5 (Alpha `4.0.5-alpha.1`, confirmed live 2026-12-05)
+#### Changed
+- **More modern, compact restriction wizard** (general review requested by the editor):
+  - direction, lane scope and lane type are shown as button-style choices (accessible radio group) instead of long vertical lists, so step 1 fits on one screen;
+  - each restriction type card (No entry / Access allowed / Toll exemption) has a one-line description;
+  - the progress area shows *Step X of Y* with a progress bar, and the step chips stay on one row;
+  - *Close / Back / Next* stay visible at the bottom of the window while scrolling, in both the restriction and calendar wizards, now with the same order;
+  - the segment's street and city are shown under the title (wizard and sidebar);
+  - the empty *Existing restrictions · 0* box is no longer shown in step 1 (unknown data is still shown);
+  - keyboard focus rings, hover feedback and a soft shadow on all dialogs; the wizard window is a little wider (580 px).
+- Scrolling inside a dialog no longer chains to the WME map behind it (`overscroll-behavior: contain`).
+#### Compatibility & Safety
+- Presentation only: no change to drafts, conflict checks, SDK writes, presets, calendars, backup or Sheet sync. Manual WME Save only. Stable `4.0.2` unchanged.
+
+### 4.0.4 (Alpha `4.0.4-alpha.1`, confirmed live 2026-12-05)
+#### Added
+- **Optional automatic backup of advanced calendars on the personal Google Sheet:** in *Set up Google Sheet* a second checkbox saves advanced calendars to a separate **"Calendari"** sheet of the expirations Google Sheet (columns `id`, `name`, `updatedAt`, `deleted`, `calendarJson`), with the same behaviour as presets: automatic upload a moment after every change, download of calendars changed in other linked browsers at WME start, newest change wins, Sheet copy wins on first activation, deletions as tombstones, invalid rows ignored, calendars larger than one cell kept local and reported. Status, data-loss note and *Save to Sheet now* button in the Advanced calendars section. Presets and calendars are switched on independently.
+- Updated Apps Script code (new `calendars_sync` action, `Calendari` sheet); a script deployed with 4.0.3 is detected as outdated and the editor is asked to paste the new code and publish a new deployment version (same URL).
+#### Fixed
+- *Save to Sheet now* stayed disabled after an automatic save until the next panel refresh (4.0.3); the sync flag is now cleared before re-rendering.
+#### Compatibility & Safety
+- The `rmcal:` calendar format, presets and JSON backup are unchanged; calendar sync metadata lives in a separate key (`rmcalsync:meta`), not in backups. Opt-in, off by default. No WME write or Save involved. Stable `4.0.2` unchanged.
+
+### 4.0.3 (Alpha `4.0.3-alpha.1`, confirmed live 2026-12-05)
+#### Added
+- **Optional automatic preset backup on the personal Google Sheet:** in *Set up Google Sheet* a new checkbox saves presets to a separate **"Preset"** sheet of the expirations Google Sheet (columns `name`, `updatedAt`, `deleted`, `presetJson`). Every local change (save, rename, delete, calendar link, backup import) is uploaded automatically a moment later; at WME start the presets changed in other linked browsers are downloaded. Newest change wins; on first activation in a browser the Sheet copy wins for same-name presets; deletions travel as tombstones; invalid or hand-edited rows are ignored, never written. Presets larger than one Sheet cell (45,000 characters) stay local and are reported. *Save to Sheet now* button in the Presets section.
+- Updated Apps Script code (still one Web App, same URL): the expiry sync is unchanged and the new `presets_sync` action manages the "Preset" sheet; an older deployed script is detected and the editor is asked to paste the new code and publish a new deployment version.
+- **Data-loss notes:** the Presets section (when the Sheet backup is off) and the JSON Backup section now warn that presets and calendars are stored only in the browser and can be lost without a backup.
+#### Compatibility & Safety
+- The `rtmgr:` preset format, calendars and JSON backup are unchanged; sync metadata lives in a separate key (`rmpreset:sync`), not in backups. Opt-in, off by default; network only to the editor's own `script.google.com` Web App, with the existing personal key. No WME write or Save involved. Stable `4.0.2` unchanged.
+
 ## [4.0.2] — 2026-12-04
 ### Changed
 - **Advanced Calendars — step-by-step wizard:** the single-panel calendar editor is replaced by the same guided, step-by-step approach as the restriction wizard, with a clickable progress bar (*Passo X di 6*) and Back / Next buttons. Step 1 asks *when the restriction should be active* (every week on fixed days and times / only on holidays / on special recurring dates) and pre-fills sensible defaults; then *Name and period*, *Days and times* (or *Special dates*), *Holidays*, *Exclusions*, and a plain-language *Summary* with the SAFE20 frame preview and the Save button. Each step is checked before moving on (missing name, inverted dates, empty slots, holidays not loaded or loaded for another country/period...), with the reason shown under the buttons. Existing calendars open directly on the Summary, with Save available on every step; renewals open on *Name and period* or on the monthly rules.
