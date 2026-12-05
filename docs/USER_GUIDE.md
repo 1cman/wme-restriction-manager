@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.2** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.3** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -61,10 +61,10 @@ The first time, Tampermonkey asks you to allow the domain: choose *Always allow*
 There are two entry points.
 
 **The "Restriction Manager" tab** in WME's left sidebar contains:
-- the selection status (*"Select one or more segments on the map (max 20)."*);
+- the selection status (*"Select one or more segments on the map (max 20)."*); with one segment selected, a line also shows its street, city and country (e.g. *"📍 Via Roma, Milano · Country: Italy"*);
 - the **Create guided restriction** button (or **Edit guided restriction** if the segment already has restrictions);
 - the list of existing restrictions with their edit buttons;
-- the collapsible sections **Local presets**, **Advanced calendars**, **JSON Backup**, **Expirations & Google Sheet**.
+- the collapsible sections **Local presets**, **Advanced calendars**, **JSON Backup**, **Expirations & Google Sheet**: the **▾** arrow next to the title shows they open and close with a click (it turns when the section is open).
 
 **The WME segment panel:** a **Create guided restriction** / **Edit guided restriction** button appears next to WME's native *Add/Edit restrictions* command.
 
@@ -77,8 +77,8 @@ The **?** button next to section titles shows a short help text. WME's native bu
 ## 3. Creating a guided restriction
 
 Select **one segment** (or several, see chapter 5) and click **Create guided restriction**. The wizard opens:
-- the **"Step X of Y"** bar is at the top; steps already visited are clickable to jump straight back;
-- **Back / Next** move one step at a time.
+- at the top you see the segment's street, city and country, and the **"Step X of Y"** progress bar; steps already visited are clickable to jump straight back;
+- at the bottom the **Close / Back / Next** buttons always stay visible, even when the content is long and scrolls.
 
 There are 5 or 6 steps depending on the restriction type:
 
@@ -91,7 +91,7 @@ There are 5 or 6 steps depending on the restriction type:
 
 ### 3.1 Where it applies
 
-One screen with three choices, already filled with the most common values:
+One screen with three questions: each answer is a button to click (the chosen one is highlighted) and is already set to the most common value. If the segment already has restrictions, the **"Existing segment restrictions"** box also appears here; if it has none, the box is not shown.
 
 - **Which direction?**
   - *A to B*, *B to A* or *Both directions*;
@@ -104,7 +104,7 @@ One screen with three choices, already filled with the most common values:
 
 ### 3.2 Restriction type
 
-Three colored cards:
+Three colored cards, each with a short description of what it does:
 
 - 🔴 **No entry (with optional exceptions)** — blocks passage.
 - 🟢 **Access allowed (authorized traffic only)** — everything is blocked except the vehicles you choose.
@@ -169,7 +169,7 @@ Without engine conditions, all motorcycles are banned.
 
 ### 3.6 Summary and apply
 
-The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**, collapsed at first (click its title or the ▾ arrow to open it):
+The summary shows a colored card in plain language (*Where*, *Rule*, *Period*, days and times) and the **Before/After summary**, collapsed at first (click its title or the ▾ arrow to open it). The time zone used for dates and times is shown only once, in the **"Pre-apply check"** box.
 
 - **Before** — the segment's current restrictions;
 - **After** — what will remain, with the new restriction highlighted;
