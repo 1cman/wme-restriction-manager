@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.11-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.11-alpha.1: WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.12-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.12-alpha.1: modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.11-alpha.1";
+    const VERSION = "4.0.12-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -64,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.11";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.12";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -717,12 +717,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: contrasto migliorato (WCAG AA) su tutti i pulsanti verdi, avviso chiaro in caso di memoria locale del browser piena (localStorage) e pulizia interna delle traduzioni.",
-            "What's new: improved contrast (WCAG AA) on all green action buttons, clear notice if browser local storage (localStorage) is full, and internal label cleanup.",
-            "Nouveautés : contraste amélioré (WCAG AA) sur tous les boutons verts, message clair si le stockage local (localStorage) est plein et nettoyage interne des libellés.",
-            "Novedades: contraste mejorado (WCAG AA) en todos los botones verdes, aviso claro si el almacenamiento local (localStorage) está lleno y limpieza interna de etiquetas.",
-            "Neu: Verbesserter Kontrast (WCAG AA) bei allen grünen Schaltflächen, klarer Hinweis bei vollem Browserspeicher (localStorage) und interne Bereinigung der Texte.",
-            "Novidades: contraste melhorado (WCAG AA) em todos os botões verdes, aviso claro se o armazenamento local (localStorage) estiver cheio e limpeza interna de textos."
+            "Novità: pulizia interna del codice delle procedure guidate (restrizioni e calendari suddivisi per singolo passaggio, rimossa duplicazione nel calendario avanzato). Comportamento invariato.",
+            "What's new: internal cleanup of the guided wizards (restriction and calendar steps split into focused helpers, duplicate special-rules block removed). Behaviour unchanged.",
+            "Nouveautés : nettoyage interne des assistants guidés (étapes séparées en fonctions dédiées, bloc dupliqué supprimé dans les calendriers avancés). Comportement inchangé.",
+            "Novedades: limpieza interna de los asistentes guiados (pasos separados en funciones dedicadas y bloque duplicado eliminado en los calendarios avanzados). Comportamiento sin cambios.",
+            "Neu: Interne Bereinigung der geführten Assistenten (einzelne Schritte in eigene Hilfsfunktionen aufgeteilt, doppelter Block in erweiterten Kalendern entfernt). Verhalten unverändert.",
+            "Novidades: limpeza interna dos assistentes guiados (passos separados em funções dedicadas e bloco duplicado removido nos calendários avançados). Comportamento inalterado."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -8575,213 +8575,7 @@
             calMaxVisited = isEditCal ? calendarWizardSteps(calType).length - 1 : 0;
         };
         const ordinalLabel = ord => tr(ord === -1 ? "cal_ord_last" : ("cal_ord_" + ord));
-        const renderEditor = () => {
-            hideFloatingTooltip();
-            const steps = calendarWizardSteps(calType);
-            if (!steps.includes(calStep)) calStep = steps[0];
-            const stepIdx = steps.indexOf(calStep);
-            if (isEditCal) calMaxVisited = steps.length - 1;
-            editorDlg.dataset.guidedCalStep = calStep;
-            editorDlg.replaceChildren(node("h2", tr("cal_editor_title")));
-            // Clickable progress bar (same look as the restriction wizard).
-            const progressBar = node("div");
-            progressBar.className = "rmg-progress";
-            progressBar.dataset.guidedCalProgress = "true";
-            const progLbl = node("span", tr("step_progress") + " " + (stepIdx + 1) + " " + tr("step_of") + " " + steps.length);
-            progLbl.className = "rmg-progress-label";
-            progressBar.style?.setProperty?.("--rm-step-fill", Math.round((stepIdx + 1) / steps.length * 100) + "%");
-            progressBar.append(progLbl);
-            for (const [idx, stepId] of steps.entries()) {
-                const pill = node("button", (idx + 1) + ". " + tr("cal_wiz_step_" + stepId));
-                pill.type = "button";
-                pill.className = "rmg-step-pill";
-                pill.dataset.guidedCalProgressStep = stepId;
-                if (idx === stepIdx) {
-                    pill.dataset.state = "active";
-                    pill.setAttribute("aria-current", "step");
-                } else if (idx <= calMaxVisited) {
-                    pill.dataset.state = "done";
-                    pill.addEventListener("click", () => { calStep = stepId; renderEditor(); editorDlg.scrollTop = 0; });
-                } else {
-                    pill.disabled = true;
-                }
-                progressBar.append(pill);
-            }
-            editorDlg.append(progressBar);
-            const stepHead = node("h3", tr(calStep === "type" ? "cal_wiz_type_q" : "cal_wiz_step_" + calStep));
-            stepHead.style.cssText = "margin:4px 0 4px;";
-            editorDlg.append(stepHead);
-            const hintKey = {
-                period: "cal_wiz_period_hint",
-                slots: "cal_wiz_slots_hint",
-                rules: "cal_wiz_rules_hint",
-                holidays: calType === "holidays" ? "cal_wiz_holidays_hint_only" : "cal_wiz_holidays_hint_exclude",
-                extras: "cal_wiz_extras_hint",
-                summary: "cal_wiz_summary_hint"
-            }[calStep];
-            if (hintKey) {
-                const hint = node("p", tr(hintKey));
-                hint.dataset.guidedCalStepHint = calStep;
-                hint.style.cssText = "margin:0 0 10px;font-size:12px;color:var(--rmg-muted,#475569);";
-                editorDlg.append(hint);
-            }
-            let spMount = el => editorDlg.append(el);
-            if (calStep === "type") {
-                const typeBox = node("div");
-                typeBox.setAttribute("role", "radiogroup");
-                typeBox.dataset.guidedCalTypeGroup = "true";
-                typeBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:4px 0 8px;";
-                for (const t of CAL_WIZARD_TYPES) {
-                    const card = node("label"), radio = node("input");
-                    const selected = calType === t;
-                    card.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer;border-radius:var(--rmg-panel-radius,8px);" +
-                        "border:2px solid " + (selected ? "var(--rmg-accent,#1d4ed8)" : "var(--rmg-border,#cbd5e1)") + ";" +
-                        "background:" + (selected ? "var(--rmg-info-bg,#eff6ff)" : "var(--rmg-surface,#f8fafc)") + ";" +
-                        "color:" + (selected ? "var(--rmg-info-text,#1e3a8a)" : "var(--rmg-text,#1e293b)") + ";";
-                    radio.type = "radio";
-                    radio.name = ID + "-cal-type";
-                    radio.value = t;
-                    radio.checked = selected;
-                    radio.dataset.guidedCalTypeOption = t;
-                    radio.addEventListener("change", () => { if (radio.checked) { applyCalType(t); renderEditor(); } });
-                    const txt = node("div");
-                    const ttl = node("strong", tr("cal_type_" + t));
-                    ttl.style.cssText = "display:block;font-size:13px;";
-                    const desc = node("span", tr("cal_type_" + t + "_desc"));
-                    desc.style.cssText = "display:block;font-size:11.5px;margin-top:2px;opacity:.9;";
-                    txt.append(ttl, desc);
-                    card.append(radio, txt);
-                    typeBox.append(card);
-                }
-                editorDlg.append(typeBox);
-            } else if (calStep === "period") {
-            const grid = node("div");
-            grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;";
-            const nameLbl = node("label", tr("cal_name_label"));
-            nameLbl.style.cssText = "display:block;font-weight:600;";
-            const nameInp = node("input");
-            nameInp.type = "text"; nameInp.value = draftCal.name;
-            nameInp.dataset.guidedCalName = "true";
-            nameInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
-            nameInp.addEventListener("input", () => { draftCal.name = nameInp.value; updateCalPreview(); });
-            nameLbl.append(nameInp);
-            const tzLbl = node("label", tr("cal_timezone_label"));
-            tzLbl.style.cssText = "display:block;font-weight:600;";
-            const tzInp = node("input");
-            tzInp.type = "text"; tzInp.value = draftCal.timeZone;
-            tzInp.dataset.guidedCalTimezone = "true";
-            tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
-            tzInp.addEventListener("input", () => { draftCal.timeZone = tzInp.value; updateCalPreview(); });
-            tzLbl.append(tzInp);
-            grid.append(nameLbl);
-            editorDlg.append(grid);
-            const tzDetails = node("details");
-            tzDetails.dataset.guidedCalTimezoneMore = "true";
-            tzDetails.style.cssText = "margin:0 0 8px;font-size:12px;";
-            tzDetails.append(node("summary", tr("cal_wiz_timezone_more")), tzLbl);
-            editorDlg.append(tzDetails);
-
-            // Date range
-            const rangedLbl = node("label"), rangedChk = node("input");
-            rangedLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:600;margin:6px 0;";
-            rangedChk.type = "checkbox"; rangedChk.checked = draftCal.ranged;
-            rangedChk.dataset.guidedCalRanged = "true";
-            rangedChk.addEventListener("change", () => { draftCal.ranged = rangedChk.checked; renderEditor(); });
-            rangedLbl.append(rangedChk, document.createTextNode(tr("cal_ranged_label")));
-            if (calType === "holidays") draftCal.ranged = true;
-            else editorDlg.append(rangedLbl);
-            if (draftCal.ranged) {
-                const dRow = node("div");
-                dRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px;";
-                for (const field of ["startDate", "endDate"]) {
-                    const dl = node("label", tr(field === "startDate" ? "schedule_start" : "schedule_end"));
-                    dl.style.cssText = "display:block;font-weight:600;";
-                    const di = node("input"); di.type = "date"; di.value = draftCal[field] || "";
-                    di.dataset.guidedCalDate = field;
-                    di.style.cssText = "display:block;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
-                    const onD = () => { draftCal[field] = di.value; updateCalPreview(); };
-                    di.addEventListener("input", onD); di.addEventListener("change", onD);
-                    dl.append(di); dRow.append(dl);
-                }
-                const repLbl = node("label"), repChk = node("input");
-                repLbl.style.cssText = "display:flex;align-items:center;gap:5px;font-weight:600;";
-                repChk.type = "checkbox"; repChk.checked = draftCal.repeatYearly;
-                repChk.addEventListener("change", () => { draftCal.repeatYearly = repChk.checked; updateCalPreview(); });
-                repLbl.append(repChk, document.createTextNode(tr("cal_repeat_yearly_label")));
-                if (calType === "weekly") dRow.append(repLbl);
-                editorDlg.append(dRow);
-            }
-
-
-            } else if (calStep === "slots") {
-            // Weekly slots
-            const slotSec = node("section");
-            slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
-            slotSec.append(node("h4", tr("cal_slots_title")));
-            const slotHint = node("p", tr("cal_slots_optional_hint"));
-            slotHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
-            slotSec.append(slotHint);
-            if (calType === "holidays") {
-                const onlyHint = node("p", tr("cal_holiday_mode_only_hint"));
-                onlyHint.dataset.guidedCalHolidayOnlyHint = "true";
-                onlyHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-info-text,#1e3a8a);";
-                const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
-                    draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
-                    renderEditor();
-                });
-                allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
-                slotSec.append(onlyHint, allDaysBtn);
-            }
-            for (const [idx, slot] of draftCal.slots.entries()) {
-                const card = node("div");
-                card.style.cssText = "padding:6px;margin:6px 0;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
-                card.append(weekdayQuickBar(days => { slot.weekdays = days; renderEditor(); }));
-                const daysRow = node("div");
-                daysRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;";
-                for (const day of WEEKDAYS) {
-                    const dl = node("label"), dc = node("input");
-                    dl.style.cssText = "display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:5px;font-size:11px;";
-                    dc.type = "checkbox"; dc.checked = slot.weekdays.includes(day);
-                    dc.addEventListener("change", () => {
-                        slot.weekdays = dc.checked ? [...slot.weekdays, day] : slot.weekdays.filter(v => v !== day);
-                        slot.weekdays = WEEKDAYS.filter(v => slot.weekdays.includes(v));
-                        updateCalPreview();
-                    });
-                    dl.append(dc, document.createTextNode(tr(day)));
-                    daysRow.append(dl);
-                }
-                card.append(daysRow);
-                const tRow = node("div");
-                tRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
-                const adLbl = node("label"), adChk = node("input");
-                adLbl.style.cssText = "display:flex;align-items:center;gap:4px;";
-                adChk.type = "checkbox"; adChk.checked = slot.allDay;
-                adChk.addEventListener("change", () => { slot.allDay = adChk.checked; renderEditor(); });
-                adLbl.append(adChk, document.createTextNode(tr("schedule_all_day")));
-                tRow.append(adLbl);
-                if (!slot.allDay) {
-                    for (const prop of ["fromTime", "toTime"]) {
-                        const ti = node("input"); ti.type = "time"; ti.value = slot[prop] || "08:00";
-                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                        const onT = () => { slot[prop] = ti.value; updateCalPreview(); };
-                        ti.addEventListener("input", onT); ti.addEventListener("change", onT);
-                        tRow.append(ti);
-                    }
-                }
-                tRow.append(button(tr("schedule_remove_slot"), () => { draftCal.slots.splice(idx, 1); renderEditor(); }));
-                card.append(tRow);
-                slotSec.append(card);
-            }
-            slotSec.append(button(tr("schedule_add_slot"), () => {
-                if (draftCal.slots.length < MAX_DRAFT_TIME_FRAMES) {
-                    draftCal.slots.push({ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" });
-                    renderEditor();
-                }
-            }));
-            editorDlg.append(slotSec);
-
-
-            } else if (calStep === "rules") {
+        const renderCalSpecialRulesSection = (mount) => {
             // Special & Monthly recurrences (always visible: e.g. 2nd Monday of the month, 1st Sunday, Easter)
             const spSec = node("section");
             spSec.dataset.guidedCalSpecialSection = "true";
@@ -8935,10 +8729,163 @@
                 spBtns.append(onlyMonthlyBtn);
             }
             spSec.append(spBtns);
-            spMount(spSec);
+            mount(spSec);
+        };
+        const renderCalStepType = () => {
+                const typeBox = node("div");
+                typeBox.setAttribute("role", "radiogroup");
+                typeBox.dataset.guidedCalTypeGroup = "true";
+                typeBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:4px 0 8px;";
+                for (const t of CAL_WIZARD_TYPES) {
+                    const card = node("label"), radio = node("input");
+                    const selected = calType === t;
+                    card.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer;border-radius:var(--rmg-panel-radius,8px);" +
+                        "border:2px solid " + (selected ? "var(--rmg-accent,#1d4ed8)" : "var(--rmg-border,#cbd5e1)") + ";" +
+                        "background:" + (selected ? "var(--rmg-info-bg,#eff6ff)" : "var(--rmg-surface,#f8fafc)") + ";" +
+                        "color:" + (selected ? "var(--rmg-info-text,#1e3a8a)" : "var(--rmg-text,#1e293b)") + ";";
+                    radio.type = "radio";
+                    radio.name = ID + "-cal-type";
+                    radio.value = t;
+                    radio.checked = selected;
+                    radio.dataset.guidedCalTypeOption = t;
+                    radio.addEventListener("change", () => { if (radio.checked) { applyCalType(t); renderEditor(); } });
+                    const txt = node("div");
+                    const ttl = node("strong", tr("cal_type_" + t));
+                    ttl.style.cssText = "display:block;font-size:13px;";
+                    const desc = node("span", tr("cal_type_" + t + "_desc"));
+                    desc.style.cssText = "display:block;font-size:11.5px;margin-top:2px;opacity:.9;";
+                    txt.append(ttl, desc);
+                    card.append(radio, txt);
+                    typeBox.append(card);
+                }
+                editorDlg.append(typeBox);
+        };
+        const renderCalStepPeriod = () => {
+            const grid = node("div");
+            grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;";
+            const nameLbl = node("label", tr("cal_name_label"));
+            nameLbl.style.cssText = "display:block;font-weight:600;";
+            const nameInp = node("input");
+            nameInp.type = "text"; nameInp.value = draftCal.name;
+            nameInp.dataset.guidedCalName = "true";
+            nameInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
+            nameInp.addEventListener("input", () => { draftCal.name = nameInp.value; updateCalPreview(); });
+            nameLbl.append(nameInp);
+            const tzLbl = node("label", tr("cal_timezone_label"));
+            tzLbl.style.cssText = "display:block;font-weight:600;";
+            const tzInp = node("input");
+            tzInp.type = "text"; tzInp.value = draftCal.timeZone;
+            tzInp.dataset.guidedCalTimezone = "true";
+            tzInp.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
+            tzInp.addEventListener("input", () => { draftCal.timeZone = tzInp.value; updateCalPreview(); });
+            tzLbl.append(tzInp);
+            grid.append(nameLbl);
+            editorDlg.append(grid);
+            const tzDetails = node("details");
+            tzDetails.dataset.guidedCalTimezoneMore = "true";
+            tzDetails.style.cssText = "margin:0 0 8px;font-size:12px;";
+            tzDetails.append(node("summary", tr("cal_wiz_timezone_more")), tzLbl);
+            editorDlg.append(tzDetails);
 
-
-            } else if (calStep === "holidays") {
+            // Date range
+            const rangedLbl = node("label"), rangedChk = node("input");
+            rangedLbl.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:600;margin:6px 0;";
+            rangedChk.type = "checkbox"; rangedChk.checked = draftCal.ranged;
+            rangedChk.dataset.guidedCalRanged = "true";
+            rangedChk.addEventListener("change", () => { draftCal.ranged = rangedChk.checked; renderEditor(); });
+            rangedLbl.append(rangedChk, document.createTextNode(tr("cal_ranged_label")));
+            if (calType === "holidays") draftCal.ranged = true;
+            else editorDlg.append(rangedLbl);
+            if (draftCal.ranged) {
+                const dRow = node("div");
+                dRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px;";
+                for (const field of ["startDate", "endDate"]) {
+                    const dl = node("label", tr(field === "startDate" ? "schedule_start" : "schedule_end"));
+                    dl.style.cssText = "display:block;font-weight:600;";
+                    const di = node("input"); di.type = "date"; di.value = draftCal[field] || "";
+                    di.dataset.guidedCalDate = field;
+                    di.style.cssText = "display:block;padding:5px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
+                    const onD = () => { draftCal[field] = di.value; updateCalPreview(); };
+                    di.addEventListener("input", onD); di.addEventListener("change", onD);
+                    dl.append(di); dRow.append(dl);
+                }
+                const repLbl = node("label"), repChk = node("input");
+                repLbl.style.cssText = "display:flex;align-items:center;gap:5px;font-weight:600;";
+                repChk.type = "checkbox"; repChk.checked = draftCal.repeatYearly;
+                repChk.addEventListener("change", () => { draftCal.repeatYearly = repChk.checked; updateCalPreview(); });
+                repLbl.append(repChk, document.createTextNode(tr("cal_repeat_yearly_label")));
+                if (calType === "weekly") dRow.append(repLbl);
+                editorDlg.append(dRow);
+            }
+        };
+        const renderCalStepSlots = () => {
+            // Weekly slots
+            const slotSec = node("section");
+            slotSec.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
+            slotSec.append(node("h4", tr("cal_slots_title")));
+            const slotHint = node("p", tr("cal_slots_optional_hint"));
+            slotHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+            slotSec.append(slotHint);
+            if (calType === "holidays") {
+                const onlyHint = node("p", tr("cal_holiday_mode_only_hint"));
+                onlyHint.dataset.guidedCalHolidayOnlyHint = "true";
+                onlyHint.style.cssText = "margin:2px 0 6px;font-size:11.5px;color:var(--rmg-info-text,#1e3a8a);";
+                const allDaysBtn = button(tr("cal_holiday_only_all_days_btn"), () => {
+                    draftCal.slots = [{ weekdays: [...WEEKDAYS], allDay: true, fromTime: "08:00", toTime: "18:00" }];
+                    renderEditor();
+                });
+                allDaysBtn.dataset.guidedCalHolidayOnlyAllDays = "true";
+                slotSec.append(onlyHint, allDaysBtn);
+            }
+            for (const [idx, slot] of draftCal.slots.entries()) {
+                const card = node("div");
+                card.style.cssText = "padding:6px;margin:6px 0;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+                card.append(weekdayQuickBar(days => { slot.weekdays = days; renderEditor(); }));
+                const daysRow = node("div");
+                daysRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;";
+                for (const day of WEEKDAYS) {
+                    const dl = node("label"), dc = node("input");
+                    dl.style.cssText = "display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:5px;font-size:11px;";
+                    dc.type = "checkbox"; dc.checked = slot.weekdays.includes(day);
+                    dc.addEventListener("change", () => {
+                        slot.weekdays = dc.checked ? [...slot.weekdays, day] : slot.weekdays.filter(v => v !== day);
+                        slot.weekdays = WEEKDAYS.filter(v => slot.weekdays.includes(v));
+                        updateCalPreview();
+                    });
+                    dl.append(dc, document.createTextNode(tr(day)));
+                    daysRow.append(dl);
+                }
+                card.append(daysRow);
+                const tRow = node("div");
+                tRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+                const adLbl = node("label"), adChk = node("input");
+                adLbl.style.cssText = "display:flex;align-items:center;gap:4px;";
+                adChk.type = "checkbox"; adChk.checked = slot.allDay;
+                adChk.addEventListener("change", () => { slot.allDay = adChk.checked; renderEditor(); });
+                adLbl.append(adChk, document.createTextNode(tr("schedule_all_day")));
+                tRow.append(adLbl);
+                if (!slot.allDay) {
+                    for (const prop of ["fromTime", "toTime"]) {
+                        const ti = node("input"); ti.type = "time"; ti.value = slot[prop] || "08:00";
+                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
+                        const onT = () => { slot[prop] = ti.value; updateCalPreview(); };
+                        ti.addEventListener("input", onT); ti.addEventListener("change", onT);
+                        tRow.append(ti);
+                    }
+                }
+                tRow.append(button(tr("schedule_remove_slot"), () => { draftCal.slots.splice(idx, 1); renderEditor(); }));
+                card.append(tRow);
+                slotSec.append(card);
+            }
+            slotSec.append(button(tr("schedule_add_slot"), () => {
+                if (draftCal.slots.length < MAX_DRAFT_TIME_FRAMES) {
+                    draftCal.slots.push({ weekdays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], allDay: false, fromTime: "08:00", toTime: "18:00" });
+                    renderEditor();
+                }
+            }));
+            editorDlg.append(slotSec);
+        };
+        const renderCalStepHolidays = () => {
             // A. Public holidays (Nager.Holidays) with ISO 3166-1 / ISO 3166-2 autocomplete datalists
             const holBox = node("div");
             holBox.style.cssText = "padding:8px;margin-bottom:8px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
@@ -9092,9 +9039,8 @@
 
             }
             editorDlg.append(holBox);
-
-
-            } else if (calStep === "extras") {
+        };
+        const renderCalStepExtras = () => {
             const excSec = node("section");
             excSec.dataset.guidedCalExclusionsSection = "true";
             if (calType === "holidays") {
@@ -9213,168 +9159,13 @@
                         if (spDetails.open && spDetails.children.length === 1) renderExtraSpecial();
                     });
                     const renderExtraSpecial = () => {
-                        spMount = el => spDetails.append(el);
-            // Special & Monthly recurrences (always visible: e.g. 2nd Monday of the month, 1st Sunday, Easter)
-            const spSec = node("section");
-            spSec.dataset.guidedCalSpecialSection = "true";
-            spSec.style.cssText = "margin:8px 0;padding:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);";
-            const spHead = node("h4", "📆 " + tr("cal_special_title"));
-            spHead.style.cssText = "margin:0 0 4px;";
-            const spIntro = node("p", tr("cal_special_intro"));
-            spIntro.style.cssText = "margin:0 0 8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
-            spSec.append(spHead, spIntro);
-
-            const hasMonthlyRule = draftCal.specialRules.some(calIsMonthlyRule);
-            const hasAnnualRule = draftCal.specialRules.some(r => r.kind === "nth_weekday" || r.kind === "easter");
-            if (hasMonthlyRule || hasAnnualRule) {
-                const winRow = node("div");
-                winRow.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0;";
-                if (hasMonthlyRule) {
-                    const mwLbl = node("label", tr("cal_monthly_start"));
-                    mwLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                    const mwInp = node("input"); mwInp.type = "month"; mwInp.value = draftCal.monthlyWindowStart;
-                    mwInp.dataset.guidedCalMonthlyStart = "true";
-                    mwInp.style.cssText = "display:block;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    const onMw = () => { draftCal.monthlyWindowStart = mwInp.value; updateCalPreview(); };
-                    mwInp.addEventListener("input", onMw); mwInp.addEventListener("change", onMw);
-                    mwLbl.append(mwInp);
-
-                    const mmLbl = node("label", tr("cal_monthly_months"));
-                    mmLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                    const mmInp = node("input"); mmInp.type = "number"; mmInp.min = "1"; mmInp.max = String(MAX_MONTHLY_MONTHS);
-                    mmInp.value = String(draftCal.monthlyWindowMonths);
-                    mmInp.dataset.guidedCalMonthlyMonths = "true";
-                    mmInp.style.cssText = "display:block;width:64px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    mmInp.addEventListener("input", () => { draftCal.monthlyWindowMonths = Number(mmInp.value); updateCalPreview(); });
-                    mmLbl.append(mmInp);
-
-                    const renInline = button(tr("cal_renew_inline_btn"), () => {
-                        try {
-                            const renewed = buildRenewedMonthlyCalendar(buildCandidateCalendar());
-                            draftCal.monthlyWindowStart = renewed.monthlyWindowStart;
-                            renderEditor();
-                        } catch (_) {}
-                    });
-                    renInline.dataset.guidedCalRenewInline = "true";
-                    renInline.style.cssText = "padding:5px 8px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:5px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11.5px;font-weight:600;";
-                    winRow.append(mwLbl, mmLbl, renInline);
-                }
-                if (hasAnnualRule) {
-                    const syLbl = node("label", tr("cal_special_years"));
-                    syLbl.style.cssText = "display:block;font-size:12px;font-weight:600;";
-                    const syRow = node("div"); syRow.style.cssText = "display:flex;gap:4px;";
-                    const sy1 = node("input"); sy1.type = "number"; sy1.value = String(draftCal.specialStartYear);
-                    sy1.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    sy1.addEventListener("input", () => { draftCal.specialStartYear = Number(sy1.value); updateCalPreview(); });
-                    const sy2 = node("input"); sy2.type = "number"; sy2.value = String(draftCal.specialEndYear);
-                    sy2.style.cssText = "width:68px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    sy2.addEventListener("input", () => { draftCal.specialEndYear = Number(sy2.value); updateCalPreview(); });
-                    syRow.append(sy1, sy2); syLbl.append(syRow);
-                    winRow.append(syLbl);
-                }
-                spSec.append(winRow);
-            }
-            for (const [idx, rule] of draftCal.specialRules.entries()) {
-                const row = node("div");
-                row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
-                const kindSel = node("select");
-                kindSel.dataset.guidedCalSpecialKind = String(idx);
-                kindSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                for (const [k, lblKey] of [
-                    ["monthly_nth_weekday", "cal_special_monthly_nth"],
-                    ["monthly_day", "cal_special_monthly_day"],
-                    ["nth_weekday", "cal_special_nth"],
-                    ["easter", "cal_special_easter"]
-                ]) {
-                    const o = node("option", tr(lblKey)); o.value = k; o.selected = rule.kind === k; kindSel.append(o);
-                }
-                kindSel.addEventListener("change", () => { rule.kind = kindSel.value; renderEditor(); });
-                row.append(kindSel);
-                if (rule.kind === "monthly_nth_weekday" || rule.kind === "nth_weekday") {
-                    const ordSel = node("select");
-                    ordSel.dataset.guidedCalSpecialOrdinal = String(idx);
-                    ordSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    for (const ord of [1, 2, 3, 4, 5, -1]) {
-                        const o = node("option", ordinalLabel(ord)); o.value = String(ord); o.selected = Number(rule.ordinal) === ord; ordSel.append(o);
-                    }
-                    ordSel.addEventListener("change", () => { rule.ordinal = Number(ordSel.value); updateCalPreview(); });
-                    const wdSel = node("select");
-                    wdSel.dataset.guidedCalSpecialWeekday = String(idx);
-                    wdSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    for (const wd of WEEKDAYS) {
-                        const o = node("option", tr(wd)); o.value = wd; o.selected = rule.weekday === wd; wdSel.append(o);
-                    }
-                    wdSel.addEventListener("change", () => { rule.weekday = wdSel.value; updateCalPreview(); });
-                    row.append(ordSel, wdSel);
-                    if (rule.kind === "nth_weekday") {
-                        const moSel = node("select");
-                        moSel.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                        for (let m = 1; m <= 12; m++) {
-                            const o = node("option", tr("cal_month_" + m)); o.value = String(m); o.selected = Number(rule.month || 1) === m; moSel.append(o);
-                        }
-                        moSel.addEventListener("change", () => { rule.month = Number(moSel.value); updateCalPreview(); });
-                        row.append(moSel);
-                    }
-                } else if (rule.kind === "monthly_day") {
-                    const dm = node("input"); dm.type = "number"; dm.min = "1"; dm.max = "31"; dm.value = String(rule.dayOfMonth || 1);
-                    dm.dataset.guidedCalSpecialDay = String(idx);
-                    dm.style.cssText = "width:58px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    dm.addEventListener("input", () => { rule.dayOfMonth = Number(dm.value); updateCalPreview(); });
-                    row.append(node("span", tr("cal_day_label") + ":"), dm);
-                } else if (rule.kind === "easter") {
-                    const off = node("input"); off.type = "number"; off.min = "-60"; off.max = "60"; off.value = String(rule.offsetDays ?? 0);
-                    off.style.cssText = "width:60px;padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                    off.addEventListener("input", () => { rule.offsetDays = Number(off.value); updateCalPreview(); });
-                    row.append(node("span", tr("cal_offset_days_label") + ":"), off);
-                }
-                const ad = node("input"); ad.type = "checkbox"; ad.checked = Boolean(rule.allDay);
-                ad.addEventListener("change", () => { rule.allDay = ad.checked; renderEditor(); });
-                const adL = node("label"); adL.append(ad, document.createTextNode(" " + tr("schedule_all_day")));
-                row.append(adL);
-                if (!rule.allDay) {
-                    for (const prop of ["fromTime", "toTime"]) {
-                        const ti = node("input"); ti.type = "time"; ti.value = rule[prop] || (prop === "fromTime" ? "08:00" : "18:00");
-                        ti.style.cssText = "padding:4px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:5px;";
-                        ti.addEventListener("input", () => { rule[prop] = ti.value; updateCalPreview(); });
-                        row.append(ti);
-                    }
-                }
-                row.append(button("×", () => { draftCal.specialRules.splice(idx, 1); renderEditor(); }));
-                spSec.append(row);
-            }
-            const spBtns = node("div");
-            spBtns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;";
-            const addSpBtn = button("+ " + tr("cal_special_add"), () => {
-                if (draftCal.specialRules.length < 8) {
-                    draftCal.repeatYearly = false;
-                    draftCal.specialRules.push({ kind: "monthly_nth_weekday", ordinal: 2, month: 1, weekday: "MONDAY", dayOfMonth: 1, offsetDays: 0, allDay: false, fromTime: "08:00", toTime: "14:00" });
-                    renderEditor();
-                }
-            });
-            addSpBtn.dataset.guidedCalAddSpecial = "true";
-            addSpBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
-            spBtns.append(addSpBtn);
-            if (draftCal.specialRules.length > 0 && draftCal.slots.length > 0) {
-                const onlyMonthlyBtn = button(tr("cal_special_only_btn"), () => {
-                    draftCal.slots = [];
-                    calType = "special";
-                    calStep = "rules";
-                    calMaxVisited = calendarWizardSteps(calType).indexOf("rules");
-                    renderEditor();
-                });
-                onlyMonthlyBtn.dataset.guidedCalOnlySpecial = "true";
-                onlyMonthlyBtn.style.cssText = "padding:5px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
-                spBtns.append(onlyMonthlyBtn);
-            }
-            spSec.append(spBtns);
-            spMount(spSec);
-
-
+                        renderCalSpecialRulesSection(el => spDetails.append(el));
                     };
                     if (spDetails.open) renderExtraSpecial();
                     editorDlg.append(spDetails);
                 }
-            } else if (calStep === "summary") {
+        };
+        const renderCalStepSummary = () => {
                 const sumCard = node("div");
                 sumCard.dataset.guidedCalSummary = "true";
                 sumCard.style.cssText = "margin:0 0 8px;padding:10px 12px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12.5px;";
@@ -9412,7 +9203,64 @@
                 const nextHint = node("p", tr("cal_save_next_hint"));
                 nextHint.style.cssText = "margin:0 0 6px;font-size:11.5px;color:var(--rmg-muted,#475569);";
                 editorDlg.append(nextHint);
+        };
+        const renderEditor = () => {
+            hideFloatingTooltip();
+            const steps = calendarWizardSteps(calType);
+            if (!steps.includes(calStep)) calStep = steps[0];
+            const stepIdx = steps.indexOf(calStep);
+            if (isEditCal) calMaxVisited = steps.length - 1;
+            editorDlg.dataset.guidedCalStep = calStep;
+            editorDlg.replaceChildren(node("h2", tr("cal_editor_title")));
+            // Clickable progress bar (same look as the restriction wizard).
+            const progressBar = node("div");
+            progressBar.className = "rmg-progress";
+            progressBar.dataset.guidedCalProgress = "true";
+            const progLbl = node("span", tr("step_progress") + " " + (stepIdx + 1) + " " + tr("step_of") + " " + steps.length);
+            progLbl.className = "rmg-progress-label";
+            progressBar.style?.setProperty?.("--rm-step-fill", Math.round((stepIdx + 1) / steps.length * 100) + "%");
+            progressBar.append(progLbl);
+            for (const [idx, stepId] of steps.entries()) {
+                const pill = node("button", (idx + 1) + ". " + tr("cal_wiz_step_" + stepId));
+                pill.type = "button";
+                pill.className = "rmg-step-pill";
+                pill.dataset.guidedCalProgressStep = stepId;
+                if (idx === stepIdx) {
+                    pill.dataset.state = "active";
+                    pill.setAttribute("aria-current", "step");
+                } else if (idx <= calMaxVisited) {
+                    pill.dataset.state = "done";
+                    pill.addEventListener("click", () => { calStep = stepId; renderEditor(); editorDlg.scrollTop = 0; });
+                } else {
+                    pill.disabled = true;
+                }
+                progressBar.append(pill);
             }
+            editorDlg.append(progressBar);
+            const stepHead = node("h3", tr(calStep === "type" ? "cal_wiz_type_q" : "cal_wiz_step_" + calStep));
+            stepHead.style.cssText = "margin:4px 0 4px;";
+            editorDlg.append(stepHead);
+            const hintKey = {
+                period: "cal_wiz_period_hint",
+                slots: "cal_wiz_slots_hint",
+                rules: "cal_wiz_rules_hint",
+                holidays: calType === "holidays" ? "cal_wiz_holidays_hint_only" : "cal_wiz_holidays_hint_exclude",
+                extras: "cal_wiz_extras_hint",
+                summary: "cal_wiz_summary_hint"
+            }[calStep];
+            if (hintKey) {
+                const hint = node("p", tr(hintKey));
+                hint.dataset.guidedCalStepHint = calStep;
+                hint.style.cssText = "margin:0 0 10px;font-size:12px;color:var(--rmg-muted,#475569);";
+                editorDlg.append(hint);
+            }
+            if (calStep === "type") renderCalStepType();
+            else if (calStep === "period") renderCalStepPeriod();
+            else if (calStep === "slots") renderCalStepSlots();
+            else if (calStep === "rules") renderCalSpecialRulesSection(el => editorDlg.append(el));
+            else if (calStep === "holidays") renderCalStepHolidays();
+            else if (calStep === "extras") renderCalStepExtras();
+            else if (calStep === "summary") renderCalStepSummary();
 
             previewBox = null;
             if (calStep !== "type" && calStep !== "period") {
@@ -12120,99 +11968,7 @@
             render();
             dialog.scrollTop=0;
         }
-        function render(){
-            hideFloatingTooltip();
-            syncGuidedTheme(dialog);
-            const headingText=isMulti?
-                tr("launch")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":
-                tr(actionMode==="EDIT"?"launch_existing":launchButtonLabelKey(current.segment));
-            dialog.replaceChildren(
-                node("h2",headingText),
-                wizardContextLine(current)
-            );
-            // Visual progress bar (steps already visited are clickable to jump back directly)
-            const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
-            const curSeqIdx=Math.max(0,seq.indexOf(step));
-            const stepLabelKey={0:"edit_nav_where",3:"edit_nav_kind",4:"edit_nav_vehicles",5:"edit_nav_conditions",7:"edit_nav_schedule",6:"edit_nav_summary"};
-            const progressBar=node("div");
-            progressBar.className="rmg-progress";
-            progressBar.dataset.guidedProgressBar="true";
-            const progLbl=node("span",tr("step_progress")+" "+(curSeqIdx+1)+" "+tr("step_of")+" "+seq.length);
-            progLbl.className="rmg-progress-label";
-            progLbl.dataset.guidedProgressText="true";
-            progressBar.style?.setProperty?.("--rm-step-fill",Math.round((curSeqIdx+1)/seq.length*100)+"%");
-            progressBar.append(progLbl);
-            for(let idx=0;idx<seq.length;idx++){
-                const sId=seq[idx];
-                const pill=node("button",(idx+1)+". "+tr(stepLabelKey[sId]||"step_where"));
-                pill.type="button";
-                pill.className="rmg-step-pill";
-                pill.dataset.guidedProgressStep=String(sId);
-                if(idx===curSeqIdx){
-                    pill.dataset.state="active";
-                    pill.setAttribute("aria-current","step");
-                }else if(idx<curSeqIdx){
-                    pill.dataset.state="done";
-                    pill.addEventListener("click",()=>{step=sId;render();dialog.scrollTop=0;});
-                }else{
-                    pill.dataset.state="todo";
-                    pill.disabled=true;
-                }
-                progressBar.append(pill);
-            }
-            dialog.append(progressBar);
-            if(isMulti){
-                const multiBanner=node("div");
-                multiBanner.dataset.guidedMultiBanner="true";
-                multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-info-border,#2563eb);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:13px;";
-                const mLabel=node("strong",tr("multi_mode_banner")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
-                mLabel.style.display="block";
-                multiBanner.append(mLabel);
-                if(current.multiCountryMismatch){
-                    multiBanner.append(node("span",tr("multi_country_mismatch")));
-                }
-                dialog.append(multiBanner);
-            }else if(targetIndex!==null){
-                const banner=node("div");
-                banner.dataset.guidedActionBanner=actionMode;
-                banner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid "+
-                    (actionMode==="EDIT"?"var(--rmg-info-border,#2563eb)":"var(--rmg-warn-border,#d97706)")+";border-radius:8px;background:"+
-                    (actionMode==="EDIT"?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+
-                    (actionMode==="EDIT"?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";font-size:13px;";
-                const label=node("strong",tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+
-                    " "+tr("existing_rule")+" "+targetIndex);
-                label.style.display="block";
-                banner.append(label,node("span",tr("mode_readonly_note")));
-                if(actionMode==="EDIT"){
-                    const navHint=node("p",tr("edit_nav_hint"));
-                    navHint.style.cssText="margin:8px 0 5px;font-weight:600;font-size:12px;";
-                    const navBar=node("div");
-                    navBar.dataset.guidedEditNav="true";
-                    navBar.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
-                    const hasStep5=draft.restrictionType==="ALLOWED"&&selectedVehicleTypes(draft.vehicleTypes).length>0||
-                        draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE");
-                    const items=[
-                        [0,"edit_nav_where"],
-                        [3,"edit_nav_kind"],
-                        [4,"edit_nav_vehicles"],
-                        ...(hasStep5?[[5,"edit_nav_conditions"]]:[]),
-                        [7,"edit_nav_schedule"],
-                        [6,"edit_nav_summary"]
-                    ];
-                    for(const [targetStep,key] of items){
-                        const active=step===targetStep;
-                        const jumpBtn=button(tr(key),()=>jumpToEditStep(targetStep));
-                        jumpBtn.dataset.guidedEditStep=String(targetStep);
-                        if(targetStep===6)jumpBtn.disabled=!isDraftReadyForSummary();
-                        jumpBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"+
-                            (active?"background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);":"background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);");
-                        navBar.append(jumpBtn);
-                    }
-                    banner.append(navHint,navBar);
-                }
-                dialog.append(banner);
-            }
-            if(step===0) {
+        function renderStepWhere(){
                 const setDirection=v=>{
                     draft.direction=v;
                     if(v!=="BOTH")directionalSchedules.enabled=false;
@@ -12270,8 +12026,8 @@
                     hotNote.style.cssText="margin-top:8px;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     dialog.append(hotNote);
                 }
-            }
-            if(step===3) {
+        }
+        function renderStepKind(){
                 dialog.append(headingWithTip("h3",tr("restriction_kind"),"tip_step_kind"),
                     options(RESTRICTION_TYPES,draft.restrictionType,v=>{
                         if(draft.restrictionType===v)return;
@@ -12293,8 +12049,8 @@
                         dialog.append(warn);
                     }
                 }
-            }
-            if(step===4) {
+        }
+        function renderStepVehicles(){
                 dialog.append(headingWithTip("h3",tr(draft.restrictionType==="BLOCKED"?"blocked_vehicle_step":
                     draft.restrictionType==="ALLOWED"?"allowed_step":"toll_vehicle_step"),"tip_step_vehicles"));
                 const helpKey = draft.restrictionType==="BLOCKED"?"vehicles_optional":
@@ -12343,8 +12099,8 @@
                     warning.setAttribute("role","alert");warning.style.cssText="color:var(--rmg-err-text,#c62828);font-weight:600;";
                     dialog.append(warning);
                 }
-            }
-            if(step===5) {
+        }
+        function renderStepConditions(){
                 if(draft.restrictionType==="BLOCKED"){
                     dialog.append(headingWithTip("h3",tr("motorcycle_step"),"tip_step_conditions"),node("p",tr("motorcycle_intro")));
                     const enableLabel=node("label"),enable=node("input");
@@ -12545,8 +12301,8 @@
                         dialog.append(card);
                     }
                 }
-            }
-            if(step===7&&RESTRICTION_TYPES.includes(draft.restrictionType)){
+        }
+        function renderStepSchedule(){
                 const scheduleTitle=draft.restrictionType==="ALLOWED"?"green_schedule":
                     draft.restrictionType==="TOLL"?"toll_schedule":"red_schedule";
                 const scheduleIntro=draft.restrictionType==="ALLOWED"?"green_schedule_intro":
@@ -12849,8 +12605,8 @@
                 dialog.append(descWrap);
                 dialog.append(feedback);
                 renderScheduleFeedback();
-            }
-            if(step===6) {
+        }
+        function renderStepSummary(){
                 const savedFrames=activeSavedCalendarFrames();
                 const schedule=savedFrames?{timeFrames:savedFrames}:normalizeRedSchedule(redSchedule);
                 // Read-only design review. Never pass this object to updateSegment.
@@ -12979,7 +12735,105 @@
                 step6ApplyBox=node("section");
                 dialog.append(renderBeforeAfterPreview(schedule,conversion));
                 dialog.append(step6ApplyBox);
+        }
+        function render(){
+            hideFloatingTooltip();
+            syncGuidedTheme(dialog);
+            const headingText=isMulti?
+                tr("launch")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":
+                tr(actionMode==="EDIT"?"launch_existing":launchButtonLabelKey(current.segment));
+            dialog.replaceChildren(
+                node("h2",headingText),
+                wizardContextLine(current)
+            );
+            // Visual progress bar (steps already visited are clickable to jump back directly)
+            const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
+            const curSeqIdx=Math.max(0,seq.indexOf(step));
+            const stepLabelKey={0:"edit_nav_where",3:"edit_nav_kind",4:"edit_nav_vehicles",5:"edit_nav_conditions",7:"edit_nav_schedule",6:"edit_nav_summary"};
+            const progressBar=node("div");
+            progressBar.className="rmg-progress";
+            progressBar.dataset.guidedProgressBar="true";
+            const progLbl=node("span",tr("step_progress")+" "+(curSeqIdx+1)+" "+tr("step_of")+" "+seq.length);
+            progLbl.className="rmg-progress-label";
+            progLbl.dataset.guidedProgressText="true";
+            progressBar.style?.setProperty?.("--rm-step-fill",Math.round((curSeqIdx+1)/seq.length*100)+"%");
+            progressBar.append(progLbl);
+            for(let idx=0;idx<seq.length;idx++){
+                const sId=seq[idx];
+                const pill=node("button",(idx+1)+". "+tr(stepLabelKey[sId]||"step_where"));
+                pill.type="button";
+                pill.className="rmg-step-pill";
+                pill.dataset.guidedProgressStep=String(sId);
+                if(idx===curSeqIdx){
+                    pill.dataset.state="active";
+                    pill.setAttribute("aria-current","step");
+                }else if(idx<curSeqIdx){
+                    pill.dataset.state="done";
+                    pill.addEventListener("click",()=>{step=sId;render();dialog.scrollTop=0;});
+                }else{
+                    pill.dataset.state="todo";
+                    pill.disabled=true;
+                }
+                progressBar.append(pill);
             }
+            dialog.append(progressBar);
+            if(isMulti){
+                const multiBanner=node("div");
+                multiBanner.dataset.guidedMultiBanner="true";
+                multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-info-border,#2563eb);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:13px;";
+                const mLabel=node("strong",tr("multi_mode_banner")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
+                mLabel.style.display="block";
+                multiBanner.append(mLabel);
+                if(current.multiCountryMismatch){
+                    multiBanner.append(node("span",tr("multi_country_mismatch")));
+                }
+                dialog.append(multiBanner);
+            }else if(targetIndex!==null){
+                const banner=node("div");
+                banner.dataset.guidedActionBanner=actionMode;
+                banner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid "+
+                    (actionMode==="EDIT"?"var(--rmg-info-border,#2563eb)":"var(--rmg-warn-border,#d97706)")+";border-radius:8px;background:"+
+                    (actionMode==="EDIT"?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+
+                    (actionMode==="EDIT"?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";font-size:13px;";
+                const label=node("strong",tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+
+                    " "+tr("existing_rule")+" "+targetIndex);
+                label.style.display="block";
+                banner.append(label,node("span",tr("mode_readonly_note")));
+                if(actionMode==="EDIT"){
+                    const navHint=node("p",tr("edit_nav_hint"));
+                    navHint.style.cssText="margin:8px 0 5px;font-weight:600;font-size:12px;";
+                    const navBar=node("div");
+                    navBar.dataset.guidedEditNav="true";
+                    navBar.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
+                    const hasStep5=draft.restrictionType==="ALLOWED"&&selectedVehicleTypes(draft.vehicleTypes).length>0||
+                        draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE");
+                    const items=[
+                        [0,"edit_nav_where"],
+                        [3,"edit_nav_kind"],
+                        [4,"edit_nav_vehicles"],
+                        ...(hasStep5?[[5,"edit_nav_conditions"]]:[]),
+                        [7,"edit_nav_schedule"],
+                        [6,"edit_nav_summary"]
+                    ];
+                    for(const [targetStep,key] of items){
+                        const active=step===targetStep;
+                        const jumpBtn=button(tr(key),()=>jumpToEditStep(targetStep));
+                        jumpBtn.dataset.guidedEditStep=String(targetStep);
+                        if(targetStep===6)jumpBtn.disabled=!isDraftReadyForSummary();
+                        jumpBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"+
+                            (active?"background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);":"background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);");
+                        navBar.append(jumpBtn);
+                    }
+                    banner.append(navHint,navBar);
+                }
+                dialog.append(banner);
+            }
+            if(step===0) { renderStepWhere(); }
+            if(step===3) { renderStepKind(); }
+            if(step===4) { renderStepVehicles(); }
+            if(step===5) { renderStepConditions(); }
+            if(step===7&&RESTRICTION_TYPES.includes(draft.restrictionType)) { renderStepSchedule(); }
+            if(step===6) { renderStepSummary(); }
             const footer=node("div");footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
             footer.className="rmg-dialog-footer";
             footer.append(button(tr("close"),()=>dialog.close(),"secondary"));

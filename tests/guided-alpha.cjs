@@ -7804,7 +7804,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.11-alpha.1');
+  assert.equal(a.VERSION,'4.0.12-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8608,6 +8608,28 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(/background:\s*#16a34a\s*;\s*color:\s*#fff/i.test(src),false,'No low-contrast #16a34a white-text buttons may remain');
   const themeChecks=require('./lib/theme-checks.cjs');
   assert.ok(themeChecks.contrast('#ffffff','#15803d')>=4.5,'Green button #15803d with #fff text must meet WCAG AA (>= 4.5)');
+ }
+ // 4.0.12: modular wizard & calendar editor step helpers + special-rules deduplication
+ {
+  assert.equal((src.match(/guidedCalSpecialSection/g)||[]).length,1,'Special-rules section must appear once (deduplicated helper)');
+  for(const fnName of [
+   'renderCalSpecialRulesSection','renderCalStepType','renderCalStepPeriod','renderCalStepSlots',
+   'renderCalStepHolidays','renderCalStepExtras','renderCalStepSummary',
+   'renderStepWhere','renderStepKind','renderStepVehicles','renderStepConditions','renderStepSchedule','renderStepSummary'
+  ]){
+   assert.ok(src.includes(fnName),'Missing modular step helper: '+fnName);
+  }
+  const calRenderStart=src.indexOf('const renderEditor = () => {');
+  const calRenderEnd=src.indexOf('        renderEditor();',calRenderStart);
+  assert.ok(calRenderStart>0&&calRenderEnd>calRenderStart);
+  const calRenderLines=src.slice(calRenderStart,calRenderEnd).split('\n').length;
+  assert.ok(calRenderLines<160,`renderEditor() dispatcher must stay concise (< 160 lines, got ${calRenderLines})`);
+
+  const wizRenderStart=src.indexOf('function render(){');
+  const wizRenderEnd=src.indexOf('        render();\n        dialog.showModal();',wizRenderStart);
+  assert.ok(wizRenderStart>0&&wizRenderEnd>wizRenderStart);
+  const wizRenderLines=src.slice(wizRenderStart,wizRenderEnd).split('\n').length;
+  assert.ok(wizRenderLines<160,`openWizard render() dispatcher must stay concise (< 160 lines, got ${wizRenderLines})`);
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

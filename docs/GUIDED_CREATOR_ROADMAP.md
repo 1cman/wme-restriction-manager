@@ -1261,6 +1261,16 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 - **CI, templates & internal docs alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml`, added `scripts/promote-alpha.cjs` checks to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml` (reusing `docs/RELEASE_NOTES_<version>.md` when available), and aligned `AGENTS.md`, `STATO_PROGETTO.md` and `docs/CODEX_HANDOFF_PROMPT.md` with current `4.0.4` stable / `4.0.11-alpha.1` state.
 - **Live check required:** update Alpha in Tampermonkey (`4.0.11-alpha.1`), verify green buttons look readable across Light/Dark/Full Black themes, check Sheet settings save/disconnect and expiry actions work normally in WME Standard & Beta.
 
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "mi sembra che funzioni tutto").**
+
+## `4.0.12-alpha.1` — Modular wizard & calendar step helpers + special-rules deduplication (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **Internal refactoring (no UI, DOM, CSS or SDK write changes):**
+  - `openCalendarEditor`: extracted `renderCalSpecialRulesSection(mount)` (eliminating the ~155-line byte-identical duplicate special-rules block between `calStep === "rules"` and `calStep === "extras"`) and 6 per-step helpers (`renderCalStepType`, `renderCalStepPeriod`, `renderCalStepSlots`, `renderCalStepHolidays`, `renderCalStepExtras`, `renderCalStepSummary`), leaving `renderEditor()` as a concise dispatcher.
+  - `openWizard`: extracted 6 per-step helpers (`renderStepWhere`, `renderStepKind`, `renderStepVehicles`, `renderStepConditions`, `renderStepSchedule`, `renderStepSummary`), keeping `render()` as a concise dispatcher under 100 lines.
+- **Tests (Node/DOM):** verified single occurrence of `guidedCalSpecialSection`, presence of all 13 step helpers, dispatcher length bounds (< 160 lines), and full existing unit/DOM suite.
+- **Live check required:** update Alpha in Tampermonkey (`4.0.12-alpha.1`), open both *Create/Edit guided restriction* and *Advanced calendars* (weekly, holidays-only, special recurring rules) in WME Standard & Beta to verify zero visual or functional regressions (without saving to Waze, then `Ctrl+Z`).
+
 **Live acceptance: pending live testing in WME Standard & Beta.**
 
 ## Acceptance criteria before real editing

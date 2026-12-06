@@ -4,7 +4,11 @@ Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distr
 
 ## Unreleased (Alpha)
 
-### 4.0.11 (Alpha `4.0.11-alpha.1`, in attesa di collaudo live)
+### 4.0.12 (Alpha `4.0.12-alpha.1`, in attesa di collaudo live)
+### Changed
+- **Internal wizard & calendar modularization (no behaviour change):** split `openCalendarEditor` (`renderCalSpecialRulesSection` + `renderCalStepType`/`Period`/`Slots`/`Holidays`/`Extras`/`Summary`) and `openWizard` (`renderStepWhere`/`Kind`/`Vehicles`/`Conditions`/`Schedule`/`Summary`) into per-step helpers, eliminating the 155-line duplicate special-rules block in `openCalendarEditor`. Added structural and dispatcher-size tests in `tests/guided-alpha.cjs`.
+
+### 4.0.11 (Alpha `4.0.11-alpha.1`, confirmed live 2026-12-06)
 ### Changed
 - **Accessible green buttons (WCAG AA):** darkened green action buttons (`#16a34a` → `#15803d` with `#166534` border and `#fff` text) so all primary green buttons meet WCAG AA contrast (≥ 4.5:1).
 - **CI & issue template alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml` (`4.0.4`, console error context instead of removed 3.x Diagnostics), added `scripts/promote-alpha.cjs --check` to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml`, and made draft releases reuse `docs/RELEASE_NOTES_<version>.md` when present.
