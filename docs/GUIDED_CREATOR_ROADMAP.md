@@ -1232,7 +1232,7 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alp
 - **Tests:** 20-frame preset × 20 segments → `CANDIDATE_COMPLETE` (400 frames in total) and batch gate allowed; a segment reaching 21 (existing included) still blocks the whole group; 21 segments blocked; previous "total over 20" cases are now allowed and asserted as such.
 - **To verify live:** writing 20 segments × 20 rows in one batch (time and responsiveness of WME, post-write verification, rollback by `undo` if anything fails).
 
-**Live acceptance: pending.**
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
 
 ## Acceptance criteria before real editing
 

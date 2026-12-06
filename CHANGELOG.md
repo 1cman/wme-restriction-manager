@@ -2,7 +2,7 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## Alpha 4.0.9 (`4.0.9-alpha.1`, in testing on `develop/v4-guided-restrictions`)
+## Alpha 4.0.9 (`4.0.9-alpha.1`, confirmed live 2026-12-06, on `develop/v4-guided-restrictions`)
 ### Changed
 - **SAFE20 per segment:** the limit is no longer the sum over all selected segments. Each segment may hold at most 20 restrictions and 20 time frames (existing ones included), with at most 20 segments per operation; the total is shown for information only. A 20-frame preset can now be applied to 20 segments. Single-segment behaviour unchanged.
 
