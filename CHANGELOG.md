@@ -2,6 +2,25 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.4] — 2026-12-06
+Stable release with the same code as Alpha `4.0.9-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.8-alpha.1` and `4.0.9-alpha.1` (details below), both confirmed live by the editor in WME Standard and Beta.
+### Added
+- Saved presets can be applied straight from the first step of *Create guided restriction* (one or more segments), through the existing preset preview, with a "Back to the guided wizard" button.
+### Changed
+- SAFE20 is counted per segment (max 20 restrictions and 20 time frames per segment, existing ones included, and max 20 segments) instead of over the whole operation; the total is informative. A 20-frame preset can be applied to 20 segments.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Restriction writes unchanged; manual WME Save only.
+
+## Alpha history included in 4.0.4
+
+### 4.0.9 (Alpha `4.0.9-alpha.1`, confirmed live 2026-12-06)
+### Changed
+- **SAFE20 per segment:** the limit is no longer the sum over all selected segments. Each segment may hold at most 20 restrictions and 20 time frames (existing ones included), with at most 20 segments per operation; the total is shown for information only. A 20-frame preset can now be applied to 20 segments. Single-segment behaviour unchanged.
+
+### 4.0.8 (Alpha `4.0.8-alpha.1`, confirmed live 2026-12-06)
+### Added
+- **Saved presets in step 1 of the guided wizard:** when creating a restriction on one or more segments, a "Use a saved preset" box (shown only if presets exist) opens the existing preset preview (plan, conflict check, SAFE20, one-way inversion, linked calendar, Before/After, controlled write, manual Save), with a "Back to the guided wizard" button. Preset, calendar and backup formats unchanged.
+
 ## [4.0.3] — 2026-12-05
 Stable release with the same code as Alpha `4.0.7-alpha.1` (identity, version and update highlights aside). It includes everything from Alphas `4.0.3-alpha.1` to `4.0.7-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
 ### Added

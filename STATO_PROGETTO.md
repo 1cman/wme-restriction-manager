@@ -67,6 +67,9 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
 
+### Rilascio `4.0.4` (6 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.9-alpha.1`)
+- Riunisce le Alpha 4.0.8–4.0.9, confermate live: preset salvati applicabili dal primo passaggio della procedura guidata e limite SAFE20 per segmento (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti). Note: `docs/RELEASE_NOTES_4.0.4.md`. Stessa procedura di generazione della 4.0.3 (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION`, `update_highlights`).
+
 ### Rilascio `4.0.3` (5 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.7-alpha.1`)
 - Riunisce le Alpha 4.0.3–4.0.7, tutte confermate live: salvataggio automatico facoltativo di preset e calendari sul Foglio Google (fogli «Preset» e «Calendari»; chi ha già collegato il Foglio deve ripubblicare il codice Apps Script), avvisi di possibile perdita dei dati solo dove servono, procedura guidata modernizzata, riepilogo più snello con freccette sui riquadri apribili. Note: `docs/RELEASE_NOTES_4.0.3.md`. La stabile si genera dalla Alpha cambiando solo identità (ID, nome scheda, scriptName), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e testo `update_highlights`.
 
@@ -85,7 +88,13 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Alpha `4.0.6-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
 - **Avvisi solo dove servono:** senza Foglio Google restano tutti; con il Foglio collegato compaiono solo per le sezioni non salvate sul Foglio (il Backup JSON nomina solo preset o calendari non salvati e sparisce se entrambi lo sono). **Riepilogo più snello:** fuso orario indicato una sola volta, riquadro Prima/Dopo chiuso all'apertura. Nome «RM 4.0 RC» mantenuto nella Alpha. Aggiornamento del pannello: resta il controllo ogni 1,2 s (nomi eventi SDK non verificabili da fonti ufficiali; il controllo ricollega anche il pulsante accanto al comando nativo). Collaudo live: **confermato** dall'editor (5 dicembre 2026).
 
-### Ultima Alpha su `develop/v4-guided-restrictions`: `4.0.7-alpha.1`
+### Ultima Alpha su `develop/v4-guided-restrictions`: `4.0.9-alpha.1`
+- **SAFE20 per segmento** (richiesta dell'editor): il limite non somma più restrizioni e fasce di tutti i segmenti, ma vale per ogni segmento (max 20 restrizioni e 20 fasce, comprese quelle già presenti) e per il numero di segmenti (max 20). Un preset di 20 fasce si applica a 20 segmenti. Helper `countSafe20PerSegment`, usato da piani multi-segmento, preset, calendari, controllo e scrittura in blocco e stima nella procedura. SAFE20 resta un limite di progetto, non dell'SDK. Collaudo live: **confermato** dall'editor (6 dicembre 2026, *"funziona tutto"*). Le Alpha 4.0.8–4.0.9 sono pronte per un eventuale rilascio stabile `4.0.4` (solo su richiesta esplicita).
+
+### Alpha `4.0.8-alpha.1`
+- **Preset applicabili dal passo 1 della procedura guidata** (richiesta dell'editor): in modalità creazione, su uno o più segmenti, il riquadro «Usa un preset salvato» (solo se esiste almeno un preset) apre l'anteprima di applicazione già esistente (piano, blocco conflitti, SAFE20, inversione sensi unici, calendario collegato, Prima/Dopo, scrittura controllata, Save manuale), con pulsante «← Torna alla procedura guidata». Il preset non viene caricato nella procedura (può contenere più restrizioni). Formati invariati. Collaudo live: **confermato** dall'editor (6 dicembre 2026, *"funziona tutto"*). Pronta per un eventuale rilascio stabile `4.0.4` (solo su richiesta esplicita).
+
+### Alpha `4.0.7-alpha.1` (rilasciata come stabile `4.0.3`)
 - **Freccetta ▾ su tutti i riquadri apribili** (richiesta dell'editor: con «Riepilogo Prima/Dopo» chiuso non era chiaro che si potesse aprire, perché WME nasconde la freccetta nativa). La freccetta ruota quando il riquadro è aperto, anche nelle sezioni del pannello. Solo CSS. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*). Le Alpha 4.0.3–4.0.7 sono tutte confermate live e pronte per un eventuale rilascio stabile.
 
 ---

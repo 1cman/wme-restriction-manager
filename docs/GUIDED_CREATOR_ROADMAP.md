@@ -1211,6 +1211,33 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alpha.1` (all Alphas 4.0.3–4.0.7 confirmed live). The build changes only identity (`ID`, tab label, `scriptName`), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the five Alphas). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.3` green. Notes: `docs/RELEASE_NOTES_4.0.3.md`. Users who already linked the Google Sheet must deploy a new version of the Apps Script code to enable the preset/calendar backup.
 
+## `4.0.8-alpha.1` — Saved presets in wizard step 1 (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback:** after selecting one or more segments and pressing *Create guided restriction*, step 1 offered no way to pick and apply a saved preset; presets were reachable only from the sidebar *Presets* section.
+
+- **Change:** in creation mode only (`actionMode==="CREATE"`, no target restriction), step 1 shows a "Use a saved preset" box (`renderWizardPresetBox`, `data-guided-wizard-preset`) when at least one local preset exists; single and multi-segment. Picking a preset and pressing *Preview and apply* opens the existing `openPresetApplyPreview` (unchanged plan, conflict gate, SAFE20, one-way inversion, linked calendar, Before/After, controlled write, manual Save). The preview gets a "← Back to the guided wizard" button only when opened from the wizard. Option labels shared with the sidebar through `presetOptionLabel`.
+- **Design choice:** a preset is not loaded into the wizard draft (a preset may hold several restrictions; the wizard builds one).
+- **Not changed:** preset/calendar/backup formats, write path, stable `4.0.3`.
+- **Tests:** box present in creation mode with presets, apply disabled until a choice, preview opens with plan, back reopens step 1, no back button from the sidebar, no box without presets.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
+
+## `4.0.9-alpha.1` — SAFE20 counted per segment (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback:** a preset with many time frames could not be applied to several segments, because SAFE20 summed restrictions and frames over the whole operation. The limit should apply per segment and to the number of selected segments: a 20-frame restriction must be applicable to 20 segments.
+
+- **Nature of the limit:** SAFE20 is a project guardrail (inherited from the stable SAFE12), not an SDK/WME rule. Each guided time frame is written as its own restriction row, so per segment the limit is "at most 20 restrictions and 20 frames, existing ones included".
+- **Change:** new pure helper `countSafe20PerSegment` (per-segment check via `countSafe12Operation`, plus max 20 segments; returns totals, `segmentCount`, `maxSegmentRestrictions`, `maxSegmentFrames`). Used by `buildMultiSegmentBeforeAfterPlan`, `evaluateControlledBatchWriteGate`, `executeControlledBatchWrite` (pre-write and post-write checks, plus a hard cap of 20 tasks), `buildPresetApplyPlan`, `buildCalendarOnlyApplyPlan` and `estimateGuidedOperationBudget` (live wizard estimate). Multi-segment displays use `safe20BudgetText`: busiest segment vs. max 20, plus the informational total. The per-segment checks and the 20-segment selection cap (`overSafe12Selection`) are unchanged; single-segment behaviour is identical.
+- **Labels (6 languages):** `multi_safe12_live`, `multi_safe12_over`, `multi_over_safe12`, `conversion_overbudget` reworded "per segment"; new `budget_per_segment`, `budget_operation_total`.
+- **Tests:** 20-frame preset × 20 segments → `CANDIDATE_COMPLETE` (400 frames in total) and batch gate allowed; a segment reaching 21 (existing included) still blocks the whole group; 21 segments blocked; previous "total over 20" cases are now allowed and asserted as such.
+- **To verify live:** writing 20 segments × 20 rows in one batch (time and responsiveness of WME, post-write verification, rollback by `undo` if anything fails).
+
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
+
+## Stable `4.0.4` (2026-12-06)
+
+Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alpha.1` (Alphas 4.0.8–4.0.9 confirmed live on 2026-12-06). The build changes only identity (`ID`, tab label, `scriptName`, stable metadata header), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the two Alphas, within the 260-character bell limit). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.4` green. Notes: `docs/RELEASE_NOTES_4.0.4.md`.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
