@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.12-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.12-alpha.1: modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.13-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.12-alpha.1";
+    const VERSION = "4.0.13-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -64,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.12";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.13";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -702,6 +702,8 @@
         exp_test_save_btn:["Verifica e salva","Test & save","Tester et enregistrer","Probar y guardar","Prüfen & speichern","Testar e guardar"],
         exp_disconnect_btn:["Scollega Foglio Google","Disconnect Google Sheet","Déconnecter Google Sheet","Desconectar Hoja de Google","Google Sheet trennen","Desligar Folha Google"],
         exp_sync_ok:["Sincronizzazione completata","Sync completed","Synchronisation terminée","Sincronización completada","Synchronisierung abgeschlossen","Sincronização concluída"],
+        sheet_sync_in_progress:["Sincronizzazione sul Foglio Google in corso…","Syncing with Google Sheet…","Synchronisation avec Google Sheet en cours…","Sincronizando con Hoja de Google…","Synchronisierung mit Google Sheet läuft…","A sincronizar com a Folha Google…"],
+        exp_sync_partial_err:["Scadenze sincronizzate, ma errore su Preset o Calendari: controlla le rispettive sezioni.","Expirations synced, but Presets or Calendars failed: check their sections above.","Échéances synchronisées, mais erreur sur Préréglages ou Calendriers : vérifiez leurs sections.","Vencimientos sincronizados, pero fallaron Preajustes o Calendarios: revisa sus secciones.","Abläufe synchronisiert, aber Fehler bei Vorlagen oder Kalendern: bitte deren Bereiche prüfen.","Vencimentos sincronizados, mas ocorreu erro em Predefinições ou Calendários: verifique as secções."],
         exp_invalid_sheet_url:["URL non valido: deve iniziare con https://script.google.com/macros/s/… e terminare con /exec.","Invalid URL: must start with https://script.google.com/macros/s/… and end with /exec.","URL invalide : doit commencer par https://script.google.com/macros/s/… et finir par /exec.","URL no válida: debe empezar por https://script.google.com/macros/s/… y terminar en /exec.","Ungültige URL: muss mit https://script.google.com/macros/s/… beginnen und auf /exec enden.","URL inválido: deve começar por https://script.google.com/macros/s/… e terminar em /exec."],
         exp_network_denied:["Tampermonkey non ha concesso l’accesso a script.google.com. Autorizza il dominio quando richiesto.","Tampermonkey did not grant access to script.google.com. Allow the domain when prompted.","Tampermonkey n’a pas autorisé script.google.com. Autorisez le domaine.","Tampermonkey no concedió acceso a script.google.com. Autoriza el dominio.","Tampermonkey hat den Zugriff auf script.google.com nicht erlaubt.","O Tampermonkey não autorizou script.google.com."],
         exp_network_error:["Errore di collegamento al Foglio Google: verifica l’URL e i permessi del deployment.","Error connecting to Google Sheet: check the URL and deployment access settings.","Erreur de connexion à Google Sheet : vérifiez l’URL et le déploiement.","Error al conectar con Hoja de Google: revisa la URL y el despliegue.","Verbindungsfehler zu Google Sheet: prüfe URL und Bereitstellung.","Erro ao ligar à Folha Google: verifica o URL e a implementação."],
@@ -717,12 +719,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: pulizia interna del codice delle procedure guidate (restrizioni e calendari suddivisi per singolo passaggio, rimossa duplicazione nel calendario avanzato). Comportamento invariato.",
-            "What's new: internal cleanup of the guided wizards (restriction and calendar steps split into focused helpers, duplicate special-rules block removed). Behaviour unchanged.",
-            "Nouveautés : nettoyage interne des assistants guidés (étapes séparées en fonctions dédiées, bloc dupliqué supprimé dans les calendriers avancés). Comportement inchangé.",
-            "Novedades: limpieza interna de los asistentes guiados (pasos separados en funciones dedicadas y bloque duplicado eliminado en los calendarios avanzados). Comportamiento sin cambios.",
-            "Neu: Interne Bereinigung der geführten Assistenten (einzelne Schritte in eigene Hilfsfunktionen aufgeteilt, doppelter Block in erweiterten Kalendern entfernt). Verhalten unverändert.",
-            "Novidades: limpeza interna dos assistentes guiados (passos separados em funções dedicadas e bloco duplicado removido nos calendários avançados). Comportamento inalterado."
+            "Novità: riscontro chiaro e immediato quando clicchi «Salva ora sul Foglio» o «Sincronizza ora» (stato «in corso…», esito evidenziato con orario esatto al secondo e sincronizzazione ordinata di scadenze, preset e calendari).",
+            "What's new: clear live feedback when clicking “Save to Sheet now” or “Sync now” (“in progress…” state, highlighted result box with exact time to the second, and sequential sync of expirations, presets and calendars).",
+            "Nouveautés : retour clair et immédiat lors d’un clic sur « Enregistrer maintenant » ou « Synchroniser » (état « en cours… », résultat mis en évidence avec l’heure à la seconde et synchro séquentielle).",
+            "Novedades: aviso claro e inmediato al pulsar «Guardar ahora en la hoja» o «Sincronizar ahora» (estado «en curso…», resultado destacado con hora exacta al segundo y sincronización ordenada).",
+            "Neu: Klares sofortiges Feedback bei „Jetzt im Blatt speichern“ und „Jetzt synchronisieren“ (Status „läuft…“, hervorgehobenes Ergebnis mit Uhrzeit auf die Sekunde und geordnete Synchronisierung).",
+            "Novidades: resposta clara e imediata ao clicar em «Guardar agora na folha» ou «Sincronizar agora» (estado «em curso…», resultado destacado com hora exata ao segundo e sincronização ordenada)."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -7729,10 +7731,10 @@
     let presetStatusIsError = false;
     // 4.0.3 / 4.0.4: automatic backup of presets ("Preset" sheet) and advanced calendars ("Calendari" sheet), opt-in.
     const sheetSyncUi = {
-        presets: { syncing: false, timer: null, fingerprint: null, state: { message: "", isError: false },
+        presets: { syncing: false, timer: null, fingerprint: null, state: { message: "", isError: false, pending: false },
             flag: "presetSync", lastKey: "presetLastSyncAt", okKey: "preset_sync_ok", largeKey: "preset_sync_too_large", invalidKey: "preset_sync_invalid",
             collect: collectPresetSyncRows, call: callPresetSheetApi, listField: "presets", apply: applyRemotePresetRows },
-        calendars: { syncing: false, timer: null, fingerprint: null, state: { message: "", isError: false },
+        calendars: { syncing: false, timer: null, fingerprint: null, state: { message: "", isError: false, pending: false },
             flag: "calendarSync", lastKey: "calendarLastSyncAt", okKey: "cal_sync_ok", largeKey: "cal_sync_too_large", invalidKey: "cal_sync_invalid",
             collect: collectCalendarSyncRows, call: callCalendarSheetApi, listField: "calendars", apply: applyRemoteCalendarRows }
     };
@@ -7740,7 +7742,13 @@
         const d = new Date(String(iso || ""));
         if (!Number.isFinite(d.getTime())) return "";
         const p2 = n => String(n).padStart(2, "0");
-        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+    }
+    function formatLocalTimeSec(iso) {
+        const d = new Date(String(iso || ""));
+        if (!Number.isFinite(d.getTime())) return "";
+        const p2 = n => String(n).padStart(2, "0");
+        return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
     }
     async function syncKindToSheet(kind, silent = true) {
         const ui = sheetSyncUi[kind];
@@ -7749,6 +7757,10 @@
         const cfg = readExpiryConfig(storage);
         if (!cfg.sheetUrl || !cfg[ui.flag]) return false;
         ui.syncing = true;
+        if (!silent) {
+            ui.state = { message: "⏳ " + tr("sheet_sync_in_progress"), isError: false, pending: true };
+            renderPanel();
+        }
         try {
             const nowIso = new Date().toISOString();
             const collected = ui.collect(storage, nowIso);
@@ -7760,15 +7772,25 @@
             const notes = [];
             if (collected.tooLarge) notes.push(tr(ui.largeKey).replace("{n}", String(collected.tooLarge)));
             if (collected.invalid + applied.invalid) notes.push(tr(ui.invalidKey).replace("{n}", String(collected.invalid + applied.invalid)));
+            const timeTag = formatLocalTimeSec(nowIso);
+            const hasWarn = notes.length > 0;
             ui.state = {
-                message: tr(ui.okKey)
+                message: (hasWarn ? "⚠️ " : "✓ ") + tr(ui.okKey)
                     .replace("{n}", String(collected.rows.filter(r => !r.deleted).length))
-                    .replace("{i}", String(applied.imported + applied.removed)) + (notes.length ? " " + notes.join(" ") : ""),
-                isError: notes.length > 0
+                    .replace("{i}", String(applied.imported + applied.removed)) +
+                    (notes.length ? " " + notes.join(" ") : "") +
+                    (timeTag ? " · " + timeTag : ""),
+                isError: hasWarn,
+                pending: false
             };
             return true;
         } catch (err) {
-            ui.state = { message: tr(err?.message || "exp_network_error"), isError: true };
+            const timeTag = formatLocalTimeSec(new Date().toISOString());
+            ui.state = {
+                message: "⚠️ " + tr(err?.message || "exp_network_error") + (timeTag ? " · " + timeTag : ""),
+                isError: true,
+                pending: false
+            };
             return false;
         } finally {
             // Clear the flag before re-rendering, otherwise "Save now" stays disabled until the next render.
@@ -7815,11 +7837,16 @@
             if (ui.state.message) {
                 const st = node("div", ui.state.message);
                 st.setAttribute("role", "status");
-                st.dataset[kind === "presets" ? "guidedPresetSyncStatus" : "guidedCalendarSyncStatus"] = ui.state.isError ? "error" : "ok";
-                st.style.cssText = "margin-top:4px;font-weight:600;color:" + (ui.state.isError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
+                st.dataset[kind === "presets" ? "guidedPresetSyncStatus" : "guidedCalendarSyncStatus"] = ui.state.pending ? "pending" : (ui.state.isError ? "error" : "ok");
+                st.style.cssText = "margin-top:6px;padding:6px 8px;border-radius:var(--rmg-sm-radius,5px);font-weight:600;border:1px solid " +
+                    (ui.state.pending
+                        ? "var(--rmg-info-border,#2563eb);background:var(--rmg-bg,#fff);color:var(--rmg-info-text,#1e3a8a)"
+                        : (ui.state.isError
+                            ? "var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b)"
+                            : "var(--rmg-ok-border,#15803d);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534)")) + ";";
                 box.append(st);
             }
-            const nowBtn = button("☁️ " + tr("preset_sync_now_btn"), () => { syncKindToSheet(kind, false).catch(() => {}); });
+            const nowBtn = button(ui.syncing ? ("⏳ " + tr("sheet_sync_in_progress")) : ("☁️ " + tr("preset_sync_now_btn")), () => { syncKindToSheet(kind, false).catch(() => {}); });
             nowBtn.dataset[kind === "presets" ? "guidedPresetSyncNowBtn" : "guidedCalendarSyncNowBtn"] = "true";
             nowBtn.disabled = ui.syncing;
             nowBtn.style.cssText = "margin-top:6px;padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
@@ -9587,6 +9614,7 @@
     }
     let expiryStatusMessage = "";
     let expiryStatusIsError = false;
+    let expiryStatusPending = false;
     let expirySyncing = false;
     let notifierEl = null;
     let notifierMode = "card"; // "card" (compact openable card) | "expanded" | "pill"
@@ -9793,30 +9821,46 @@
         const cfg = readExpiryConfig(storage);
         if (!cfg.sheetUrl) return false;
         expirySyncing = true;
+        if (!silent) {
+            expiryStatusMessage = "⏳ " + tr("sheet_sync_in_progress");
+            expiryStatusIsError = false;
+            expiryStatusPending = true;
+            renderPanel();
+        }
         try {
             const local = readExpiryEntries(storage);
             const res = await callExpirySheetApi(cfg.sheetUrl, action, local, cfg.syncToken);
             const merged = mergeRemoteExpiryEntries(local, res.entries);
+            const nowIso = new Date().toISOString();
             writeExpiryEntries(storage, merged);
-            writeExpiryConfig(storage, { ...readExpiryConfig(storage), lastSyncAt: new Date().toISOString() });
+            writeExpiryConfig(storage, { ...readExpiryConfig(storage), lastSyncAt: nowIso });
             if (!silent) {
-                expiryStatusMessage = tr("exp_sync_ok") + " (" + merged.length + ").";
-                expiryStatusIsError = false;
-                if (cfg.presetSync) syncPresetsToSheet(false).catch(() => {});
-                if (cfg.calendarSync) syncCalendarsToSheet(false).catch(() => {});
+                const presetsOk = cfg.presetSync ? await syncPresetsToSheet(false) : true;
+                const calendarsOk = cfg.calendarSync ? await syncCalendarsToSheet(false) : true;
+                const timeTag = formatLocalTimeSec(new Date().toISOString());
+                expiryStatusPending = false;
+                if (presetsOk && calendarsOk) {
+                    expiryStatusMessage = "✓ " + tr("exp_sync_ok") + " (" + merged.length + ")" + (timeTag ? " · " + timeTag : "") + ".";
+                    expiryStatusIsError = false;
+                } else {
+                    expiryStatusMessage = "⚠️ " + tr("exp_sync_partial_err") + (timeTag ? " · " + timeTag : "");
+                    expiryStatusIsError = true;
+                }
             }
-            updateTabBadge();
-            renderPanel();
             return true;
         } catch (err) {
             if (!silent) {
-                expiryStatusMessage = tr(err?.message || "exp_network_error");
+                const timeTag = formatLocalTimeSec(new Date().toISOString());
+                expiryStatusPending = false;
+                expiryStatusMessage = "⚠️ " + tr(err?.message || "exp_network_error") + (timeTag ? " · " + timeTag : "");
                 expiryStatusIsError = true;
-                renderPanel();
             }
             return false;
         } finally {
             expirySyncing = false;
+            expiryStatusPending = false;
+            updateTabBadge();
+            renderPanel();
         }
     }
     async function handleWmeSaveFinished() {
@@ -10514,7 +10558,7 @@
         const wrap = node("details");
         wrap.dataset.guidedExpirySection = "true";
         wrap.className = "rmg-accordion";
-        wrap.open = panelSectionOpen.expiry || alerts.length > 0 || pending.length > 0;
+        wrap.open = Boolean(panelSectionOpen.expiry || alerts.length > 0 || pending.length > 0 || expiryStatusMessage);
         wrap.addEventListener("toggle", () => { panelSectionOpen.expiry = wrap.open; });
 
         const sum = node("summary");
@@ -10647,7 +10691,8 @@
             body.append(pBox);
         }
 
-        const sheetStatus = node("p", cfg.sheetUrl ? ("✓ " + tr("exp_sheet_linked")) : tr("exp_sheet_not_linked"));
+        const lastExpWhen = cfg.sheetUrl ? formatLocalDateTime(cfg.lastSyncAt) : "";
+        const sheetStatus = node("p", cfg.sheetUrl ? ("✓ " + tr("exp_sheet_linked") + (lastExpWhen ? " · " + tr("preset_sync_last").replace("{time}", lastExpWhen) : "")) : tr("exp_sheet_not_linked"));
         sheetStatus.style.cssText = "margin:0 0 7px;font-size:11.5px;color:" + (cfg.sheetUrl ? "var(--rmg-ok-text,#166534)" : "var(--rmg-muted,#475569)") + ";font-weight:600;";
         body.append(sheetStatus);
 
@@ -10682,8 +10727,9 @@
         btnRow.append(trackBtn, setupBtn);
 
         if (cfg.sheetUrl) {
-            const syncBtn = attachTooltip(button("🔄 " + tr("exp_sync_btn"), () => syncExpirySheet("sync", false)), "tip_exp_sync");
+            const syncBtn = attachTooltip(button(expirySyncing ? ("⏳ " + tr("sheet_sync_in_progress")) : ("🔄 " + tr("exp_sync_btn")), () => { syncExpirySheet("sync", false).catch(() => {}); }), "tip_exp_sync");
             syncBtn.dataset.guidedExpSyncBtn = "true";
+            syncBtn.disabled = expirySyncing;
             syncBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
             btnRow.append(syncBtn);
         }
@@ -10691,6 +10737,7 @@
             wasPushedFingerprints.clear();
             notifierDismissed = false;
             updateTabBadge();
+            expiryStatusPending = false;
             expiryStatusMessage = tr("expiry_refresh_notif_done");
             expiryStatusIsError = false;
             showNotifierFeedback(tr("expiry_refresh_notif_done"), false);
@@ -10700,6 +10747,19 @@
         refreshNotifBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border,#94a3b8);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-surface-alt,#f8fafc);color:var(--rmg-text,#1e293b);cursor:pointer;font-size:12px;font-weight:600;";
         btnRow.append(refreshNotifBtn);
         body.append(btnRow);
+
+        if (expiryStatusMessage) {
+            const msg = node("div", expiryStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedExpiryStatus = expiryStatusPending ? "pending" : (expiryStatusIsError ? "error" : "ok");
+            msg.style.cssText = "margin:8px 0 0;padding:7px 9px;border-radius:var(--rmg-sm-radius,6px);font-size:12px;font-weight:600;border:1px solid " +
+                (expiryStatusPending
+                    ? "var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a)"
+                    : (expiryStatusIsError
+                        ? "var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b)"
+                        : "var(--rmg-ok-border,#15803d);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534)")) + ";";
+            body.append(msg);
+        }
 
         if (entries.length) {
             const allList = node("details");
@@ -10721,15 +10781,6 @@
             const emptyP = node("p", tr("exp_none"));
             emptyP.style.cssText = "margin:6px 0 0;font-size:11.5px;color:var(--rmg-muted,#64748b);";
             body.append(emptyP);
-        }
-
-        if (expiryStatusMessage) {
-            const msg = node("p", expiryStatusMessage);
-            msg.setAttribute("role", "status");
-            msg.dataset.guidedExpiryStatus = "true";
-            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
-                (expiryStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
-            body.append(msg);
         }
         return wrap;
     }

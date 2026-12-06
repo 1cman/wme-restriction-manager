@@ -7804,7 +7804,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.12-alpha.1');
+  assert.equal(a.VERSION,'4.0.13-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8630,6 +8630,39 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(wizRenderStart>0&&wizRenderEnd>wizRenderStart);
   const wizRenderLines=src.slice(wizRenderStart,wizRenderEnd).split('\n').length;
   assert.ok(wizRenderLines<160,`openWizard render() dispatcher must stay concise (< 160 lines, got ${wizRenderLines})`);
+ }
+ // 4.0.13: explicit live sync feedback (in-progress state, seconds timestamp, sequential sheet sync)
+ {
+  for(const k of ['sheet_sync_in_progress','exp_sync_partial_err']){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(s=>typeof s==='string'&&s.trim().length>0),
+    k+' must have 6 non-empty translations');
+  }
+  const syncKindFn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
+  assert.ok(syncKindFn.includes('pending: true')&&syncKindFn.indexOf('renderPanel()')<syncKindFn.indexOf('await ui.call('),
+   'syncKindToSheet must show pending feedback immediately before calling the Sheet');
+  const syncKindFin=syncKindFn.slice(syncKindFn.indexOf('} finally {'));
+  assert.ok(syncKindFin.indexOf('ui.syncing = false')>=0&&syncKindFin.indexOf('ui.syncing = false')<syncKindFin.indexOf('renderPanel()'),
+   'syncKindToSheet must clear ui.syncing before re-rendering');
+
+  const syncExpFn=src.slice(src.indexOf('async function syncExpirySheet'),src.indexOf('async function handleWmeSaveFinished'));
+  assert.ok(syncExpFn.includes('expiryStatusPending = true;')&&syncExpFn.indexOf('renderPanel()')<syncExpFn.indexOf('await callExpirySheetApi('),
+   'syncExpirySheet must show in-progress status before network call');
+  assert.ok(syncExpFn.includes('await syncPresetsToSheet(false)')&&syncExpFn.includes('await syncCalendarsToSheet(false)'),
+   'syncExpirySheet must sync presets and calendars sequentially with await');
+  const syncExpFin=syncExpFn.slice(syncExpFn.indexOf('} finally {'));
+  assert.ok(syncExpFin.indexOf('expirySyncing = false')>=0&&syncExpFin.indexOf('expirySyncing = false')<syncExpFin.indexOf('renderPanel()'),
+   'syncExpirySheet must clear expirySyncing before re-rendering');
+
+  const expSec=src.slice(src.indexOf('function renderExpirySection()'),src.indexOf('function renderPanel()'));
+  assert.ok(expSec.includes('syncBtn.disabled = expirySyncing;'),'Expiry Sync now button must be disabled while syncing');
+  const statusIdx=expSec.indexOf('msg.dataset.guidedExpiryStatus');
+  const btnRowAppendIdx=expSec.indexOf('body.append(btnRow);');
+  const allListIdx=expSec.indexOf('tr("exp_all_list")');
+  assert.ok(btnRowAppendIdx>=0&&statusIdx>btnRowAppendIdx&&statusIdx<allListIdx,
+   'Expiry status feedback box must appear right below the action buttons');
+
+  const fmtFn=src.slice(src.indexOf('function formatLocalDateTime'),src.indexOf('async function syncKindToSheet'));
+  assert.ok(fmtFn.includes('getSeconds()'),'Local sync timestamps must include seconds');
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

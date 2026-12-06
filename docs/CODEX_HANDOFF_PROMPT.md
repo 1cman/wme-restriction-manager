@@ -8,21 +8,22 @@ Sto sviluppando **Restriction Manager** per **Waze Map Editor (WME)**. Voglio ch
 
 - Repository: https://github.com/1cman/wme-restriction-manager
 - **Branch di lavoro:** `develop/v4-guided-restrictions`; NON `main`.
-- **Canale Alpha attivo:** `alpha/Restriction_Manager_Guided_Alpha.user.js`, versione attuale **`4.0.12-alpha.1`** (controlla sempre il file corrente).
+- **Canale Alpha attivo:** `alpha/Restriction_Manager_Guided_Alpha.user.js`, versione attuale **`4.0.13-alpha.1`** (controlla sempre il file corrente).
 - **Stabile attuale su `main`:** `dist/Restriction_Manager.user.js` v**`4.0.4`** (licenza `GPL-3.0-or-later`). Non modificarla né pubblicare una Release senza richiesta esplicita; per generarla in modo riproducibile dalla Alpha usare `scripts/promote-alpha.cjs`.
 - **Prima di iniziare leggi integralmente `STATO_PROGETTO.md` e `AGENTS.md` nella root** e verifica i file coinvolti (`alpha/Restriction_Manager_Guided_Alpha.user.js`, `dist/Restriction_Manager.user.js`, `tests/guided-alpha.cjs`, `tests/validate.cjs`, `scripts/promote-alpha.cjs`). Non inventare API o comportamenti WME.
 
-**Stato già completato e verificato live in WME Standard e Beta (stabile `4.0.4` + Alpha `4.0.10–4.0.11-alpha.1`):**
+**Stato già completato e verificato live in WME Standard e Beta (stabile `4.0.4` + Alpha `4.0.10–4.0.12-alpha.1`):**
 - Guided Creator completo (3 tipologie Rosso/Verde/Azzurro `TOLL`, 4 veicoli `PRIVATE`/`EV`/`MOTORCYCLE`/`TAXI`, pass alfabetici, occupanti, targhe negli 8 Paesi Waze abilitati, motori moto cc/kW, 5 tipi di corsia speciali, fasce notturne, campo *Informazioni aggiuntive*, 6 lingue `it/en/fr/es/de/pt`);
 - Gestione sicura delle restrizioni esistenti (avviso immediato, blocco conflitti fail-closed, Modifica guidata, Elimina / Elimina e ricrea, Eliminazione in blocco multi-segmento per `editable: true` proteggendo sempre `editable: false`);
 - Multi-segmento **SAFE20 per segmento** (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti), orari separati `A→B` / `B→A`, scrittura controllata tramite unico punto `executeControlledSegmentWrite` + rollback `undo()`, **Save WME sempre manuale**;
 - Preset locali (`rtmgr:`, applicabili anche dal passo 1 del wizard), calendari avanzati passo passo (`rmcal:`) con Nager.Holidays + «Solo nei giorni festivi» + ricorrenze mensili, backup JSON retrocompatibile con `3.2.0`;
 - Tracker scadenze (`rmexp:*`) + sincronizzazione opzionale Foglio Google (scadenze, preset e calendari con Apps Script hardened in `4.0.10-alpha.1`), notifiche native via *WME Alert System*, Tema Scuro WME / supporto WME Studio;
 - In `4.0.11-alpha.1` (confermata live): gestione errori `localStorage` (`safeStorageSet` + `storage_quota_exceeded`), contrasto WCAG AA sui pulsanti verdi, pulizia 16 label morte con guard automatica, riallineamento CI/issue template/docs.
-- In `4.0.12-alpha.1` (in attesa di collaudo live): modularizzazione interna di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper di passaggio) e `openWizard` (6 helper di passaggio), senza cambi di comportamento.
+- In `4.0.12-alpha.1` (confermata live): modularizzazione interna di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper di passaggio) e `openWizard` (6 helper di passaggio), senza cambi di comportamento.
+- In `4.0.13-alpha.1` (in attesa di collaudo live): riscontro immediato sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora* (stato «in corso…», box evidenziato con orario `HH:MM:SS`, sync sequenziale di scadenze/preset/calendari).
 
 **Prossimo passo eventuale (su richiesta esplicita dell'editor):**
-- Dopo la conferma live della `4.0.12-alpha.1`, preparare una nuova release stabile (es. `4.0.5`) tramite `node scripts/promote-alpha.cjs 4.0.5 --write` + note di rilascio + PR verso `main`.
+- Dopo la conferma live della `4.0.13-alpha.1`, preparare una nuova release stabile (es. `4.0.5`) tramite `node scripts/promote-alpha.cjs 4.0.5 --write` + note di rilascio + PR verso `main`.
 
 **Vincoli inderogabili:** non modificare `dist/` né `main` per modifiche Alpha, mantenere `executeControlledSegmentWrite` come unico punto di `Segments.updateSegment`, mai usare `Editing.save` (Save WME sempre manuale), non alterare né eliminare restrizioni `editable: false` o campi sconosciuti, mantenere il blocco conflitti fail-closed, non loggare/mostrare ID pass/targhe/dettagli motore riservati, preservare le 6 lingue (`it/en/fr/es/de/pt`), i 4 veicoli, i 3 colori/intenti e il limite SAFE20 per segmento.
 

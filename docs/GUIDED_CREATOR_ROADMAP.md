@@ -1271,6 +1271,19 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 - **Tests (Node/DOM):** verified single occurrence of `guidedCalSpecialSection`, presence of all 13 step helpers, dispatcher length bounds (< 160 lines), and full existing unit/DOM suite.
 - **Live check required:** update Alpha in Tampermonkey (`4.0.12-alpha.1`), open both *Create/Edit guided restriction* and *Advanced calendars* (weekly, holidays-only, special recurring rules) in WME Standard & Beta to verify zero visual or functional regressions (without saving to Waze, then `Ctrl+Z`).
 
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "mi sembra che funzioni tutto regolarmente").**
+
+## `4.0.13-alpha.1` — Clear live feedback on Google Sheet sync buttons (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **Problem reported by editor:** clicking *Salva ora sul Foglio* or *Sincronizza ora* gave no obvious visual confirmation (no immediate loading state, `HH:MM` timestamps without seconds looked identical, expiry status appeared at the bottom under the list, and `syncExpirySheet` triggered preset/calendar syncs fire-and-forget).
+- **Changes:**
+  - `formatLocalDateTime` now includes seconds (`YYYY-MM-DD HH:MM:SS`) and `formatLocalTimeSec` returns `HH:MM:SS`.
+  - `syncKindToSheet` (`Preset`/`Calendari`) and `syncExpirySheet` (`Scadenze`) immediately set pending status (`⏳ sheet_sync_in_progress`), disable the button and call `renderPanel()` before the network call; on completion they display a bordered status box (`info` / `ok` / `error`) with `✓` or `⚠️` and exact `HH:MM:SS` timestamp.
+  - `syncExpirySheet` awaits `syncPresetsToSheet(false)` and `syncCalendarsToSheet(false)` sequentially (preventing `LockService` contention) and surfaces partial failures (`exp_sync_partial_err`).
+  - `renderExpirySection` places `guidedExpiryStatus` directly below `btnRow`, keeps the accordion open while `expiryStatusMessage` is present, and shows the last sync time (`YYYY-MM-DD HH:MM:SS`) on the linked-sheet status line.
+- **Verified code answer on WME Permits (no code change required):** `readSingleSegmentContext` resolves the segment's country from `sdk.DataModel.Segments.getAddress({ segmentId })` (never editor UI language; `multiCountryMismatch` blanks `permits` to `null`) and `readPermits` queries `sdk.DataModel.Countries.getById({ countryId }).restrictionSubscriptions` live with no hardcoded list or local cache (new WME permits appear automatically after WME reloads country data).
+- **Live check required:** update Alpha in Tampermonkey (`4.0.13-alpha.1`), click *Salva ora sul Foglio* (Preset / Calendari) and *Sincronizza ora* (Scadenze) in WME Standard & Beta and verify immediate *in progress…* button state + bordered result banner with exact `HH:MM:SS` time.
+
 **Live acceptance: pending live testing in WME Standard & Beta.**
 
 ## Acceptance criteria before real editing

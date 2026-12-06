@@ -4,7 +4,12 @@ Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distr
 
 ## Unreleased (Alpha)
 
-### 4.0.12 (Alpha `4.0.12-alpha.1`, in attesa di collaudo live)
+### 4.0.13 (Alpha `4.0.13-alpha.1`, in attesa di collaudo live)
+### Changed
+- **Clear live feedback on Google Sheet sync buttons:** clicking *Save to Sheet now* (Presets/Calendars) or *Sync now* (Expirations) immediately disables the button, displays an *in progress…* status box (`sheet_sync_in_progress`), and renders a bordered result banner (`✓` / `⚠️`) with an exact `HH:MM:SS` timestamp.
+- **Sequential sync & prominent placement:** `syncExpirySheet` now awaits `syncPresetsToSheet(false)` and `syncCalendarsToSheet(false)` sequentially (avoiding lock contention and reporting partial failures via `exp_sync_partial_err`), and the expiry status box sits right under the action buttons instead of below the expiry list. `formatLocalDateTime` now includes seconds.
+
+### 4.0.12 (Alpha `4.0.12-alpha.1`, confirmed live 2026-12-06)
 ### Changed
 - **Internal wizard & calendar modularization (no behaviour change):** split `openCalendarEditor` (`renderCalSpecialRulesSection` + `renderCalStepType`/`Period`/`Slots`/`Holidays`/`Extras`/`Summary`) and `openWizard` (`renderStepWhere`/`Kind`/`Vehicles`/`Conditions`/`Schedule`/`Summary`) into per-step helpers, eliminating the 155-line duplicate special-rules block in `openCalendarEditor`. Added structural and dispatcher-size tests in `tests/guided-alpha.cjs`.
 

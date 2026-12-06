@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 6 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Versione Stabile promossa:** **`4.0.4`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — collaudata dal vivo in **WME Standard e Beta** dall'editor (*"aggiornato in WME, funziona tutto"*).
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.12-alpha.1`, suite completa `tests/guided-alpha.cjs`).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.13-alpha.1`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -42,7 +42,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 |---|---|
 | `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.4`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
 | `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.12-alpha.1`) su `develop/v4-guided-restrictions`. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.13-alpha.1`) su `develop/v4-guided-restrictions`. |
 | `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
 | `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
@@ -105,7 +105,8 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Alpha successive alla stabile `4.0.4` (su `develop/v4-guided-restrictions`)
 - **`4.0.10-alpha.1`** *(confermata live dall'editor il 6 dicembre 2026, "funziona tutto correttamente come previsto")*: hardening Apps Script (`setNumberFormat("@")` + `asText_`/`fromText_` su `RM_Scadenze`, recupero `Date` legacy, round-trip senza doppio apostrofo su `Preset`/`Calendari`, `LockService.getScriptLock()` in `doPost`), parità `@exclude` e nuovo `scripts/promote-alpha.cjs`.
 - **`4.0.11-alpha.1`** *(confermata live dall'editor il 6 dicembre 2026, "mi sembra che funzioni tutto")*: gestione errori `localStorage` (`safeStorageSet` + `storage_quota_exceeded` + `try/catch` sui call site UI), contrasto WCAG AA (≥ 4,5:1) sui pulsanti verdi, rimozione di 16 label morte con guard automatica, riallineamento CI/issue template/docs interne.
-- **`4.0.12-alpha.1`** *(in attesa di collaudo live)*: modularizzazione interna per singolo passaggio di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper) e `openWizard` (6 helper), con rimozione di 155 righe duplicate senza modifiche funzionali o DOM.
+- **`4.0.12-alpha.1`** *(confermata live dall'editor il 6 dicembre 2026, "mi sembra che funzioni tutto regolarmente")*: modularizzazione interna per singolo passaggio di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper) e `openWizard` (6 helper), con rimozione di 155 righe duplicate senza modifiche funzionali o DOM.
+- **`4.0.13-alpha.1`** *(in attesa di collaudo live)*: riscontro chiaro immediato sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora* (stato «in corso…», pulsante disattivato, box evidenziato subito sotto i pulsanti con orario esatto `HH:MM:SS`, sincronizzazione sequenziale scadenze/preset/calendari).
 
 ### Branch e protezione della stabile
 - Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
@@ -147,6 +148,6 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ```text
 /plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
 Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
-La stabile attuale su main è 4.0.4; l'Alpha corrente su develop/v4-guided-restrictions è 4.0.12-alpha.1.
+La stabile attuale su main è 4.0.4; l'Alpha corrente su develop/v4-guided-restrictions è 4.0.13-alpha.1.
 Spiegami il piano in italiano chiaro e semplice prima di modificare codice, rispettando tutte le regole di sicurezza in AGENTS.md.
 ```

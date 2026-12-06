@@ -6,7 +6,7 @@
 >
 > **Stabile precedenti:** `4.0.3` (backup facoltativo preset/calendari su Foglio Google, procedura guidata modernizzata, riepilogo snello, freccette sui riquadri `<details>`), `4.0.2` (calendari avanzati passo passo), `4.0.1` («Solo nei giorni festivi», avviso aggiornamento, fix Tema Scuro, supporto WME Studio), `4.0.0` (Guided Creator completo, multi-segmento, orari separati `A→B`/`B→A`, preset/calendari retrocompatibili con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + *WME Alert System*, Save manuale WME).
 >
-> **In sviluppo su `develop/v4-guided-restrictions`:** Alpha **`4.0.12-alpha.1`** — modularizzazione interna per singolo passaggio di `openWizard` e `openCalendarEditor` con deduplicazione del blocco ricorrenze speciali (~155 righe rimosse, nessuna modifica funzionale o DOM). Precedenti Alpha confermate live il 6 dicembre 2026: **`4.0.11-alpha.1`** (gestione uniforme errori `localStorage`, contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, allineamento workflow CI/template e docs interne) e **`4.0.10-alpha.1`** (fix template Apps Script con `setNumberFormat("@")`, recupero `Date` legacy, round-trip pulito senza doppio apostrofo, `LockService.getScriptLock()`, più `scripts/promote-alpha.cjs`).
+> **In sviluppo su `develop/v4-guided-restrictions`:** Alpha **`4.0.13-alpha.1`** — riscontro chiaro e immediato con stato «in corso…» e orario al secondo (`HH:MM:SS`) sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora*, oltre a sincronizzazione sequenziale di scadenze/preset/calendari. Precedenti Alpha confermate live il 6 dicembre 2026: **`4.0.12-alpha.1`** (modularizzazione interna per singolo passaggio di `openWizard` e `openCalendarEditor` con deduplicazione del blocco ricorrenze speciali), **`4.0.11-alpha.1`** (gestione uniforme errori `localStorage`, contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, allineamento workflow CI/template e docs interne) e **`4.0.10-alpha.1`** (fix template Apps Script con `setNumberFormat("@")`, recupero `Date` legacy, round-trip pulito senza doppio apostrofo, `LockService.getScriptLock()`, più `scripts/promote-alpha.cjs`).
 
 ## Fonti da leggere prima di toccare codice
 
@@ -21,7 +21,7 @@
 
 - **Userscript autonomi Tampermonkey**, senza build o dipendenze npm dichiarate: funzionano su **Waze Map Editor Standard e Beta**, tramite **SDK ufficiale WME**. Mantengono **namespace e ID distinti**, quindi possono essere installati insieme (`restriction-manager-sdk` per la stabile, `rm-guided-alpha` per la Alpha).
 - Entrambi usano `@require` di *WME Alert System* (GPL-3.0), `@grant GM_xmlhttpRequest`, `GM_getValue`, `GM_setValue`, `GM_addValueChangeListener`, `unsafeWindow`, e `@connect` verso `nagerholidays.com` (festività Nager.Holidays su richiesta esplicita), `script.google.com` e `script.googleusercontent.com` (sync opzionale Foglio Google personale). Usano `localStorage` per preset (`rtmgr:`), calendari avanzati (`rmcal:`), scadenze (`rmexp:*`) e metadati sync (`rmpreset:sync`, `rmcalsync:meta`), e il **Save nativo WME è sempre manuale**. Alcune condizioni motore moto dipendono da API interne `W.model` (`ActionManager` + `restriction.with()`).
-- `alpha/Restriction_Manager_Guided_Alpha.user.js` è la base di sviluppo su `develop/v4-guided-restrictions` (stesse funzionalità della `4.0.4` più le migliorie `4.0.10–4.0.12-alpha.1`). Esporta in Node funzioni pure, `VERSION`, `LANGS`, `labels` e `vehicleLabels` tramite `module.exports` per testare senza eseguire WME.
+- `alpha/Restriction_Manager_Guided_Alpha.user.js` è la base di sviluppo su `develop/v4-guided-restrictions` (stesse funzionalità della `4.0.4` più le migliorie `4.0.10–4.0.13-alpha.1`). Esporta in Node funzioni pure, `VERSION`, `LANGS`, `labels` e `vehicleLabels` tramite `module.exports` per testare senza eseguire WME.
 - `tests/validate.cjs` controlla la stabile; `tests/guided-alpha.cjs` usa Node built-in `assert`/`vm` per la Alpha (incluse verifiche complete su tutte le chiavi delle 6 lingue, test condivisi in `tests/lib/*.cjs` e smoke test DOM); `scripts/promote-alpha.cjs --check` verifica la parità degli header tra Alpha e stabile. Workflow `.github/workflows/checks.yml`: Node **22**, `concurrency` per evitare run duplicati su push/PR. Workflow `draft-release.yml` e script `scripts/*` servono al rilascio stabile su `main`.
 
 **NON MODIFICARE la stabile** (`dist/Restriction_Manager.user.js`) né `main` per modifiche Alpha; usare `scripts/promote-alpha.cjs --write` solo quando l'editor chiede esplicitamente di preparare una nuova release stabile, e non cambiare il formato backup/preset senza richiesta esplicita.
@@ -58,7 +58,7 @@
 ## Stato e manutenzione corrente
 
 - Le Fasi 0–6 e la promozione `4.0.0` (più le release `4.0.1–4.0.4`) sono **completate e confermate live** in WME Standard e Beta.
-- Su `develop/v4-guided-restrictions` prosegue la manutenzione incrementale (`4.0.10-alpha.1` e `4.0.11-alpha.1` confermate live, `4.0.12-alpha.1` attuale in collaudo).
+- Su `develop/v4-guided-restrictions` prosegue la manutenzione incrementale (`4.0.10–4.0.12-alpha.1` confermate live, `4.0.13-alpha.1` attuale in collaudo).
 
 ## Workflow e definizione di completamento
 
