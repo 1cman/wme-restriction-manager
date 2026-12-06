@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.9-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.9-alpha.1: SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.10-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.10-alpha.1: safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -12,6 +12,8 @@
 // @exclude      https://beta.waze.com/editor/sdk/*
 // @exclude      https://www.waze.com/*/editor/sdk/*
 // @exclude      https://beta.waze.com/*/editor/sdk/*
+// @exclude      https://www.waze.com/user/*
+// @exclude      https://beta.waze.com/user/*
 // @require      https://update.greasyfork.org/scripts/602363/1986340/WME%20Alert%20System.js
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
@@ -29,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.9-alpha.1";
+    const VERSION = "4.0.10-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.9";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.10";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -730,12 +732,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: il limite SAFE20 ora vale per ogni singolo segmento (massimo 20 restrizioni e 20 fasce per segmento, fino a 20 segmenti), non più sulla somma di tutti: per esempio un preset di 20 fasce si può applicare a 20 segmenti selezionati.",
-            "What's new: the SAFE20 limit now applies to each segment (up to 20 restrictions and 20 time frames per segment, up to 20 segments) instead of the sum of all of them: for example, a 20-frame preset can be applied to 20 selected segments.",
-            "Nouveautés : la limite SAFE20 s’applique désormais à chaque segment (jusqu’à 20 restrictions et 20 plages par segment, jusqu’à 20 segments) et non plus à leur somme : par exemple, un préréglage de 20 plages peut être appliqué à 20 segments sélectionnés.",
-            "Novedades: el límite SAFE20 ahora se aplica a cada segmento (hasta 20 restricciones y 20 franjas por segmento, hasta 20 segmentos) y no a la suma de todos: por ejemplo, un preajuste de 20 franjas se puede aplicar a 20 segmentos seleccionados.",
-            "Neu: Das SAFE20-Limit gilt jetzt pro Segment (bis zu 20 Beschränkungen und 20 Zeitfenster je Segment, bis zu 20 Segmente) statt für die Summe aller: Eine Vorlage mit 20 Zeitfenstern lässt sich z. B. auf 20 ausgewählte Segmente anwenden.",
-            "Novidades: o limite SAFE20 aplica-se agora a cada segmento (até 20 restrições e 20 intervalos por segmento, até 20 segmentos) e já não à soma de todos: por exemplo, uma predefinição de 20 intervalos pode ser aplicada a 20 segmentos selecionados."
+            "Novità: migliorata la sincronizzazione del Foglio Google (scadenze sempre salvate come testo senza conversione date, protezione formule senza apostrofi doppi nei preset/calendari e blocco anti-conflitto tra schede).",
+            "What's new: improved Google Sheet sync (expirations kept as plain text so dates are not altered, formula protection without extra apostrophes on presets/calendars, and script lock against concurrent tab writes).",
+            "Nouveautés : synchronisation Google Sheet améliorée (échéances conservées en texte sans conversion de dates, protection des formules sans apostrophe en trop et verrou anti-conflit entre onglets).",
+            "Novedades: sincronización con Hoja de Google mejorada (vencimientos como texto sin alterar fechas, protección de fórmulas sin apóstrofos extra en preajustes/calendarios y bloqueo contra escrituras simultáneas).",
+            "Neu: Google-Sheet-Synchronisierung verbessert (Abläufe als Text ohne Datumsänderung, Formelschutz ohne doppelte Apostrophe bei Vorlagen/Kalendern und Sperre gegen gleichzeitige Schreibzugriffe).",
+            "Novidades: sincronização com Folha Google melhorada (vencimentos como texto sem alterar datas, proteção de fórmulas sem apóstrofos extra em predefinições/calendários e bloqueio contra escritas simultáneas)."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -5783,9 +5785,22 @@
             "  const last = sh.getLastRow();",
             "  if (last < 2) return [];",
             "  const vals = sh.getRange(2, 1, last - 1, COLUMNS.length).getValues();",
-            "  return vals.filter(r => r[0]).map(r => {",
+            "  return vals.filter(r => r[0] !== \"\" && r[0] != null).map(r => {",
             "    const o = {};",
-            "    COLUMNS.forEach((c, i) => { o[c] = r[i] == null ? \"\" : String(r[i]); });",
+            "    COLUMNS.forEach((c, i) => {",
+            "      const v = r[i];",
+            "      if (Object.prototype.toString.call(v) === \"[object Date]\" && !isNaN(v.getTime())) {",
+            "        if (c === \"expirationDate\") {",
+            "          o[c] = (typeof Utilities !== \"undefined\" && typeof Session !== \"undefined\")",
+            "            ? Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\")",
+            "            : v.toISOString().slice(0, 10);",
+            "        } else {",
+            "          o[c] = v.toISOString();",
+            "        }",
+            "      } else {",
+            "        o[c] = fromText_(v);",
+            "      }",
+            "    });",
             "    return o;",
             "  });",
             "}",
@@ -5793,8 +5808,10 @@
             "  const last = sh.getLastRow();",
             "  if (last >= 2) sh.getRange(2, 1, last - 1, COLUMNS.length).clearContent();",
             "  if (!entries.length) return;",
-            "  const rows = entries.map(e => COLUMNS.map(c => e[c] == null ? \"\" : String(e[c])));",
-            "  sh.getRange(2, 1, rows.length, COLUMNS.length).setValues(rows);",
+            "  const rows = entries.map(e => COLUMNS.map(c => asText_(e[c])));",
+            "  const range = sh.getRange(2, 1, rows.length, COLUMNS.length);",
+            "  range.setNumberFormat(\"@\");",
+            "  range.setValues(rows);",
             "}",
             "function getItemSheet_(name, columns) {",
             "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
@@ -5812,13 +5829,17 @@
             "  const vals = sh.getRange(2, 1, last - 1, columns.length).getValues();",
             "  return vals.filter(r => r[0] !== \"\" && r[0] != null).map(r => {",
             "    const o = {};",
-            "    columns.forEach((c, i) => { o[c] = c === \"deleted\" ? String(r[i]) === \"true\" : (r[i] == null ? \"\" : String(r[i])); });",
+            "    columns.forEach((c, i) => { o[c] = c === \"deleted\" ? String(r[i]) === \"true\" : fromText_(r[i]); });",
             "    return o;",
             "  });",
             "}",
             "function asText_(v) {",
             "  const t = v == null ? \"\" : String(v);",
             "  return /^[=+\\-@]/.test(t) ? \"'\" + t : t;",
+            "}",
+            "function fromText_(v) {",
+            "  const t = v == null ? \"\" : String(v);",
+            "  return /^'[=+\\-@]/.test(t) ? t.slice(1) : t;",
             "}",
             "function writeItemRows_(sh, columns, rows) {",
             "  const last = sh.getLastRow();",
@@ -5848,36 +5869,49 @@
             "function jsonOut_(obj) {",
             "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
             "}",
+            "function withLock_(fn) {",
+            "  const lock = typeof LockService !== \"undefined\" && LockService && typeof LockService.getScriptLock === \"function\"",
+            "    ? LockService.getScriptLock()",
+            "    : null;",
+            "  if (lock && !lock.tryLock(15000)) return jsonOut_({ ok: false, error: \"busy\" });",
+            "  try {",
+            "    return fn();",
+            "  } finally {",
+            "    if (lock) lock.releaseLock();",
+            "  }",
+            "}",
             "function doPost(e) {",
             "  try {",
             "    const req = JSON.parse((e && e.postData && e.postData.contents) || \"{}\");",
             "    if (SYNC_TOKEN && String(req.token || \"\") !== SYNC_TOKEN) {",
             "      return jsonOut_({ ok: false, error: \"unauthorized\" });",
             "    }",
-            "    if (req.action === \"presets_sync\") {",
-            "      return jsonOut_({ ok: true, presetsSupported: true, presets: syncItems_(PRESET_SHEET_NAME, PRESET_COLUMNS, req.presets) });",
-            "    }",
-            "    if (req.action === \"calendars_sync\") {",
-            "      return jsonOut_({ ok: true, calendarsSupported: true, calendars: syncItems_(CALENDAR_SHEET_NAME, CALENDAR_COLUMNS, req.calendars) });",
-            "    }",
-            "    const sh = getSheet_();",
-            "    const existing = readRows_(sh);",
-            "    if (req.action === \"ping\" || req.action === \"list\") {",
-            "      return jsonOut_({ ok: true, presetsSupported: true, calendarsSupported: true, entries: existing });",
-            "    }",
-            "    const byId = {};",
-            "    existing.forEach(item => { byId[item.entryId] = item; });",
-            "    const incoming = Array.isArray(req.entries) ? req.entries : [];",
-            "    incoming.forEach(item => {",
-            "      if (!item || !item.entryId) return;",
-            "      const prev = byId[item.entryId];",
-            "      if (!prev || String(item.updatedAt || \"\") >= String(prev.updatedAt || \"\")) {",
-            "        byId[item.entryId] = item;",
+            "    return withLock_(function() {",
+            "      if (req.action === \"presets_sync\") {",
+            "        return jsonOut_({ ok: true, presetsSupported: true, presets: syncItems_(PRESET_SHEET_NAME, PRESET_COLUMNS, req.presets) });",
             "      }",
+            "      if (req.action === \"calendars_sync\") {",
+            "        return jsonOut_({ ok: true, calendarsSupported: true, calendars: syncItems_(CALENDAR_SHEET_NAME, CALENDAR_COLUMNS, req.calendars) });",
+            "      }",
+            "      const sh = getSheet_();",
+            "      const existing = readRows_(sh);",
+            "      if (req.action === \"ping\" || req.action === \"list\") {",
+            "        return jsonOut_({ ok: true, presetsSupported: true, calendarsSupported: true, entries: existing });",
+            "      }",
+            "      const byId = {};",
+            "      existing.forEach(item => { byId[item.entryId] = item; });",
+            "      const incoming = Array.isArray(req.entries) ? req.entries : [];",
+            "      incoming.forEach(item => {",
+            "        if (!item || !item.entryId) return;",
+            "        const prev = byId[item.entryId];",
+            "        if (!prev || String(item.updatedAt || \"\") >= String(prev.updatedAt || \"\")) {",
+            "          byId[item.entryId] = item;",
+            "        }",
+            "      });",
+            "      const merged = Object.keys(byId).map(k => byId[k]).sort((a, b) => String(a.expirationDate).localeCompare(String(b.expirationDate)));",
+            "      writeRows_(sh, merged);",
+            "      return jsonOut_({ ok: true, entries: merged });",
             "    });",
-            "    const merged = Object.keys(byId).map(k => byId[k]).sort((a, b) => String(a.expirationDate).localeCompare(String(b.expirationDate)));",
-            "    writeRows_(sh, merged);",
-            "    return jsonOut_({ ok: true, entries: merged });",
             "  } catch (err) {",
             "    return jsonOut_({ ok: false, error: String(err && err.message || err) });",
             "  }",

@@ -2,6 +2,18 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## Unreleased (Alpha)
+
+### 4.0.10 (Alpha `4.0.10-alpha.1`, in attesa di collaudo live)
+### Fixed
+- **Google Sheet Apps Script (`RM_Scadenze`, `Preset`, `Calendari`):**
+  - `RM_Scadenze` cells are now written with plain-text number formatting (`@`) and formula escaping (`asText_`/`fromText_`), preventing Google Sheets from converting `YYYY-MM-DD` expiration dates into `Date` objects; `readRows_` also recovers legacy `Date` cells already stored by earlier versions.
+  - `Preset` and `Calendari` strip the single protective apostrophe (`fromText_`) on read so names starting with `=`, `+`, `-` or `@` round-trip cleanly on `@`-formatted sheets without accumulating duplicate apostrophes.
+  - `doPost` now uses `LockService.getScriptLock()` (`withLock_`, 15 s timeout returning `{ ok: false, error: "busy" }`) to serialize concurrent sync requests across tabs/startup.
+  - Aligned missing `@exclude` lines (`https://www.waze.com/user/*`, `https://beta.waze.com/user/*`) in the Alpha header with the stable build.
+### Added
+- **`scripts/promote-alpha.cjs`:** reproducible Alpha → Stable promotion and header-parity check script (`--check`, dry-run by default, `--write` explicit).
+
 ## [4.0.4] — 2026-12-06
 Stable release with the same code as Alpha `4.0.9-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.8-alpha.1` and `4.0.9-alpha.1` (details below), both confirmed live by the editor in WME Standard and Beta.
 ### Added
