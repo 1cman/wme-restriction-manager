@@ -67,6 +67,9 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
 
+### Rilascio `4.0.4` (6 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.9-alpha.1`)
+- Riunisce le Alpha 4.0.8–4.0.9, confermate live: preset salvati applicabili dal primo passaggio della procedura guidata e limite SAFE20 per segmento (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti). Note: `docs/RELEASE_NOTES_4.0.4.md`. Stessa procedura di generazione della 4.0.3 (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION`, `update_highlights`).
+
 ### Rilascio `4.0.3` (5 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.7-alpha.1`)
 - Riunisce le Alpha 4.0.3–4.0.7, tutte confermate live: salvataggio automatico facoltativo di preset e calendari sul Foglio Google (fogli «Preset» e «Calendari»; chi ha già collegato il Foglio deve ripubblicare il codice Apps Script), avvisi di possibile perdita dei dati solo dove servono, procedura guidata modernizzata, riepilogo più snello con freccette sui riquadri apribili. Note: `docs/RELEASE_NOTES_4.0.3.md`. La stabile si genera dalla Alpha cambiando solo identità (ID, nome scheda, scriptName), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e testo `update_highlights`.
 

@@ -1,6 +1,6 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.3** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
+> Versione di riferimento: **4.0.4** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
@@ -81,6 +81,8 @@ I passaggi sono 5 o 6 a seconda del tipo di restrizione:
 
 Una sola schermata con tre domande: ogni risposta è un pulsante da cliccare (quello scelto si evidenzia) ed è già precompilata con il valore più comune. Se il segmento ha già restrizioni, qui compare anche il riquadro **«Restrizioni già presenti sul segmento»**; se non ne ha, il riquadro non viene mostrato.
 
+Se hai salvato almeno un preset (capitolo 6), in cima compare il riquadro **«Usa un preset salvato»** (dalla versione 4.0.4): scegli il preset e clicca **Anteprima e applica** per applicarlo subito, oppure prosegui con le domande qui sotto per creare una nuova restrizione. Dall'anteprima, **← Torna alla procedura guidata** riporta a questo passaggio.
+
 - **In quale direzione?** — *Da A verso B*, *Da B verso A* o *Entrambe le direzioni*. Su un senso unico è proposta solo la direzione esistente.
 - **A cosa si applica?** — *Intero Segmento*, *Corsia sinistra*, *Corsia centrale* o *Corsia destra* (rispetto al senso di marcia). Con *Intero Segmento* compare l'avviso che la restrizione può avere un grande impatto sul routing.
 - **Tipologia di corsia richiesta** — *Nessuno* (normale) oppure una corsia speciale: **HOV**, **No pedaggio per carpool** (HOT), **Express**, **Mezzi pubblici**, **Fast**.
@@ -141,7 +143,7 @@ Senza condizioni motore, tutte le motociclette sono vietate.
 - **Oppure usa un calendario salvato** — scegli un calendario avanzato (capitolo 7): le fasce vengono prese da lì. Il pulsante **➕ Crea calendario avanzato** lo crea al volo senza uscire dalla procedura.
 - **Informazioni aggiuntive (facoltativo)** — nota descrittiva, come il campo omonimo di WME; non cambia il routing.
 
-Limite **SAFE20**: al massimo **20 fasce** e **20 restrizioni** per operazione. Se lo superi, il pulsante *Avanti* resta disattivato e un messaggio spiega cosa ridurre.
+Limite **SAFE20**: al massimo **20 fasce** e **20 restrizioni** per segmento, comprese quelle già presenti (ogni fascia diventa una restrizione in WME). Se lo superi, il pulsante *Avanti* resta disattivato e un messaggio spiega cosa ridurre.
 
 ### 3.6 Riepilogo e applicazione
 
@@ -198,7 +200,7 @@ Seleziona fino a **20 segmenti** e clicca **Crea restrizione guidata (N segmenti
 
 - La procedura è la stessa del singolo segmento. Sono proposte solo le direzioni comuni a tutti i segmenti, e l'elenco pass è disponibile solo se i segmenti sono nello stesso Paese.
 - Il controllo conflitti vale per **ogni** segmento: basta un solo segmento in conflitto per bloccare l'aggiunta.
-- Il limite SAFE20 vale per l'intera operazione: la stima *Stima totale operazione (SAFE20)* si aggiorna mentre compili.
+- Il limite SAFE20 vale **per ogni segmento** (massimo 20 restrizioni e 20 fasce, comprese quelle già presenti), non sulla somma: per esempio 20 fasce su 20 segmenti vanno bene. La stima *Stima SAFE20 per segmento (segmento più carico)* si aggiorna mentre compili e mostra anche il totale.
 - **Applica in sospeso su WME (tutti i segmenti)** applica e verifica segmento per segmento. Se uno fallisce, **tutte** le modifiche del gruppo vengono annullate automaticamente.
 - Per annullare a mano dopo il successo serve un Ctrl+Z per segmento.
 
@@ -219,7 +221,7 @@ Un preset è una configurazione di restrizioni salvata nel browser, da riapplica
 
 **Usare un preset:**
 1. Seleziona uno o più segmenti.
-2. Scegli il preset dall'elenco e clicca **Anteprima e applica**.
+2. Scegli il preset dall'elenco e clicca **Anteprima e applica** (lo stesso elenco compare anche al primo passaggio di *Crea restrizione guidata*, capitolo 3.1).
 3. Controlla l'anteprima, conferma e applica in sospeso, poi **Salva** in WME.
 
 Sui sensi unici la direzione viene **invertita automaticamente** (A→B ↔ B→A) quando serve, con un avviso. Se il preset è in conflitto con restrizioni già presenti, l'applicazione è bloccata.
@@ -447,7 +449,7 @@ Lo script preferisce **bloccare** piuttosto che rischiare di rovinare dati esist
 |---|---|
 | *Creazione aggiuntiva bloccata: possibile conflitto / sovrapposizione* | Modifica o elimina prima la restrizione esistente, oppure scegli direzione, corsia o orari separati. |
 | *Impossibile leggere le restrizioni esistenti da WME* | Controlla nel pannello nativo; ricarica WME se serve. |
-| *Limite SAFE20 superato* | Riduci fasce orarie, ricorrenze o segmenti (max 20). |
+| *Limite SAFE20 superato* | Riduci fasce orarie o ricorrenze (max 20 restrizioni e 20 fasce per segmento, comprese quelle già presenti) oppure i segmenti selezionati (max 20). |
 | *Permessi insufficienti sul segmento* | Il tuo livello non consente di modificare quel segmento. |
 | *Tipo di strada non percorribile* | Le restrizioni veicolari non si applicano a quel tipo di strada. |
 | *Questa strada è già impostata «a pedaggio» per tutti i veicoli* | Le esenzioni 🔵 non si possono aggiungere finché è attiva l'opzione globale *Strada a pedaggio* nel pannello WME. |

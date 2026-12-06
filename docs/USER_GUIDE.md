@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.3** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.4** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -93,6 +93,8 @@ There are 5 or 6 steps depending on the restriction type:
 
 One screen with three questions: each answer is a button to click (the chosen one is highlighted) and is already set to the most common value. If the segment already has restrictions, the **"Existing segment restrictions"** box also appears here; if it has none, the box is not shown.
 
+If you have saved at least one preset (chapter 6), a **"Use a saved preset"** box appears at the top (from version 4.0.4): pick the preset and click **Preview and apply** to apply it right away, or carry on with the questions below to create a new restriction. From the preview, **← Back to the guided wizard** returns to this step.
+
 - **Which direction?**
   - *A to B*, *B to A* or *Both directions*;
   - on a one-way segment only the existing direction is offered.
@@ -165,7 +167,7 @@ Without engine conditions, all motorcycles are banned.
   - **➕ Create advanced calendar** creates one on the fly without leaving the wizard.
 - **Additional info (optional)** — a descriptive note, like the WME field of the same name. It does not change routing.
 
-**SAFE20 limit:** at most **20 time frames** and **20 restrictions** per operation. If you exceed it, *Next* stays disabled and a message explains what to reduce.
+**SAFE20 limit:** at most **20 time frames** and **20 restrictions** per segment, existing ones included (each time frame becomes one restriction in WME). If you exceed it, *Next* stays disabled and a message explains what to reduce.
 
 ### 3.6 Summary and apply
 
@@ -222,7 +224,7 @@ Select up to **20 segments** and click **Create guided restriction (N segments)*
   - only directions common to all segments are offered;
   - the permit list is only available if all segments are in the same country.
 - The conflict check runs on **every** segment: one conflicting segment is enough to block the addition.
-- The SAFE20 limit covers the whole operation; the *Total operation estimate (SAFE20)* updates as you fill in the wizard.
+- The SAFE20 limit applies **to each segment** (at most 20 restrictions and 20 time frames, existing ones included), not to the sum: for example, 20 time frames on 20 segments is fine. The *SAFE20 estimate per segment (busiest segment)* updates as you fill in the wizard and also shows the total.
 - **Apply pending edits in WME (all segments)** applies and checks one segment at a time:
   - if one fails, **all** edits of the group are undone automatically;
   - to undo by hand after a success, press Ctrl+Z once per segment.
@@ -246,7 +248,7 @@ A preset is a set of restrictions saved in your browser. You can re-apply it in 
 
 **Using a preset:**
 1. Select one or more segments.
-2. Pick the preset from the list and click **Preview and apply**.
+2. Pick the preset from the list and click **Preview and apply** (the same list also appears in the first step of *Create guided restriction*, chapter 3.1).
 3. Review the preview, confirm and apply as pending, then **Save** in WME.
 
 How presets behave:
@@ -482,7 +484,7 @@ The script prefers to **block** rather than risk damaging existing data. The mos
 |---|---|
 | *Additional restriction blocked: potential conflict / overlap* | Edit or delete the existing restriction first, or choose a separate direction, lane or schedule. |
 | *Existing restrictions could not be read from WME* | Check the native panel; reload WME if needed. |
-| *SAFE20 limit exceeded* | Reduce time ranges, recurrences or segments (max 20). |
+| *SAFE20 limit exceeded* | Reduce time ranges or recurrences (max 20 restrictions and 20 time frames per segment, existing ones included) or the selected segments (max 20). |
 | *Insufficient segment permissions* | Your editor level does not allow editing that segment. |
 | *Road type is non-drivable* | Vehicle restrictions do not apply to that road type. |
 | *This road is already set to "toll" for all vehicles* | 🔵 exemptions cannot be added while the global *Toll road* option is on in the WME panel. |

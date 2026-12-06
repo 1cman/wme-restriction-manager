@@ -1234,6 +1234,10 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alp
 
 **Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
 
+## Stable `4.0.4` (2026-12-06)
+
+Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alpha.1` (Alphas 4.0.8–4.0.9 confirmed live on 2026-12-06). The build changes only identity (`ID`, tab label, `scriptName`, stable metadata header), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the two Alphas, within the 260-character bell limit). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.4` green. Notes: `docs/RELEASE_NOTES_4.0.4.md`.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

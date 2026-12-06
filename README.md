@@ -1,8 +1,8 @@
 # Restriction Manager for Waze Map Editor
 
-**Restriction Manager (SDK) v4.0.3** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
+**Restriction Manager (SDK) v4.0.4** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
 
-**Restriction Manager (SDK) v4.0.3** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
+**Restriction Manager (SDK) v4.0.4** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
 
 **Interface languages / Lingue:** 🇮🇹 Italiano · 🇬🇧 English · 🇫🇷 Français · 🇪🇸 Español · 🇩🇪 Deutsch · 🇵🇹 Português
 
@@ -13,13 +13,25 @@
 
 ## ⬇ Install / Installazione
 
-### [Install the latest stable userscript (v4.0.3) / Installa l'ultima versione stabile (v4.0.3)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
+### [Install the latest stable userscript (v4.0.4) / Installa l'ultima versione stabile (v4.0.4)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
 
-[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
+[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.4](docs/RELEASE_NOTES_4.0.4.md) · [4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
 
 1. Install **Tampermonkey** in your browser. / Installa **Tampermonkey** nel browser.
 2. Open the installation link above and install the userscript (users already on `3.2.0` or any `4.0.x` update automatically while keeping all saved presets, calendars and JSON backup compatibility). / Apri il link qui sopra e installa lo script (chi usa già la `3.2.0` o una `4.0.x` si aggiorna automaticamente mantenendo preset, calendari e compatibilità dei backup JSON).
 3. Open [WME Standard](https://www.waze.com/editor) or [WME Beta](https://beta.waze.com/editor), then open the **Restriction Manager** tab in the left sidebar or click **Create/Edit guided restriction** in the segment panel. / Apri WME Standard o Beta e apri la scheda **Restriction Manager** nella barra laterale oppure clicca **Crea/Modifica restrizione guidata** nel pannello del segmento.
+
+## 🆕 What's new in v4.0.4 / Novità della v4.0.4
+
+**🇮🇹 Italiano**
+
+- **Preset salvati dal primo passaggio della procedura guidata:** in *Crea restrizione guidata*, su uno o più segmenti, il riquadro «Usa un preset salvato» apre subito l'anteprima di applicazione (controllo conflitti, Prima/Dopo, Save manuale), con ritorno alla procedura.
+- **Limite SAFE20 per segmento:** massimo 20 restrizioni e 20 fasce per ogni segmento (comprese quelle già presenti) e massimo 20 segmenti, non più sulla somma: un preset di 20 fasce si applica a 20 segmenti.
+
+**🇬🇧 English**
+
+- **Saved presets from the first wizard step:** in *Create guided restriction*, on one or more segments, the "Use a saved preset" box opens the apply preview right away (conflict check, Before/After, manual Save), with a way back to the wizard.
+- **SAFE20 limit per segment:** at most 20 restrictions and 20 time frames on each segment (existing ones included) and at most 20 segments, no longer summed: a 20-frame preset can be applied to 20 segments.
 
 ## 🆕 What's new in v4.0.3 / Novità della v4.0.3
 
@@ -104,11 +116,11 @@ The full interface, wizard steps, tooltips, calendars, presets and notifications
 
 **[Open a bug report / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Suggest a feature / Proponi una funzione](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Browse all issues / Tutte le segnalazioni](https://github.com/1cman/wme-restriction-manager/issues)**
 
-Include script version (e.g. `4.0.3`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
+Include script version (e.g. `4.0.4`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
 
 ## Compatibility and limits / Compatibilità e limiti
 
-- **v4.0.3** has been live-tested by editors on **WME Standard and Beta** (note: license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy; final live confirmation inside those 8 countries relies on local editors).
+- **v4.0.4** has been live-tested by editors on **WME Standard and Beta** (note: license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy; final live confirmation inside those 8 countries relies on local editors).
 - Motorcycle engine conditions rely partly on WME's internal model (`ActionManager` + `restriction.with()`) and may need adaptation if WME changes internal structures.
 - Multi-segment updates apply sequentially with automatic rollback (`undo()`) on verification mismatch; always review pending edits before manual Save.
 - Expiration notifications and calendar renewal helpers **never save WME automatically**.
@@ -120,7 +132,7 @@ Include script version (e.g. `4.0.3`), WME environment (Standard / Beta), browse
 ```sh
 node --check dist/Restriction_Manager.user.js
 node tests/validate.cjs
-node scripts/check-release.cjs 4.0.3
+node scripts/check-release.cjs 4.0.4
 ```
 
 **Maintainer release workflow / Pubblicazione nuove versioni:**
