@@ -1955,8 +1955,8 @@ assert.ok(src.includes('JSON.stringify(fresh.access)!==JSON.stringify(current.ac
  src.includes('fresh.isTollSegment!==current.isTollSegment'),
  'Draft context check must detect permission, drivability and toll-state changes');
 for(const key of ['conversion_no_permission','conversion_non_drivable','conversion_toll_state_unknown',
- 'inspection_permissions','eligibility_no_permission','eligibility_some_permission',
- 'inspection_drivable','eligibility_non_drivable','inspection_toll_state',
+ 'eligibility_no_permission','eligibility_some_permission',
+ 'eligibility_non_drivable','inspection_toll_state',
  'toll_state_not_toll','toll_state_road_only','toll_state_ambiguous_restriction','toll_state_ambiguous_unknown',
  'existing_alert_title','existing_alert_body','existing_alert_unknown','edit_or_delete_native',
  'conflict_gate_potential','conflict_gate_overlap','conflict_gate_unknown','conversion_conflict_blocked']){
@@ -2998,7 +2998,8 @@ assert.equal(a.labels.launch_existing.length,6);
  assert.equal(f3PureUndo,1);
  // Alpha 49 (Fase 4A): cleaned-up sidebar check + safe internal preservation of
  // existing motorcycle engine conditions via ActionManager + restriction.with().
- assert.ok(!rootEl.textContent.includes(a.labels.inspection_title[0]),
+ assert.equal(a.labels.inspection_title,undefined,'Removed obsolete label inspection_title must stay absent');
+ assert.ok(!rootEl.textContent.includes('Verifica tecnica (lettura SDK)'),
   'Cleaned-up sidebar must not display the obsolete technical inspection box');
  assert.ok(!rootEl.textContent.includes(a.labels.anchor[0]),
   'Cleaned-up sidebar must not display the obsolete native-anchor technical row');
@@ -3299,10 +3300,8 @@ assert.equal(a.labels.launch_existing.length,6);
  );
  assert.ok(!rootEl.textContent.includes(a.labels.native_conditions_title[0]),
   'Cleaned-up restriction card must not render obsolete native diagnostic accordion');
- assert.ok(!rootEl.textContent.includes(a.labels.native_engine_check[0]),
-  'Cleaned-up restriction card must not render obsolete manual engine count button');
- assert.ok(!rootEl.textContent.includes(a.labels.edit_native_hint[0]),
-  'Cleaned-up restriction list must not display outdated read-only hint');
+ assert.equal(a.labels.native_engine_check,undefined,'Removed obsolete label native_engine_check must stay absent');
+ assert.equal(a.labels.edit_native_hint,undefined,'Removed obsolete label edit_native_hint must stay absent');
  assert.ok(rootEl.querySelectorAll('p').some(p=>p.dataset?.guidedMotorSummary==='true'),
   'Motorcycle restriction card must show concise auto-preserved engine summary');
  const motoEditBtn=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
@@ -7805,7 +7804,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.10-alpha.1');
+  assert.equal(a.VERSION,'4.0.11-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8551,6 +8550,64 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(promoted.includes('const UPDATE_HIGHLIGHTS_VERSION = "4.0.5";'));
   new vm.Script(promoted,{filename:'Restriction_Manager.user.js'});
   assert.equal(fs.readFileSync(distPath,'utf8'),distSrcBefore,'promote-alpha checks must never alter dist on disk');
+ }
+ // 4.0.11: orphan label guard, localStorage quota handling, WCAG AA green buttons
+ {
+  // 1. Orphan label guard: every non-dynamic label key must be referenced at least once outside its definition.
+  const dynPrefixes=['kind_desc_','cal_wiz_step_','cal_type_','cal_ord_','cal_month_'];
+  const orphans=[];
+  for(const k of Object.keys(a.labels)){
+   if(dynPrefixes.some(p=>k.startsWith(p)))continue;
+   const esc=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+   const re=new RegExp(`["'\`]${esc}["'\`]|\\b${esc}\\b`,'g');
+   if((src.match(re)||[]).length<=1)orphans.push(k);
+  }
+  assert.deepEqual(orphans,[],'Unused label keys found: '+orphans.join(', '));
+
+  // 2. storage_quota_exceeded label in 6 languages + safeStorageSet error mapping across writers.
+  assert.ok(Array.isArray(a.labels.storage_quota_exceeded)&&a.labels.storage_quota_exceeded.length===6&&
+   a.labels.storage_quota_exceeded.every(s=>typeof s==='string'&&s.trim().length>0),
+   'storage_quota_exceeded must have 6 non-empty translations');
+  const makeThrowingStorage=(errObj)=>{
+   const map=new Map();
+   return {
+    get length(){return map.size;},
+    key:i=>[...map.keys()][i]??null,
+    getItem:k=>map.has(k)?map.get(k):null,
+    setItem:()=>{throw errObj;},
+    removeItem:k=>map.delete(k)
+   };
+  };
+  const quotaErr=Object.assign(new Error('Quota exceeded'),{name:'QuotaExceededError'});
+  const genericErr=new Error('Storage denied');
+  const qStore=makeThrowingStorage(quotaErr);
+  const gStore=makeThrowingStorage(genericErr);
+  const sampleRule={defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+   timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'12:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],vehicleRules:{}};
+  const samplePreset={formatVersion:5,legacy:false,sourceDirection:'A_TO_B',sourceDirectionLabel:'A→B',motorcycleDataCaptured:false,restrictions:[sampleRule],motorcycleConditions:[[]],calendarId:null};
+  const sampleCal=a.normalizeStoredCalendar({id:'cal-q1',name:'Test Q',timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',repeatYearly:false,
+   slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'08:00',toTime:'12:00'}],holidaySelectionEnabled:false});
+  const sampleBackup={presets:[['QPreset',samplePreset]],calendars:[sampleCal]};
+
+  assert.throws(()=>a.safeStorageSet(qStore,'k','v'),/storage_quota_exceeded/);
+  assert.throws(()=>a.safeStorageSet(gStore,'k','v'),/preset_storage_unavailable/);
+  assert.throws(()=>a.writeLocalPreset(qStore,'QPreset',samplePreset),/storage_quota_exceeded/);
+  assert.throws(()=>a.writeLocalPreset(gStore,'QPreset',samplePreset),/preset_storage_unavailable/);
+  assert.throws(()=>a.writeLocalCalendar(qStore,sampleCal),/storage_quota_exceeded/);
+  assert.throws(()=>a.writeLocalCalendar(gStore,sampleCal),/preset_storage_unavailable/);
+  assert.throws(()=>a.writeExpiryConfig(qStore,{warnDays:14}),/storage_quota_exceeded/);
+  assert.throws(()=>a.writeExpiryConfig(gStore,{warnDays:14}),/preset_storage_unavailable/);
+  assert.throws(()=>a.writeExpiryEntries(qStore,[]),/storage_quota_exceeded/);
+  assert.throws(()=>a.writeExpiryEntries(gStore,[]),/preset_storage_unavailable/);
+  assert.throws(()=>a.writeSheetSyncMeta(qStore,{},'presets'),/storage_quota_exceeded/);
+  assert.throws(()=>a.writeSheetSyncMeta(gStore,{},'presets'),/preset_storage_unavailable/);
+  assert.throws(()=>a.applyParsedBackup(qStore,sampleBackup),/storage_quota_exceeded/);
+  assert.throws(()=>a.applyParsedBackup(gStore,sampleBackup),/preset_storage_unavailable/);
+
+  // 3. WCAG AA contrast on green action buttons (#15803d with white text >= 4.5, no #16a34a + #fff remaining).
+  assert.equal(/background:\s*#16a34a\s*;\s*color:\s*#fff/i.test(src),false,'No low-contrast #16a34a white-text buttons may remain');
+  const themeChecks=require('./lib/theme-checks.cjs');
+  assert.ok(themeChecks.contrast('#ffffff','#15803d')>=4.5,'Green button #15803d with #fff text must meet WCAG AA (>= 4.5)');
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

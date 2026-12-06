@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.10-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.10-alpha.1: safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.11-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.11-alpha.1: WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.10-alpha.1";
+    const VERSION = "4.0.11-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -64,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.10";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.11";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -152,13 +152,10 @@
         country:["Paese","Country","Pays","País","Land","País"],
         unknown:["Non rilevato","Not detected","Non détecté","No detectado","Nicht erkannt","Não detetado"],
         observed:["Restrizioni presenti","Existing restrictions","Restrictions existantes","Restricciones existentes","Vorhandene Beschränkungen","Restrições existentes"],
-        inspection_title:["Verifica tecnica (lettura SDK)","Technical inspection (SDK read-only)","Inspection technique (lecture SDK)","Inspección técnica (lectura SDK)","Technische Prüfung (SDK-Lesemodus)","Inspeção técnica (leitura SDK)"],
         inspection_none:["Nessun valore disponibile","No values available","Aucune valeur disponible","Sin valores disponibles","Keine Werte verfügbar","Sem valores disponíveis"],
         inspection_changed:["Le restrizioni del segmento sono cambiate durante la procedura. Chiudi e riapri per aggiornare.","Segment restrictions changed during the wizard. Close and reopen to refresh.","Les restrictions du segment ont changé ; fermez et rouvrez pour actualiser.","Las restricciones del segmento cambiaron; cierra y vuelve a abrir para actualizar.","Die Beschränkungen des Segments haben sich geändert; bitte schließen und neu öffnen.","As restrições do segmento mudaram; feche e volte a abrir para atualizar."],
         inspection_uncomparable:["I dati del segmento sono cambiati e non sono più confrontabili. Chiudi e riapri la procedura.","The segment’s data can no longer be compared. Close and reopen the wizard.","Les données du segment ne peuvent plus être comparées. Fermez et rouvrez l’assistant.","Los datos del segmento ya no se pueden comparar. Cierra y vuelve a abrir el asistente.","Die Daten des Segments sind nicht mehr vergleichbar. Assistent schließen und erneut öffnen.","Os dados do segmento já não podem ser comparados. Feche e volte a abrir o assistente."],
-        conversion_title:["Verifica configurazione","Configuration check","Vérification de configuration","Revisión de configuración","Konfigurationsprüfung","Verificação de configuração"],
         conversion_overrides:["Regole per i veicoli","Vehicle rules","Règles de véhicules","Reglas de vehículos","Fahrzeugregeln","Regras de veículos"],
-        conversion_blocked:["Salvataggio non disponibile: configurazione ancora da verificare.","Saving unavailable: configuration needs verification.","Enregistrement indisponible : configuration à vérifier.","Guardado no disponible: configuración pendiente.","Speichern nicht verfügbar: Konfiguration ungeprüft.","Gravação indisponível: configuração por verificar."],
         conversion_sdk_contract:["Formato di scrittura completo delle restrizioni e regole veicolo non ancora verificato.","Complete write format for restrictions and vehicle rules unverified.","Format d'écriture des règles à vérifier.","Formato de escritura de reglas sin verificar.","Schreibformat für Regeln ungeprüft.","Formato para gravação de regras não verificado."],
         conversion_schedule:["Conversione calendari/fuso orario del segmento non verificata.","Calendar serialization and segment time zone unverified.","Calendrier et fuseau horaire du segment à vérifier.","Calendario y zona horaria del segmento sin verificar.","Kalender und Segmentzeitzone ungeprüft.","Calendário e fuso horário do segmento por verificar."],
         conversion_lane:["Tipo di corsia e autorizzazioni locali da verificare per la scrittura.","Lane type and local write eligibility need validation.","Type de voie et droits locaux à vérifier.","Tipo de carril y permisos locales sin verificar.","Spurtyp und lokale Berechtigungen ungeprüft.","Tipo de via e permissões locais por verificar."],
@@ -173,10 +170,8 @@
         conversion_no_permission:["Permessi insufficienti sul segmento: WME non segnala permessi di modifica.","Insufficient segment permissions: WME reports no editing permissions.","Autorisations insuffisantes sur le segment : aucun droit de modification dans WME.","Permisos insuficientes en el segmento: WME indica que no hay permisos de edición.","Unzureichende Segmentberechtigungen: WME meldet keine Bearbeitungsrechte.","Permissões insuficientes no segmento: o WME indica ausência de permissões de edição."],
         conversion_non_drivable:["Tipo di strada non percorribile in WME: le restrizioni veicolari non si applicano.","Road type is non-drivable in WME: vehicle restrictions do not apply.","Type de route non carrossable dans WME : restrictions véhicules non applicables.","Tipo de vía no transitable en WME: las restricciones de vehículos no aplican.","Straßentyp in WME nicht befahrbar: Fahrzeugbeschränkungen nicht anwendbar.","Tipo de via não transitável no WME: restrições de veículos não se aplicam."],
         conversion_toll_state_unknown:["Stato base del pedaggio non determinabile: controlla «Strada a pedaggio» nel pannello WME.","Baseline road toll flag cannot be determined: check “Toll road” in the WME panel.","État de base du péage indéterminable : vérifiez « Route à péage » dans WME.","Estado base del peaje indeterminable: revisa «Vía de peaje» en el panel WME.","Basis-Mautstatus nicht bestimmbar: prüfe „Mautstraße“ im WME-Panel.","Estado base da portagem indeterminável: verifica «Estrada com portagem» no painel WME."],
-        inspection_permissions:["Permessi sul segmento","Segment permissions","Autorisations sur le segment","Permisos del segmento","Segmentberechtigungen","Permissões do segmento"],
         eligibility_no_permission:["Nessun permesso di modifica sul segmento","No editing permission on this segment","Aucune autorisation de modification sur ce segment","Sin permisos de edición en este segmento","Keine Bearbeitungsberechtigung für dieses Segment","Sem permissão de edição neste segmento"],
         eligibility_some_permission:["Permessi generali presenti (permessi specifici per restrizioni/pedaggio da verificare)","General permissions present (specific restriction/toll permissions still unverified)","Autorisations générales présentes (droits spécifiques restrictions/péage à vérifier)","Permisos generales presentes (permisos específicos de restricciones/peaje sin verificar)","Allgemeine Berechtigungen vorhanden (spezifische Rechte für Beschränkungen/Maut ungeprüft)","Permissões gerais presentes (permissões específicas de restrições/portagem por verificar)"],
-        inspection_drivable:["Tipo di strada percorribile","Drivable road type","Type de route carrossable","Tipo de vía transitable","Befahrbarer Straßentyp","Tipo de via transitável"],
         eligibility_non_drivable:["No (tipo di strada non percorribile)","No (non-drivable road type)","Non (type de route non carrossable)","No (tipo de vía no transitable)","Nein (nicht befahrbarer Straßentyp)","Não (tipo de via não transitável)"],
         inspection_toll_state:["Stato pedaggio del segmento","Segment toll state","État péage du segment","Estado de peaje del segmento","Segment-Mautstatus","Estado de portagem do segmento"],
         toll_state_not_toll:["Nessun pedaggio attivo sul segmento","No toll active on segment","Aucun péage actif sur le segment","Sin peaje activo en el segmento","Keine Maut auf dem Segment aktiv","Sem portagem ativa no segmento"],
@@ -195,7 +190,6 @@
         preservation_none:["Nessuna restrizione esistente da conservare","No existing restrictions to preserve","Aucune restriction existante à conserver","No hay restricciones que conservar","Keine bestehenden Beschränkungen zu erhalten","Sem restrições existentes para preservar"],
         preservation_roundtrip:["Le altre restrizioni presenti verranno conservate intatte.","Other existing restrictions will be kept intact.","Les autres restrictions existantes seront conservées intactes.","Las demás restricciones existentes se conservarán intactas.","Andere bestehende Beschränkungen bleiben unverändert erhalten.","As outras restrições existentes serão mantidas intactas."],
         preservation_unknown:["Dati insufficienti: non è possibile confermare la conservazione delle restrizioni esistenti.","Incomplete data: preservation of existing restrictions cannot be confirmed.","Données incomplètes : conservation non confirmée.","Datos incompletos: conservación no confirmada.","Unvollständige Daten: Erhaltung ungeprüft.","Dados incompletos: preservação não confirmada."],
-        preservation_warning:["Le restrizioni esistenti vengono verificate prima di ogni modifica.","Existing restrictions are checked before any change.","Les restrictions existantes sont vérifiées avant toute modification.","Las restricciones existentes se verifican antes de cualquier cambio.","Bestehende Beschränkungen werden vor jeder Änderung geprüft.","As restrições existentes são verificadas antes de qualquer alteração."],
         preservation_field_outside:["Campi fuori dal modello pubblico","Fields outside the public model","Champs hors du modèle public","Campos fuera del modelo público","Felder außerhalb des öffentlichen Modells","Campos fora do modelo público"],
         preservation_field_shape:["Struttura da verificare","Shape to verify","Structure à vérifier","Estructura por verificar","Struktur prüfen","Estrutura a verificar"],
         preservation_field_alias:["Dato precedente assente dal campo attuale o discordante","Legacy data missing from or different in the current field","Donnée héritée absente du champ actuel ou différente","Dato anterior ausente o distinto en el campo actual","Altdaten fehlen im aktuellen Feld oder weichen ab","Dado antigo ausente ou diferente no campo atual"],
@@ -240,7 +234,6 @@
         existing_yes:["Sì","Yes","Oui","Sí","Ja","Sim"],
         existing_no:["No","No","Non","No","Nein","Não"],
         edit_native:["Modifica nel pannello WME","Edit in native WME panel","Modifier dans WME","Editar en el panel WME","Im WME-Panel bearbeiten","Editar no painel WME"],
-        edit_native_hint:["Apre il pannello originale di WME.","Opens the original WME editor.","Ouvre l'éditeur natif WME.","Abre el editor nativo WME.","Öffnet den nativen WME-Editor.","Abre o editor nativo WME."],
         conflict_title:["Controllo conflitti","Conflict check","Contrôle des conflits","Comprobación de conflictos","Konfliktprüfung","Verificação de conflitos"],
         conflict_potential:["Possibile conflitto","Potential conflict","Conflit possible","Posible conflicto","Möglicher Konflikt","Possível conflito"],
         conflict_overlap:["Sovrapposizione da valutare","Overlap requires review","Chevauchement à examiner","Solapamiento por revisar","Überlappung prüfen","Sobreposição a avaliar"],
@@ -270,7 +263,6 @@
         native_engine:["Condizione motore presente (non interpretata)","Engine condition present (not interpreted)","Condition moteur présente (non interprétée)","Condición de motor presente (sin interpretar)","Motorbedingung vorhanden (nicht interpretiert)","Condição de motor presente (não interpretada)"],
         native_other_fields:["Campi non riconosciuti (solo nomi)","Unrecognized fields (names only)","Champs inconnus (noms uniquement)","Campos desconocidos (solo nombres)","Unbekannte Felder (nur Namen)","Campos desconhecidos (apenas nomes)"],
         native_engine_review:["Condizioni motore da verificare nel pannello nativo WME.","Check engine conditions in the native WME panel.","Vérifier les conditions de motorisation dans le panneau WME natif.","Comprueba las condiciones de motor en el panel nativo de WME.","Motorbedingungen im WME-eigenen Dialog prüfen.","Verificar as condições de motor no painel nativo do WME."],
-        native_engine_check:["Conta le condizioni motore nel modello interno","Count engine conditions in the internal model","Compter les conditions moteur dans le modèle interne","Contar las condiciones de motor en el modelo interno","Motorbedingungen im internen Modell zählen","Contar as condições de motor no modelo interno"],
         native_engine_row_count:["Condizioni motore","Engine conditions","Conditions moteur","Condiciones de motor","Motorbedingungen","Condições de motor"],
         native_engine_pair_model:["Elenco interno non disponibile","Internal list unavailable","Liste interne indisponible","Lista interna no disponible","Interne Liste nicht verfügbar","Lista interna indisponível"],
         native_engine_pair_count:["Numero di restrizioni diverso tra SDK e modello interno","SDK and internal restriction counts differ","Nombre de restrictions différent entre le SDK et le modèle interne","El número de restricciones difiere entre el SDK y el modelo interno","Unterschiedliche Anzahlen von Beschränkungen in SDK und internem Modell","Número de restrições diferente entre o SDK e o modelo interno"],
@@ -313,10 +305,8 @@
         allowed_step:["Quali veicoli vuoi autorizzare?","Which vehicles should be allowed?","Quels véhicules souhaitez-vous autoriser ?","¿Qué vehículos quieres autorizar?","Welche Fahrzeuge sollen zugelassen werden?","Que veículos pretende autorizar?"],
         allowed_required:["Seleziona almeno un tipo di veicolo autorizzato per proseguire.","Select at least one allowed vehicle type to continue.","Sélectionnez au moins un type de véhicule autorisé pour continuer.","Selecciona al menos un tipo de vehículo autorizado para continuar.","Wähle mindestens eine zugelassene Fahrzeugart, um fortzufahren.","Selecione pelo menos um tipo de veículo autorizado para continuar."],
         allowed_default:["Transito vietato per impostazione predefinita","Access blocked by default","Accès interdit par défaut","Acceso prohibido por defecto","Zufahrt standardmäßig gesperrt","Passagem proibida por predefinição"],
-        toll_default:["Transito a pedaggio per impostazione predefinita","Toll by default","Péage par défaut","Peaje por defecto","Standardmäßig mautpflichtig","Portagem por predefinição"],
         blocked_preview:["Veicoli ai quali è vietato il transito","Vehicles prohibited from passing","Véhicules interdits de circulation","Vehículos con circulación prohibida","Gesperrte Fahrzeugarten","Veículos proibidos de circular"],
         blocked_everyone:["Transito vietato a tutti i veicoli","All vehicles prohibited","Circulation interdite à tous les véhicules","Tránsito prohibido a todos los vehículos","Durchfahrt für alle Fahrzeuge verboten","Passagem proibida para todos os veículos"],
-        blocked_selected_base:["Transito consentito agli altri veicoli per impostazione predefinita","Other vehicle types allowed by default","Les autres véhicules sont autorisés par défaut","Otros vehículos permitidos por defecto","Andere Fahrzeugarten standardmäßig erlaubt","Outros veículos permitidos por predefinição"],
         blocked_only_selected:["Transito vietato esclusivamente ai tipi di veicolo selezionati; gli altri restano autorizzati.","Only selected vehicle types are blocked; others remain allowed.","Seuls les types sélectionnés sont interdits ; les autres sont autorisés.","Solo se prohíben los tipos seleccionados; el resto está permitido.","Nur gewählte Fahrzeugarten gesperrt; andere erlaubt.","Apenas os tipos selecionados proibidos; os restantes permitidos."],
         motor_ban_all:["Tutte le motociclette selezionate sono vietate, senza distinzioni di motore.","All selected motorcycles are prohibited regardless of engine.","Toutes les motos sélectionnées sont interdites, sans condition moteur.","Todas las motos seleccionadas están prohibidas, sin condición de motor.","Alle gewählten Motorräder sind unabhängig vom Motor gesperrt.","Todas as motas selecionadas são proibidas independentemente do motor."],
         motor_ban_conditional:["Solo le motociclette che soddisfano le condizioni motore indicate saranno vietate.","Only motorcycles matching engine conditions are prohibited.","Seules les motos correspondant aux conditions moteur sont interdites.","Solo motos con las condiciones de motor indicadas están prohibidas.","Nur Motorräder mit den Motorbedingungen sind gesperrt.","Só as motas com as condições do motor são proibidas."],
@@ -377,9 +367,6 @@
         write_manual_undo:["Discrepanza o errore dopo l'applicazione e annullamento automatico non confermato: controlla subito il segmento e premi Annulla (Ctrl+Z) in WME prima di salvare.","Mismatch or error after apply and automatic undo could not be confirmed: inspect the segment immediately and press Undo (Ctrl+Z) in WME before saving.","Différence ou erreur après application et annulation automatique non confirmée : vérifiez immédiatement le segment et faites Annuler (Ctrl+Z) dans WME avant d'enregistrer.","Discrepancia o error tras aplicar y no se pudo confirmar la reversión automática: revisa de inmediato el segmento y pulsa Deshacer (Ctrl+Z) en WME antes de guardar.","Abweichung oder Fehler nach dem Anwenden; automatisches Rückgängigmachen nicht bestätigt: prüfe das Segment sofort und drücke Strg+Z in WME vor dem Speichern.","Discrepância ou erro após aplicação e anulação automática não confirmada: verifica de imediato o segmento e prime Anular (Ctrl+Z) no WME antes de guardar."],
         write_aborted:["Operazione interrotta prima di modificare il segmento","Operation stopped before editing the segment","Opération interrompue avant de modifier le segment","Operación detenida antes de modificar el segmento","Vorgang vor dem Bearbeiten des Segments abgebrochen","Operação interrompida antes de modificar o segmento"],
         edit_nav_hint:["Scegli cosa modificare direttamente o procedi con Avanti:","Jump directly to what you want to edit, or continue with Next:","Accédez directement à ce que vous voulez modifier ou cliquez sur Suivant :","Ve directamente a lo que quieras editar o continúa con Siguiente:","Springe direkt zu dem, was du ändern möchtest, oder klicke auf Weiter:","Salta diretamente para o que queres editar ou continua com Seguinte:"],
-        edit_nav_direction:["Direzione","Direction","Direction","Dirección","Richtung","Direção"],
-        edit_nav_scope:["Corsia","Lane scope","Voie","Carril","Fahrstreifen","Via"],
-        edit_nav_lane_type:["Tipo corsia","Lane type","Type de voie","Tipo de carril","Spurtyp","Tipo de via"],
         edit_nav_kind:["Tipo","Type","Type","Tipo","Typ","Tipo"],
         edit_nav_vehicles:["Veicoli","Vehicles","Véhicules","Vehículos","Fahrzeuge","Veículos"],
         edit_nav_conditions:["Condizioni","Conditions","Conditions","Condiciones","Bedingungen","Condições"],
@@ -401,7 +388,6 @@
         others_blocked:["Ogni altro traffico rimane vietato.","All other traffic remains prohibited.","Toute autre circulation reste interdite.","El resto del tráfico sigue prohibido.","Alle anderen Fahrzeuge bleiben gesperrt.","Todo o restante tráfego continua proibido."],
         vehicles_toll:["Seleziona almeno un tipo di veicolo esente dal pedaggio.","Select at least one vehicle type to exempt from the toll.","Choisissez au moins un type de véhicule exempté du péage.","Selecciona al menos un tipo de vehículo exento del peaje.","Wähle mindestens eine von der Maut befreite Fahrzeugart.","Seleciona pelo menos um tipo de veículo isento da portagem."],
         select_vehicle:["Seleziona almeno un veicolo per questo tipo di restrizione.","Select at least one vehicle for this restriction type.","Sélectionnez au moins un véhicule pour ce type de restriction.","Selecciona al menos un vehículo para este tipo de restricción.","Wähle mindestens eine Fahrzeugart für diese Beschränkung.","Seleciona pelo menos um veículo para este tipo de restrição."],
-        rule_preview:["Regola principale","Default behavior","Règle principale","Regla principal","Grundregel","Regra principal"],
         summary:["Riepilogo","Summary","Résumé","Resumen","Übersicht","Resumo"],
         advanced:["Condizioni aggiuntive","Additional conditions","Conditions supplémentaires","Condiciones adicionales","Zusätzliche Bedingungen","Condições adicionais"],
         advanced_allowed_intro:["Per ogni tipo di veicolo scegli se sono necessari un pass o un numero minimo di occupanti. Senza condizioni aggiuntive, il veicolo è autorizzato direttamente.","For each vehicle type, choose whether a permit or minimum occupancy is required. With neither selected, access is unconditional.","Pour chaque véhicule, choisissez permis ou occupants. Sans condition, accès direct.","Para cada tipo de vehículo, selecciona permiso u ocupantes. Sin condiciones, acceso directo.","Für jeden Fahrzeugtyp Berechtigung oder Insassen wählen. Ohne Bedingungen direkte Zulassung.","Para cada veículo, selecione autorização ou ocupantes. Sem condições, acesso direto."],
@@ -429,7 +415,6 @@
         plate_ends_with:["Termina con","Ends with","Se termine par","Termina en","Endet auf","Termina em"],
         tip_vehicle_plate:["Disponibile solo nei Paesi abilitati da Waze (Brasile, Colombia, Costa Rica, Ecuador, Filippine, Indonesia, Messico, Perù): consente il transito solo ai veicoli la cui targa rispetta la regola scelta.","Available only in Waze-enabled countries (Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru): allows traffic only when the license plate matches the selected rule.","Disponible uniquement dans les pays pris en charge par Waze (Brésil, Colombie, Costa Rica, Équateur, Philippines, Indonésie, Mexique, Pérou) : autorise la circulation selon le dernier chiffre de la plaque.","Disponible solo en los países habilitados por Waze (Brasil, Colombia, Costa Rica, Ecuador, Filipinas, Indonesia, México, Perú): permite circular según el último dígito de la matrícula.","Nur in von Waze unterstützten Ländern verfügbar (Brasilien, Kolumbien, Costa Rica, Ecuador, Philippinen, Indonesien, Mexiko, Peru): erlaubt Durchfahrt nach letzter Kennzeichenziffer.","Disponível apenas nos países suportados pelo Waze (Brasil, Colômbia, Costa Rica, Equador, Filipinas, Indonésia, México, Peru): permite a circulação conforme o último dígito da matrícula."],
         serializer_plate_country_blocked:["Le regole sul numero di targa non sono abilitate nel Paese di questo segmento.","License plate rules are not enabled in this segment’s country.","Les règles de plaque ne sont pas activées dans le pays de ce segment.","Las reglas de matrícula no están habilitadas en el país de este segmento.","Kennzeichenregeln sind im Land dieses Segments nicht aktiviert.","As regras de matrícula não estão ativadas no país deste segmento."],
-        no_condition:["Nessuna","None","Aucune","Ninguna","Keine","Nenhuma"],
         motorcycle_step:["Condizioni motore per motociclette","Motorcycle engine conditions","Conditions moteur pour motos","Condiciones de motor para motocicletas","Motorrad-Motorbedingungen","Condições de motor para motociclos"],
         motor_select_fuel:["Carburante","Fuel powered","À carburant","Combustible","Verbrennungsmotor","Combustível"],
         motor_select_electric:["Completamente elettrico","Fully electric","Entièrement électrique","Completamente eléctrico","Rein elektrisch","Completamente elétrico"],
@@ -455,7 +440,6 @@
         schedule_overnight:["La fascia inizia nei giorni selezionati e termina il giorno successivo.","The range starts on the selected days and ends the following day.","La plage commence les jours sélectionnés et se termine le lendemain.","La franja empieza los días seleccionados y termina al día siguiente.","Das Zeitfenster beginnt an den ausgewählten Tagen und endet am Folgetag.","O intervalo começa nos dias selecionados e termina no dia seguinte."],
         schedule_next_day:["giorno successivo","next day","lendemain","día siguiente","Folgetag","dia seguinte"],
         schedule_invalid:["Controlla le date, i giorni e gli orari: serve una fascia valida e non si può superare il limite di 20 fasce.","Check dates, days and time ranges; valid times and at most 20 ranges are required.","Vérifiez dates, jours et horaires ; maximum 20 plages.","Comprueba fechas, días y horarios; máximo 20 rangos.","Daten, Wochentage und Zeiten prüfen; höchstens 20 Zeitfenster.","Verifique datas, dias e horários; máximo 20 intervalos."],
-        schedule_summary:["Date e orari","Dates & times","Dates et horaires","Fechas y horarios","Daten & Zeiten","Datas e horários"],
         MONDAY:["Lun","Mon","Lun","Lun","Mo","Seg"],
         TUESDAY:["Mar","Tue","Mar","Mar","Di","Ter"],
         WEDNESDAY:["Mer","Wed","Mer","Mié","Mi","Qua"],
@@ -523,6 +507,7 @@
         preset_two_way_badge:["doppio senso","two-way","double sens","doble sentido","beide Richtungen","dois sentidos"],
         preset_corrupt_error:["Preset non leggibile o formato non supportato.","Preset is unreadable or uses an unsupported format.","Préréglage illisible ou format non pris en charge.","Preajuste ilegible o formato no compatible.","Vorlage unlesbar oder nicht unterstütztes Format.","Predefinição ilegível ou formato não suportado."],
         preset_storage_unavailable:["Archivio locale del browser (localStorage) non disponibile.","Browser local storage (localStorage) is unavailable.","Stockage local du navigateur (localStorage) indisponible.","Almacenamiento local del navegador (localStorage) no disponible.","Lokaler Browserspeicher (localStorage) nicht verfügbar.","Armazenamento local do navegador (localStorage) indisponível."],
+        storage_quota_exceeded:["Spazio esaurito nell'archivio locale del browser (localStorage). Esporta un backup JSON e libera spazio eliminando vecchi preset o calendari.","Browser local storage (localStorage) is full. Export a JSON backup and free space by deleting old presets or calendars.","Stockage local du navigateur (localStorage) saturé. Exportez une sauvegarde JSON et libérez de l’espace en supprimant d’anciens préréglages ou calendriers.","Almacenamiento local del navegador (localStorage) lleno. Exporta una copia JSON y libera espacio eliminando preajustes o calendarios antiguos.","Lokaler Browserspeicher (localStorage) ist voll. Exportiere ein JSON-Backup und gib Speicher frei, indem du alte Vorlagen oder Kalender löschst.","Armazenamento local do navegador (localStorage) cheio. Exporte um backup JSON e liberte espaço eliminando predefinições ou calendários antigos."],
         cal_local_warning:["I calendari sono salvati solo in questo browser: se cancelli i dati di navigazione, cambi browser o PC, potrebbero andare persi. Esporta regolarmente il Backup JSON oppure attiva il salvataggio automatico sul Foglio Google (Scadenze e Foglio Google → Configura Foglio Google).","Calendars are stored only in this browser: clearing browsing data or changing browser or PC can lose them. Export the JSON Backup regularly or turn on automatic saving to Google Sheet (Expirations & Google Sheet → Set up Google Sheet).","Les calendriers sont enregistrés uniquement dans ce navigateur : effacer les données de navigation ou changer de navigateur ou de PC peut les faire perdre. Exportez régulièrement la sauvegarde JSON ou activez l’enregistrement automatique dans Google Sheet (Échéances et Google Sheet → Configurer Google Sheet).","Los calendarios se guardan solo en este navegador: si borras los datos de navegación o cambias de navegador o PC, podrían perderse. Exporta regularmente la copia JSON o activa el guardado automático en Hoja de Google (Vencimientos y Hoja de Google → Configurar Hoja de Google).","Kalender werden nur in diesem Browser gespeichert: Beim Löschen der Browserdaten oder beim Wechsel von Browser oder PC können sie verloren gehen. Exportiere regelmäßig das JSON-Backup oder aktiviere das automatische Speichern in Google Sheet (Ablaufdaten & Google Sheet → Google Sheet einrichten).","Os calendários são guardados apenas neste navegador: se apagar os dados de navegação ou mudar de navegador ou PC, podem perder-se. Exporte regularmente a cópia JSON ou ative a gravação automática na Folha Google (Validades e Folha Google → Configurar Folha Google)."],
         cal_sync_invalid:["{n} calendari non validi ignorati.","{n} invalid calendars ignored.","{n} calendriers non valides ignorés.","{n} calendarios no válidos ignorados.","{n} ungültige Kalender ignoriert.","{n} calendários inválidos ignorados."],
         cal_sync_too_large:["{n} calendari troppo grandi per il Foglio: conservali con il Backup JSON.","{n} calendars are too large for the Sheet: keep them with the JSON Backup.","{n} calendriers trop volumineux pour la feuille : conservez-les avec la sauvegarde JSON.","{n} calendarios demasiado grandes para la hoja: consérvalos con la copia JSON.","{n} Kalender sind zu groß für das Blatt: sichere sie mit dem JSON-Backup.","{n} calendários demasiado grandes para a folha: guarde-os com a cópia JSON."],
@@ -732,12 +717,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: migliorata la sincronizzazione del Foglio Google (scadenze sempre salvate come testo senza conversione date, protezione formule senza apostrofi doppi nei preset/calendari e blocco anti-conflitto tra schede).",
-            "What's new: improved Google Sheet sync (expirations kept as plain text so dates are not altered, formula protection without extra apostrophes on presets/calendars, and script lock against concurrent tab writes).",
-            "Nouveautés : synchronisation Google Sheet améliorée (échéances conservées en texte sans conversion de dates, protection des formules sans apostrophe en trop et verrou anti-conflit entre onglets).",
-            "Novedades: sincronización con Hoja de Google mejorada (vencimientos como texto sin alterar fechas, protección de fórmulas sin apóstrofos extra en preajustes/calendarios y bloqueo contra escrituras simultáneas).",
-            "Neu: Google-Sheet-Synchronisierung verbessert (Abläufe als Text ohne Datumsänderung, Formelschutz ohne doppelte Apostrophe bei Vorlagen/Kalendern und Sperre gegen gleichzeitige Schreibzugriffe).",
-            "Novidades: sincronização com Folha Google melhorada (vencimentos como texto sem alterar datas, proteção de fórmulas sem apóstrofos extra em predefinições/calendários e bloqueio contra escritas simultáneas)."
+            "Novità: contrasto migliorato (WCAG AA) su tutti i pulsanti verdi, avviso chiaro in caso di memoria locale del browser piena (localStorage) e pulizia interna delle traduzioni.",
+            "What's new: improved contrast (WCAG AA) on all green action buttons, clear notice if browser local storage (localStorage) is full, and internal label cleanup.",
+            "Nouveautés : contraste amélioré (WCAG AA) sur tous les boutons verts, message clair si le stockage local (localStorage) est plein et nettoyage interne des libellés.",
+            "Novedades: contraste mejorado (WCAG AA) en todos los botones verdes, aviso claro si el almacenamiento local (localStorage) está lleno y limpieza interna de etiquetas.",
+            "Neu: Verbesserter Kontrast (WCAG AA) bei allen grünen Schaltflächen, klarer Hinweis bei vollem Browserspeicher (localStorage) und interne Bereinigung der Texte.",
+            "Novidades: contraste melhorado (WCAG AA) em todos os botões verdes, aviso claro se o armazenamento local (localStorage) estiver cheio e limpeza interna de textos."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -4259,12 +4244,22 @@
             return null;
         }
     }
+    function safeStorageSet(storage, key, value) {
+        if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
+        try {
+            storage.setItem(key, value);
+        } catch (err) {
+            const isQuota = err?.name === "QuotaExceededError" || err?.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+                err?.code === 22 || err?.code === 1014;
+            throw Error(isQuota ? "storage_quota_exceeded" : "preset_storage_unavailable");
+        }
+    }
     function writeLocalPreset(storage, name, presetData) {
         if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
         if (!isValidPresetName(name)) throw Error("preset_invalid_name");
         const cleanName = name.trim();
         normalizeStoredPreset(presetData); // Validate before persisting.
-        storage.setItem(PRESET_STORAGE_PREFIX + cleanName, JSON.stringify(presetData));
+        safeStorageSet(storage, PRESET_STORAGE_PREFIX + cleanName, JSON.stringify(presetData));
         return cleanName;
     }
     function deleteLocalPreset(storage, name) {
@@ -4281,7 +4276,7 @@
         if (!existing) throw Error("preset_corrupt_error");
         normalizeStoredPreset(existing);
         if (from === to) return to;
-        storage.setItem(PRESET_STORAGE_PREFIX + to, JSON.stringify(existing));
+        safeStorageSet(storage, PRESET_STORAGE_PREFIX + to, JSON.stringify(existing));
         storage.removeItem(PRESET_STORAGE_PREFIX + from);
         return to;
     }
@@ -5186,7 +5181,7 @@
         const normalized = normalizeStoredCalendar(calendar);
         expandCalendarFrames(normalized); // Enforce SAFE12 before persisting.
         if (!normalized.id) normalized.id = newCalendarId();
-        storage.setItem(CAL_STORAGE_PREFIX + normalized.id, JSON.stringify(normalized));
+        safeStorageSet(storage, CAL_STORAGE_PREFIX + normalized.id, JSON.stringify(normalized));
         return normalized;
     }
     function deleteLocalCalendar(storage, id) {
@@ -5508,7 +5503,7 @@
         if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
         if (!parsed || (!parsed.presets?.length && !parsed.calendars?.length)) throw Error("backup_empty_error");
         for (const cal of parsed.calendars) {
-            storage.setItem(CAL_STORAGE_PREFIX + cal.id, JSON.stringify(cal));
+            safeStorageSet(storage, CAL_STORAGE_PREFIX + cal.id, JSON.stringify(cal));
         }
         for (const [name, payload] of parsed.presets) {
             writeLocalPreset(storage, name, payload);
@@ -5645,7 +5640,7 @@
     function writeExpiryConfig(storage, cfg) {
         if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
         const normalized = normalizeExpiryConfig(cfg);
-        storage.setItem(EXPIRY_CONFIG_KEY, JSON.stringify(normalized));
+        safeStorageSet(storage, EXPIRY_CONFIG_KEY, JSON.stringify(normalized));
         return normalized;
     }
     function readExpiryEntries(storage) {
@@ -5663,7 +5658,7 @@
     function writeExpiryEntries(storage, entries) {
         if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
         const clean = (Array.isArray(entries) ? entries : []).map(normalizeExpiryEntry).filter(Boolean);
-        storage.setItem(EXPIRY_STORAGE_KEY, JSON.stringify(clean));
+        safeStorageSet(storage, EXPIRY_STORAGE_KEY, JSON.stringify(clean));
         return clean;
     }
     function upsertExpiryEntry(storage, rawEntry) {
@@ -6439,7 +6434,7 @@
     function writeSheetSyncMeta(storage, meta, kind = "presets") {
         if (!storage || typeof storage.setItem !== "function") throw Error("preset_storage_unavailable");
         const normalized = normalizeSheetSyncMeta(meta, kind);
-        storage.setItem(sheetSyncKind(kind).metaKey, JSON.stringify(normalized));
+        safeStorageSet(storage, sheetSyncKind(kind).metaKey, JSON.stringify(normalized));
         return normalized;
     }
     function localSyncFingerprint(storage, kind = "presets") {
@@ -6519,7 +6514,7 @@
                 continue;
             }
             if (storage.getItem(spec.prefix + key) !== json) {
-                storage.setItem(spec.prefix + key, json);
+                safeStorageSet(storage, spec.prefix + key, json);
                 imported++;
             }
             items[key] = { hash: presetContentHash(json), updatedAt: ts, deleted: false };
@@ -6835,7 +6830,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -6850,7 +6845,7 @@
         const variants = {
             primary: "padding:8px 14px;border:1px solid var(--rmg-accent,#1d4ed8);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);cursor:pointer;font:inherit;font-weight:700;",
             secondary: "padding:8px 12px;border:1px solid var(--rmg-border,#9ca3af);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);cursor:pointer;font:inherit;font-weight:600;",
-            success: "padding:8px 14px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,7px);background:#16a34a;color:#fff;cursor:pointer;font:inherit;font-weight:700;",
+            success: "padding:8px 14px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,7px);background:#15803d;color:#fff;cursor:pointer;font:inherit;font-weight:700;",
             danger: "padding:8px 14px;border:1px solid #dc2626;border-radius:var(--rmg-btn-radius,7px);background:#dc2626;color:#fff;cursor:pointer;font:inherit;font-weight:700;"
         };
         b.className = "rmg-btn rmg-btn-" + (variants[variant] ? variant : "secondary");
@@ -7524,7 +7519,7 @@
                             }
                         },"success");
                         spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
-                        spSave.style.cssText="padding:4px 10px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,5px);background:#16a34a;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+                        spSave.style.cssText="padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
                         spForm.append(spInp,spSave,spMsg);
                         spWrap.append(spToggle,spForm);
                         actionsBox.append(spWrap);
@@ -9918,19 +9913,27 @@
             const firstDesc = Array.isArray(rows)
                 ? (rows.find(r => typeof r?.description === "string" && r.description.trim())?.description?.trim() || "")
                 : "";
-            const saved = upsertExpiryEntry(storage, {
-                entryId: "exp-" + seg.id + "-" + expDate,
-                segmentId: String(seg.id),
-                permalink: buildSegmentPermalink(seg, href),
-                streetCity: entry.streetCity || "",
-                country: entry.country?.name || entry.country?.code || "",
-                summary: buildSafeRestrictionSummary(rows),
-                calendarName: calName,
-                expirationDate: expDate,
-                status,
-                updatedAt: nowIso,
-                note: firstDesc
-            });
+            const saved = (() => {
+                try {
+                    return upsertExpiryEntry(storage, {
+                        entryId: "exp-" + seg.id + "-" + expDate,
+                        segmentId: String(seg.id),
+                        permalink: buildSegmentPermalink(seg, href),
+                        streetCity: entry.streetCity || "",
+                        country: entry.country?.name || entry.country?.code || "",
+                        summary: buildSafeRestrictionSummary(rows),
+                        calendarName: calName,
+                        expirationDate: expDate,
+                        status,
+                        updatedAt: nowIso,
+                        note: firstDesc
+                    });
+                } catch (err) {
+                    expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+                    expiryStatusIsError = true;
+                    return null;
+                }
+            })();
             if (saved) added++;
         }
         if (added > 0) updateTabBadge();
@@ -9972,14 +9975,21 @@
         const storage = getPresetStorage();
         if (!storage) return;
         const nowIso = new Date().toISOString();
-        const { promoted, promotedEntries } = promotePendingExpiryEntries(storage, nowIso);
-        if (promoted > 0 && Array.isArray(promotedEntries) && promotedEntries.length) {
-            resolveSupersededExpiryEntries(
-                storage,
-                promotedEntries.map(e => e.segmentId),
-                promotedEntries.map(e => e.entryId),
-                nowIso
-            );
+        let promoted = 0;
+        try {
+            const res = promotePendingExpiryEntries(storage, nowIso);
+            promoted = res.promoted;
+            if (promoted > 0 && Array.isArray(res.promotedEntries) && res.promotedEntries.length) {
+                resolveSupersededExpiryEntries(
+                    storage,
+                    res.promotedEntries.map(e => e.segmentId),
+                    res.promotedEntries.map(e => e.entryId),
+                    nowIso
+                );
+            }
+        } catch (err) {
+            expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+            expiryStatusIsError = true;
         }
         updateTabBadge();
         const cfg = readExpiryConfig(storage);
@@ -10352,7 +10362,7 @@
             }), "tip_notif_update");
             quickUpd.dataset.guidedNotifUpdate = first.id;
             quickUpd.disabled = notifierBusy;
-            quickUpd.style.cssText = "padding:4px 9px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;";
+            quickUpd.style.cssText = "padding:4px 9px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,6px);background:#15803d;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;";
             preview.append(txt, quickUpd);
             card.append(preview);
         } else {
@@ -10377,7 +10387,7 @@
                 }), "tip_notif_update");
                 updBtn.dataset.guidedNotifUpdate = item.id;
                 updBtn.disabled = notifierBusy;
-                updBtn.style.cssText = "padding:4px 10px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
+                updBtn.style.cssText = "padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,6px);background:#15803d;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;";
                 rBtns.append(updBtn);
                 if (item.kind === "RESTRICTION") {
                     const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
@@ -10386,7 +10396,14 @@
                         const allEntries = item.allClusters?.length
                             ? item.allClusters.flatMap(c => c.entries)
                             : (item.entries || []);
-                        for (const en of allEntries) markExpiryEntryDone(storage, en.entryId);
+                        try {
+                            for (const en of allEntries) markExpiryEntryDone(storage, en.entryId);
+                        } catch (err) {
+                            expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+                            expiryStatusIsError = true;
+                            renderPanel();
+                            return;
+                        }
                         updateTabBadge();
                         renderPanel();
                         if (readExpiryConfig(storage).sheetUrl) await syncExpirySheet("sync", true);
@@ -10580,7 +10597,7 @@
             }
         });
         testSaveBtn.dataset.guidedExpTestSaveBtn = "true";
-        testSaveBtn.style.cssText = "padding:7px 12px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
+        testSaveBtn.style.cssText = "padding:7px 12px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,6px);background:#15803d;color:#fff;cursor:pointer;font-weight:700;";
 
         const saveOnlyBtn = button(tr("exp_save_settings_btn"), () => {
             const warnDays = Number(daysIn.value) || EXPIRY_WARNING_DAYS;
@@ -10590,15 +10607,21 @@
                 modalStatus.textContent = tr("exp_invalid_sheet_url");
                 return;
             }
-            writeExpiryConfig(storage, {
-                ...readExpiryConfig(storage),
-                sheetUrl: url,
-                syncToken: tokenIn.value.trim(),
-                warnDays,
-                lastSyncAt: cfg.lastSyncAt,
-                presetSync: presetSyncIn.checked,
-                calendarSync: calendarSyncIn.checked
-            });
+            try {
+                writeExpiryConfig(storage, {
+                    ...readExpiryConfig(storage),
+                    sheetUrl: url,
+                    syncToken: tokenIn.value.trim(),
+                    warnDays,
+                    lastSyncAt: cfg.lastSyncAt,
+                    presetSync: presetSyncIn.checked,
+                    calendarSync: calendarSyncIn.checked
+                });
+            } catch (err) {
+                modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
+                modalStatus.textContent = tr(err?.message || "preset_storage_unavailable");
+                return;
+            }
             if (presetSyncIn.checked) sheetSyncUi.presets.fingerprint = null;
             if (calendarSyncIn.checked) sheetSyncUi.calendars.fingerprint = null;
             updateTabBadge();
@@ -10611,7 +10634,13 @@
         footer.append(testSaveBtn, saveOnlyBtn);
         if (cfg.sheetUrl) {
             const disconnectBtn = button(tr("exp_disconnect_btn"), () => {
-                writeExpiryConfig(storage, { ...readExpiryConfig(storage), sheetUrl: "", syncToken: tokenIn.value.trim(), warnDays: Number(daysIn.value) || EXPIRY_WARNING_DAYS, lastSyncAt: null });
+                try {
+                    writeExpiryConfig(storage, { ...readExpiryConfig(storage), sheetUrl: "", syncToken: tokenIn.value.trim(), warnDays: Number(daysIn.value) || EXPIRY_WARNING_DAYS, lastSyncAt: null });
+                } catch (err) {
+                    modalStatus.style.color = "var(--rmg-err-text,#991b1b)";
+                    modalStatus.textContent = tr(err?.message || "preset_storage_unavailable");
+                    return;
+                }
                 expiryStatusMessage = tr("exp_sheet_not_linked");
                 expiryStatusIsError = false;
                 updateTabBadge();
@@ -10697,12 +10726,19 @@
                     }, 0).catch(() => {});
                 }), "tip_notif_update");
                 updBtn.dataset.guidedExpUpdateBtn = al.entry.entryId;
-                updBtn.style.cssText = "padding:3px 7px;border:1px solid #15803d;border-radius:5px;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;font-weight:700;";
+                updBtn.style.cssText = "padding:3px 7px;border:1px solid #166534;border-radius:5px;background:#15803d;color:#fff;cursor:pointer;font-size:11px;font-weight:700;";
                 const gotoBtn = button("📍 " + tr("exp_goto_btn"), () => navigateToExpiryEntry(al.entry));
                 gotoBtn.dataset.guidedExpGotoBtn = al.entry.entryId;
                 gotoBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:5px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:11px;font-weight:600;";
                 const doneBtn = button("✓ " + tr("exp_done_btn"), async () => {
-                    markExpiryEntryDone(storage, al.entry.entryId);
+                    try {
+                        markExpiryEntryDone(storage, al.entry.entryId);
+                    } catch (err) {
+                        expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+                        expiryStatusIsError = true;
+                        renderPanel();
+                        return;
+                    }
                     updateTabBadge();
                     renderPanel();
                     if (cfg.sheetUrl) await syncExpirySheet("sync", true);
@@ -10710,7 +10746,14 @@
                 doneBtn.dataset.guidedExpDoneBtn = al.entry.entryId;
                 doneBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:5px;background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:11px;font-weight:600;";
                 const delBtn = button("🗑️", () => {
-                    deleteExpiryEntry(storage, al.entry.entryId);
+                    try {
+                        deleteExpiryEntry(storage, al.entry.entryId);
+                    } catch (err) {
+                        expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+                        expiryStatusIsError = true;
+                        renderPanel();
+                        return;
+                    }
                     updateTabBadge();
                     renderPanel();
                 });
@@ -10738,7 +10781,14 @@
                 pr.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;";
                 pr.append(node("span", pe.expirationDate + " · " + (pe.streetCity || "#" + pe.segmentId)));
                 const rmBtn = button(tr("exp_delete_btn"), () => {
-                    deleteExpiryEntry(storage, pe.entryId);
+                    try {
+                        deleteExpiryEntry(storage, pe.entryId);
+                    } catch (err) {
+                        expiryStatusMessage = tr(err?.message || "preset_storage_unavailable");
+                        expiryStatusIsError = true;
+                        renderPanel();
+                        return;
+                    }
                     updateTabBadge();
                     renderPanel();
                 });
@@ -11028,7 +11078,7 @@
         });
         applyBtn.dataset.guidedApplyBtn="true";
         applyBtn.disabled=true;
-        applyBtn.style.cssText="padding:9px 14px;border:1px solid #15803d;border-radius:var(--rmg-btn-radius,6px);background:#16a34a;color:#fff;cursor:pointer;font-weight:700;";
+        applyBtn.style.cssText="padding:9px 14px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,6px);background:#15803d;color:#fff;cursor:pointer;font-weight:700;";
         confirm.addEventListener("change",()=>{
             if(!applied)applyBtn.disabled=!confirm.checked;
         });

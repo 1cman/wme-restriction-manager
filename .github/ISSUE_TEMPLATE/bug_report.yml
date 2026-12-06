@@ -16,7 +16,7 @@ body:
     id: script_version
     attributes:
       label: "Restriction Manager version / Versione"
-      placeholder: "3.1.0"
+      placeholder: "4.0.4"
     validations:
       required: true
   - type: textarea
@@ -42,5 +42,5 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: "Diagnostic report / Diagnosi"
-      description: "Export from Tools > Diagnostics; review the file before sharing. Never paste credentials."
+      label: "Console errors / Extra context / Errori console e contesto"
+      description: "Browser + Tampermonkey version and any console error. Never paste tokens, Google Sheet URLs, license plate values or permit IDs."

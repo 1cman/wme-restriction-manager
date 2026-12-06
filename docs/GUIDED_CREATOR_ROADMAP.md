@@ -1251,6 +1251,16 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 - **Tests (Node/VM, simulated):** realistic `@`-format vs auto-format Sheet mock, legacy `Date` recovery, special-prefix preset/calendar round-trips without duplicate apostrophes, `LockService` acquire/release/error/busy/unauthorized checks, and `scripts/promote-alpha.cjs` parity & dry-run verification.
 - **Live check required:** update Alpha in Tampermonkey, copy the updated Apps Script into the test Google Sheet + deploy a new version, sync expirations + a preset named `-ZTL` or `@Centro` across two sessions/tabs, verify `RM_Scadenze` keeps plain text dates, and confirm no regressions in WME Standard & Beta.
 
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "funziona tutto correttamente come previsto").**
+
+## `4.0.11-alpha.1` — localStorage resilience, WCAG AA green buttons, dead-label cleanup & CI/docs alignment (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **`localStorage` quota & error handling:** added `safeStorageSet` (exported for tests) so `QuotaExceededError` / `NS_ERROR_DOM_QUOTA_REACHED` throws `storage_quota_exceeded` (6 languages) instead of failing uncaught; wrapped UI storage operations in `recordPendingExpiriesForSegments`, `handleWmeSaveFinished`, `renderNotificationCenter`, `openExpirySheetSetupDialog` (`saveOnlyBtn`, `disconnectBtn`) and `renderExpirySection` (`doneBtn`, `delBtn`, `rmBtn`) with `try/catch` and user-visible status messages.
+- **WCAG AA green buttons:** updated all 7 white-on-green buttons (`button` `success` variant, single-restriction `spSave`, notifier `quickUpd`/`updBtn`, Sheet setup `testSaveBtn`, expiry `updBtn`, controlled apply `applyBtn`) from `#16a34a` (3.3:1) to `#15803d` (5.02:1 ≥ 4.5:1) with `#166534` border.
+- **Dead-label cleanup & guard:** removed 16 unused `labels` keys (`inspection_title`, `conversion_title`, `conversion_blocked`, `inspection_permissions`, `inspection_drivable`, `preservation_warning`, `edit_native_hint`, `native_engine_check`, `toll_default`, `blocked_selected_base`, `edit_nav_direction`, `edit_nav_scope`, `edit_nav_lane_type`, `rule_preview`, `no_condition`, `schedule_summary`) and added an automated orphan-label check in `tests/guided-alpha.cjs`.
+- **CI, templates & internal docs alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml`, added `scripts/promote-alpha.cjs` checks to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml` (reusing `docs/RELEASE_NOTES_<version>.md` when available), and aligned `AGENTS.md`, `STATO_PROGETTO.md` and `docs/CODEX_HANDOFF_PROMPT.md` with current `4.0.4` stable / `4.0.11-alpha.1` state.
+- **Live check required:** update Alpha in Tampermonkey (`4.0.11-alpha.1`), verify green buttons look readable across Light/Dark/Full Black themes, check Sheet settings save/disconnect and expiry actions work normally in WME Standard & Beta.
+
 **Live acceptance: pending live testing in WME Standard & Beta.**
 
 ## Acceptance criteria before real editing

@@ -4,7 +4,15 @@ Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distr
 
 ## Unreleased (Alpha)
 
-### 4.0.10 (Alpha `4.0.10-alpha.1`, in attesa di collaudo live)
+### 4.0.11 (Alpha `4.0.11-alpha.1`, in attesa di collaudo live)
+### Changed
+- **Accessible green buttons (WCAG AA):** darkened green action buttons (`#16a34a` → `#15803d` with `#166534` border and `#fff` text) so all primary green buttons meet WCAG AA contrast (≥ 4.5:1).
+- **CI & issue template alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml` (`4.0.4`, console error context instead of removed 3.x Diagnostics), added `scripts/promote-alpha.cjs --check` to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml`, and made draft releases reuse `docs/RELEASE_NOTES_<version>.md` when present.
+### Fixed
+- **Browser `localStorage` error resilience:** added `safeStorageSet` to map `QuotaExceededError` to a clear translated message (`storage_quota_exceeded`), and wrapped remaining UI storage calls (expiry tracker actions, Google Sheet settings save/disconnect, WME save handler) in `try/catch`.
+- **Internal label cleanup:** removed 16 unused label keys (96 dead strings across 6 languages) and added an automated guard preventing future orphan labels.
+
+### 4.0.10 (Alpha `4.0.10-alpha.1`, confirmed live 2026-12-06)
 ### Fixed
 - **Google Sheet Apps Script (`RM_Scadenze`, `Preset`, `Calendari`):**
   - `RM_Scadenze` cells are now written with plain-text number formatting (`@`) and formula escaping (`asText_`/`fromText_`), preventing Google Sheets from converting `YYYY-MM-DD` expiration dates into `Date` objects; `readRows_` also recovers legacy `Date` cells already stored by earlier versions.

@@ -18,5 +18,7 @@ jobs:
           node-version: '22'
       - run: node --check dist/Restriction_Manager.user.js
       - run: node --check alpha/Restriction_Manager_Guided_Alpha.user.js
+      - run: node --check scripts/promote-alpha.cjs
       - run: node tests/validate.cjs
       - run: node tests/guided-alpha.cjs
+      - run: node scripts/promote-alpha.cjs --check
