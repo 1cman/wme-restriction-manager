@@ -2,7 +2,7 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## Alpha 4.0.8 (`4.0.8-alpha.1`, in testing on `develop/v4-guided-restrictions`)
+## Alpha 4.0.8 (`4.0.8-alpha.1`, confirmed live 2026-12-06, on `develop/v4-guided-restrictions`)
 ### Added
 - **Saved presets in step 1 of the guided wizard:** when creating a restriction on one or more segments, a "Use a saved preset" box (shown only if presets exist) opens the existing preset preview (plan, conflict check, SAFE20, one-way inversion, linked calendar, Before/After, controlled write, manual Save), with a "Back to the guided wizard" button. Preset, calendar and backup formats unchanged.
 

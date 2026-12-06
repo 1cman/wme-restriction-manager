@@ -1220,7 +1220,7 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alp
 - **Not changed:** preset/calendar/backup formats, write path, stable `4.0.3`.
 - **Tests:** box present in creation mode with presets, apply disabled until a choice, preview opens with plan, back reopens step 1, no back button from the sidebar, no box without presets.
 
-**Live acceptance: pending.**
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
 
 ## Acceptance criteria before real editing
 
