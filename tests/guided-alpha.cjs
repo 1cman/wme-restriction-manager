@@ -802,7 +802,8 @@ const proposedFrames=[
 ];
 const emptyBudget=a.estimateSafe12Budget([],proposedFrames);
 assert.deepEqual(emptyBudget,{
- status:'WITHIN_ESTIMATE',existingRestrictions:0,existingFrames:0,
+ status:'WITHIN_ESTIMATE',segmentCount:1,maxSegmentRestrictions:2,maxSegmentFrames:2,
+ existingRestrictions:0,existingFrames:0,
  proposedRestrictions:2,proposedFrames:2,projectedRestrictions:2,projectedFrames:2,
  limit:20,verified:false
 });
@@ -868,20 +869,35 @@ const budgetForCounts=(left,right)=>a.estimateGuidedOperationBudget([
  {existingRestrictions:left,proposedTimeFrames:oneNewFrame},
  {existingRestrictions:right,proposedTimeFrames:oneNewFrame}
 ]);
+// 4.0.9: SAFE20 is per segment; totals across segments are informative only.
 const operationWithin=budgetForCounts(Array(9).fill(allDayRule),Array(9).fill(allDayRule));
 assert.deepEqual(operationWithin,{
- status:'WITHIN_ESTIMATE',existingRestrictions:18,existingFrames:18,
+ status:'WITHIN_ESTIMATE',segmentCount:2,maxSegmentRestrictions:10,maxSegmentFrames:10,
+ existingRestrictions:18,existingFrames:18,
  proposedRestrictions:2,proposedFrames:2,projectedRestrictions:20,projectedFrames:20,
  limit:20,verified:false
 });
-const operationOverRules=budgetForCounts(Array(9).fill({timeFrames:[]}),Array(10).fill({timeFrames:[]}));
-assert.equal(operationOverRules.status,'OVER');
-assert.equal(operationOverRules.projectedRestrictions,21);
-assert.equal(operationOverRules.projectedFrames,2);
-const operationOverFrames=budgetForCounts([{timeFrames:Array(9).fill({})}],[{timeFrames:Array(10).fill({})}]);
+const operationSpread=budgetForCounts(Array(15).fill(allDayRule),Array(15).fill(allDayRule));
+assert.equal(operationSpread.status,'WITHIN_ESTIMATE','32 rows spread over 2 segments (16 each) must fit');
+assert.equal(operationSpread.projectedRestrictions,32);
+assert.equal(operationSpread.maxSegmentRestrictions,16);
+const operationOverRules=budgetForCounts(Array(9).fill({timeFrames:[]}),Array(20).fill({timeFrames:[]}));
+assert.equal(operationOverRules.status,'OVER','One segment above 20 restrictions blocks the operation');
+assert.equal(operationOverRules.maxSegmentRestrictions,21);
+const operationOverFrames=budgetForCounts([{timeFrames:Array(9).fill({})}],[{timeFrames:Array(20).fill({})}]);
 assert.equal(operationOverFrames.status,'OVER');
-assert.equal(operationOverFrames.projectedRestrictions,4);
-assert.equal(operationOverFrames.projectedFrames,21);
+assert.equal(operationOverFrames.maxSegmentFrames,21);
+// A 20-frame schedule applied to 20 empty segments fits SAFE20.
+const twentyFrames=Array.from({length:20},(_,i)=>({...proposedFrames[0],fromTime:String(i).padStart(2,'0')+':00',toTime:String(i).padStart(2,'0')+':30'}));
+const twentyByTwenty=a.estimateGuidedOperationBudget(Array.from({length:20},()=>({existingRestrictions:[],proposedTimeFrames:twentyFrames})));
+assert.equal(twentyByTwenty.status,'WITHIN_ESTIMATE','20 frames x 20 segments must be allowed');
+assert.equal(twentyByTwenty.projectedRestrictions,400);
+assert.equal(twentyByTwenty.maxSegmentFrames,20);
+assert.equal(a.estimateGuidedOperationBudget(Array.from({length:21},()=>({existingRestrictions:[],proposedTimeFrames:[proposedFrames[0]]}))).status,'OVER',
+ 'More than 20 segments stays blocked');
+assert.equal(a.countSafe20PerSegment([Array(20).fill(allDayRule),Array(20).fill(allDayRule)]).overLimit,false);
+assert.equal(a.countSafe20PerSegment([Array(21).fill(allDayRule),[]]).overLimit,true);
+assert.equal(a.countSafe20PerSegment([[allDayRule],[{timeFrames:[null]}]]),null,'Malformed segment data stays UNKNOWN');
 assert.equal(budgetForCounts(Array(20).fill(allDayRule),[{}]).status,'UNKNOWN');
 assert.equal(a.estimateGuidedOperationBudget(Array(1)).status,'UNKNOWN');
 assert.ok(src.includes('tr("budget_total")+": "') && !src.includes('const budgetBox=node("section");'),
@@ -4136,27 +4152,39 @@ assert.equal(a.labels.launch_existing.length,6);
  );
  // 1 existing retained + (3 segments * 2 new slots) = 7 restrictions / 7 frames <= 12.
  assert.equal(batchOk.status,'CANDIDATE_COMPLETE');
- assert.deepEqual(batchOk.safe12,{restrictions:7,timeFrames:7,overLimit:false});
+ assert.deepEqual(batchOk.safe12,{restrictions:7,timeFrames:7,segmentCount:3,maxSegmentRestrictions:3,maxSegmentFrames:3,overLimit:false});
  const gateOk=a.evaluateControlledBatchWriteGate(batchOk,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]);
  assert.equal(gateOk.allowed,true);
  assert.equal(gateOk.totalRestrictions,7);
  assert.equal(gateOk.totalFrames,7);
- // 3 segments * 7 slots = 21 + 1 existing = 22 > 20 -> global SAFE20 block!
+ // 4.0.9: 3 segments * 7 slots + 1 existing = 22 in total, but at most 8 per segment -> allowed (SAFE20 is per segment).
  const sevenSlots={startDate:'',endDate:'',weekdays:['TUESDAY'],allDay:false,slots:[
   {fromTime:'08:00',toTime:'09:00'},{fromTime:'09:30',toTime:'10:30'},
   {fromTime:'11:00',toTime:'12:00'},{fromTime:'12:30',toTime:'13:30'},
   {fromTime:'14:00',toTime:'15:00'},{fromTime:'15:30',toTime:'16:30'},
   {fromTime:'17:00',toTime:'18:00'}
  ]};
- const batchOver=a.buildMultiSegmentBeforeAfterPlan(
+ const batchSpread=a.buildMultiSegmentBeforeAfterPlan(
   p5Draft,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)],
+  sevenSlots,{},[],{enabled:false,conditions:[]},
+  {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
+ );
+ assert.equal(batchSpread.status,'CANDIDATE_COMPLETE');
+ assert.equal(batchSpread.safe12.restrictions,22);
+ assert.equal(batchSpread.safe12.maxSegmentRestrictions,8);
+ assert.equal(a.evaluateControlledBatchWriteGate(batchSpread,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]).allowed,true);
+ // A single segment above 20 (14 existing + 7 new = 21) still blocks the whole group.
+ const segCrowded={...segClean,id:299,restrictions:Array.from({length:14},(_,i)=>({...existingRuleFwd,
+  timeFrames:[{...existingRuleFwd.timeFrames[0],weekdays:['SUNDAY']}]}))};
+ const batchOver=a.buildMultiSegmentBeforeAfterPlan(
+  p5Draft,[mkEntry(segCrowded),mkEntry(segClean)],
   sevenSlots,{},[],{enabled:false,conditions:[]},
   {preserveMotorsWithInternal:true,allowInternalMotorCreation:true}
  );
  assert.equal(batchOver.status,'BLOCKED');
  assert.ok(batchOver.blockers.includes('conversion_overbudget'));
- assert.equal(batchOver.safe12.restrictions,22);
- assert.equal(a.evaluateControlledBatchWriteGate(batchOver,[mkEntry(segWithRule),mkEntry(segClean),mkEntry(segClean2)]).allowed,false);
+ assert.equal(batchOver.segmentPlans[0].plan.safe12.restrictions,21,'Crowded segment counted with its existing restrictions');
+ assert.equal(a.evaluateControlledBatchWriteGate(batchOver,[mkEntry(segCrowded),mkEntry(segClean)]).allowed,false);
  // 1 segment missing permissions blocks the entire group (all-or-nothing).
  const noPermEntries=[mkEntry(segClean),{...mkEntry(segClean2),access:{hasPermissions:false,isRoadTypeDrivable:true}}];
  const batchNoPerm=a.buildMultiSegmentBeforeAfterPlan(
@@ -4457,7 +4485,7 @@ assert.equal(a.labels.launch_existing.length,6);
    {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:splitSpec}
   );
   assert.equal(multiSplitOk.status,'CANDIDATE_COMPLETE');
-  assert.deepEqual(multiSplitOk.safe12,{restrictions:4,timeFrames:4,overLimit:false});
+  assert.deepEqual(multiSplitOk.safe12,{restrictions:4,timeFrames:4,segmentCount:2,maxSegmentRestrictions:2,maxSegmentFrames:2,overLimit:false});
   const sixS={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[
    {fromTime:'06:00',toTime:'07:00'},{fromTime:'07:30',toTime:'08:30'},
    {fromTime:'09:00',toTime:'10:00'},{fromTime:'10:30',toTime:'11:30'},
@@ -4472,9 +4500,10 @@ assert.equal(a.labels.launch_existing.length,6);
    bothDraft,[mkE(twoWaySeg),mkE(twoWaySeg2)],morningSched,{},[],{enabled:false,conditions:[]},
    {preserveMotorsWithInternal:true,allowInternalMotorCreation:true,directionalSchedules:{enabled:true,fwd:sixS,rev:fiveS}}
   );
-  assert.equal(multiSplitOver.status,'BLOCKED');
-  assert.ok(multiSplitOver.blockers.includes('conversion_overbudget'));
+  // 4.0.9: 6+5 = 11 per segment (22 in total) fits SAFE20, which is counted per segment.
+  assert.equal(multiSplitOver.status,'CANDIDATE_COMPLETE');
   assert.equal(multiSplitOver.safe12.restrictions,22);
+  assert.equal(multiSplitOver.safe12.maxSegmentRestrictions,11);
 
   // 6) Fake-DOM end-to-end test: toggle split A->B / B->A on Step 7, set 07:00-10:00 and 17:00-20:00, apply pending.
   const mkEl=(tag,doc)=>{
@@ -4665,7 +4694,23 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(invPlan.anyInverted,true);
   assert.equal(invPlan.segmentPlans[0].plan.candidateRestrictions[0].direction,'REV');
   assert.equal(invPlan.segmentPlans[1].plan.candidateRestrictions[0].direction,'REV');
-  assert.deepEqual(invPlan.safe12,{restrictions:2,timeFrames:2,overLimit:false});
+  assert.deepEqual(invPlan.safe12,{restrictions:2,timeFrames:2,segmentCount:2,maxSegmentRestrictions:1,maxSegmentFrames:1,overLimit:false});
+  // 4.0.9 (editor request): a preset with 20 time frames must apply to 20 selected segments.
+  const twentyFrameRules=Array.from({length:20},(_,i)=>({...sampleRule,
+   timeFrames:[{...sampleRule.timeFrames[0],fromTime:String(i+2).padStart(2,'0')+':00',toTime:String(i+2).padStart(2,'0')+':30',weekdays:['WEDNESDAY']}]}));
+  const twentyFramePreset={...builtFromSeg,calendarId:null,restrictions:twentyFrameRules,
+   rawRestrictions:twentyFrameRules.map(()=>({direction:'FWD'})),motorcycleConditions:twentyFrameRules.map(()=>[])};
+  const twentySegs=Array.from({length:20},(_,i)=>mkE({...oneWayA,id:8100+i,restrictions:[]}));
+  const plan20x20=a.buildPresetApplyPlan(twentyFramePreset,twentySegs);
+  assert.equal(plan20x20.status,'CANDIDATE_COMPLETE','20-frame preset on 20 segments must be allowed');
+  assert.equal(plan20x20.safe12.timeFrames,400);
+  assert.equal(plan20x20.safe12.maxSegmentFrames,20);
+  assert.equal(plan20x20.safe12.overLimit,false);
+  assert.equal(a.evaluateControlledBatchWriteGate(plan20x20,twentySegs).allowed,true,'Batch gate must accept 20 x 20');
+  // 21 frames on a single segment (1 existing + 20) is still blocked.
+  const plan21onOne=a.buildPresetApplyPlan(twentyFramePreset,[mkE({...oneWayA,id:8200,restrictions:[{...sampleRule,timeFrames:[{...sampleRule.timeFrames[0],weekdays:['SUNDAY']}]}]})]);
+  assert.equal(plan21onOne.status,'BLOCKED');
+  assert.ok(plan21onOne.segmentPlans[0].plan.blockers.includes('conversion_overbudget'));
   // Conflict with existing rule on same direction & overlapping time -> blocked!
   const conflictPlan=a.buildPresetApplyPlan(builtFromSeg,[mkE(oneWayA)]);
   assert.equal(conflictPlan.status,'BLOCKED');
@@ -5036,15 +5081,22 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(emptyCalOnly.status,'BLOCKED');
   assert.ok(emptyCalOnly.blockers.includes('cal_empty_segment_error'));
 
-  // Global SAFE20 block: 4 frames x 6 segments = 24 > 20
+  // 4.0.9: SAFE20 is per segment: 4 frames x 6 segments = 24 in total is allowed (4 per segment).
   const sixSegEntries=[1,2,3,4,5,6].map(n=>({
    segment:{...segEditable2,id:920+n},
    access:{hasPermissions:true,isRoadTypeDrivable:true},
    isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}
   }));
-  const overSafe20CalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,sixSegEntries);
+  const spreadCalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,sixSegEntries);
+  assert.equal(spreadCalOnly.status,'CANDIDATE_COMPLETE');
+  assert.equal(spreadCalOnly.safe12.overLimit,false,'24 frames spread over 6 segments must fit SAFE20');
+  assert.equal(spreadCalOnly.safe12.timeFrames,24);
+  assert.equal(spreadCalOnly.safe12.maxSegmentFrames,4);
+  // More than 20 segments is still blocked.
+  const twentyOneEntries=Array.from({length:21},(_,n)=>({...sixSegEntries[0],segment:{...segEditable2,id:950+n}}));
+  const overSafe20CalOnly=a.buildCalendarOnlyApplyPlan(monthlyCal,twentyOneEntries);
   assert.equal(overSafe20CalOnly.status,'BLOCKED');
-  assert.ok(overSafe20CalOnly.safe12.overLimit,'24 total frames must exceed SAFE20');
+  assert.ok(overSafe20CalOnly.safe12.overLimit,'21 segments must exceed SAFE20');
 
   // 10. serializeDraftForSdk & previewRestrictionConflicts with savedCalendarFrames
   const draftWithCal=a.serializeDraftForSdk(
@@ -7753,7 +7805,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.8-alpha.1');
+  assert.equal(a.VERSION,'4.0.9-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');

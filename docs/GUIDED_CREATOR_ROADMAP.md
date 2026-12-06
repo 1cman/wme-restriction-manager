@@ -1222,6 +1222,18 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alp
 
 **Live acceptance: confirmed by the editor in WME (2026-12-06, "collaudato in WME, funziona tutto").**
 
+## `4.0.9-alpha.1` — SAFE20 counted per segment (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback:** a preset with many time frames could not be applied to several segments, because SAFE20 summed restrictions and frames over the whole operation. The limit should apply per segment and to the number of selected segments: a 20-frame restriction must be applicable to 20 segments.
+
+- **Nature of the limit:** SAFE20 is a project guardrail (inherited from the stable SAFE12), not an SDK/WME rule. Each guided time frame is written as its own restriction row, so per segment the limit is "at most 20 restrictions and 20 frames, existing ones included".
+- **Change:** new pure helper `countSafe20PerSegment` (per-segment check via `countSafe12Operation`, plus max 20 segments; returns totals, `segmentCount`, `maxSegmentRestrictions`, `maxSegmentFrames`). Used by `buildMultiSegmentBeforeAfterPlan`, `evaluateControlledBatchWriteGate`, `executeControlledBatchWrite` (pre-write and post-write checks, plus a hard cap of 20 tasks), `buildPresetApplyPlan`, `buildCalendarOnlyApplyPlan` and `estimateGuidedOperationBudget` (live wizard estimate). Multi-segment displays use `safe20BudgetText`: busiest segment vs. max 20, plus the informational total. The per-segment checks and the 20-segment selection cap (`overSafe12Selection`) are unchanged; single-segment behaviour is identical.
+- **Labels (6 languages):** `multi_safe12_live`, `multi_safe12_over`, `multi_over_safe12`, `conversion_overbudget` reworded "per segment"; new `budget_per_segment`, `budget_operation_total`.
+- **Tests:** 20-frame preset × 20 segments → `CANDIDATE_COMPLETE` (400 frames in total) and batch gate allowed; a segment reaching 21 (existing included) still blocks the whole group; 21 segments blocked; previous "total over 20" cases are now allowed and asserted as such.
+- **To verify live:** writing 20 segments × 20 rows in one batch (time and responsiveness of WME, post-write verification, rollback by `undo` if anything fails).
+
+**Live acceptance: pending.**
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.8-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.8-alpha.1: saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.9-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.9-alpha.1: SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.8-alpha.1";
+    const VERSION = "4.0.9-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +62,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.8";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.9";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -166,7 +166,7 @@
         conversion_engine:["Condizioni motore non verificabili automaticamente.","Engine conditions could not be verified automatically.","Conditions moteur non vérifiables automatiquement.","Condiciones de motor no verificables automáticamente.","Motorbedingungen nicht automatisch prüfbar.","Condições de motor não verificáveis automaticamente."],
         conversion_toll_atomic:["Impostazione pedaggio per entrambi i sensi ed esenzione da applicare con controllo unitario.","Both-direction toll flag and exemption need coordinated verification.","Péage bidirectionnel et exemption à vérifier ensemble.","Peaje bidireccional y exención necesitan revisión conjunta.","Maut in beiden Richtungen und Befreiung gemeinsam prüfen.","Portagem nos dois sentidos e isenção exigem verificação conjunta."],
         conversion_unknown:["Verifica dei dati esistenti del segmento incompleta.","Existing segment data review is incomplete.","Vérification des données existantes du segment incomplète.","Revisión de los datos existentes del segmento incompleta.","Prüfung vorhandener Segmentdaten unvollständig.","Verificação dos dados existentes do segmento incompleta."],
-        conversion_overbudget:["Limite SAFE20 superato (max 20): rivedere il calendario o i segmenti.","SAFE20 limit exceeded (max 20); revise the schedule or segments.","Limite SAFE20 dépassée (max 20) : révisez le calendrier.","Límite SAFE20 superado (máx. 20): revisa el calendario.","SAFE20-Limit überschritten (max. 20): Zeitplan prüfen.","Limite SAFE20 excedido (máx. 20): revê o calendário."],
+        conversion_overbudget:["Limite SAFE20 superato (max 20 restrizioni e 20 fasce per segmento): rivedere il calendario.","SAFE20 limit exceeded (max 20 restrictions and 20 frames per segment); revise the schedule.","Limite SAFE20 dépassée (max 20) : révisez le calendrier.","Límite SAFE20 superado (máx. 20): revisa el calendario.","SAFE20-Limit überschritten (max. 20): Zeitplan prüfen.","Limite SAFE20 excedido (máx. 20): revê o calendário."],
         conversion_country:["Disponibilità e permessi locali del Paese/segmento da verificare.","Country/segment rule eligibility and permissions unverified.","Éligibilité du pays/segment à vérifier.","Elegibilidad del país/segmento sin verificar.","Zulässigkeit für Land/Segment ungeprüft.","Elegibilidade do país/segmento por verificar."],
         conversion_no_permission:["Permessi insufficienti sul segmento: WME non segnala permessi di modifica.","Insufficient segment permissions: WME reports no editing permissions.","Autorisations insuffisantes sur le segment : aucun droit de modification dans WME.","Permisos insuficientes en el segmento: WME indica que no hay permisos de edición.","Unzureichende Segmentberechtigungen: WME meldet keine Bearbeitungsrechte.","Permissões insuficientes no segmento: o WME indica ausência de permissões de edição."],
         conversion_non_drivable:["Tipo di strada non percorribile in WME: le restrizioni veicolari non si applicano.","Road type is non-drivable in WME: vehicle restrictions do not apply.","Type de route non carrossable dans WME : restrictions véhicules non applicables.","Tipo de vía no transitable en WME: las restricciones de vehículos no aplican.","Straßentyp in WME nicht befahrbar: Fahrzeugbeschränkungen nicht anwendbar.","Tipo de via não transitável no WME: restrições de veículos não se aplicam."],
@@ -464,7 +464,7 @@
         changed:["La selezione è cambiata. Chiudi e riapri la procedura.","Selection changed. Close and reopen the wizard.","La sélection a changé. Rouvrez l'assistant.","La selección ha cambiado. Vuelve a abrir el asistente.","Auswahl geändert. Assistent erneut öffnen.","A seleção mudou. Reabre o assistente."],
         anchor:["Pulsante nel pannello WME","Button in WME panel","Bouton dans WME","Botón en WME","Schaltfläche in WME","Botão no WME"],
         multi_selected:["Segmenti selezionati","Selected segments","Segments sélectionnés","Segmentos seleccionados","Ausgewählte Segmente","Segmentos selecionados"],
-        multi_over_safe12:["Limite SAFE20 superato: seleziona al massimo 20 segmenti (massimo 20 restrizioni e 20 fasce per intera operazione).","SAFE20 limit exceeded: select at most 20 segments (maximum 20 restrictions and 20 time frames per entire operation).","Limite SAFE20 dépassée : sélectionnez au maximum 20 segments (maximum 20 restrictions et 20 plages par opération).","Límite SAFE20 superado: selecciona como máximo 20 segmentos (máximo 20 restricciones y 20 franjas por operación).","SAFE20-Limit überschritten: höchstens 20 Segmente auswählen (maximal 20 Beschränkungen und 20 Zeitfenster je Vorgang).","Limite SAFE20 excedido: seleciona no máximo 20 segmentos (máximo 20 restrições e 20 intervalos por operação)."],
+        multi_over_safe12:["Limite SAFE20 superato: seleziona al massimo 20 segmenti (massimo 20 restrizioni e 20 fasce per segmento).","SAFE20 limit exceeded: select at most 20 segments (maximum 20 restrictions and 20 time frames per segment).","Limite SAFE20 dépassée : sélectionnez au maximum 20 segments (maximum 20 restrictions et 20 plages par segment).","Límite SAFE20 superado: selecciona como máximo 20 segmentos (máximo 20 restricciones y 20 franjas por segmento).","SAFE20-Limit überschritten: höchstens 20 Segmente auswählen (maximal 20 Beschränkungen und 20 Zeitfenster je Segment).","Limite SAFE20 excedido: seleciona no máximo 20 segmentos (máximo 20 restrições e 20 intervalos por segmento)."],
         multi_no_common_direction:["Nessuna direzione comune tra i segmenti selezionati (es. sensi unici opposti): impossibile applicare la stessa restrizione al gruppo.","No common direction across the selected segments (e.g. opposite one-ways): the same restriction cannot be applied to the group.","Aucun sens commun entre les segments sélectionnés (ex. sens uniques opposés) : impossible d’appliquer la même restriction au groupe.","Ninguna dirección común entre los segmentos seleccionados (p. ej. sentidos únicos opuestos): no se puede aplicar la misma restricción al grupo.","Keine gemeinsame Richtung für die ausgewählten Segmente (z. B. entgegengesetzte Einbahnstraßen): gleiche Beschränkung nicht anwendbar.","Nenhuma direção comum entre os segmentos selecionados (ex. sentidos únicos opostos): impossível aplicar a mesma restrição ao grupo."],
         multi_country_mismatch:["I segmenti selezionati appartengono a Paesi diversi: elenco pass non disponibile per il gruppo.","Selected segments belong to different countries: permit list is unavailable for this group.","Les segments sélectionnés appartiennent à des pays différents : liste des permis indisponible pour le groupe.","Los segmentos seleccionados pertenecen a países distintos: lista de permisos no disponible para el grupo.","Die ausgewählten Segmente gehören zu verschiedenen Ländern: Berechtigungsliste für die Gruppe nicht verfügbar.","Os segmentos selecionados pertencem a países diferentes: lista de autorizações indisponível para o grupo."],
         multi_existing_alert_title:["Attenzione: restrizioni già presenti su alcuni segmenti","Warning: existing restrictions on some segments","Attention : restrictions déjà présentes sur certains segments","Atención: ya existen restricciones en algunos segmentos","Achtung: vorhandene Beschränkungen auf einigen Segmenten","Atenção: já existem restrições em alguns segmentos"],
@@ -474,8 +474,10 @@
         multi_mode_banner:["Creazione guidata multi-segmento","Multi-segment guided creation","Création guidée multi-segments","Creación guiada multisegmento","Geführte Mehrfach-Erstellung","Criação guiada multissegmento"],
         multi_conflict_ok:["Nessun conflitto rilevato su tutti i segmenti selezionati","No conflicts detected across all selected segments","Aucun conflit détecté sur l’ensemble des segments sélectionnés","No se detectaron conflictos en los segmentos seleccionados","Keine Konflikte auf allen ausgewählten Segmenten erkannt","Nenhum conflito detetado em todos os segmentos selecionados"],
         multi_conflict_blocked:["Creazione bloccata: uno o più segmenti selezionati hanno conflitti, sovrapposizioni o dati non verificabili.","Creation blocked: one or more selected segments have conflicts, overlaps, or unverifiable data.","Création bloquée : un ou plusieurs segments sélectionnés présentent des conflits, chevauchements ou données non vérifiables.","Creación bloqueada: uno o más segmentos seleccionados tienen conflictos, solapamientos o datos no verificables.","Erstellung blockiert: mindestens ein ausgewähltes Segment hat Konflikte, Überlappungen oder nicht prüfbare Daten.","Criação bloqueada: um ou mais segmentos selecionados têm conflitos, sobreposições ou dados não verificáveis."],
-        multi_safe12_live:["Stima totale operazione (SAFE20)","Total operation estimate (SAFE20)","Estimation totale (SAFE20)","Estimación total (SAFE20)","Gesamtschätzung (SAFE20)","Estimativa total (SAFE20)"],
-        multi_safe12_over:["Limite SAFE20 superato (massimo 20 restrizioni e 20 fasce sull’intera operazione). Riduci fasce orarie o segmenti selezionati.","SAFE20 limit exceeded (maximum 20 restrictions and 20 time frames across the entire operation). Reduce time frames or selected segments.","Limite SAFE20 dépassée (maximum 20 restrictions et 20 plages sur toute l’opération). Réduisez les plages ou les segments.","Límite SAFE20 superado (máximo 20 restricciones y 20 franjas en toda la operación). Reduce franjas o segmentos.","SAFE20-Limit überschritten (maximal 20 Beschränkungen und 20 Zeitfenster insgesamt). Reduziere Zeitfenster oder Segmente.","Limite SAFE20 excedido (máximo 20 restrições e 20 intervalos em toda a operação). Reduz horários ou segmentos."],
+        multi_safe12_live:["Stima SAFE20 per segmento (segmento più carico)","SAFE20 estimate per segment (busiest segment)","Estimation SAFE20 par segment (segment le plus chargé)","Estimación SAFE20 por segmento (segmento más cargado)","SAFE20-Schätzung je Segment (stärkstes Segment)","Estimativa SAFE20 por segmento (segmento mais carregado)"],
+        budget_per_segment:["Per segmento (il più carico) restrizioni / fasce","Per segment (busiest) restrictions / frames","Par segment (le plus chargé) restrictions / plages","Por segmento (el más cargado) restricciones / intervalos","Je Segment (stärkstes) Beschränkungen / Zeitfenster","Por segmento (o mais carregado) restrições / intervalos"],
+        budget_operation_total:["Totale su {n} segmenti","Total across {n} segments","Total sur {n} segments","Total en {n} segmentos","Gesamt über {n} Segmente","Total em {n} segmentos"],
+        multi_safe12_over:["Limite SAFE20 superato su almeno un segmento (massimo 20 restrizioni e 20 fasce per segmento, restrizioni già presenti comprese). Riduci le fasce orarie.","SAFE20 limit exceeded on at least one segment (maximum 20 restrictions and 20 time frames per segment, existing restrictions included). Reduce the time frames.","Limite SAFE20 dépassée sur au moins un segment (maximum 20 restrictions et 20 plages par segment, restrictions existantes comprises). Réduisez les plages.","Límite SAFE20 superado en al menos un segmento (máximo 20 restricciones y 20 franjas por segmento, incluidas las existentes). Reduce las franjas.","SAFE20-Limit auf mindestens einem Segment überschritten (maximal 20 Beschränkungen und 20 Zeitfenster je Segment, bestehende eingeschlossen). Reduziere die Zeitfenster.","Limite SAFE20 excedido em pelo menos um segmento (máximo 20 restrições e 20 intervalos por segmento, incluindo as existentes). Reduz os horários."],
         multi_toll_incompatible:["Esenzione pedaggio non compatibile su uno o più segmenti del gruppo","Toll exemption is incompatible on one or more segments in the group","Exemption de péage incompatible sur un ou plusieurs segments du groupe","Exención de peaje incompatible en uno o más segmentos del grupo","Mautbefreiung auf mindestens einem Segment der Gruppe nicht kompatibel","Isenção de portagem incompatível num ou mais segmentos do grupo"],
         multi_apply_btn:["Applica in sospeso su WME (tutti i segmenti)","Apply pending edits in WME (all segments)","Appliquer en attente dans WME (tous les segments)","Aplicar cambios pendientes en WME (todos los segmentos)","Ausstehend in WME anwenden (alle Segmente)","Aplicar pendentes no WME (todos os segmentos)"],
         multi_write_success_title:["Modifiche in sospeso applicate e verificate su tutti i segmenti","Pending edits applied and verified on all segments","Modifications en attente appliquées et vérifiées sur tous les segments","Cambios pendientes aplicados y verificados en todos los segmentos","Ausstehende Änderungen auf allen Segmenten angewendet und geprüft","Alterações pendentes aplicadas e verificadas em todos os segmentos"],
@@ -728,12 +730,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: quando apri «Crea restrizione guidata» su uno o più segmenti, al primo passaggio puoi scegliere un preset salvato e applicarlo subito, con anteprima Prima/Dopo e controllo dei conflitti.",
-            "What's new: when you open “Create guided restriction” on one or more segments, the first step lets you pick a saved preset and apply it right away, with Before/After preview and conflict check.",
-            "Nouveautés : en ouvrant « Créer une restriction guidée » sur un ou plusieurs segments, la première étape permet de choisir un préréglage enregistré et de l’appliquer aussitôt, avec aperçu Avant/Après et contrôle des conflits.",
-            "Novedades: al abrir «Crear restricción guiada» en uno o varios segmentos, el primer paso permite elegir un preajuste guardado y aplicarlo enseguida, con vista previa Antes/Después y control de conflictos.",
-            "Neu: Beim Öffnen von „Geführte Beschränkung erstellen“ für ein oder mehrere Segmente kannst du im ersten Schritt eine gespeicherte Vorlage wählen und sofort anwenden, mit Vorher/Nachher-Vorschau und Konfliktprüfung.",
-            "Novidades: ao abrir «Criar restrição guiada» num ou mais segmentos, o primeiro passo permite escolher uma predefinição guardada e aplicá-la de imediato, com pré-visualização Antes/Depois e controlo de conflitos."
+            "Novità: il limite SAFE20 ora vale per ogni singolo segmento (massimo 20 restrizioni e 20 fasce per segmento, fino a 20 segmenti), non più sulla somma di tutti: per esempio un preset di 20 fasce si può applicare a 20 segmenti selezionati.",
+            "What's new: the SAFE20 limit now applies to each segment (up to 20 restrictions and 20 time frames per segment, up to 20 segments) instead of the sum of all of them: for example, a 20-frame preset can be applied to 20 selected segments.",
+            "Nouveautés : la limite SAFE20 s’applique désormais à chaque segment (jusqu’à 20 restrictions et 20 plages par segment, jusqu’à 20 segments) et non plus à leur somme : par exemple, un préréglage de 20 plages peut être appliqué à 20 segments sélectionnés.",
+            "Novedades: el límite SAFE20 ahora se aplica a cada segmento (hasta 20 restricciones y 20 franjas por segmento, hasta 20 segmentos) y no a la suma de todos: por ejemplo, un preajuste de 20 franjas se puede aplicar a 20 segmentos seleccionados.",
+            "Neu: Das SAFE20-Limit gilt jetzt pro Segment (bis zu 20 Beschränkungen und 20 Zeitfenster je Segment, bis zu 20 Segmente) statt für die Summe aller: Eine Vorlage mit 20 Zeitfenstern lässt sich z. B. auf 20 ausgewählte Segmente anwenden.",
+            "Novidades: o limite SAFE20 aplica-se agora a cada segmento (até 20 restrições e 20 intervalos por segmento, até 20 segmentos) e já não à soma de todos: por exemplo, uma predefinição de 20 intervalos pode ser aplicada a 20 segmentos selecionados."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -1002,6 +1004,34 @@
         return {restrictions,timeFrames,overLimit:restrictions>MAX_DRAFT_TIME_FRAMES||
             timeFrames>MAX_DRAFT_TIME_FRAMES};
     }
+    // 4.0.9: SAFE20 is a per-segment guardrail (each segment holds at most 20
+    // restrictions and 20 time frames, existing ones included) plus a cap of 20
+    // segments per operation. Totals are reported for information only, so a
+    // 20-frame schedule can be applied to 20 segments.
+    function countSafe20PerSegment(restrictionsBySegment) {
+        if(!Array.isArray(restrictionsBySegment))return null;
+        let restrictions=0,timeFrames=0,maxSegmentRestrictions=0,maxSegmentFrames=0,anyOver=false;
+        for(const segmentRestrictions of restrictionsBySegment){
+            const seg=countSafe12Operation([segmentRestrictions]);
+            if(!seg)return null;
+            restrictions+=seg.restrictions;timeFrames+=seg.timeFrames;
+            maxSegmentRestrictions=Math.max(maxSegmentRestrictions,seg.restrictions);
+            maxSegmentFrames=Math.max(maxSegmentFrames,seg.timeFrames);
+            if(seg.overLimit)anyOver=true;
+        }
+        const segmentCount=restrictionsBySegment.length;
+        return {restrictions,timeFrames,segmentCount,maxSegmentRestrictions,maxSegmentFrames,
+            overLimit:anyOver||segmentCount>MAX_DRAFT_TIME_FRAMES};
+    }
+    function safe20BudgetText(budget) {
+        if(!budget)return tr("unknown");
+        if(Number.isSafeInteger(budget.segmentCount)&&budget.segmentCount>1){
+            return tr("budget_per_segment")+": "+budget.maxSegmentRestrictions+" / "+budget.maxSegmentFrames+
+                " (max "+MAX_DRAFT_TIME_FRAMES+") · "+tr("budget_operation_total").replace("{n}",String(budget.segmentCount))+": "+
+                budget.restrictions+" / "+budget.timeFrames;
+        }
+        return tr("budget_total")+": "+budget.restrictions+" / "+budget.timeFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")";
+    }
     function estimateSafe12Budget(existingRestrictions, proposedTimeFrames) {
         return estimateGuidedOperationBudget([{existingRestrictions,proposedTimeFrames}]);
     }
@@ -1023,12 +1053,14 @@
             existingBySegment.push(existingRestrictions);
             proposedBySegment.push(Array.from(proposedTimeFrames,frame=>({timeFrames:[frame]})));
         }
-        const existing=countSafe12Operation(existingBySegment);
+        const existing=countSafe20PerSegment(existingBySegment);
         if(!existing)return unknown;
-        const projected=countSafe12Operation([...existingBySegment,...proposedBySegment]);
+        const projected=countSafe20PerSegment(existingBySegment.map((rows,i)=>[...rows,...proposedBySegment[i]]));
         if(!projected)return unknown;
         return {
             status:projected.overLimit?"OVER":"WITHIN_ESTIMATE",
+            segmentCount:projected.segmentCount,
+            maxSegmentRestrictions:projected.maxSegmentRestrictions,maxSegmentFrames:projected.maxSegmentFrames,
             existingRestrictions:existing.restrictions,existingFrames:existing.timeFrames,
             proposedRestrictions:projected.restrictions-existing.restrictions,
             proposedFrames:projected.timeFrames-existing.timeFrames,
@@ -3623,7 +3655,7 @@
         return {compatible:unique.length===0,blocker:primary,blockers:unique,incompatibleSegments};
     }
     // Phase 5A: build structured Before/After plan for a multi-segment group with
-    // global SAFE12 enforcement across the entire operation (max 12 restrictions & frames).
+    // per-segment SAFE20 enforcement (max 20 restrictions & 20 frames per segment, max 20 segments; 4.0.9).
     function buildMultiSegmentBeforeAfterPlan(draft,segmentEntries,schedule,vehicleRules,permits,motorDraft,options={}) {
         if(!Array.isArray(segmentEntries)||!segmentEntries.length){
             return {
@@ -3664,9 +3696,7 @@
         const allCandidatesReady=segmentPlans.every(sp=>Array.isArray(sp.plan.candidateRestrictions));
         let safe12=null;
         if(allCandidatesReady){
-            const nonEmpty=segmentPlans.map(sp=>sp.plan.candidateRestrictions).filter(arr=>arr.length>0);
-            safe12=nonEmpty.length?countSafe12Operation(nonEmpty):
-                {restrictions:0,timeFrames:0,overLimit:false};
+            safe12=countSafe20PerSegment(segmentPlans.map(sp=>sp.plan.candidateRestrictions));
             if(!safe12||safe12.overLimit){
                 blockers.push(safe12?.overLimit?"conversion_overbudget":"budget_unknown");
             }
@@ -3684,7 +3714,7 @@
             saveAllowed:false,verified:false
         };
     }
-    // Phase 5A: strict all-or-nothing gate across every segment + global SAFE12 cap.
+    // Phase 5A: strict all-or-nothing gate across every segment + per-segment SAFE20 cap (4.0.9).
     function evaluateControlledBatchWriteGate(batchPlan,segmentEntries,options={}) {
         const blockers=[];
         if(!batchPlan||typeof batchPlan!=="object"||!Array.isArray(segmentEntries)||!segmentEntries.length){
@@ -3725,9 +3755,7 @@
         if(Array.isArray(batchPlan.blockers))blockers.push(...batchPlan.blockers);
         let safe12=null;
         if(allCandidateArrays.length===segmentEntries.length){
-            const nonEmpty=allCandidateArrays.filter(arr=>arr.length>0);
-            safe12=nonEmpty.length?countSafe12Operation(nonEmpty):
-                {restrictions:0,timeFrames:0,overLimit:false};
+            safe12=countSafe20PerSegment(allCandidateArrays);
             if(!safe12||safe12.overLimit){
                 blockers.push(safe12?.overLimit?"conversion_overbudget":"budget_unknown");
             }
@@ -3765,6 +3793,10 @@
         }
         const seenIds=new Set();
         const payloadArrays=[];
+        if(segmentTasks.length>MAX_DRAFT_TIME_FRAMES){
+            return {status:"ABORTED",reason:"conversion_overbudget",verified:false,
+                appliedCount:0,rolledBackCount:0,appliedSegmentIds:[],failedSegmentId:null,mismatches:[]};
+        }
         for(const task of segmentTasks){
             const idKey=task?.segmentId===undefined||task?.segmentId===null?null:String(task.segmentId);
             if(!idKey||seenIds.has(idKey)||!Array.isArray(task.expectedRestrictions)||task.baselineSnapshot===null){
@@ -3772,10 +3804,9 @@
                     appliedCount:0,rolledBackCount:0,appliedSegmentIds:[],failedSegmentId:task?.segmentId??null,mismatches:[]};
             }
             seenIds.add(idKey);
-            if(task.expectedRestrictions.length)payloadArrays.push(task.expectedRestrictions);
+            payloadArrays.push(task.expectedRestrictions);
         }
-        const preBudget=payloadArrays.length?countSafe12Operation(payloadArrays):
-            {restrictions:0,timeFrames:0,overLimit:false};
+        const preBudget=countSafe20PerSegment(payloadArrays);
         if(!preBudget||preBudget.overLimit){
             return {status:"ABORTED",reason:preBudget?.overLimit?"conversion_overbudget":"budget_unknown",
                 verified:false,appliedCount:0,rolledBackCount:0,appliedSegmentIds:[],failedSegmentId:null,mismatches:[]};
@@ -3929,10 +3960,9 @@
                     failedSegmentId:task.segmentId,mismatches:["actual_unavailable"]
                 };
             }
-            if(afterSeg.restrictions.length)actualArrays.push(afterSeg.restrictions);
+            actualArrays.push(afterSeg.restrictions);
         }
-        const postBudget=actualArrays.length?countSafe12Operation(actualArrays):
-            {restrictions:0,timeFrames:0,overLimit:false};
+        const postBudget=countSafe20PerSegment(actualArrays);
         if(!postBudget||postBudget.overLimit){
             const rb=await rollbackAppliedInReverse();
             return {
@@ -4592,8 +4622,7 @@
         const allCandidates = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
         let safe12 = null;
         if (allCandidates) {
-            const nonEmpty = segmentPlans.map(sp => sp.plan.candidateRestrictions).filter(arr => arr.length > 0);
-            safe12 = nonEmpty.length ? countSafe12Operation(nonEmpty) : { restrictions:0, timeFrames:0, overLimit:false };
+            safe12 = countSafe20PerSegment(segmentPlans.map(sp => sp.plan.candidateRestrictions));
             if (!safe12 || safe12.overLimit) {
                 allBlockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
             }
@@ -5363,8 +5392,7 @@
         const allCandidates = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
         let safe12 = null;
         if (allCandidates) {
-            const nonEmpty = segmentPlans.map(sp => sp.plan.candidateRestrictions).filter(arr => arr.length > 0);
-            safe12 = nonEmpty.length ? countSafe12Operation(nonEmpty) : { restrictions: 0, timeFrames: 0, overLimit: false };
+            safe12 = countSafe20PerSegment(segmentPlans.map(sp => sp.plan.candidateRestrictions));
             if (!safe12 || safe12.overLimit) {
                 allBlockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
             }
@@ -6773,7 +6801,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7924,8 +7952,7 @@
         summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "var(--rmg-ok-text,#17603c)" : "var(--rmg-err-text,#991b1b)") + ";";
         planBox.append(summaryLine);
         if (plan.safe12) {
-            const budgetLine = node("p", tr("budget_total") + ": " +
-                plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
+            const budgetLine = node("p", safe20BudgetText(plan.safe12));
             budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             planBox.append(budgetLine);
         }
@@ -8258,8 +8285,7 @@
         summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "var(--rmg-ok-text,#17603c)" : "var(--rmg-err-text,#991b1b)") + ";";
         planBox.append(summaryLine);
         if (plan.safe12) {
-            const budgetLine = node("p", tr("budget_total") + ": " +
-                plan.safe12.restrictions + " / " + plan.safe12.timeFrames + " (max " + MAX_DRAFT_TIME_FRAMES + ")");
+            const budgetLine = node("p", safe20BudgetText(plan.safe12));
             budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
             planBox.append(budgetLine);
         }
@@ -11583,8 +11609,7 @@
                 summaryLine.style.cssText="font-weight:600;color:"+(batchPlan.status==="CANDIDATE_COMPLETE"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
                 planBox.append(summaryLine);
                 if(batchPlan.safe12){
-                    const budgetLine=node("p",tr("budget_total")+": "+
-                        batchPlan.safe12.restrictions+" / "+batchPlan.safe12.timeFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")");
+                    const budgetLine=node("p",safe20BudgetText(batchPlan.safe12));
                     budgetLine.dataset.guidedMultiSafe12="true";
                     budgetLine.style.cssText="font-weight:700;color:"+(batchPlan.safe12.overLimit?"var(--rmg-err-text,#991b1b)":"var(--rmg-ok-text,#166534)")+";";
                     planBox.append(budgetLine);
@@ -12478,7 +12503,9 @@
                                 );
                                 const bLine=node("p",tr("multi_safe12_live")+": "+
                                     (budget.status==="UNKNOWN"?tr("unknown"):
-                                        budget.projectedRestrictions+" / "+budget.projectedFrames+" (max "+MAX_DRAFT_TIME_FRAMES+")"));
+                                        budget.maxSegmentRestrictions+" / "+budget.maxSegmentFrames+" (max "+MAX_DRAFT_TIME_FRAMES+") · "+
+                                        tr("budget_operation_total").replace("{n}",String(budget.segmentCount))+": "+
+                                        budget.projectedRestrictions+" / "+budget.projectedFrames));
                                 bLine.dataset.guidedMultiSafe12Live="true";
                                 bLine.style.cssText="margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;"+
                                     (budget.status==="OVER"?"border:1px solid var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);":
