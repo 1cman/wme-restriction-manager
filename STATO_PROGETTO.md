@@ -85,7 +85,10 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Alpha `4.0.6-alpha.1` (non rilasciata separatamente, confermata live il 5 dicembre 2026)
 - **Avvisi solo dove servono:** senza Foglio Google restano tutti; con il Foglio collegato compaiono solo per le sezioni non salvate sul Foglio (il Backup JSON nomina solo preset o calendari non salvati e sparisce se entrambi lo sono). **Riepilogo più snello:** fuso orario indicato una sola volta, riquadro Prima/Dopo chiuso all'apertura. Nome «RM 4.0 RC» mantenuto nella Alpha. Aggiornamento del pannello: resta il controllo ogni 1,2 s (nomi eventi SDK non verificabili da fonti ufficiali; il controllo ricollega anche il pulsante accanto al comando nativo). Collaudo live: **confermato** dall'editor (5 dicembre 2026).
 
-### Ultima Alpha su `develop/v4-guided-restrictions`: `4.0.7-alpha.1`
+### Ultima Alpha su `develop/v4-guided-restrictions`: `4.0.8-alpha.1`
+- **Preset applicabili dal passo 1 della procedura guidata** (richiesta dell'editor): in modalità creazione, su uno o più segmenti, il riquadro «Usa un preset salvato» (solo se esiste almeno un preset) apre l'anteprima di applicazione già esistente (piano, blocco conflitti, SAFE20, inversione sensi unici, calendario collegato, Prima/Dopo, scrittura controllata, Save manuale), con pulsante «← Torna alla procedura guidata». Il preset non viene caricato nella procedura (può contenere più restrizioni). Formati invariati. Collaudo live: **da fare**.
+
+### Alpha `4.0.7-alpha.1` (rilasciata come stabile `4.0.3`)
 - **Freccetta ▾ su tutti i riquadri apribili** (richiesta dell'editor: con «Riepilogo Prima/Dopo» chiuso non era chiaro che si potesse aprire, perché WME nasconde la freccetta nativa). La freccetta ruota quando il riquadro è aperto, anche nelle sezioni del pannello. Solo CSS. Collaudo live: **confermato** dall'editor (5 dicembre 2026, *"funziona tutto"*). Le Alpha 4.0.3–4.0.7 sono tutte confermate live e pronte per un eventuale rilascio stabile.
 
 ---

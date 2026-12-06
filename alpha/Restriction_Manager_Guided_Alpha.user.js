@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.7-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.7-alpha.1: visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.8-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.8-alpha.1: saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -29,7 +29,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.7-alpha.1";
+    const VERSION = "4.0.8-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -62,7 +62,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.7";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.8";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -497,6 +497,9 @@
         preset_save_segment_btn:["Salva dal segmento","Save from segment","Enregistrer du segment","Guardar del segmento","Vom Segment speichern","Guardar do segmento"],
         preset_save_draft_title:["Salva questa configurazione come preset locale","Save this configuration as a local preset","Enregistrer cette configuration en préréglage local","Guardar esta configuración como preajuste local","Diese Konfiguration als lokale Vorlage speichern","Guardar esta configuração como predefinição local"],
         preset_save_draft_btn:["Salva preset","Save preset","Enregistrer préréglage","Guardar preajuste","Vorlage speichern","Guardar predefinição"],
+        wizard_preset_title:["Usa un preset salvato","Use a saved preset","Utiliser un préréglage enregistré","Usar un preajuste guardado","Gespeicherte Vorlage verwenden","Usar uma predefinição guardada"],
+        wizard_preset_hint:["Applica direttamente un preset ai segmenti selezionati (anteprima Prima/Dopo e controllo conflitti), oppure prosegui qui sotto per crearne una nuova.","Apply a preset directly to the selected segments (Before/After preview and conflict check), or continue below to create a new one.","Appliquez directement un préréglage aux segments sélectionnés (aperçu Avant/Après et contrôle des conflits), ou continuez ci-dessous pour en créer une nouvelle.","Aplica directamente un preajuste a los segmentos seleccionados (vista previa Antes/Después y control de conflictos), o continúa abajo para crear una nueva.","Wende eine Vorlage direkt auf die ausgewählten Segmente an (Vorher/Nachher-Vorschau und Konfliktprüfung) oder fahre unten fort, um eine neue zu erstellen.","Aplica diretamente uma predefinição aos segmentos selecionados (pré-visualização Antes/Depois e controlo de conflitos), ou continua abaixo para criar uma nova."],
+        wizard_preset_back:["← Torna alla procedura guidata","← Back to the guided wizard","← Retour à l’assistant guidé","← Volver al asistente guiado","← Zurück zum geführten Assistenten","← Voltar ao assistente guiado"],
         preset_preview_apply_btn:["Anteprima e applica","Preview and apply","Aperçu et appliquer","Vista previa y aplicar","Vorschau und anwenden","Pré-visualizar e aplicar"],
         preset_rename_btn:["Rinomina","Rename","Renommer","Renombrar","Umbenennen","Renomear"],
         preset_delete_btn:["Elimina","Delete","Supprimer","Eliminar","Löschen","Eliminar"],
@@ -725,12 +728,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: tutti i riquadri apribili (come «Riepilogo Prima/Dopo» e le restrizioni già presenti) mostrano una freccetta ▾ che ruota quando il riquadro è aperto, così è chiaro che si possono espandere.",
-            "What's new: every expandable box (such as “Before/After summary” and the existing restrictions) now shows a ▾ arrow that turns when the box is open, so it is clear it can be expanded.",
-            "Nouveautés : tous les encadrés dépliables (comme « Résumé Avant/Après » et les restrictions existantes) affichent une flèche ▾ qui pivote à l’ouverture, pour montrer qu’ils peuvent être dépliés.",
-            "Novedades: todos los recuadros desplegables (como «Resumen Antes/Después» y las restricciones existentes) muestran una flecha ▾ que gira al abrirse, para que quede claro que se pueden expandir.",
-            "Neu: Alle aufklappbaren Bereiche (z. B. „Vorher/Nachher-Übersicht“ und vorhandene Einschränkungen) zeigen einen Pfeil ▾, der sich beim Öffnen dreht, damit klar ist, dass sie aufklappbar sind.",
-            "Novidades: todas as caixas expansíveis (como «Resumo Antes/Depois» e as restrições existentes) mostram uma seta ▾ que roda quando a caixa está aberta, para ficar claro que podem ser expandidas."
+            "Novità: quando apri «Crea restrizione guidata» su uno o più segmenti, al primo passaggio puoi scegliere un preset salvato e applicarlo subito, con anteprima Prima/Dopo e controllo dei conflitti.",
+            "What's new: when you open “Create guided restriction” on one or more segments, the first step lets you pick a saved preset and apply it right away, with Before/After preview and conflict check.",
+            "Nouveautés : en ouvrant « Créer une restriction guidée » sur un ou plusieurs segments, la première étape permet de choisir un préréglage enregistré et de l’appliquer aussitôt, avec aperçu Avant/Après et contrôle des conflits.",
+            "Novedades: al abrir «Crear restricción guiada» en uno o varios segmentos, el primer paso permite elegir un preajuste guardado y aplicarlo enseguida, con vista previa Antes/Después y control de conflictos.",
+            "Neu: Beim Öffnen von „Geführte Beschränkung erstellen“ für ein oder mehrere Segmente kannst du im ersten Schritt eine gespeicherte Vorlage wählen und sofort anwenden, mit Vorher/Nachher-Vorschau und Konfliktprüfung.",
+            "Novidades: ao abrir «Criar restrição guiada» num ou mais segmentos, o primeiro passo permite escolher uma predefinição guardada e aplicá-la de imediato, com pré-visualização Antes/Depois e controlo de conflitos."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -7830,7 +7833,14 @@
     let selectedCalendarId = "";
     let calendarStatusMessage = "";
     let calendarStatusIsError = false;
-    async function openPresetApplyPreview(presetName) {
+    async function openPresetApplyPreview(presetName, previewOptions = {}) {
+        const onBack = typeof previewOptions?.onBack === "function" ? previewOptions.onBack : null;
+        const appendBackButton = footer => {
+            if (!onBack) return;
+            const backBtn = button(tr("wizard_preset_back"), () => { dialog.close(); onBack(); });
+            backBtn.dataset.guidedPresetBackToWizard = "true";
+            footer.append(backBtn);
+        };
         const storage = getPresetStorage();
         const rawPreset = readLocalPreset(storage, presetName);
         if (!rawPreset) return;
@@ -7888,6 +7898,7 @@
             dialog.append(missNote);
             const footer = node("div");
             footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+            appendBackButton(footer);
             footer.append(button(tr("close"), () => dialog.close()));
             dialog.append(footer);
             dialog.showModal();
@@ -7959,9 +7970,61 @@
         dialog.append(applyBox);
         const footer = node("div");
         footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+        appendBackButton(footer);
         footer.append(button(tr("close"), () => dialog.close()));
         dialog.append(footer);
         dialog.showModal();
+    }
+    function presetOptionLabel(storage, name) {
+        let label = name;
+        try {
+            const parsed = normalizeStoredPreset(readLocalPreset(storage, name));
+            label += " (" + parsed.restrictions.length + ")";
+            if (parsed.sourceDirection === PRESET_DIR.TWO_WAY) label += " · " + tr("preset_two_way_badge");
+            if (parsed.calendarId) label += " 📅";
+            if (parsed.motorcycleConditions.some(r => r.length)) label += " 🏍";
+        } catch (_) {
+            label += " ⚠";
+        }
+        return label;
+    }
+    // 4.0.8: saved presets offered directly in step 1 of the guided wizard (creation only).
+    // Applying goes through the existing preset preview (plan, conflict gate, SAFE20, Before/After, controlled write).
+    function renderWizardPresetBox(onBack) {
+        const storage = getPresetStorage();
+        const names = storage ? listLocalPresets(storage) : [];
+        if (!names.length) return null;
+        const box = node("div");
+        box.dataset.guidedWizardPreset = "true";
+        box.style.cssText = "margin:8px 0 4px;padding:10px 12px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:10px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);";
+        const title = node("strong", tr("wizard_preset_title"));
+        title.style.cssText = "display:block;font-size:13px;margin-bottom:2px;";
+        const hint = node("p", tr("wizard_preset_hint"));
+        hint.style.cssText = "margin:0 0 8px;font-size:12px;";
+        const row = node("div");
+        row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+        const select = node("select");
+        select.dataset.guidedWizardPresetSelect = "true";
+        select.style.cssText = "flex:1 1 220px;min-width:0;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);";
+        const placeholder = node("option", tr("preset_select_placeholder"));
+        placeholder.value = "";
+        select.append(placeholder);
+        for (const name of names) {
+            const opt = node("option", presetOptionLabel(storage, name));
+            opt.value = name;
+            select.append(opt);
+        }
+        const applyBtn = button(tr("preset_preview_apply_btn"), () => {
+            const name = select.value;
+            if (name && names.includes(name)) openPresetApplyPreview(name, { onBack });
+        });
+        applyBtn.dataset.guidedWizardPresetApply = "true";
+        applyBtn.disabled = true;
+        applyBtn.style.cssText = "padding:6px 10px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
+        select.addEventListener("change", () => { applyBtn.disabled = !select.value; });
+        row.append(select, applyBtn);
+        box.append(title, hint, row);
+        return box;
     }
     function renderPresetSection() {
         const storage = getPresetStorage();
@@ -7990,17 +8053,7 @@
         placeholder.value = "";
         select.append(placeholder);
         for (const name of names) {
-            let label = name;
-            try {
-                const parsed = normalizeStoredPreset(readLocalPreset(storage, name));
-                label += " (" + parsed.restrictions.length + ")";
-                if (parsed.sourceDirection === PRESET_DIR.TWO_WAY) label += " · " + tr("preset_two_way_badge");
-                if (parsed.calendarId) label += " 📅";
-                if (parsed.motorcycleConditions.some(r => r.length)) label += " 🏍";
-            } catch (_) {
-                label += " ⚠";
-            }
-            const opt = node("option", label);
+            const opt = node("option", presetOptionLabel(storage, name));
             opt.value = name;
             opt.selected = name === selectedPresetName;
             select.append(opt);
@@ -12055,6 +12108,10 @@
                     draft.direction=v;
                     if(v!=="BOTH")directionalSchedules.enabled=false;
                 };
+                if(actionMode==="CREATE"&&targetIndex===null){
+                    const presetBox=renderWizardPresetBox(()=>openWizard());
+                    if(presetBox)dialog.append(presetBox);
+                }
                 if(isMulti){
                     const segs=currentSegments();
                     const multiAlert=renderMultiExistingAlert(segs);

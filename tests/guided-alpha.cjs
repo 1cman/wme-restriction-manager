@@ -4790,11 +4790,45 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.equal(vmUpdates[0].restrictions[0].direction,'REV');
   assert.equal(vmUpdates[1].restrictions[0].direction,'REV');
   dlg.close();
+  // 4.0.8: saved presets are offered in step 1 of the guided wizard (creation mode), multi-segment too.
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  let wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  const wBox=wdlg.querySelectorAll('div').find(d=>d.dataset?.guidedWizardPreset==='true');
+  assert.ok(wBox,'Wizard step 1 must offer saved presets in creation mode');
+  const wSel=wBox.querySelectorAll('select').find(x=>x.dataset?.guidedWizardPresetSelect==='true');
+  const wApply=wBox.querySelectorAll('button').find(b=>b.dataset?.guidedWizardPresetApply==='true');
+  assert.equal(wApply.disabled,true,'Apply must stay disabled until a preset is chosen');
+  wSel.value='Test_5C';for(const fn of (wSel.listeners.change||[]))fn({});
+  assert.equal(wApply.disabled,false);
+  wApply.click();await new Promise(r=>setTimeout(r,30));
+  wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(wdlg&&wdlg.open&&wdlg.dataset?.guidedPresetPreview==='true','Wizard preset must open the existing preset preview');
+  assert.ok(wdlg.querySelectorAll('div').some(d=>d.dataset?.guidedPlanStatus==='true'),'Preview must show the apply plan');
+  const backBtn=wdlg.querySelectorAll('button').find(b=>b.dataset?.guidedPresetBackToWizard==='true');
+  assert.ok(backBtn,'Preview opened from the wizard must offer a way back');
+  backBtn.click();await new Promise(r=>setTimeout(r,30));
+  wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(wdlg&&wdlg.open&&wdlg.dataset?.guidedPresetPreview!=='true','Back must reopen the guided wizard');
+  assert.ok(wdlg.querySelectorAll('div').some(d=>d.dataset?.guidedWizardPreset==='true'),'Reopened wizard must be on step 1');
+  wdlg.close();
+  // Preview opened from the sidebar has no "back to wizard" button.
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.equal(wdlg.querySelectorAll('button').some(b=>b.dataset?.guidedPresetBackToWizard==='true'),false);
+  wdlg.close();
   // Rename and then delete preset.
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetRenameBtn==='true').click();
   assert.deepEqual(a.listLocalPresets(vmStorage),['Test_5C_Renamed']);
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetDeleteBtn==='true').click();
   assert.deepEqual(a.listLocalPresets(vmStorage),[]);
+  // 4.0.8: no saved presets -> no empty preset box in wizard step 1.
+  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  const emptyDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.equal(emptyDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWizardPreset==='true'),false,'No preset box without saved presets');
+  emptyDlg.close();
   assert.equal(warnings.length,0,'No warnings allowed during Phase 5C preset flows');
  }
 
@@ -7719,7 +7753,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.7-alpha.1');
+  assert.equal(a.VERSION,'4.0.8-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');

@@ -2,6 +2,10 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## Alpha 4.0.8 (`4.0.8-alpha.1`, in testing on `develop/v4-guided-restrictions`)
+### Added
+- **Saved presets in step 1 of the guided wizard:** when creating a restriction on one or more segments, a "Use a saved preset" box (shown only if presets exist) opens the existing preset preview (plan, conflict check, SAFE20, one-way inversion, linked calendar, Before/After, controlled write, manual Save), with a "Back to the guided wizard" button. Preset, calendar and backup formats unchanged.
+
 ## [4.0.3] — 2026-12-05
 Stable release with the same code as Alpha `4.0.7-alpha.1` (identity, version and update highlights aside). It includes everything from Alphas `4.0.3-alpha.1` to `4.0.7-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
 ### Added

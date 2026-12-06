@@ -1211,6 +1211,17 @@ Promoted at the editor's explicit request: `dist/Restriction_Manager.user.js` `4
 
 Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alpha.1` (all Alphas 4.0.3–4.0.7 confirmed live). The build changes only identity (`ID`, tab label, `scriptName`), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the five Alphas). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.3` green. Notes: `docs/RELEASE_NOTES_4.0.3.md`. Users who already linked the Google Sheet must deploy a new version of the Apps Script code to enable the preset/calendar backup.
 
+## `4.0.8-alpha.1` — Saved presets in wizard step 1 (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+**Editor feedback:** after selecting one or more segments and pressing *Create guided restriction*, step 1 offered no way to pick and apply a saved preset; presets were reachable only from the sidebar *Presets* section.
+
+- **Change:** in creation mode only (`actionMode==="CREATE"`, no target restriction), step 1 shows a "Use a saved preset" box (`renderWizardPresetBox`, `data-guided-wizard-preset`) when at least one local preset exists; single and multi-segment. Picking a preset and pressing *Preview and apply* opens the existing `openPresetApplyPreview` (unchanged plan, conflict gate, SAFE20, one-way inversion, linked calendar, Before/After, controlled write, manual Save). The preview gets a "← Back to the guided wizard" button only when opened from the wizard. Option labels shared with the sidebar through `presetOptionLabel`.
+- **Design choice:** a preset is not loaded into the wizard draft (a preset may hold several restrictions; the wizard builds one).
+- **Not changed:** preset/calendar/backup formats, write path, stable `4.0.3`.
+- **Tests:** box present in creation mode with presets, apply disabled until a choice, preview opens with plan, back reopens step 1, no back button from the sidebar, no box without presets.
+
+**Live acceptance: pending.**
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.
