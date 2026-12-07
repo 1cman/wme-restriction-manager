@@ -2,6 +2,15 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [Unreleased — develop/v4-guided-restrictions]
+### 4.0.14 (Alpha `4.0.14-alpha.1`)
+#### Changed & Fixed
+- **Permission-aware disabling of guided restriction buttons (single & multi-segment):** when the WME editor lacks editing permission on one or more selected segments (`hasPermissions` returns `false` or cannot be verified, or when WME itself disables the native restrictions anchor), guided action buttons remain visible but are dimmed (`.rmg-btn:disabled` opacity `0.48`, `not-allowed` cursor, `disabled`, `aria-disabled="true"` on the native panel button, explanatory `title` tooltip, and alert banner in the sidebar):
+  - **WME segment editing panel:** `#rm-guided-alpha-native` (*Crea / Modifica restrizione guidata* or multi-segment *Crea restrizione guidata (N segmenti)*), anchored cleanly even beside a disabled native `<wz-button>`.
+  - **Script sidebar:** main guided launch CTA, per-row *Modifica guidata*, *Elimina e ricrea*, and *Elimina*, multi-segment *Elimina restrizioni modificabili*, *Anteprima e applica* (Local presets), and *Applica solo calendario* (Advanced calendars).
+  - **Read-only actions stay enabled:** viewing existing restrictions, *Salva come preset*, *Salva dal segmento*, managing local presets/calendars/backups, and native WME fallback when WME leaves it active.
+- **Runtime fail-closed entry guards:** `openWizard`, `openDeletePreview`, `openMultiDeletePreview`, `openPresetApplyPreview`, `openCalendarOnlyApplyPreview`, `applyCalendarToZone`, and `handleNotificationUpdateAction` re-verify selection permissions against fresh context before opening modals or proceeding, updating both panels in-place if permissions were revoked.
+
 ## [4.0.5] — 2026-12-07
 Stable release with the same code as Alpha `4.0.13-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.10-alpha.1` to `4.0.13-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
 ### Changed

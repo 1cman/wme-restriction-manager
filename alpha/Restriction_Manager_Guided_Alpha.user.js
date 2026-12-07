@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.13-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.14-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.13-alpha.1";
+    const VERSION = "4.0.14-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -64,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.13";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.14";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -719,12 +719,12 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})"],
         update_highlights:[
-            "Novità: riscontro chiaro e immediato quando clicchi «Salva ora sul Foglio» o «Sincronizza ora» (stato «in corso…», esito evidenziato con orario esatto al secondo e sincronizzazione ordinata di scadenze, preset e calendari).",
-            "What's new: clear live feedback when clicking “Save to Sheet now” or “Sync now” (“in progress…” state, highlighted result box with exact time to the second, and sequential sync of expirations, presets and calendars).",
-            "Nouveautés : retour clair et immédiat lors d’un clic sur « Enregistrer maintenant » ou « Synchroniser » (état « en cours… », résultat mis en évidence avec l’heure à la seconde et synchro séquentielle).",
-            "Novedades: aviso claro e inmediato al pulsar «Guardar ahora en la hoja» o «Sincronizar ahora» (estado «en curso…», resultado destacado con hora exacta al segundo y sincronización ordenada).",
-            "Neu: Klares sofortiges Feedback bei „Jetzt im Blatt speichern“ und „Jetzt synchronisieren“ (Status „läuft…“, hervorgehobenes Ergebnis mit Uhrzeit auf die Sekunde und geordnete Synchronisierung).",
-            "Novidades: resposta clara e imediata ao clicar em «Guardar agora na folha» ou «Sincronizar agora» (estado «em curso…», resultado destacado com hora exata ao segundo e sincronização ordenada)."
+            "Novità: se non hai i permessi di modifica sui segmenti selezionati, i pulsanti per creare, modificare o eliminare restrizioni restano visibili ma disabilitati con un avviso chiaro sia nel pannello dello script sia in WME.",
+            "What's new: when you lack permission to edit selected segments, buttons to create, edit or delete restrictions stay visible but disabled with a clear notice in both the script panel and the WME segment panel.",
+            "Nouveautés : si vous n'avez pas les droits de modification sur les segments sélectionnés, les boutons guidés pour créer, modifier ou supprimer des restrictions restent visibles mais désactivés dans les deux panneaux.",
+            "Novedades: si no tienes permiso para editar los segmentos seleccionados, los botones para crear, editar o eliminar restricciones siguen visibles pero desactivados con un aviso claro en ambos paneles.",
+            "Neu: Wenn für die gewählten Segmente die Bearbeitungsrechte fehlen, bleiben die Schaltflächen zum Erstellen, Bearbeiten oder Löschen von Beschränkungen in beiden Bereichen sichtbar, aber deaktiviert.",
+            "Novidades: se não tiver permissão para editar os segmentos selecionados, os botões para criar, editar ou eliminar restrições continuam visíveis mas desativados com um aviso claro em ambos os painéis."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar"],
@@ -787,6 +787,8 @@
         multi_delete_seg_line:["Da rimuovere","To remove","À supprimer","A eliminar","Zu entfernen","A remover"],
         multi_delete_apply_btn:["Elimina in sospeso","Delete as pending","Supprimer en attente","Eliminar como pendiente","Als ausstehend löschen","Eliminar como pendente"],
         multi_delete_none_editable:["Nessuna restrizione modificabile trovata sui segmenti selezionati.","No editable restrictions found on the selected segments.","Aucune restriction modifiable trouvée sur les segments sélectionnés.","No se encontraron restricciones editables en los segmentos seleccionados.","Keine bearbeitbaren Beschränkungen auf den gewählten Segmenten gefunden.","Nenhuma restrição editável encontrada nos segmentos selecionados."],
+        multi_no_permission:["Permessi insufficienti su {n} di {total} segmenti selezionati: le modifiche guidate sono disattivate.","Insufficient permissions on {n} of {total} selected segments: guided edits are disabled.","Autorisations insuffisantes sur {n} des {total} segments sélectionnés : les modifications guidées sont désactivées.","Permisos insuficientes en {n} de {total} segmentos seleccionados: las ediciones guiadas están desactivadas.","Unzureichende Berechtigungen für {n} von {total} ausgewählten Segmenten: geführte Änderungen sind deaktiviert.","Permissões insuficientes em {n} de {total} segmentos selecionados: as edições guiadas estão desativadas."],
+        multi_permission_unverified:["Permessi non confermati su {n} di {total} segmenti selezionati: le modifiche guidate sono disattivate.","Editing permissions unconfirmed on {n} of {total} selected segments: guided edits are disabled.","Autorisations non confirmées sur {n} des {total} segments sélectionnés : les modifications guidées sont désactivées.","Permisos no confirmados en {n} de {total} segmentos seleccionados: las ediciones guiadas están desactivadas.","Bearbeitungsrechte für {n} von {total} ausgewählten Segmenten nicht bestätigt: geführte Änderungen sind deaktiviert.","Permissões não confirmadas em {n} de {total} segmentos selecionados: as edições guiadas estão desativadas."],
         save_single_preset_btn:["💾 Salva come preset","💾 Save as preset","💾 Enregistrer en préréglage","💾 Guardar como ajuste","💾 Als Vorlage speichern","💾 Guardar como predefinição"],
         save_single_preset_saved:["Preset salvato da questa restrizione.","Preset saved from this restriction.","Préréglage enregistré depuis cette restriction.","Ajuste guardado desde esta restricción.","Vorlage aus dieser Beschränkung gespeichert.","Predefinição guardada desta restrição."],
         expiry_refresh_notif_btn:["🔄 Aggiorna notifiche ora","🔄 Refresh notifications now","🔄 Actualiser les notifications","🔄 Actualizar notificaciones ahora","🔄 Benachrichtigungen jetzt aktualisieren","🔄 Atualizar notificações agora"],
@@ -2246,6 +2248,59 @@
         return {
             status,hasAnyPermission,drivable,hasNonEditableRestrictions,
             writeReady:false,verified:false
+        };
+    }
+    function inspectSelectionPermissions(segmentEntries) {
+        const entries=Array.isArray(segmentEntries)?segmentEntries:[];
+        if(!entries.length){
+            return {
+                allowed:false,
+                status:"UNKNOWN",
+                reason:"write_permission_unverified",
+                deniedSegmentIds:[],
+                unverifiedSegmentIds:[],
+                totalCount:0
+            };
+        }
+        const deniedSegmentIds=[];
+        const unverifiedSegmentIds=[];
+        for(const entry of entries){
+            const seg=entry?.segment;
+            const eligibility=inspectSegmentEligibility(seg,entry?.access);
+            const segId=seg?.id??null;
+            if(eligibility.hasAnyPermission===false){
+                deniedSegmentIds.push(segId);
+            }else if(eligibility.hasAnyPermission!==true){
+                unverifiedSegmentIds.push(segId);
+            }
+        }
+        if(deniedSegmentIds.length>0){
+            return {
+                allowed:false,
+                status:"NO_PERMISSION",
+                reason:"conversion_no_permission",
+                deniedSegmentIds,
+                unverifiedSegmentIds,
+                totalCount:entries.length
+            };
+        }
+        if(unverifiedSegmentIds.length>0){
+            return {
+                allowed:false,
+                status:"UNVERIFIED",
+                reason:"write_permission_unverified",
+                deniedSegmentIds,
+                unverifiedSegmentIds,
+                totalCount:entries.length
+            };
+        }
+        return {
+            allowed:true,
+            status:"ALLOWED",
+            reason:null,
+            deniedSegmentIds:[],
+            unverifiedSegmentIds:[],
+            totalCount:entries.length
         };
     }
     // Immediately flag segments that already have restrictions (or unreadable
@@ -6832,7 +6887,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -6843,7 +6898,10 @@
     function button(text, handler, variant = "secondary") {
         const b = node("button", text);
         b.type = "button";
-        b.addEventListener("click", handler);
+        b.addEventListener("click", event => {
+            if (b.disabled) return;
+            if (typeof handler === "function") return handler.call(b, event);
+        });
         const variants = {
             primary: "padding:8px 14px;border:1px solid var(--rmg-accent,#1d4ed8);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);cursor:pointer;font:inherit;font-weight:700;",
             secondary: "padding:8px 12px;border:1px solid var(--rmg-border,#9ca3af);border-radius:var(--rmg-btn-radius,7px);background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);cursor:pointer;font:inherit;font-weight:600;",
@@ -7268,6 +7326,72 @@
         if (m) return tr("plate_ends_with") + " " + m[1];
         return code || tr("unknown");
     }
+    function selectionEntriesOf(ctx) {
+        if(!ctx)return [];
+        if(Array.isArray(ctx.segments)&&ctx.segments.length)return ctx.segments;
+        return ctx.segment?[{segment:ctx.segment,access:ctx.access}]:[];
+    }
+    function formatSelectionPermissionMessage(perm,isMulti=false) {
+        if(!perm||perm.allowed)return "";
+        if(isMulti){
+            const ids=(perm.status==="NO_PERMISSION"?perm.deniedSegmentIds:perm.unverifiedSegmentIds)||[];
+            const key=perm.status==="NO_PERMISSION"?"multi_no_permission":"multi_permission_unverified";
+            let msg=tr(key).replace("{n}",String(ids.length)).replace("{total}",String(perm.totalCount||0));
+            const cleanIds=ids.filter(id=>id!==null&&id!==undefined);
+            if(cleanIds.length)msg+=" ("+cleanIds.map(id=>"#"+id).join(", ")+")";
+            return msg;
+        }
+        return tr(perm.reason||"conversion_no_permission");
+    }
+    function renderPermissionAlert(perm,isMulti=false) {
+        if(!perm||perm.allowed)return null;
+        const isDenied=perm.status==="NO_PERMISSION";
+        const box=node("p",formatSelectionPermissionMessage(perm,isMulti));
+        box.setAttribute("role","alert");
+        box.dataset.guidedNoPermission="true";
+        box.dataset.guidedPermissionStatus=perm.status||"UNKNOWN";
+        box.style.cssText=isDenied?
+            "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;font-size:12px;":
+            "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;font-size:12px;";
+        return box;
+    }
+    function guardSelectionEditable(freshContext) {
+        const perm=inspectSelectionPermissions(selectionEntriesOf(freshContext));
+        if(perm.allowed){
+            context=freshContext;
+            return true;
+        }
+        if(dialog?.open)dialog.close();
+        context=freshContext;
+        placeNative();
+        renderPanel();
+        return false;
+    }
+    function isNativeElementDisabled(el) {
+        let cur=el;
+        while(cur){
+            if(cur.disabled===true)return true;
+            if(typeof cur.getAttribute==="function"){
+                const d=cur.getAttribute("disabled");
+                if(d!==null&&d!=="false")return true;
+                if(cur.getAttribute("aria-disabled")==="true")return true;
+            }
+            cur=cur.parentElement||null;
+        }
+        return false;
+    }
+    function syncNativeButtonState(btn,disabledReasonText) {
+        if(!btn)return;
+        const isDisabled=Boolean(disabledReasonText);
+        btn.disabled=isDisabled;
+        if(isDisabled){
+            btn.title=disabledReasonText;
+            btn.setAttribute("aria-disabled","true");
+        }else{
+            btn.title="";
+            if(typeof btn.removeAttribute==="function")btn.removeAttribute("aria-disabled");
+        }
+    }
     function removeNative() { nativeButton?.remove(); nativeButton = null; }
     function findNativeAnchor(allowHidden=false) {
         // The native panel uses "Add restrictions" when empty, "Edit restrictions"
@@ -7276,7 +7400,7 @@
         const eligible=(el,requireVisible)=>!el.closest("#"+ID+"-root,#"+ID+"-dialog") &&
             el.id!==ID+"-native"&&!el.closest('[role="dialog"],dialog') &&
             (!requireVisible||el.getClientRects().length>0) &&
-            !el.disabled&&el.getAttribute("aria-disabled")!=="true";
+            !isNativeElementDisabled(el);
         const recognized=el=>nativeRestrictionAction(
             el.innerText||el.getAttribute("aria-label")||el.textContent);
         const search=requireVisible=>{
@@ -7296,19 +7420,46 @@
         };
         return search(true)||(allowHidden?search(false):null);
     }
+    function findDisabledNativeAnchor() {
+        const eligible=el=>!el.closest("#"+ID+"-root,#"+ID+"-dialog") &&
+            el.id!==ID+"-native"&&!el.closest('[role="dialog"],dialog') &&
+            el.getClientRects().length>0 &&
+            isNativeElementDisabled(el);
+        const recognized=el=>nativeRestrictionAction(
+            el.innerText||el.getAttribute("aria-label")||el.textContent);
+        const controls=[...document.querySelectorAll(
+            'button,[role="button"],wz-button,a,[role="link"]'
+        )].filter(el=>eligible(el)&&recognized(el));
+        const outer=controls.filter(el=>!controls.some(other=>
+            other!==el&&other.contains(el)));
+        if(outer.length===1)return outer[0];
+        if(outer.length>1)return null;
+        const textLeaves=[...document.querySelectorAll('span,strong,div,p')]
+            .filter(el=>eligible(el)&&recognized(el)&&
+                ![...el.children].some(child=>recognized(child)));
+        return textLeaves.length===1?textLeaves[0]:null;
+    }
     function placeNative() {
         if (!context || context.overSafe12Selection) { removeNative(); return false; }
         const dirs = context.isMultiSegment ?
             availableDirectionsForSegments(context.segments.map(e=>e.segment)) :
             availableDirections(context.segment);
         if (!dirs.length) { removeNative(); return false; }
+        ensureGuidedStyles();
         const anchor = findNativeAnchor();
-        if (!anchor?.parentElement) { removeNative(); return false; }
+        const disabledAnchor = anchor ? null : findDisabledNativeAnchor();
+        const effectiveAnchor = anchor || disabledAnchor;
+        if (!effectiveAnchor?.parentElement) { removeNative(); return false; }
+        const perm = inspectSelectionPermissions(selectionEntriesOf(context));
+        const disabledReason = !perm.allowed ?
+            formatSelectionPermissionMessage(perm, context.isMultiSegment) :
+            (disabledAnchor ? tr("conversion_no_permission") : "");
         const labelText = context.isMultiSegment ?
             tr("launch")+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")" :
             tr(launchButtonLabelKey(context.segment));
-        if (nativeButton?.isConnected && nativeButton.previousElementSibling === anchor) {
+        if (nativeButton?.isConnected && nativeButton.previousElementSibling === effectiveAnchor) {
             if (nativeButton.textContent !== labelText) nativeButton.textContent=labelText;
+            syncNativeButtonState(nativeButton, disabledReason);
             syncGuidedTheme(nativeButton);
             return true;
         }
@@ -7317,6 +7468,7 @@
             // An unlabelled WME click target may wrap the "Edit restrictions"
             // text; never let our click bubble into its native edit handler.
             event.stopPropagation();
+            if (nativeButton?.disabled) return;
             openWizard();
         });
         nativeButton.addEventListener("pointerdown",event=>event.stopPropagation());
@@ -7324,8 +7476,9 @@
         nativeButton.id=ID+"-native";
         nativeButton.style.display="block";
         nativeButton.style.margin="6px 0";
+        syncNativeButtonState(nativeButton, disabledReason);
         syncGuidedTheme(nativeButton);
-        anchor.insertAdjacentElement("afterend",nativeButton);
+        effectiveAnchor.insertAdjacentElement("afterend",nativeButton);
         return true;
     }
     function nativeEditActionAvailable(){
@@ -7344,7 +7497,11 @@
         anchor.click();
     }
     function renderExistingRestrictionList(segment,expanded=false,options={}){
-        const {allowGuidedActions,permits}=options||{};
+        const {allowGuidedActions,permits,canEditSegment,permissionReason=null}=options||{};
+        const inferredPerm=canEditSegment===undefined&&context&&!context.isMultiSegment&&context.segment===segment?
+            inspectSelectionPermissions(selectionEntriesOf(context)):null;
+        const effectiveCanEdit=canEditSegment!==undefined?Boolean(canEditSegment):(inferredPerm?inferredPerm.allowed:true);
+        const effectiveReason=permissionReason||inferredPerm?.reason||"conversion_no_permission";
         const data=listExistingRestrictions(segment);
         const wrap=node("details");
         wrap.open=expanded;
@@ -7463,15 +7620,26 @@
                     }
                     const rowBtns=node("div");
                     rowBtns.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
+                    const disabledTip=effectiveCanEdit?"":tr(effectiveReason);
                     if(preload.editableInWizard){
                         const editBtn=attachTooltip(button(tr("edit_guided_btn"),()=>openWizard({mode:"EDIT",targetIndex:entry.index})),"tip_edit_guided");
                         editBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+                        if(!effectiveCanEdit){
+                            editBtn.disabled=true;
+                            editBtn.title=disabledTip;
+                        }
                         rowBtns.append(editBtn);
                     }
                     const recreateBtn=attachTooltip(button(tr("delete_recreate_btn"),()=>openWizard({mode:"DELETE_AND_RECREATE",targetIndex:entry.index})),"tip_delete_recreate");
                     recreateBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:12px;font-weight:600;";
                     const delBtn=attachTooltip(button(tr("delete_preview_btn"),()=>openDeletePreview(entry.index)),"tip_delete_rule");
                     delBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
+                    if(!effectiveCanEdit){
+                        recreateBtn.disabled=true;
+                        recreateBtn.title=disabledTip;
+                        delBtn.disabled=true;
+                        delBtn.title=disabledTip;
+                    }
                     rowBtns.append(recreateBtn,delBtn);
                     actionsBox.append(rowBtns);
                     if(!preload.editableInWizard){
@@ -7931,6 +8099,7 @@
         let current;
         try { current = await readContext(sdk, page); } catch (_) { return; }
         if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
         const segmentEntries = current.isMultiSegment ? current.segments : [{
             segment: current.segment, access: current.access,
             isTollSegment: current.isTollSegment, roadTollFlags: current.roadTollFlags
@@ -8155,12 +8324,16 @@
         });
         const btns = node("div");
         btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
-        const canApply = Boolean(selectedPresetName && context && !context.overSafe12Selection);
+        const selPerm = context && !context.overSafe12Selection ? inspectSelectionPermissions(selectionEntriesOf(context)) : null;
+        const canApply = Boolean(selectedPresetName && selPerm?.allowed);
         const applyBtn = button(tr("preset_preview_apply_btn"), () => {
             if (selectedPresetName) openPresetApplyPreview(selectedPresetName);
         });
         applyBtn.dataset.guidedPresetApplyBtn = "true";
         applyBtn.disabled = !canApply;
+        if (selectedPresetName && selPerm && !selPerm.allowed) {
+            applyBtn.title = formatSelectionPermissionMessage(selPerm, Boolean(context?.isMultiSegment));
+        }
         applyBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         const canSaveFromSegment = Boolean(context && !context.overSafe12Selection && !context.isMultiSegment &&
@@ -8280,6 +8453,7 @@
         let current;
         try { current = await readContext(sdk, page); } catch (_) { return; }
         if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
         const segmentEntries = current.isMultiSegment ? current.segments : [{
             segment: current.segment, access: current.access,
             isTollSegment: current.isTollSegment, roadTollFlags: current.roadTollFlags
@@ -9430,12 +9604,16 @@
         editBtn.disabled = !selectedCal;
         editBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-border-strong,#64748b);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);cursor:pointer;font-size:12px;font-weight:600;";
 
-        const canApplyCal = Boolean(selectedCal && context && !context.overSafe12Selection);
+        const calPerm = context && !context.overSafe12Selection ? inspectSelectionPermissions(selectionEntriesOf(context)) : null;
+        const canApplyCal = Boolean(selectedCal && calPerm?.allowed);
         const applyOnlyBtn = button(tr("cal_apply_only_btn"), () => {
             if (selectedCal) openCalendarOnlyApplyPreview(selectedCal.id);
         });
         applyOnlyBtn.dataset.guidedCalendarApplyBtn = "true";
         applyOnlyBtn.disabled = !canApplyCal;
+        if (selectedCal && calPerm && !calPerm.allowed) {
+            applyOnlyBtn.title = formatSelectionPermissionMessage(calPerm, Boolean(context?.isMultiSegment));
+        }
         applyOnlyBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
 
         const rawSelPreset = selectedPresetName ? readLocalPreset(storage, selectedPresetName) : null;
@@ -10007,6 +10185,14 @@
                 notifierFeedback = "";
                 notifierFeedbackIsError = false;
             }
+            const freshCalCtx = await readContext(sdk, page).catch(() => null);
+            const calTargetCtx = freshCalCtx || context;
+            const calPerm = inspectSelectionPermissions(selectionEntriesOf(calTargetCtx));
+            if (!calPerm.allowed) {
+                if (freshCalCtx) { context = freshCalCtx; placeNative(); renderPanel(); }
+                showNotifierFeedback(formatSelectionPermissionMessage(calPerm, Boolean(calTargetCtx?.isMultiSegment)), true);
+                return;
+            }
             const zoneLabel = clusters.length > 1
                 ? (tr("notif_zone_label") + " " + (zoneIdx + 1) + "/" + clusters.length)
                 : "";
@@ -10110,6 +10296,14 @@
             } else {
                 notifierFeedback = "";
                 notifierFeedbackIsError = false;
+            }
+            const freshCtx = await readContext(sdk, page).catch(() => null);
+            const targetCtx = freshCtx || context;
+            const perm = inspectSelectionPermissions(selectionEntriesOf(targetCtx));
+            if (!perm.allowed) {
+                if (freshCtx) { context = freshCtx; placeNative(); renderPanel(); }
+                showNotifierFeedback(formatSelectionPermissionMessage(perm, Boolean(targetCtx?.isMultiSegment)), true);
+                return;
             }
 
             const onNextZone = hasNext
@@ -10830,16 +11024,22 @@
             }
             const existingAlert=renderMultiExistingAlert(segs);
             if(existingAlert)root.append(existingAlert);
+            const perm=inspectSelectionPermissions(selectionEntriesOf(context));
+            const permAlert=renderPermissionAlert(perm,true);
+            if(permAlert)root.append(permAlert);
             const ctaRow=node("div");
             ctaRow.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;";
             const launch=attachTooltip(button(tr("launch")+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")",openWizard,"primary"),"tip_launch");
             launch.dataset.guidedMultiLaunch="true";
-            launch.disabled=!commonDirs.length;
+            launch.disabled=!commonDirs.length||!perm.allowed;
+            if(!perm.allowed)launch.title=formatSelectionPermissionMessage(perm,true);
             ctaRow.append(launch);
             const editableCount=segs.reduce((sum,s)=>sum+(Array.isArray(s?.restrictions)?s.restrictions.filter(canDeleteExistingRestrictionInWizard).length:0),0);
             if(editableCount>0){
                 const delAllBtn=button(tr("multi_delete_btn")+" ("+editableCount+")",openMultiDeletePreview,"danger");
                 delAllBtn.dataset.guidedMultiDeleteBtn="true";
+                delAllBtn.disabled=!perm.allowed;
+                if(!perm.allowed)delAllBtn.title=formatSelectionPermissionMessage(perm,true);
                 delAllBtn.style.fontSize="12.5px";
                 ctaRow.append(delAllBtn);
             }
@@ -10855,8 +11055,12 @@
         root.append(sideCtx);
         const existingAlert=renderExistingAlert(context.segment);
         if(existingAlert)root.append(existingAlert);
+        const perm=inspectSelectionPermissions(selectionEntriesOf(context));
+        const permAlert=renderPermissionAlert(perm,false);
+        if(permAlert)root.append(permAlert);
         const launch=attachTooltip(button(tr(launchButtonLabelKey(context.segment)),openWizard,"primary"),"tip_launch");
-        launch.disabled=!availableDirections(context.segment).length;
+        launch.disabled=!availableDirections(context.segment).length||!perm.allowed;
+        if(!perm.allowed)launch.title=formatSelectionPermissionMessage(perm,false);
         root.append(launch);
         root.append(renderExistingRestrictionList(context.segment,true));
         root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
@@ -11095,7 +11299,8 @@
     async function openDeletePreview(targetIndex) {
         let current;
         try { current=await readContext(sdk,page); } catch (_) {return;}
-        if (!current) return;
+        if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
@@ -11200,6 +11405,7 @@
         let current;
         try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current || !current.isMultiSegment || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
@@ -11280,6 +11486,7 @@
         let current;
         try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
         const isMulti=Boolean(current.isMultiSegment);
         const currentSegments=()=>isMulti?current.segments.map(e=>e.segment):[current.segment];
         const currentDirs=ctx=>{
