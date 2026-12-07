@@ -2,7 +2,7 @@
 
 > **Ultimo aggiornamento:** 7 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Versione Stabile promossa:** **`4.0.5`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — stesso codice delle Alpha `4.0.10–4.0.13-alpha.1`, tutte confermate dal vivo su **WME Standard e Beta** dall'editor il 6–7 dicembre 2026.
+> **Versione Stabile promossa:** **`4.0.5`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — stesso codice delle Alpha `4.0.10–4.0.13-alpha.1`, pubblicata su GitHub Releases (`v4.0.5`) e confermata dal vivo in **WME Standard e Beta** dopo l'aggiornamento dall'editor il 7 dicembre 2026 (*"funziona tutto"*).
 > **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.13-alpha.1`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
@@ -74,7 +74,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
   - **`4.0.12-alpha.1`** (confermata live il 6 dicembre 2026): modularizzazione interna per singolo passaggio di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper) e `openWizard` (6 helper), senza modifiche funzionali o DOM.
   - **`4.0.11-alpha.1`** (confermata live il 6 dicembre 2026): gestione errori `localStorage` (`safeStorageSet` + `storage_quota_exceeded`), contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, riallineamento CI/issue template/docs.
   - **`4.0.10-alpha.1`** (confermata live il 6 dicembre 2026): hardening Apps Script (`setNumberFormat("@")` + `asText_`/`fromText_` su `RM_Scadenze`, recupero `Date` legacy, round-trip senza doppio apostrofo su `Preset`/`Calendari`, `LockService.getScriptLock()`), parità `@exclude` e `scripts/promote-alpha.cjs`.
-- Note di rilascio: `docs/RELEASE_NOTES_4.0.5.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`.
+- Note di rilascio: `docs/RELEASE_NOTES_4.0.5.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`. Pubblicata su GitHub Releases come `v4.0.5` e confermata live dall'editor dopo l'aggiornamento in WME il 7 dicembre 2026 (*"funziona tutto"*).
 
 ### Rilascio `4.0.4` (6 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.9-alpha.1`)
 - Riunisce le Alpha 4.0.8–4.0.9, confermate live: preset salvati applicabili dal primo passaggio della procedura guidata e limite SAFE20 per segmento (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti). Note: `docs/RELEASE_NOTES_4.0.4.md`. Pubblicata su GitHub Releases come `v4.0.4` il 6 dicembre 2026; aggiornamento confermato live dall'editor in WME (*"funziona tutto"*). Nota: il workflow «Draft a tested release» va avviato solo dopo il merge in `main` (altrimenti `check-release` fallisce sulla versione). Stessa procedura di generazione della 4.0.3 (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION`, `update_highlights`).

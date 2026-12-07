@@ -1290,7 +1290,7 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 
 - Generated `dist/Restriction_Manager.user.js` (`4.0.5`) from live-confirmed `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.13-alpha.1`) via `scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`, bundling all live-verified Alphas `4.0.10-alpha.1` through `4.0.13-alpha.1` (identical code except stable identity `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`, `VERSION = "4.0.5"`, `UPDATE_HIGHLIGHTS_VERSION = "4.0.5"`, and 6-language `update_highlights` ≤ 260 chars).
 - Published `docs/RELEASE_NOTES_4.0.5.md` and updated `README.md`, `CHANGELOG.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md`.
-- Verified locally with `node --check` (stable, alpha, `promote-alpha.cjs`), `node tests/validate.cjs`, `node tests/guided-alpha.cjs`, `node scripts/promote-alpha.cjs --check`, and `node scripts/check-release.cjs 4.0.5`; awaiting GitHub Release `v4.0.5` publication and final live post-update check in WME Standard and Beta.
+- Verified locally with `node --check` (stable, alpha, `promote-alpha.cjs`), `node tests/validate.cjs`, `node tests/guided-alpha.cjs`, `node scripts/promote-alpha.cjs --check`, and `node scripts/check-release.cjs 4.0.5`, plus GitHub Actions CI green on `main`. Published as GitHub Release `v4.0.5` and confirmed live by the editor after updating in WME on 2026-12-07 (*"funziona tutto"*).
 
 ## Acceptance criteria before real editing
 
