@@ -1284,7 +1284,7 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 - **Verified code answer on WME Permits (no code change required):** `readSingleSegmentContext` resolves the segment's country from `sdk.DataModel.Segments.getAddress({ segmentId })` (never editor UI language; `multiCountryMismatch` blanks `permits` to `null`) and `readPermits` queries `sdk.DataModel.Countries.getById({ countryId }).restrictionSubscriptions` live with no hardcoded list or local cache (new WME permits appear automatically after WME reloads country data).
 - **Live check required:** update Alpha in Tampermonkey (`4.0.13-alpha.1`), click *Salva ora sul Foglio* (Preset / Calendari) and *Sincronizza ora* (Scadenze) in WME Standard & Beta and verify immediate *in progress…* button state + bordered result banner with exact `HH:MM:SS` time.
 
-**Live acceptance: pending live testing in WME Standard & Beta.**
+**Live acceptance: confirmed by the editor in WME (2026-12-07, "Collaudo eseguito, funziona tutto").**
 
 ## Acceptance criteria before real editing
 

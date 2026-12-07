@@ -1,12 +1,12 @@
 # AGENTS.md — Restriction Manager (WME) 4.0
 
-> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **6 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
+> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **7 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
 >
 > **Stabile promossa:** **`4.0.4`** (6 dicembre 2026) su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**): stesso codice della Alpha `4.0.9-alpha.1` (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e `update_highlights` diversi; ogni testo `update_highlights` max 260 caratteri). Preset salvati applicabili dal primo passaggio della procedura guidata e SAFE20 per segmento. Note: `docs/RELEASE_NOTES_4.0.4.md`. Pubblicata (`v4.0.4`) e confermata live dopo l'aggiornamento il 6 dicembre 2026. Ordine di rilascio: PR verso `main` → merge → workflow «Draft a tested release» → pubblicazione della bozza.
 >
 > **Stabile precedenti:** `4.0.3` (backup facoltativo preset/calendari su Foglio Google, procedura guidata modernizzata, riepilogo snello, freccette sui riquadri `<details>`), `4.0.2` (calendari avanzati passo passo), `4.0.1` («Solo nei giorni festivi», avviso aggiornamento, fix Tema Scuro, supporto WME Studio), `4.0.0` (Guided Creator completo, multi-segmento, orari separati `A→B`/`B→A`, preset/calendari retrocompatibili con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + *WME Alert System*, Save manuale WME).
 >
-> **In sviluppo su `develop/v4-guided-restrictions`:** Alpha **`4.0.13-alpha.1`** — riscontro chiaro e immediato con stato «in corso…» e orario al secondo (`HH:MM:SS`) sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora*, oltre a sincronizzazione sequenziale di scadenze/preset/calendari. Precedenti Alpha confermate live il 6 dicembre 2026: **`4.0.12-alpha.1`** (modularizzazione interna per singolo passaggio di `openWizard` e `openCalendarEditor` con deduplicazione del blocco ricorrenze speciali), **`4.0.11-alpha.1`** (gestione uniforme errori `localStorage`, contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, allineamento workflow CI/template e docs interne) e **`4.0.10-alpha.1`** (fix template Apps Script con `setNumberFormat("@")`, recupero `Date` legacy, round-trip pulito senza doppio apostrofo, `LockService.getScriptLock()`, più `scripts/promote-alpha.cjs`).
+> **In sviluppo su `develop/v4-guided-restrictions`:** Alpha **`4.0.13-alpha.1`** (confermata live il 7 dicembre 2026) — riscontro chiaro e immediato con stato «in corso…» e orario al secondo (`HH:MM:SS`) sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora*, oltre a sincronizzazione sequenziale di scadenze/preset/calendari. Precedenti Alpha confermate live il 6 dicembre 2026: **`4.0.12-alpha.1`** (modularizzazione interna per singolo passaggio di `openWizard` e `openCalendarEditor` con deduplicazione del blocco ricorrenze speciali), **`4.0.11-alpha.1`** (gestione uniforme errori `localStorage`, contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, allineamento workflow CI/template e docs interne) e **`4.0.10-alpha.1`** (fix template Apps Script con `setNumberFormat("@")`, recupero `Date` legacy, round-trip pulito senza doppio apostrofo, `LockService.getScriptLock()`, più `scripts/promote-alpha.cjs`). Tutte le Alpha `4.0.10–4.0.13-alpha.1` sono pronte per un eventuale rilascio stabile `4.0.5` su richiesta esplicita.
 
 ## Fonti da leggere prima di toccare codice
 
@@ -58,7 +58,7 @@
 ## Stato e manutenzione corrente
 
 - Le Fasi 0–6 e la promozione `4.0.0` (più le release `4.0.1–4.0.4`) sono **completate e confermate live** in WME Standard e Beta.
-- Su `develop/v4-guided-restrictions` prosegue la manutenzione incrementale (`4.0.10–4.0.12-alpha.1` confermate live, `4.0.13-alpha.1` attuale in collaudo).
+- Su `develop/v4-guided-restrictions` prosegue la manutenzione incrementale (`4.0.10–4.0.13-alpha.1` tutte confermate live, pronte per eventuale promozione stabile su richiesta esplicita).
 
 ## Workflow e definizione di completamento
 
