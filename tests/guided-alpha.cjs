@@ -1963,7 +1963,7 @@ for(const key of ['conversion_no_permission','conversion_non_drivable','conversi
  const match=new RegExp(`\\b${key}:\\[([^\\]]+)\\]`).exec(src);
  assert.ok(match,'Missing label key: '+key);
  const entries=JSON.parse('['+match[1]+']');
- assert.equal(entries.length,6,'Label key must provide 6 language translations: '+key);
+ assert.equal(entries.length,7,'Label key must provide 7 language translations: '+key);
  assert.ok(entries.every(text=>typeof text==='string'&&text.trim().length>0),'Empty translation in key: '+key);
 }
 // Alpha 41: immediate existing-restriction warning and hard conflict gate.
@@ -2045,7 +2045,7 @@ assert.ok(src.includes('button(tr("edit_or_delete_native"),openNativeEditRestric
  const match=/\bedit_native_switch_tab:\[([^\]]+)\]/.exec(src);
  assert.ok(match,'Missing label key: edit_native_switch_tab');
  const entries=JSON.parse('['+match[1]+']');
- assert.equal(entries.length,6,'edit_native_switch_tab must provide 6 language translations');
+ assert.equal(entries.length,7,'edit_native_switch_tab must provide 7 language translations');
  assert.ok(entries.every(text=>typeof text==='string'&&text.trim().length>0));
 }
 assert.ok(src.includes('function findNativeAnchor(allowHidden=false)') &&
@@ -2071,12 +2071,12 @@ assert.ok(src.includes('if(step===7)next.disabled=!isScheduleValid()||currentCon
 assert.ok(src.includes('threshold.addEventListener("input",updateThreshold);') &&
  src.includes('input.addEventListener("input",updateOccupancy);'),
  'Step 5 numeric inputs must update validation and Next button without destroying focus');
-// Alpha 43: complete 6-language i18n integrity, version alignment, and dead-code cleanup.
+// Alpha 43: complete 7-language i18n integrity, version alignment, and dead-code cleanup.
 const headerVersionMatch=src.match(/^\/\/\s*@version\s+([^\s]+)$/m);
 assert.ok(headerVersionMatch && headerVersionMatch[1]===a.VERSION,
  '@version header must match exported VERSION constant');
-assert.deepEqual(a.LANGS,['it','en','fr','es','de','pt'],
- 'Guided Alpha must preserve the six supported UI languages');
+assert.deepEqual(a.LANGS,['it','en','fr','es','de','pt','pt-BR'],
+ 'Guided Alpha must preserve all seven supported UI languages');
 for(const [tableName,table] of [['labels',a.labels],['vehicleLabels',a.vehicleLabels]]){
  const keys=Object.keys(table);
  assert.ok(keys.length>0,tableName+' must not be empty');
@@ -2566,7 +2566,7 @@ assert.equal(a.launchButtonLabelKey({restrictions:[]}),'launch');
 assert.equal(a.launchButtonLabelKey({restrictions:[f2RedAllRes]}),'launch_existing');
 assert.equal(a.launchButtonLabelKey({restrictions:null}),'launch_existing');
 assert.equal(a.labels.launch_existing[0],'Modifica restrizione guidata');
-assert.equal(a.labels.launch_existing.length,6);
+assert.equal(a.labels.launch_existing.length,7);
 (async()=>{
  // Minimal fake-DOM VM harness executing the full UI path (no real timers/network/writes)
  // to catch runtime ReferenceErrors like the Alpha 45 renderExistingRestrictionList bug.
@@ -7043,7 +7043,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'cal_create_from_step7_btn','cal_renew_inline_btn','cal_offset_days_label'
   ];
   for(const k of phase6FKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum)\b/i.test(txt),'No technical jargon in Phase 6F label '+k+': '+txt);
@@ -7387,7 +7387,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'expiry_refresh_notif_btn','expiry_refresh_notif_done'
   ];
   for(const k of phase6GKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in Phase 6G label '+k+': '+txt);
@@ -7676,7 +7676,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'days_every_day','summary_where_label','summary_rule_label','summary_period_label'
   ];
   for(const k of rcKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language RC label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language RC label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty RC translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in RC label '+k+': '+txt);
@@ -7804,7 +7804,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.14-alpha.1');
+  assert.equal(a.VERSION,'4.0.15-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8247,7 +8247,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(!JSON.stringify(backup).includes('rmpreset:sync'));
   // UI wiring and notes.
   for(const k of ['preset_sync_label','preset_sync_hint','preset_sync_active','preset_sync_last','preset_sync_ok','preset_sync_now_btn','preset_sync_script_outdated','preset_sync_too_large','preset_sync_invalid','preset_local_warning','backup_local_warning']){
-   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+   assert.equal(a.labels[k].length,7,k+' must exist in 7 languages');
   }
   assert.ok(/persi/.test(a.labels.preset_local_warning[0])&&/persi/.test(a.labels.backup_local_warning[0]),'Data-loss note present (IT)');
   assert.ok(src.includes('"guidedPresetSyncNote"')&&src.includes('"guidedCalendarSyncNote"')&&src.includes('dataset.guidedBackupLocalNote')&&src.includes('dataset.guidedExpPresetSync')&&src.includes('dataset.guidedExpCalendarSync'),'Preset/calendar/backup notes and setup checkboxes rendered');
@@ -8274,7 +8274,7 @@ assert.equal(a.labels.launch_existing.length,6);
    assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:true}),'backup_local_warning_presets');
    assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:true}),null,'Everything on the Sheet: no backup warning');
    for(const key of ['backup_local_warning_presets','backup_local_warning_calendars'])
-    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===6&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+key);
+    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===7&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'7 languages for '+key);
    assert.ok(src.includes('localNote.dataset.guidedBackupLocalNote = backupWarnKey;'));
    assert.equal(a.labels.calendar_zone_unset,undefined,'The duplicated time-zone line was removed with its labels');
    assert.ok(!src.includes('tr("calendar_draft_zone")'));
@@ -8283,7 +8283,7 @@ assert.equal(a.labels.launch_existing.length,6);
   }
   // 4.0.5: modernised wizard layout (presentation only, no change to drafts or SDK writes).
   for(const k of ['kind_desc_BLOCKED','kind_desc_ALLOWED','kind_desc_TOLL']){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'7 languages for '+k);
   }
   assert.ok(src.includes('label.className="rmg-choice"')&&src.includes('box.className="rmg-choice-group"')&&src.includes('box.setAttribute("role","radiogroup")'),'Direction/scope/lane radios are rendered as an accessible pill group');
   assert.ok(src.includes('tr("kind_desc_"+k)'),'Restriction type cards show a description');
@@ -8341,7 +8341,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const badCal=a.applyRemoteCalendarRows(mem(),[{id:'cal-xxxxxx',name:'X',updatedAt:'2027-02-01',deleted:false,calendarJson:CA.getItem('rmcal:cal-000001')}],a.normalizeSheetSyncMeta({},'calendars'));
   assert.equal(badCal.invalid,1);
   for(const k of ['cal_sync_label','cal_sync_active','cal_sync_ok','cal_sync_too_large','cal_sync_invalid','cal_local_warning']){
-   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+   assert.equal(a.labels[k].length,7,k+' must exist in 7 languages');
   }
   assert.ok(/persi/.test(a.labels.cal_local_warning[0])&&/calendari/.test(a.labels.backup_local_warning[0]));
   const backup2=a.buildBackupPayload(CA);
@@ -8564,10 +8564,10 @@ assert.equal(a.labels.launch_existing.length,6);
   }
   assert.deepEqual(orphans,[],'Unused label keys found: '+orphans.join(', '));
 
-  // 2. storage_quota_exceeded label in 6 languages + safeStorageSet error mapping across writers.
-  assert.ok(Array.isArray(a.labels.storage_quota_exceeded)&&a.labels.storage_quota_exceeded.length===6&&
+  // 2. storage_quota_exceeded label in 7 languages + safeStorageSet error mapping across writers.
+  assert.ok(Array.isArray(a.labels.storage_quota_exceeded)&&a.labels.storage_quota_exceeded.length===7&&
    a.labels.storage_quota_exceeded.every(s=>typeof s==='string'&&s.trim().length>0),
-   'storage_quota_exceeded must have 6 non-empty translations');
+   'storage_quota_exceeded must have 7 non-empty translations');
   const makeThrowingStorage=(errObj)=>{
    const map=new Map();
    return {
@@ -8634,8 +8634,8 @@ assert.equal(a.labels.launch_existing.length,6);
  // 4.0.13: explicit live sync feedback (in-progress state, seconds timestamp, sequential sheet sync)
  {
   for(const k of ['sheet_sync_in_progress','exp_sync_partial_err']){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(s=>typeof s==='string'&&s.trim().length>0),
-    k+' must have 6 non-empty translations');
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7&&a.labels[k].every(s=>typeof s==='string'&&s.trim().length>0),
+    k+' must have 7 non-empty translations');
   }
   const syncKindFn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
   assert.ok(syncKindFn.includes('pending: true')&&syncKindFn.indexOf('renderPanel()')<syncKindFn.indexOf('await ui.call('),
@@ -8723,7 +8723,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.deepEqual(deniedPrecedencePerm.unverifiedSegmentIds,[205]);
 
   for(const k of ['multi_no_permission','multi_permission_unverified']){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'6 translations required for '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'7 translations required for '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Non-empty translation required for '+k);
     assert.ok(txt.includes('{n}')&&txt.includes('{total}'),`${k} translation must include {n} and {total}: ${txt}`);
@@ -9088,6 +9088,143 @@ assert.equal(a.labels.launch_existing.length,6);
    assert.equal(alert5.dataset.guidedPermissionStatus,'UNVERIFIED');
    assert.equal(alert5.textContent,a.labels.write_permission_unverified[0]);
    assert.equal(warns.length,0,'No console.warn allowed during 4.0.14 permission-guard fake-DOM scenarios');
+  })();
+ }
+ // 4.0.15: Brazilian Portuguese (pt-BR) 7th language & regional locale detection
+ {
+  const cases=[
+   ['pt-BR','pt-BR'],['pt-br','pt-BR'],['pt_BR','pt-BR'],['pt-Latn-BR','pt-BR'],
+   ['pt-PT','pt'],['pt_PT','pt'],['pt','pt'],
+   ['it-IT','it'],['en-US','en'],['es-419','es'],['fr-CA','fr'],['de-AT','de'],
+   ['ja','en'],['','en'],[null,'en'],[undefined,'en']
+  ];
+  for(const [input,expected] of cases){
+   assert.equal(a.resolveSupportedLang(input),expected,`resolveSupportedLang(${String(input)}) must equal ${expected}`);
+  }
+
+  assert.equal(a.vehicleLabels.PRIVATE[6],'Carros particulares');
+  assert.notEqual(a.vehicleLabels.PRIVATE[6],a.vehicleLabels.PRIVATE[5]);
+  assert.equal(a.vehicleLabels.MOTORCYCLE[6],'Motocicletas');
+  assert.notEqual(a.vehicleLabels.MOTORCYCLE[6],a.vehicleLabels.MOTORCYCLE[5]);
+  assert.ok(/pedágio/i.test(a.labels.TOLL[6]),'pt-BR TOLL must use pedágio');
+  assert.ok(/Faixa/.test(a.labels.left[6]),'pt-BR lane must use Faixa');
+  assert.ok(/placa/i.test(a.labels.native_plate[6]),'pt-BR plate label must use placa');
+  assert.ok(a.labels.cal_holiday_region[6].includes('BR-SP'),'pt-BR holiday region hint must use BR-SP');
+  assert.ok(/arquivo/i.test(a.labels.backup_empty_error[6]),'pt-BR backup label must use arquivo');
+
+  const sortedBr=a.sortPermits([{id:'2',name:'Área Azul'},{id:'1',name:'Água'}],'pt-BR');
+  assert.equal(sortedBr.length,2);
+  const brCountries=a.holidayCountryOptions('pt-BR');
+  assert.equal(brCountries.find(c=>c.code==='BR')?.name,'Brasil');
+
+  assert.equal(a.nativeRestrictionAction('Adicionar restrições'),'add');
+  assert.equal(a.nativeRestrictionAction('Editar restrições'),'edit');
+  assert.equal(a.nativeRestrictionAction('Modificar restrição'),'edit');
+
+  await(async()=>{
+   const vm=require('node:vm');
+   const storeMap=new Map();
+   const vmStorage={
+    get length(){return storeMap.size;},
+    key:i=>[...storeMap.keys()][i]??null,
+    getItem:k=>storeMap.has(k)?storeMap.get(k):null,
+    setItem:(k,v)=>storeMap.set(k,String(v)),
+    removeItem:k=>storeMap.delete(k)
+   };
+   const mkEl=(tag)=>{
+    const el={
+     tagName:String(tag||'div').toUpperCase(),id:'',className:'',type:'',value:'',title:'',
+     checked:false,disabled:false,open:false,hidden:false,_text:'',
+     style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get isConnected(){let p=this;while(p){if(p===fakeDoc.body||p===fakeDoc.head)return true;p=p.parentElement;}return false;},
+     get textContent(){return this.children.length?(this._text||'')+this.children.map(c=>c.textContent||'').join(''):(this._text||'');},
+     set textContent(v){for(const c of this.children)c.parentElement=null;this.children=[];this._text=String(v??'');},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+     append(...nodes){for(const n of nodes){if(n==null)continue;if(typeof n==='string'){const t=fakeDoc.createTextNode(n);t.parentElement=this;this.children.push(t);}else{n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     insertAdjacentElement(){},
+     setAttribute(k,v){this.attrs[k]=String(v);},
+     getAttribute(k){return Object.hasOwn(this.attrs,k)?this.attrs[k]:null;},
+     removeAttribute(k){delete this.attrs[k];},
+     contains(){return false;},closest(){return null;},getClientRects(){return [];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this,stopPropagation(){},preventDefault(){}});},
+     showModal(){this.open=true;},close(){this.open=false;},focus(){},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){
+       if(c.tagName==='TEXT')continue;
+       const m=sel.split(',').some(p=>{const s=p.trim();if(s.startsWith('#'))return c.id===s.slice(1);return c.tagName===s.toUpperCase();});
+       if(m)out.push(c);walk(c);
+      }};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fakeDoc={
+    hidden:false,head:null,body:null,listeners:{},
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fakeDoc.head=mkEl('head');fakeDoc.body=mkEl('body');
+   const pane=fakeDoc.createElement('div');
+   const tabLabel=fakeDoc.createElement('span');
+   fakeDoc.body.append(pane);
+
+   let currentLocale='pt-BR';
+   let refreshCb=null;
+   const warns=[];
+   const seg={id:9501,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+   const sb={
+    window:{},document:fakeDoc,
+    unsafeWindow:{
+     location:{href:'https://www.waze.com/pt-BR/editor'},
+     addEventListener:()=>{},removeEventListener:()=>{},
+     getWmeSdk:()=>({
+      Sidebar:{registerScriptTab:async()=>({tabLabel,tabPane:pane})},
+      Settings:{getLocale:async()=>({localeCode:currentLocale})},
+      Editing:{getSelection:async()=>({objectType:'segment',ids:[9501]}),undo:async()=>{}},
+      DataModel:{
+       Segments:{
+        getById:async()=>seg,
+        getAddress:async()=>({street:{name:'Av. Paulista'},city:{name:'São Paulo'},country:{id:30,name:'Brazil',abbr:'BR'}}),
+        hasPermissions:async()=>true,
+        isRoadTypeDrivable:async()=>true,
+        isTollSegment:async()=>false
+       },
+       Countries:{getById:async()=>({id:30,name:'Brazil',abbr:'BR',restrictionSubscriptions:[]})}
+      }
+     }),
+     localStorage:vmStorage,
+     confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshCb=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,50));
+   const root=fakeDoc.getElementById('rm-guided-alpha-root');
+   assert.ok(root&&typeof refreshCb==='function','pt-BR VM instance must mount root');
+   assert.ok(root.querySelectorAll('button').some(b=>b.textContent===a.labels.launch[6]),'pt-BR sidebar must render launch[6]');
+   assert.ok(root.querySelectorAll('summary,span,strong').some(el=>el.textContent.includes(a.labels.preset_section_title[6])),'pt-BR sidebar must display "Presets locais"');
+
+   currentLocale='pt-PT';
+   await refreshCb();
+   assert.ok(root.querySelectorAll('button').some(b=>b.textContent===a.labels.launch[5]),'pt-PT sidebar must render launch[5]');
+   assert.ok(root.querySelectorAll('summary,span,strong').some(el=>el.textContent.includes(a.labels.preset_section_title[5])),'pt-PT sidebar must display "Predefinições locais"');
+   assert.equal(warns.length,0,'No console.warn allowed during 4.0.15 pt-BR/pt-PT fake-DOM scenario');
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).

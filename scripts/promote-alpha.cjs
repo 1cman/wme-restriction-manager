@@ -63,9 +63,9 @@ function checkAlphaStableParity(alphaSrc, stableSrc) {
   return true;
 }
 
-function validateHighlights(highlights) {
-  assert.ok(Array.isArray(highlights) && highlights.length === 6, 'update_highlights must have 6 translations.');
-  for (let i = 0; i < 6; i++) {
+function validateHighlights(highlights, expectedCount = 7) {
+  assert.ok(Array.isArray(highlights) && highlights.length === expectedCount, `update_highlights must have ${expectedCount} translations.`);
+  for (let i = 0; i < expectedCount; i++) {
     assert.equal(typeof highlights[i], 'string', `update_highlights[${i}] must be a string.`);
     assert.ok(highlights[i].trim().length > 0, `update_highlights[${i}] must be non-empty.`);
     assert.ok(highlights[i].length <= 260, `update_highlights[${i}] exceeds 260 characters (${highlights[i].length}).`);
@@ -112,11 +112,13 @@ function promoteAlphaSource(alphaSrc, options = {}) {
     'UPDATE_HIGHLIGHTS_VERSION constant'
   );
 
+  const langsMatch = /const LANGS = \[([^\]]+)\];/.exec(alphaSrc);
+  const expectedLangCount = options.expectedLangCount || (langsMatch ? langsMatch[1].split(',').length : 7);
   if (options.highlights !== undefined) {
-    validateHighlights(options.highlights);
+    validateHighlights(options.highlights, expectedLangCount);
     const formatted = [
       '        update_highlights:[',
-      ...options.highlights.map((txt, idx) => `            ${JSON.stringify(txt)}${idx < 5 ? ',' : ''}`),
+      ...options.highlights.map((txt, idx) => `            ${JSON.stringify(txt)}${idx < options.highlights.length - 1 ? ',' : ''}`),
       '        ],'
     ].join('\n');
     out = replaceExactlyOnce(out, / {8}update_highlights:\[\n[\s\S]*?\n {8}\],/, formatted, 'update_highlights block');
@@ -151,11 +153,11 @@ function promoteAlphaSource(alphaSrc, options = {}) {
   assert.equal(updateCalls.length, 1, 'Segments.updateSegment must have exactly one controlled call site.');
   assert.ok(!/\.Editing\.save\s*\(/.test(out), 'Editing.save must never be called.');
 
-  // Evaluate exported highlights inside a fresh module sandbox to ensure 6 valid <=260 strings.
+  // Evaluate exported highlights inside a fresh module sandbox to ensure valid <=260 strings for all LANGS.
   const fn = new Function('module', 'exports', out + '\nreturn module.exports;');
   const modObj = { exports: {} };
   const exported = fn(modObj, modObj.exports);
-  validateHighlights(exported.labels.update_highlights);
+  validateHighlights(exported.labels.update_highlights, exported.LANGS.length);
   assert.equal(exported.VERSION, version);
   assert.equal(exported.UPDATE_HIGHLIGHTS_VERSION, version);
 
