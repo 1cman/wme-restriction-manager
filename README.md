@@ -1,8 +1,8 @@
 # Restriction Manager for Waze Map Editor
 
-**Restriction Manager (SDK) v4.0.4** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
+**Restriction Manager (SDK) v4.0.5** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
 
-**Restriction Manager (SDK) v4.0.4** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
+**Restriction Manager (SDK) v4.0.5** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
 
 **Interface languages / Lingue:** 🇮🇹 Italiano · 🇬🇧 English · 🇫🇷 Français · 🇪🇸 Español · 🇩🇪 Deutsch · 🇵🇹 Português
 
@@ -13,13 +13,29 @@
 
 ## ⬇ Install / Installazione
 
-### [Install the latest stable userscript (v4.0.4) / Installa l'ultima versione stabile (v4.0.4)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
+### [Install the latest stable userscript (v4.0.5) / Installa l'ultima versione stabile (v4.0.5)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
 
-[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.4](docs/RELEASE_NOTES_4.0.4.md) · [4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
+[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.5](docs/RELEASE_NOTES_4.0.5.md) · [4.0.4](docs/RELEASE_NOTES_4.0.4.md) · [4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
 
 1. Install **Tampermonkey** in your browser. / Installa **Tampermonkey** nel browser.
 2. Open the installation link above and install the userscript (users already on `3.2.0` or any `4.0.x` update automatically while keeping all saved presets, calendars and JSON backup compatibility). / Apri il link qui sopra e installa lo script (chi usa già la `3.2.0` o una `4.0.x` si aggiorna automaticamente mantenendo preset, calendari e compatibilità dei backup JSON).
 3. Open [WME Standard](https://www.waze.com/editor) or [WME Beta](https://beta.waze.com/editor), then open the **Restriction Manager** tab in the left sidebar or click **Create/Edit guided restriction** in the segment panel. / Apri WME Standard o Beta e apri la scheda **Restriction Manager** nella barra laterale oppure clicca **Crea/Modifica restrizione guidata** nel pannello del segmento.
+
+## 🆕 What's new in v4.0.5 / Novità della v4.0.5
+
+**🇮🇹 Italiano**
+
+- **Riscontro chiaro sui pulsanti del Foglio Google:** cliccando *Salva ora sul Foglio* o *Sincronizza ora*, il pulsante si disattiva subito con stato *«in corso…»* e al termine mostra un riquadro evidenziato con l'orario esatto al secondo (`HH:MM:SS`); *Sincronizza ora* aggiorna scadenze, preset e calendari in sequenza ordinata.
+- **Foglio Google e codice Apps Script più sicuri:** date di scadenza salvate come testo semplice (`@`) senza conversioni automatiche (con recupero delle date esistenti), nessun doppio apostrofo sui nomi che iniziano con `=`, `+`, `-`, `@` e blocco anti-conflitto (`LockService`) per sincronizzazioni simultanee. ⚠️ Chi ha già collegato un Foglio Google dovrebbe ricopiare il codice Apps Script e pubblicare una nuova versione del deployment (stesso URL).
+- **Pulsanti verdi WCAG AA e avviso memoria piena:** contrasto migliorato (≥ 4,5:1) sui pulsanti di azione verdi e messaggio tradotto chiaro se la memoria locale del browser è piena.
+- **Pulizia interna:** modularizzazione delle procedure guidate senza modifiche ai formati di preset, calendari o backup.
+
+**🇬🇧 English**
+
+- **Clear live feedback on Google Sheet sync buttons:** clicking *Save to Sheet now* or *Sync now* immediately disables the button with an *in progress…* state and displays a highlighted status box with an exact `HH:MM:SS` timestamp; *Sync now* updates expirations, presets and calendars sequentially.
+- **Safer Google Sheet & Apps Script template:** expiration dates stored as plain text (`@`) instead of Sheet `Date` objects (with automatic recovery of existing dates), clean round-trip without duplicate apostrophes for names starting with `=`, `+`, `-`, `@`, and `LockService` protection against concurrent syncs. ⚠️ If your Sheet is already linked, copy the updated Apps Script code again and deploy a new version (same URL).
+- **WCAG AA green buttons & full-storage notice:** accessible contrast (≥ 4.5:1) on green action buttons and a clear translated message if browser local storage is full.
+- **Internal cleanup:** wizard modularization with zero changes to preset, calendar or backup formats.
 
 ## 🆕 What's new in v4.0.4 / Novità della v4.0.4
 
@@ -116,11 +132,11 @@ The full interface, wizard steps, tooltips, calendars, presets and notifications
 
 **[Open a bug report / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Suggest a feature / Proponi una funzione](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Browse all issues / Tutte le segnalazioni](https://github.com/1cman/wme-restriction-manager/issues)**
 
-Include script version (e.g. `4.0.4`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
+Include script version (e.g. `4.0.5`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
 
 ## Compatibility and limits / Compatibilità e limiti
 
-- **v4.0.4** has been live-tested by editors on **WME Standard and Beta** (note: license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy; final live confirmation inside those 8 countries relies on local editors).
+- **v4.0.5** has been live-tested by editors on **WME Standard and Beta** (note: license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy; final live confirmation inside those 8 countries relies on local editors).
 - Motorcycle engine conditions rely partly on WME's internal model (`ActionManager` + `restriction.with()`) and may need adaptation if WME changes internal structures.
 - Multi-segment updates apply sequentially with automatic rollback (`undo()`) on verification mismatch; always review pending edits before manual Save.
 - Expiration notifications and calendar renewal helpers **never save WME automatically**.
@@ -132,7 +148,7 @@ Include script version (e.g. `4.0.4`), WME environment (Standard / Beta), browse
 ```sh
 node --check dist/Restriction_Manager.user.js
 node tests/validate.cjs
-node scripts/check-release.cjs 4.0.4
+node scripts/check-release.cjs 4.0.5
 ```
 
 **Maintainer release workflow / Pubblicazione nuove versioni:**

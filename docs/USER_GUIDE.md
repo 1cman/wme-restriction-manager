@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.4** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.5** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -430,7 +430,7 @@ Expirations already work in the browser. The Google Sheet is only a backup and a
 5. Paste the URL into the script and click **Test & save**.
 
 After that:
-- **Sync now** sends confirmed expirations and downloads those added from other browsers;
+- **Sync now** sends confirmed expirations and downloads those added from other browsers (and sequentially syncs presets and calendars if enabled). While syncing, the button shows **"in progress…"** and displays a highlighted result box right below the buttons with the exact `HH:MM:SS` timestamp;
 - **Disconnect Google Sheet** goes back to local storage only.
 
 > Never share your Sheet URL, security key, license plate values or permit identifiers when asking for help or reporting a problem.
@@ -442,7 +442,7 @@ The same Google Sheet used for expirations can also keep your **presets**, in a 
 1. Open **Set up Google Sheet** and tick one or both boxes:
    - **Also save presets automatically to the "Preset" sheet of this Google Sheet**;
    - **Also save advanced calendars automatically to the "Calendari" sheet of this Google Sheet**.
-2. **If you linked the Sheet with an earlier version** (4.0.2 or earlier, or an Alpha that did not yet handle calendars), update the Apps Script code:
+2. **If you linked the Sheet with an earlier version** (`4.0.4` or earlier, or an Alpha prior to `4.0.10-alpha.1`), update the Apps Script code (from `4.0.5` it keeps expiration dates as plain text, avoids duplicate apostrophes in `Preset`/`Calendari`, and locks concurrent syncs):
    - click **Copy Apps Script code** and paste it into the Apps Script editor over the old code;
    - *Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy*;
    - the URL stays the same: no need to change it in the script.
@@ -453,7 +453,7 @@ How it works (same for presets and calendars):
 - when WME opens, the script downloads items created or changed in other browsers linked to the same Sheet;
 - if the same item was changed in two browsers, the most recent change wins;
 - the **first time** you turn it on in a browser, if the Sheet already has a preset with the same name (or a calendar with the same ID), the Sheet copy wins;
-- **Sync now** (Expirations section) and **Save to Sheet now** (Presets and Advanced calendars sections) force an immediate save;
+- **Sync now** (Expirations section) and **Save to Sheet now** (Presets and Advanced calendars sections) force an immediate save with an **"in progress…"** state and a highlighted confirmation box with exact `HH:MM:SS` time;
 - a preset or calendar too large for one Sheet cell stays only in the browser and is reported.
 
 If the Apps Script code is from an older version, a message asks you to update it; expirations keep working.
@@ -518,7 +518,10 @@ What is missing is written under the buttons. Examples:
 Allow `nagerholidays.com` in Tampermonkey and check your connection.
 
 **I cannot find the permit I need.**
-The list depends on the segment's country. If the permit is not there, use the native WME panel.
+Permits are read live from WME for the selected segment's country (nothing is hardcoded in the script), so any new permits added in WME appear automatically once WME reloads country data. If a permit is still missing, check the native WME panel.
+
+**I see a "Browser local storage is full" warning.**
+Your browser's `localStorage` quota for WME is full: export a **JSON Backup** first, delete unneeded presets, calendars or old expiry entries, or clear excess site data in browser settings.
 
 **Can I change the cc/kW thresholds of an existing motorcycle restriction?**
 Yes:
