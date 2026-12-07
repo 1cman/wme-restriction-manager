@@ -8,32 +8,29 @@ Sto sviluppando **Restriction Manager** per **Waze Map Editor (WME)**. Voglio ch
 
 - Repository: https://github.com/1cman/wme-restriction-manager
 - **Branch di lavoro:** `develop/v4-guided-restrictions`; NON `main`.
-- **Prototipo attivo:** `alpha/Restriction_Manager_Guided_Alpha.user.js`, versione attuale **`4.0.0-alpha.53`** (controlla se nel frattempo è cambiata).
-- **Stabile da preservare:** `dist/Restriction_Manager.user.js` v`3.2.0`. Non modificarla né pubblicare una Release finché la `4.0.0` non sarà completa e approvata.
-- **Prima di iniziare leggi integralmente `STATO_PROGETTO.md` e `AGENTS.md` nella root** e poi `docs/GUIDED_CREATOR_ROADMAP.md`, il codice Alpha (`alpha/Restriction_Manager_Guided_Alpha.user.js`), la stabile (`dist/Restriction_Manager.user.js`) e i test (`tests/guided-alpha.cjs`, `tests/validate.cjs`). Non ricominciare il progetto da zero e non inventare API o comportamenti WME.
+- **Canale Alpha attivo:** `alpha/Restriction_Manager_Guided_Alpha.user.js`, versione attuale **`4.0.13-alpha.1`** (controlla sempre il file corrente).
+- **Stabile attuale su `main`:** `dist/Restriction_Manager.user.js` v**`4.0.5`** (licenza `GPL-3.0-or-later`). Non modificarla né pubblicare una Release senza richiesta esplicita; per generarla in modo riproducibile dalla Alpha usare `scripts/promote-alpha.cjs`.
+- **Prima di iniziare leggi integralmente `STATO_PROGETTO.md` e `AGENTS.md` nella root** e verifica i file coinvolti (`alpha/Restriction_Manager_Guided_Alpha.user.js`, `dist/Restriction_Manager.user.js`, `tests/guided-alpha.cjs`, `tests/validate.cjs`, `scripts/promote-alpha.cjs`). Non inventare API o comportamenti WME.
 
-**Stato già completato e verificato live in WME Standard e Beta (Fasi 0–4 complete fino a `4.0.0-alpha.53`, 1° dicembre 2026):**
-- Procedura guidata con 3 tipologie colorate (Rosso/Verde/Azzurro), 4 categorie selezionabili (`PRIVATE`, `EV`, `MOTORCYCLE`, `TAXI`), pass alfabetici con ricerca, occupanti per veicolo, 6 lingue (`it/en/fr/es/de/pt`), input focus-safe e isolamento tastiera modale;
-- Avviso immediato su restrizioni esistenti, pulsante dinamico **Modifica restrizione guidata**, controllo conflitti rigido fail-closed, **Modifica guidata** (con barra di salto rapido incluso **Tipo corsia**), **Elimina** ed **Elimina e ricrea** per `editable: true` senza mai toccare `editable: false`;
-- Scrittura controllata in sospeso su singolo segmento tramite unico punto autorizzato `executeControlledSegmentWrite` (conferma esplicita Prima/Dopo, rilettura freschezza, verifica post-scrittura, rollback chirurgico `sdk.Editing.undo()`, **Save WME sempre manuale**);
-- **Fase 4A/4A-bis (`alpha.49–51`):** pulizia completa UI + creazione da zero, modifica diretta delle soglie cc/kW e conservazione sicura delle condizioni motore moto via `W.model`/`ActionManager`;
-- **Fase 4B (`alpha.52`):** tutti i 5 tipi di corsia speciali verificati live (`HOV=1`, `HOT=2`, `EXPRESS=3`, `BUS=4`, `FAST=5`) su tutti e 4 gli ambiti (`WHOLE_SEGMENT`, `LEFT_LANE`, `MIDDLE_LANE`, `RIGHT_LANE`) via SDK pubblico;
-- **Fase 4C (`alpha.53`):** esenzioni pedaggio azzurre `TOLL` via SDK pubblico (senza mutare `hasToll` e con blocco fail-closed su *Strada a pedaggio* globale già attiva) + fasce orarie notturne `22:00–06:00` (formato 1-frame verificato live).
+**Stato già completato e verificato live in WME Standard e Beta (stabile `4.0.5` / Alpha `4.0.13-alpha.1`):**
+- Guided Creator completo (3 tipologie Rosso/Verde/Azzurro `TOLL`, 4 veicoli `PRIVATE`/`EV`/`MOTORCYCLE`/`TAXI`, pass alfabetici, occupanti, targhe negli 8 Paesi Waze abilitati, motori moto cc/kW, 5 tipi di corsia speciali, fasce notturne, campo *Informazioni aggiuntive*, 6 lingue `it/en/fr/es/de/pt`);
+- Gestione sicura delle restrizioni esistenti (avviso immediato, blocco conflitti fail-closed, Modifica guidata, Elimina / Elimina e ricrea, Eliminazione in blocco multi-segmento per `editable: true` proteggendo sempre `editable: false`);
+- Multi-segmento **SAFE20 per segmento** (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti), orari separati `A→B` / `B→A`, scrittura controllata tramite unico punto `executeControlledSegmentWrite` + rollback `undo()`, **Save WME sempre manuale**;
+- Preset locali (`rtmgr:`, applicabili anche dal passo 1 del wizard), calendari avanzati passo passo (`rmcal:`) con Nager.Holidays + «Solo nei giorni festivi» + ricorrenze mensili, backup JSON retrocompatibile con `3.2.0`;
+- Tracker scadenze (`rmexp:*`) + sincronizzazione opzionale Foglio Google (scadenze, preset e calendari con Apps Script hardened in `4.0.10-alpha.1`), notifiche native via *WME Alert System*, Tema Scuro WME / supporto WME Studio;
+- In `4.0.11-alpha.1` (confermata live): gestione errori `localStorage` (`safeStorageSet` + `storage_quota_exceeded`), contrasto WCAG AA sui pulsanti verdi, pulizia 16 label morte con guard automatica, riallineamento CI/issue template/docs.
+- In `4.0.12-alpha.1` (confermata live): modularizzazione interna di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper di passaggio) e `openWizard` (6 helper di passaggio), senza cambi di comportamento.
+- In `4.0.13-alpha.1` (confermata live il 7 dicembre 2026 e inclusa nella stabile `4.0.5`): riscontro immediato sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora* (stato «in corso…», box evidenziato con orario `HH:MM:SS`, sync sequenziale di scadenze/preset/calendari).
 
-**Prossimo passo del piano approvato (Fase 5 — `4.0.0-beta.1+`):**
-Preparare con `/plan` e integrare in modo incrementale nella base `4.0.0-alpha.53` le funzioni della stabile `3.2.0`:
-1. **Fase 5A:** selezione **multi-segmento** con limite **SAFE12** sull'intera operazione e preflight/scrittura/rollback coerente su tutti i segmenti;
-2. **Fase 5B:** orari separati per direzione `A→B` / `B→A` (Issue #3);
-3. **Fase 5C:** preset locali (`rtmgr:`);
-4. **Fase 5D:** calendari avanzati (`rmcal:`) con festività Nager.Holidays, esclusioni, ricorrenze mensili e rinnovo assistito;
-5. **Fase 5E:** import/export backup JSON 100% retrocompatibile con la `3.2.0` e collaudo finale prima del rilascio `4.0.0`.
+**Sviluppi futuri:**
+- Eventuali miglioramenti o fix vanno sviluppati prima su `develop/v4-guided-restrictions` in `alpha/Restriction_Manager_Guided_Alpha.user.js`, collaudati live su WME Standard e Beta, e promossi in `dist/` tramite `scripts/promote-alpha.cjs` solo su richiesta esplicita dell'editor.
 
-**Vincoli inderogabili:** non modificare `dist/` né `main`, mantenere `executeControlledSegmentWrite` come unico punto di `Segments.updateSegment`, mai usare `Editing.save` (Save WME sempre manuale), non alterare né eliminare restrizioni `editable: false` o campi sconosciuti, mantenere il blocco conflitti fail-closed, non loggare/mostrare ID pass/targhe/dettagli motore riservati, preservare le 6 lingue (`it/en/fr/es/de/pt`), i 4 veicoli, i 3 colori/intenti e il limite SAFE12.
+**Vincoli inderogabili:** non modificare `dist/` né `main` per modifiche Alpha, mantenere `executeControlledSegmentWrite` come unico punto di `Segments.updateSegment`, mai usare `Editing.save` (Save WME sempre manuale), non alterare né eliminare restrizioni `editable: false` o campi sconosciuti, mantenere il blocco conflitti fail-closed, non loggare/mostrare ID pass/targhe/dettagli motore riservati, preservare le 6 lingue (`it/en/fr/es/de/pt`), i 4 veicoli, i 3 colori/intenti e il limite SAFE20 per segmento.
 
 **Procedura di lavoro:**
 1. Mostra brevemente cosa hai letto nel repository, la versione/commit e i punti ancora da verificare (distinguendo sempre fatti SDK ufficiali, evidenze live WME e ipotesi).
 2. Usa `/plan` per proporre il piano in **italiano semplice e chiaro** prima di modificare codice.
-3. Esegui `node --check alpha/Restriction_Manager_Guided_Alpha.user.js`, `node --check dist/Restriction_Manager.user.js`, `node tests/validate.cjs` e `node tests/guided-alpha.cjs`, e verifica il verde di GitHub Actions dopo il push.
+3. Esegui `node --check alpha/Restriction_Manager_Guided_Alpha.user.js`, `node --check dist/Restriction_Manager.user.js`, `node --check scripts/promote-alpha.cjs`, `node tests/validate.cjs`, `node tests/guided-alpha.cjs` e `node scripts/promote-alpha.cjs --check`, e verifica il verde di GitHub Actions dopo il push.
 4. Rispondi sempre in **italiano** includendo: (1) cosa è stato modificato e perché, (2) test superati (locali + CI), (3) cosa rimane da verificare, (4) link GitHub a file e commit, (5) URL raw per aggiornare l'Alpha, (6) collaudo manuale preciso in WME Standard e Beta.
 
 ---

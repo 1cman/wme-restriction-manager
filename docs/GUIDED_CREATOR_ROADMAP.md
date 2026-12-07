@@ -1238,6 +1238,60 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.7-alp
 
 Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alpha.1` (Alphas 4.0.8–4.0.9 confirmed live on 2026-12-06). The build changes only identity (`ID`, tab label, `scriptName`, stable metadata header), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` and the `update_highlights` text (summary of the two Alphas, within the 260-character bell limit). `tests/validate.cjs` and `scripts/check-release.cjs 4.0.4` green. Notes: `docs/RELEASE_NOTES_4.0.4.md`. Published on GitHub Releases as `v4.0.4` (2026-12-06, tag on `918cc3e`; the latest download URL serves the same file as `dist/`). **Live acceptance of the stable update: confirmed by the editor in WME (2026-12-06, "aggiornato in WME, funziona tutto").**
 
+## `4.0.10-alpha.1` — Hardening Google Sheet Apps Script & promote-alpha script (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **Apps Script (`generateAppsScriptTemplate`):**
+  - `writeRows_` now applies `setNumberFormat("@")` and `asText_` on `RM_Scadenze`, preventing Google Sheets from coercing `YYYY-MM-DD` strings into `Date` objects or evaluating formula-like notes/calendar names.
+  - `readRows_` uses `fromText_` and also recovers legacy `Date` objects already saved by `4.0.0–4.0.4` (`Object.prototype.toString.call(v) === "[object Date]"` → `yyyy-MM-dd` via `Utilities.formatDate` / ISO fallback).
+  - `readItemRows_` uses `fromText_` so `Preset` / `Calendari` names starting with `=`, `+`, `-`, `@` round-trip cleanly on `@`-formatted sheets without keeping an extra leading `'`.
+  - `doPost` wraps sheet reads/writes in `withLock_` (`LockService.getScriptLock().tryLock(15000)` with `releaseLock()` in `finally`, returning `{ ok: false, error: "busy" }` if contended; token validation still runs before acquiring the lock).
+- **Alpha header parity:** restored `@exclude https://www.waze.com/user/*` and `@exclude https://beta.waze.com/user/*` in `alpha/Restriction_Manager_Guided_Alpha.user.js`.
+- **Reproducible promotion tool:** added `scripts/promote-alpha.cjs` (`checkAlphaStableParity` + `promoteAlphaSource`, dry-run by default and `--write` explicit).
+- **Limits / live upgrade note:** editors who already deployed an earlier Apps Script Web App must copy the updated Apps Script template and publish a new deployment version (same Web App URL) to receive the Google Sheet fixes.
+- **Tests (Node/VM, simulated):** realistic `@`-format vs auto-format Sheet mock, legacy `Date` recovery, special-prefix preset/calendar round-trips without duplicate apostrophes, `LockService` acquire/release/error/busy/unauthorized checks, and `scripts/promote-alpha.cjs` parity & dry-run verification.
+- **Live check required:** update Alpha in Tampermonkey, copy the updated Apps Script into the test Google Sheet + deploy a new version, sync expirations + a preset named `-ZTL` or `@Centro` across two sessions/tabs, verify `RM_Scadenze` keeps plain text dates, and confirm no regressions in WME Standard & Beta.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "funziona tutto correttamente come previsto").**
+
+## `4.0.11-alpha.1` — localStorage resilience, WCAG AA green buttons, dead-label cleanup & CI/docs alignment (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **`localStorage` quota & error handling:** added `safeStorageSet` (exported for tests) so `QuotaExceededError` / `NS_ERROR_DOM_QUOTA_REACHED` throws `storage_quota_exceeded` (6 languages) instead of failing uncaught; wrapped UI storage operations in `recordPendingExpiriesForSegments`, `handleWmeSaveFinished`, `renderNotificationCenter`, `openExpirySheetSetupDialog` (`saveOnlyBtn`, `disconnectBtn`) and `renderExpirySection` (`doneBtn`, `delBtn`, `rmBtn`) with `try/catch` and user-visible status messages.
+- **WCAG AA green buttons:** updated all 7 white-on-green buttons (`button` `success` variant, single-restriction `spSave`, notifier `quickUpd`/`updBtn`, Sheet setup `testSaveBtn`, expiry `updBtn`, controlled apply `applyBtn`) from `#16a34a` (3.3:1) to `#15803d` (5.02:1 ≥ 4.5:1) with `#166534` border.
+- **Dead-label cleanup & guard:** removed 16 unused `labels` keys (`inspection_title`, `conversion_title`, `conversion_blocked`, `inspection_permissions`, `inspection_drivable`, `preservation_warning`, `edit_native_hint`, `native_engine_check`, `toll_default`, `blocked_selected_base`, `edit_nav_direction`, `edit_nav_scope`, `edit_nav_lane_type`, `rule_preview`, `no_condition`, `schedule_summary`) and added an automated orphan-label check in `tests/guided-alpha.cjs`.
+- **CI, templates & internal docs alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml`, added `scripts/promote-alpha.cjs` checks to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml` (reusing `docs/RELEASE_NOTES_<version>.md` when available), and aligned `AGENTS.md`, `STATO_PROGETTO.md` and `docs/CODEX_HANDOFF_PROMPT.md` with current `4.0.4` stable / `4.0.11-alpha.1` state.
+- **Live check required:** update Alpha in Tampermonkey (`4.0.11-alpha.1`), verify green buttons look readable across Light/Dark/Full Black themes, check Sheet settings save/disconnect and expiry actions work normally in WME Standard & Beta.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "mi sembra che funzioni tutto").**
+
+## `4.0.12-alpha.1` — Modular wizard & calendar step helpers + special-rules deduplication (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **Internal refactoring (no UI, DOM, CSS or SDK write changes):**
+  - `openCalendarEditor`: extracted `renderCalSpecialRulesSection(mount)` (eliminating the ~155-line byte-identical duplicate special-rules block between `calStep === "rules"` and `calStep === "extras"`) and 6 per-step helpers (`renderCalStepType`, `renderCalStepPeriod`, `renderCalStepSlots`, `renderCalStepHolidays`, `renderCalStepExtras`, `renderCalStepSummary`), leaving `renderEditor()` as a concise dispatcher.
+  - `openWizard`: extracted 6 per-step helpers (`renderStepWhere`, `renderStepKind`, `renderStepVehicles`, `renderStepConditions`, `renderStepSchedule`, `renderStepSummary`), keeping `render()` as a concise dispatcher under 100 lines.
+- **Tests (Node/DOM):** verified single occurrence of `guidedCalSpecialSection`, presence of all 13 step helpers, dispatcher length bounds (< 160 lines), and full existing unit/DOM suite.
+- **Live check required:** update Alpha in Tampermonkey (`4.0.12-alpha.1`), open both *Create/Edit guided restriction* and *Advanced calendars* (weekly, holidays-only, special recurring rules) in WME Standard & Beta to verify zero visual or functional regressions (without saving to Waze, then `Ctrl+Z`).
+
+**Live acceptance: confirmed by the editor in WME (2026-12-06, "mi sembra che funzioni tutto regolarmente").**
+
+## `4.0.13-alpha.1` — Clear live feedback on Google Sheet sync buttons (2026-12-06, branch `develop/v4-guided-restrictions`)
+
+- **Problem reported by editor:** clicking *Salva ora sul Foglio* or *Sincronizza ora* gave no obvious visual confirmation (no immediate loading state, `HH:MM` timestamps without seconds looked identical, expiry status appeared at the bottom under the list, and `syncExpirySheet` triggered preset/calendar syncs fire-and-forget).
+- **Changes:**
+  - `formatLocalDateTime` now includes seconds (`YYYY-MM-DD HH:MM:SS`) and `formatLocalTimeSec` returns `HH:MM:SS`.
+  - `syncKindToSheet` (`Preset`/`Calendari`) and `syncExpirySheet` (`Scadenze`) immediately set pending status (`⏳ sheet_sync_in_progress`), disable the button and call `renderPanel()` before the network call; on completion they display a bordered status box (`info` / `ok` / `error`) with `✓` or `⚠️` and exact `HH:MM:SS` timestamp.
+  - `syncExpirySheet` awaits `syncPresetsToSheet(false)` and `syncCalendarsToSheet(false)` sequentially (preventing `LockService` contention) and surfaces partial failures (`exp_sync_partial_err`).
+  - `renderExpirySection` places `guidedExpiryStatus` directly below `btnRow`, keeps the accordion open while `expiryStatusMessage` is present, and shows the last sync time (`YYYY-MM-DD HH:MM:SS`) on the linked-sheet status line.
+- **Verified code answer on WME Permits (no code change required):** `readSingleSegmentContext` resolves the segment's country from `sdk.DataModel.Segments.getAddress({ segmentId })` (never editor UI language; `multiCountryMismatch` blanks `permits` to `null`) and `readPermits` queries `sdk.DataModel.Countries.getById({ countryId }).restrictionSubscriptions` live with no hardcoded list or local cache (new WME permits appear automatically after WME reloads country data).
+- **Live check required:** update Alpha in Tampermonkey (`4.0.13-alpha.1`), click *Salva ora sul Foglio* (Preset / Calendari) and *Sincronizza ora* (Scadenze) in WME Standard & Beta and verify immediate *in progress…* button state + bordered result banner with exact `HH:MM:SS` time.
+
+**Live acceptance: confirmed by the editor in WME (2026-12-07, "Collaudo eseguito, funziona tutto").**
+
+## Stable 4.0.5 (2026-12-07)
+
+- Generated `dist/Restriction_Manager.user.js` (`4.0.5`) from live-confirmed `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.13-alpha.1`) via `scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`, bundling all live-verified Alphas `4.0.10-alpha.1` through `4.0.13-alpha.1` (identical code except stable identity `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`, `VERSION = "4.0.5"`, `UPDATE_HIGHLIGHTS_VERSION = "4.0.5"`, and 6-language `update_highlights` ≤ 260 chars).
+- Published `docs/RELEASE_NOTES_4.0.5.md` and updated `README.md`, `CHANGELOG.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md`.
+- Verified locally with `node --check` (stable, alpha, `promote-alpha.cjs`), `node tests/validate.cjs`, `node tests/guided-alpha.cjs`, `node scripts/promote-alpha.cjs --check`, and `node scripts/check-release.cjs 4.0.5`; awaiting GitHub Release `v4.0.5` publication and final live post-update check in WME Standard and Beta.
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

@@ -1,9 +1,9 @@
-# STATO_PROGETTO.md — Restriction Manager (WME) 4.0.0
+# STATO_PROGETTO.md — Restriction Manager (WME) 4.0
 
-> **Ultimo aggiornamento:** 3 dicembre 2026
+> **Ultimo aggiornamento:** 7 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Versione Stabile promossa:** **`4.0.0`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — collaudata dal vivo in **WME Standard e Beta** dall'editor fino a `4.0.0-rc.1` (*"controlli effettuati tutto regolare, non ho notato errori, possiamo promuovere questa versione"*).
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.0-rc.1`, suite completa `tests/guided-alpha.cjs`).
+> **Versione Stabile promossa:** **`4.0.5`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — stesso codice delle Alpha `4.0.10–4.0.13-alpha.1`, tutte confermate dal vivo su **WME Standard e Beta** dall'editor il 6–7 dicembre 2026.
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.13-alpha.1`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -40,14 +40,15 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.0`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
-| `tests/validate.cjs` | **Suite di validazione della stabile `4.0.0`** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`) per futuri esperimenti `4.x`. |
-| `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato**. |
+| `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.5`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
+| `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.13-alpha.1`) su `develop/v4-guided-restrictions`. |
+| `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
+| `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
-| `docs/RELEASE_NOTES_4.0.0.md` | **Note ufficiali di rilascio `4.0.0`**. |
+| `docs/RELEASE_NOTES_4.0.5.md` | **Note ufficiali dell'ultima release stabile `4.0.5`** (precedenti `4.0.0–4.0.4` nella cartella `docs/`). |
 | `STATO_PROGETTO.md` | **Questo documento**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha 4–53, Beta 1–14, RC 1 e promozione `4.0.0`**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.5`**. |
 
 ---
 
@@ -66,6 +67,14 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Calendari avanzati «Solo nei giorni festivi» (`4.0.1-alpha.4`):** dopo *Carica festività* un menu permette di escludere le festività (predefinito) oppure di creare le restrizioni solo nei giorni festivi (`holidayMode: "only"`); festività consecutive unite in una sola fascia, feste locali incluse, periodi personalizzati sempre esclusi, SAFE20 rigoroso. Collaudo live: **confermato** dall'editor; titolo sezione unico *📅 Festività e periodi esclusi*.
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
+
+### Rilascio `4.0.5` (7 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.13-alpha.1`)
+- Riunisce le Alpha `4.0.10–4.0.13-alpha.1`, tutte confermate live dall'editor su WME Standard e Beta:
+  - **`4.0.13-alpha.1`** (confermata live il 7 dicembre 2026): riscontro chiaro immediato sui pulsanti *Salva ora sul Foglio* e *Sincronizza ora* (stato «in corso…», pulsante disattivato, box evidenziato subito sotto i pulsanti con orario esatto `HH:MM:SS`, sincronizzazione sequenziale scadenze/preset/calendari).
+  - **`4.0.12-alpha.1`** (confermata live il 6 dicembre 2026): modularizzazione interna per singolo passaggio di `openCalendarEditor` (`renderCalSpecialRulesSection` + 6 helper) e `openWizard` (6 helper), senza modifiche funzionali o DOM.
+  - **`4.0.11-alpha.1`** (confermata live il 6 dicembre 2026): gestione errori `localStorage` (`safeStorageSet` + `storage_quota_exceeded`), contrasto WCAG AA sui pulsanti verdi, rimozione di 16 label morte con guard automatica, riallineamento CI/issue template/docs.
+  - **`4.0.10-alpha.1`** (confermata live il 6 dicembre 2026): hardening Apps Script (`setNumberFormat("@")` + `asText_`/`fromText_` su `RM_Scadenze`, recupero `Date` legacy, round-trip senza doppio apostrofo su `Preset`/`Calendari`, `LockService.getScriptLock()`), parità `@exclude` e `scripts/promote-alpha.cjs`.
+- Note di rilascio: `docs/RELEASE_NOTES_4.0.5.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`.
 
 ### Rilascio `4.0.4` (6 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.9-alpha.1`)
 - Riunisce le Alpha 4.0.8–4.0.9, confermate live: preset salvati applicabili dal primo passaggio della procedura guidata e limite SAFE20 per segmento (max 20 restrizioni e 20 fasce per segmento, esistenti comprese, e max 20 segmenti). Note: `docs/RELEASE_NOTES_4.0.4.md`. Pubblicata su GitHub Releases come `v4.0.4` il 6 dicembre 2026; aggiornamento confermato live dall'editor in WME (*"funziona tutto"*). Nota: il workflow «Draft a tested release» va avviato solo dopo il merge in `main` (altrimenti `check-release` fallisce sulla versione). Stessa procedura di generazione della 4.0.3 (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION`, `update_highlights`).
@@ -101,9 +110,12 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 ## 5. Regole e preferenze importanti da ricordare
 
+### Alpha incluse nella stabile `4.0.5` (da `develop/v4-guided-restrictions`)
+- **`4.0.10-alpha.1`** *(confermata live 6 dicembre 2026)*, **`4.0.11-alpha.1`** *(6 dicembre 2026)*, **`4.0.12-alpha.1`** *(6 dicembre 2026)* e **`4.0.13-alpha.1`** *(7 dicembre 2026)* sono tutte incluse in `dist/Restriction_Manager.user.js` (`4.0.5`).
+
 ### Branch e protezione della stabile
 - Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
-- **NON modificare mai** `main` né `dist/Restriction_Manager.user.js` (`3.2.0`), e non cambiare il formato backup/preset senza richiesta esplicita.
+- **NON modificare mai** `main` né `dist/Restriction_Manager.user.js` (`4.0.5`) durante lo sviluppo Alpha, e non cambiare il formato backup/preset senza richiesta esplicita. La promozione in `dist/` si prepara tramite `scripts/promote-alpha.cjs --write` solo su richiesta esplicita di rilascio.
 
 ### Regole di sicurezza non negoziabili
 - **Unico punto di scrittura:** `sdk.DataModel.Segments.updateSegment` può essere chiamato **esclusivamente** da `executeControlledSegmentWrite`, dopo `evaluateControlledWriteGate`, conferma esplicita via checkbox Prima/Dopo, rilettura freschezza, verifica post-scrittura e rollback chirurgico `sdk.Editing.undo()`.
@@ -121,12 +133,14 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Preferenze di lavoro e formato di consegna
 - Rispondere sempre in **italiano**, in modo chiaro e semplice (evitando tecnicismi superflui quando si spiegano i piani).
 - Usare `/plan` per approvare il piano prima di avviare ogni nuova sotto-fase.
-- Prima di consegnare ogni iterazione, eseguire sempre i 4 controlli locali e verificare il verde di **GitHub Actions CI**:
+- Prima di consegnare ogni iterazione, eseguire sempre i controlli locali e verificare il verde di **GitHub Actions CI**:
   ```sh
   node --check alpha/Restriction_Manager_Guided_Alpha.user.js
   node --check dist/Restriction_Manager.user.js
+  node --check scripts/promote-alpha.cjs
   node tests/validate.cjs
   node tests/guided-alpha.cjs
+  node scripts/promote-alpha.cjs --check
   ```
 - Ogni consegna deve includere i **6 elementi standard**: (1) cosa è stato modificato e perché, (2) test superati locali + CI, (3) cosa rimane da verificare (distinguendo fatti SDK, evidenze live e ipotesi), (4) link GitHub a commit e file, (5) URL raw per aggiornare l'Alpha in Tampermonkey, (6) checklist di collaudo manuale su WME Standard e Beta (senza salvare, poi `Ctrl+Z`).
 - **URL raw di aggiornamento Alpha:**
@@ -139,6 +153,6 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ```text
 /plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
 Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
-La Fase 4 (4.0.0-alpha.53) è completata e confermata live in WME Standard e Beta.
-Preparami il piano della Fase 5 (partendo da Fase 5A: supporto multi-segmento con limite SAFE12 globale), spiegato in italiano chiaro e semplice, rispettando tutte le regole di sicurezza in AGENTS.md.
+La stabile attuale su main è 4.0.5; l'Alpha corrente su develop/v4-guided-restrictions è 4.0.13-alpha.1.
+Spiegami il piano in italiano chiaro e semplice prima di modificare codice, rispettando tutte le regole di sicurezza in AGENTS.md.
 ```

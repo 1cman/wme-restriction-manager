@@ -2,6 +2,47 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.5] — 2026-12-07
+Stable release with the same code as Alpha `4.0.13-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.10-alpha.1` to `4.0.13-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
+### Changed
+- **Clear live feedback on Google Sheet sync buttons:** clicking *Save to Sheet now* or *Sync now* immediately disables the button with an *in progress…* state, runs expirations → presets → calendars sequentially, and shows a bordered result box with an exact `HH:MM:SS` timestamp right below the action buttons.
+- **Accessible green buttons (WCAG AA):** darkened green action buttons (`#15803d` / `#166534`) to meet WCAG AA contrast (≥ 4.5:1) across Light, Dark and Full Black themes.
+- **Internal modularization & cleanup:** split `openWizard` and `openCalendarEditor` into per-step helpers (eliminating a 155-line duplicate block), removed 16 unused label keys with an automated guard, and added `scripts/promote-alpha.cjs`.
+### Fixed
+- **Google Sheet Apps Script hardening:** plain-text (`@`) formatting and formula escaping on `RM_Scadenze` (with legacy `Date` recovery), clean round-trip without duplicate apostrophes on `Preset`/`Calendari`, and `LockService.getScriptLock()` in `doPost` against concurrent syncs. Existing linked Sheets should recopy the Apps Script code and publish a new deployment version (same URL).
+- **Browser `localStorage` error resilience:** added `safeStorageSet` with a translated quota-exceeded message across all 6 languages and wrapped remaining UI storage calls in `try/catch`.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Restriction writes unchanged; manual WME Save only.
+
+## Alpha history included in 4.0.5
+
+### 4.0.13 (Alpha `4.0.13-alpha.1`, confirmed live 2026-12-07)
+### Changed
+- **Clear live feedback on Google Sheet sync buttons:** clicking *Save to Sheet now* (Presets/Calendars) or *Sync now* (Expirations) immediately disables the button, displays an *in progress…* status box (`sheet_sync_in_progress`), and renders a bordered result banner (`✓` / `⚠️`) with an exact `HH:MM:SS` timestamp.
+- **Sequential sync & prominent placement:** `syncExpirySheet` now awaits `syncPresetsToSheet(false)` and `syncCalendarsToSheet(false)` sequentially (avoiding lock contention and reporting partial failures via `exp_sync_partial_err`), and the expiry status box sits right under the action buttons instead of below the expiry list. `formatLocalDateTime` now includes seconds.
+
+### 4.0.12 (Alpha `4.0.12-alpha.1`, confirmed live 2026-12-06)
+### Changed
+- **Internal wizard & calendar modularization (no behaviour change):** split `openCalendarEditor` (`renderCalSpecialRulesSection` + `renderCalStepType`/`Period`/`Slots`/`Holidays`/`Extras`/`Summary`) and `openWizard` (`renderStepWhere`/`Kind`/`Vehicles`/`Conditions`/`Schedule`/`Summary`) into per-step helpers, eliminating the 155-line duplicate special-rules block in `openCalendarEditor`. Added structural and dispatcher-size tests in `tests/guided-alpha.cjs`.
+
+### 4.0.11 (Alpha `4.0.11-alpha.1`, confirmed live 2026-12-06)
+### Changed
+- **Accessible green buttons (WCAG AA):** darkened green action buttons (`#16a34a` → `#15803d` with `#166534` border and `#fff` text) so all primary green buttons meet WCAG AA contrast (≥ 4.5:1).
+- **CI & issue template alignment:** updated `.github/ISSUE_TEMPLATE/bug_report.yml` (`4.0.4`, console error context instead of removed 3.x Diagnostics), added `scripts/promote-alpha.cjs --check` to `.github/workflows/checks.yml` and `.github/workflows/draft-release.yml`, and made draft releases reuse `docs/RELEASE_NOTES_<version>.md` when present.
+### Fixed
+- **Browser `localStorage` error resilience:** added `safeStorageSet` to map `QuotaExceededError` to a clear translated message (`storage_quota_exceeded`), and wrapped remaining UI storage calls (expiry tracker actions, Google Sheet settings save/disconnect, WME save handler) in `try/catch`.
+- **Internal label cleanup:** removed 16 unused label keys (96 dead strings across 6 languages) and added an automated guard preventing future orphan labels.
+
+### 4.0.10 (Alpha `4.0.10-alpha.1`, confirmed live 2026-12-06)
+### Fixed
+- **Google Sheet Apps Script (`RM_Scadenze`, `Preset`, `Calendari`):**
+  - `RM_Scadenze` cells are now written with plain-text number formatting (`@`) and formula escaping (`asText_`/`fromText_`), preventing Google Sheets from converting `YYYY-MM-DD` expiration dates into `Date` objects; `readRows_` also recovers legacy `Date` cells already stored by earlier versions.
+  - `Preset` and `Calendari` strip the single protective apostrophe (`fromText_`) on read so names starting with `=`, `+`, `-` or `@` round-trip cleanly on `@`-formatted sheets without accumulating duplicate apostrophes.
+  - `doPost` now uses `LockService.getScriptLock()` (`withLock_`, 15 s timeout returning `{ ok: false, error: "busy" }`) to serialize concurrent sync requests across tabs/startup.
+  - Aligned missing `@exclude` lines (`https://www.waze.com/user/*`, `https://beta.waze.com/user/*`) in the Alpha header with the stable build.
+### Added
+- **`scripts/promote-alpha.cjs`:** reproducible Alpha → Stable promotion and header-parity check script (`--check`, dry-run by default, `--write` explicit).
+
 ## [4.0.4] — 2026-12-06
 Stable release with the same code as Alpha `4.0.9-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.8-alpha.1` and `4.0.9-alpha.1` (details below), both confirmed live by the editor in WME Standard and Beta.
 ### Added

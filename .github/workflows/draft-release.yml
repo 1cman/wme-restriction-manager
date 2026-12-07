@@ -16,8 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate userscript
-        run: node tests/validate.cjs
+      - name: Validate userscripts and promotion parity
+        run: |
+          node --check dist/Restriction_Manager.user.js
+          node --check alpha/Restriction_Manager_Guided_Alpha.user.js
+          node --check scripts/promote-alpha.cjs
+          node tests/validate.cjs
+          node tests/guided-alpha.cjs
+          node scripts/promote-alpha.cjs --check
       - name: Check metadata and release URLs
         run: node scripts/check-release.cjs "${{ inputs.version }}"
       - name: Create release draft with versioned asset
@@ -25,9 +31,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v${RELEASE_VERSION}" \
-            dist/Restriction_Manager.user.js \
-            --title "Restriction Manager v${RELEASE_VERSION}" \
-            --target "${GITHUB_SHA}" \
-            --generate-notes \
-            --draft
+          NOTES_FILE="docs/RELEASE_NOTES_${RELEASE_VERSION}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            gh release create "v${RELEASE_VERSION}" \
+              dist/Restriction_Manager.user.js \
+              --title "Restriction Manager v${RELEASE_VERSION}" \
+              --target "${GITHUB_SHA}" \
+              --notes-file "$NOTES_FILE" \
+              --draft
+          else
+            gh release create "v${RELEASE_VERSION}" \
+              dist/Restriction_Manager.user.js \
+              --title "Restriction Manager v${RELEASE_VERSION}" \
+              --target "${GITHUB_SHA}" \
+              --generate-notes \
+              --draft
+          fi

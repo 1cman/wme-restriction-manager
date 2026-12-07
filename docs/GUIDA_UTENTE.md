@@ -1,6 +1,6 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.4** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
+> Versione di riferimento: **4.0.5** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
@@ -396,7 +396,7 @@ Le scadenze funzionano già nel browser. Il Foglio Google serve solo come backup
 4. *Esegui deployment → Nuovo deployment → App web*, con accesso *Chiunque*, e copia l'URL che termina con `/exec`.
 5. Incolla l'URL nello script e clicca **Verifica e salva**.
 
-Da quel momento **Sincronizza ora** invia le scadenze confermate e scarica quelle inserite da altri browser. Con **Scollega Foglio Google** torni al solo archivio locale.
+Da quel momento **Sincronizza ora** invia le scadenze confermate e scarica quelle inserite da altri browser (sincronizzando in sequenza anche preset e calendari se abilitati). Mentre l'operazione è attiva, il pulsante mostra **«in corso…»** e al termine compare un riquadro evidenziato subito sotto i pulsanti con l'esito e l'orario esatto al secondo (`HH:MM:SS`). Con **Scollega Foglio Google** torni al solo archivio locale.
 
 > Non condividere mai l'URL del tuo Foglio, la chiave di sicurezza, i numeri di targa o gli identificativi dei pass quando chiedi aiuto o segnali un problema.
 
@@ -407,7 +407,7 @@ Lo stesso Foglio Google delle scadenze può conservare anche i **preset**, in un
 1. Apri **Configura Foglio Google** e spunta una o entrambe le caselle:
    - **Salva automaticamente anche i preset nel foglio «Preset» di questo Foglio Google**;
    - **Salva automaticamente anche i calendari avanzati nel foglio «Calendari» di questo Foglio Google**.
-2. **Se avevi già collegato il Foglio con una versione precedente** (con la 4.0.2 o precedenti, oppure con una versione Alpha che non gestiva ancora i calendari), aggiorna il codice Apps Script:
+2. **Se avevi già collegato il Foglio con una versione precedente** (con la `4.0.4` o precedenti, oppure con una versione Alpha precedente alla `4.0.10-alpha.1`), aggiorna il codice Apps Script (dalla `4.0.5` protegge le date delle scadenze come testo, evita apostrofi doppi su `Preset`/`Calendari` e blocca le scritture simultanee):
    - clicca **Copia codice Apps Script** e incollalo nell'editor di Apps Script al posto del codice precedente;
    - *Esegui deployment → Gestisci deployment → Modifica (matita) → Versione: Nuova versione → Esegui deployment*;
    - l'URL resta lo stesso: non serve cambiarlo nello script.
@@ -418,7 +418,7 @@ Come funziona (uguale per preset e calendari):
 - all'apertura di WME lo script scarica dal Foglio gli elementi creati o modificati su altri browser collegati allo stesso Foglio;
 - se lo stesso elemento è stato cambiato in due browser, vince la modifica più recente;
 - alla **prima attivazione** su un browser, se sul Foglio esiste già un preset con lo stesso nome (o un calendario con lo stesso identificativo), vale la copia del Foglio;
-- **Sincronizza ora** (sezione Scadenze) e **Salva ora sul Foglio** (sezioni Preset e Calendari avanzati) forzano un salvataggio immediato;
+- **Sincronizza ora** (sezione Scadenze) e **Salva ora sul Foglio** (sezioni Preset e Calendari avanzati) forzano un salvataggio immediato con stato **«in corso…»** e conferma finale evidenziata con orario al secondo (`HH:MM:SS`);
 - un preset o calendario troppo grande per una cella del Foglio resta solo nel browser e viene segnalato.
 
 Se il codice Apps Script è di una versione precedente, compare un messaggio che chiede di aggiornarlo: le scadenze continuano a funzionare.
@@ -479,7 +479,10 @@ Sotto i pulsanti è scritto cosa manca. Ad esempio: nessun veicolo scelto nel ve
 Autorizza `nagerholidays.com` in Tampermonkey e controlla la connessione.
 
 **Non vedo il pass che cerco.**
-L'elenco dipende dal Paese del segmento. Se il pass non c'è, usa il pannello nativo di WME.
+L'elenco dei pass viene letto in tempo reale da WME per il Paese del segmento selezionato (non c'è alcuna lista fissa nello script): eventuali nuovi pass aggiunti in WME compaiono automaticamente appena WME carica i dati aggiornati del Paese. Se un pass non compare, verifica nel pannello nativo di WME.
+
+**Compare l'avviso «Memoria locale del browser piena».**
+Lo spazio `localStorage` del browser per WME è esaurito: esporta subito un **Backup JSON**, elimina preset, calendari o vecchie scadenze non più necessari, oppure libera spazio nelle impostazioni del sito nel browser.
 
 **Posso cambiare le soglie cc/kW di una moto esistente?**
 Sì: apri la restrizione con **Modifica guidata**, vai allo step *Condizioni*, spunta *Limita il divieto in base al motore* e inserisci le nuove soglie. Se lasci la casella vuota, le condizioni motore esistenti vengono **conservate** così come sono.
