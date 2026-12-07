@@ -1,6 +1,6 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.5** (stabile). Funziona su **WME Standard** e **WME Beta**, in 6 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese).
+> Versione di riferimento: **4.0.6** (stabile). Funziona su **WME Standard** e **WME Beta**, in 7 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese europeo, portoghese brasiliano).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
@@ -474,6 +474,9 @@ Premi **Ctrl+Z** in WME prima di salvare: una volta per segmento.
 
 **Il pulsante *Avanti* è grigio.**
 Sotto i pulsanti è scritto cosa manca. Ad esempio: nessun veicolo scelto nel verde, date invertite, fascia senza giorni, festività non caricate.
+
+**I pulsanti guidati (Crea/Modifica/Elimina/Applica) sono disabilitati e attenuati.**
+Significa che non hai i permessi di modifica su uno o più segmenti selezionati (lo script mostra anche un avviso sopra i pulsanti). Puoi comunque consultare le restrizioni presenti ed esportare/salvare un preset dal segmento (*Salva come preset* / *Salva dal segmento*).
 
 ***Carica festività* non funziona.**
 Autorizza `nagerholidays.com` in Tampermonkey e controlla la connessione.

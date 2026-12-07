@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.5** (stable). Works on **WME Standard** and **WME Beta**, in 6 languages (Italian, English, French, Spanish, German, Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.6** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -513,6 +513,9 @@ What is missing is written under the buttons. Examples:
 - inverted dates;
 - a time range without days;
 - holidays not loaded.
+
+**The guided buttons (Create/Edit/Delete/Apply) are disabled and dimmed.**
+You lack editing permission on one or more selected segments (an alert banner is shown above the buttons). Read-only actions such as viewing existing restrictions and *Save as preset* / *Save from segment* remain enabled.
 
 ***Load holidays* does not work.**
 Allow `nagerholidays.com` in Tampermonkey and check your connection.

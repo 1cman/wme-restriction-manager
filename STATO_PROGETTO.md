@@ -2,8 +2,9 @@
 
 > **Ultimo aggiornamento:** 7 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Versione Stabile promossa:** **`4.0.5`** su `main` (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**) — stesso codice delle Alpha `4.0.10–4.0.13-alpha.1`, pubblicata su GitHub Releases (`v4.0.5`) e confermata dal vivo in **WME Standard e Beta** dopo l'aggiornamento dall'editor il 7 dicembre 2026 (*"funziona tutto"*).
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.13-alpha.1`, suite completa `tests/guided-alpha.cjs`).
+> **Versione Stabile pubblicata su `main`:** **`4.0.5`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), pubblicata su GitHub Releases (`v4.0.5`) e confermata dal vivo in **WME Standard e Beta** il 7 dicembre 2026 (*"funziona tutto"*).
+> **Stabile `4.0.6` pronta su `develop/v4-guided-restrictions`:** `dist/Restriction_Manager.user.js` (`4.0.6`) generata dall'Alpha **`4.0.15-alpha.1`** (che unisce `4.0.14-alpha.1`, confermata live il 7 dicembre 2026, e il supporto al **Portoghese Brasiliano `pt-BR`**, 7ª lingua completa), pronta per PR/merge verso `main` e workflow *Draft a tested release*.
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.15-alpha.1`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -13,12 +14,12 @@ Questo documento riassume lo stato attuale del progetto per consentire di ripren
 
 Lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** è stato promosso dalla versione `3.2.0` alla **`4.0.0`** stabile (sotto licenza **`GPL-3.0-or-later`**), mantenendo `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"` e tutte le chiavi `localStorage` (`rtmgr:`, `rmcal:`, `rmexp:*`) per aggiornare automaticamente gli utenti `3.2.0` senza perdita di dati.
 
-Funzionalità incluse nella `4.0.0` stabile:
+Funzionalità incluse nella `4.0.0` stabile (ed estese nelle `4.0.1–4.0.6`):
 - **Guided Creator** completo: Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti, 3 tipologie colorate (Rosso con motori moto cc/kW, Verde con pass/occupanti/targhe, Azzurro esenzione pedaggio `TOLL`), 5 tipi di corsia speciali (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), fasce notturne, campo *Informazioni aggiuntive*, blocco conflitti, modifica/eliminazione guidata e eliminazione in blocco multi-segmento, verifica post-scrittura e `undo()` automatico;
 - **Multi-segmento SAFE20** (max **20** restrizioni e **20** fasce temporali per operazione) e **orari separati `A→B` / `B→A`** (Issue #3);
 - **Preset locali (`rtmgr:`)** e **Calendari avanzati (`rmcal:`)** con 249 Paesi/Regioni ISO (Nager.Holidays), periodi esclusi, festività locali, ricorrenze mensili/Pasqua, rinnovo assistito, creazione rapida da Step 7 e backup JSON 100% retrocompatibile con la `3.2.0`;
 - **Gestione scadenze + Foglio Google personale facoltativo + Notifiche nella campanella nativa WME e snackbar** tramite *WME Alert System* (GPL-3.0) con aggiornamento guidato in 1 clic e raggruppamento per zone;
-- **6 lingue complete** (`it`, `en`, `fr`, `es`, `de`, `pt`), **WME Standard e Beta**, e **salvataggio WME sempre manuale**.
+- **7 lingue complete** (`it`, `en`, `fr`, `es`, `de`, `pt`, `pt-BR`), **WME Standard e Beta**, e **salvataggio WME sempre manuale**.
 
 ---
 
@@ -40,15 +41,15 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `dist/Restriction_Manager.user.js` | **Versione stabile `4.0.5`** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases). |
-| `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 6 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.13-alpha.1`) su `develop/v4-guided-restrictions`. |
+| `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.5` pubblicata su `main`, candidata `4.0.6` pronta su `develop/v4-guided-restrictions`). |
+| `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 7 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.15-alpha.1`) su `develop/v4-guided-restrictions`. |
 | `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
 | `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
-| `docs/RELEASE_NOTES_4.0.5.md` | **Note ufficiali dell'ultima release stabile `4.0.5`** (precedenti `4.0.0–4.0.4` nella cartella `docs/`). |
+| `docs/RELEASE_NOTES_4.0.6.md` | **Note ufficiali della candidata release stabile `4.0.6`** (precedenti `4.0.0–4.0.5` nella cartella `docs/`). |
 | `STATO_PROGETTO.md` | **Questo documento**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.5`**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.6`**. |
 
 ---
 
@@ -63,10 +64,16 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Integrazione ufficiale WME Studio:** nome e icona sulla barra script (`data-script-name`, `data-icon-url`), rilevamento `html[data-wme-studio*]` con `MutationObserver` leggero (una sola sincronizzazione per frame; pausa = Studio assente), variabili Studio mappate una sola volta con fallback, Full Black, movimento ridotto, modalità fluttuante (notifier sotto `#app-head`).
 - **Alpha `4.0.1-alpha.4`** e **stabile candidata `4.0.1`** in `dist/` (stesso codice, identità stabile invariata: `@name`, `@namespace`, `ID`, testo scheda). Promossa su `main` tramite PR e pubblicata come Release `v4.0.1` su richiesta esplicita dell'editor.
 - **Tema/Studio collaudati live dall'editor** (`4.0.1-alpha.2`: *"funziona tutto regolarmente"*).
-- **Avviso "Restriction Manager aggiornato" (`4.0.1-alpha.3`, collaudato live dall'editor: *"l'avviso funziona"*):** al primo caricamento di WME dopo un aggiornamento, una sola volta per versione, notifica nella campanella WME + snackbar (WME Alert System) o banner nella scheda, con novità in 6 lingue e link alle note di rilascio. Silenzioso alla prima installazione; aggiornamenti da `4.0.0` riconosciuti dai dati esistenti. Nessuna chiamata di rete (`GM_setValue("rmver:lastSeen")`). Alla prossima versione aggiornare `update_highlights` e `UPDATE_HIGHLIGHTS_VERSION` (i test lo impongono).
+- **Avviso "Restriction Manager aggiornato" (`4.0.1-alpha.3`, collaudato live dall'editor: *"l'avviso funziona"*):** al primo caricamento di WME dopo un aggiornamento, una sola volta per versione, notifica nella campanella WME + snackbar (WME Alert System) o banner nella scheda, con novità in tutte le lingue supportate e link alle note di rilascio. Silenzioso alla prima installazione; aggiornamenti da `4.0.0` riconosciuti dai dati esistenti. Nessuna chiamata di rete (`GM_setValue("rmver:lastSeen")`). Alla prossima versione aggiornare `update_highlights` e `UPDATE_HIGHLIGHTS_VERSION` (i test lo impongono).
 - **Calendari avanzati «Solo nei giorni festivi» (`4.0.1-alpha.4`):** dopo *Carica festività* un menu permette di escludere le festività (predefinito) oppure di creare le restrizioni solo nei giorni festivi (`holidayMode: "only"`); festività consecutive unite in una sola fascia, feste locali incluse, periodi personalizzati sempre esclusi, SAFE20 rigoroso. Collaudo live: **confermato** dall'editor; titolo sezione unico *📅 Festività e periodi esclusi*.
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
+
+### Rilascio `4.0.6` (7 dicembre 2026, preparata su `develop/v4-guided-restrictions` da Alpha `4.0.15-alpha.1`)
+- Riunisce le Alpha `4.0.14-alpha.1` e `4.0.15-alpha.1`:
+  - **`4.0.14-alpha.1`** (confermata live il 7 dicembre 2026, *"Collaudo effettuato funziona tutto come previsto"*): disabilitazione automatica (lasciando visibili e attenuati i pulsanti con `disabled`, `aria-disabled="true"`, tooltip e avviso in entrambi i pannelli) quando mancano i permessi di modifica sui segmenti selezionati, mantenendo attive le azioni in sola lettura e le guardie fail-closed all'apertura delle modali.
+  - **`4.0.15-alpha.1`** (7 dicembre 2026): aggiunto il **Portoghese Brasiliano (`pt-BR`)** come 7ª lingua completa dell'interfaccia con rilevamento locale `resolveSupportedLang(localeCode)` distinto da `pt`/`pt-PT` e terminologia brasiliana dedicata (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*).
+- Note di rilascio: `docs/RELEASE_NOTES_4.0.6.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`. Pronta su `develop/v4-guided-restrictions` per PR/merge verso `main` e `Draft a tested release`.
 
 ### Rilascio `4.0.5` (7 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.13-alpha.1`)
 - Riunisce le Alpha `4.0.10–4.0.13-alpha.1`, tutte confermate live dall'editor su WME Standard e Beta:
@@ -110,12 +117,12 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 ## 5. Regole e preferenze importanti da ricordare
 
-### Alpha incluse nella stabile `4.0.5` (da `develop/v4-guided-restrictions`)
-- **`4.0.10-alpha.1`** *(confermata live 6 dicembre 2026)*, **`4.0.11-alpha.1`** *(6 dicembre 2026)*, **`4.0.12-alpha.1`** *(6 dicembre 2026)* e **`4.0.13-alpha.1`** *(7 dicembre 2026)* sono tutte incluse in `dist/Restriction_Manager.user.js` (`4.0.5`).
+### Alpha incluse nella candidata stabile `4.0.6` (da `develop/v4-guided-restrictions`)
+- **`4.0.14-alpha.1`** *(confermata live 7 dicembre 2026)* e **`4.0.15-alpha.1`** *(Portoghese Brasiliano `pt-BR`, 7 dicembre 2026)* sono incluse in `dist/Restriction_Manager.user.js` (`4.0.6`) pronta su `develop/v4-guided-restrictions`.
 
 ### Branch e protezione della stabile
 - Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
-- **NON modificare mai** `main` né `dist/Restriction_Manager.user.js` (`4.0.5`) durante lo sviluppo Alpha, e non cambiare il formato backup/preset senza richiesta esplicita. La promozione in `dist/` si prepara tramite `scripts/promote-alpha.cjs --write` solo su richiesta esplicita di rilascio.
+- **NON modificare mai** `main` né `dist/Restriction_Manager.user.js` durante lo sviluppo Alpha, e non cambiare il formato backup/preset senza richiesta esplicita. La promozione in `dist/` si prepara tramite `scripts/promote-alpha.cjs --write` solo su richiesta esplicita di rilascio.
 
 ### Regole di sicurezza non negoziabili
 - **Unico punto di scrittura:** `sdk.DataModel.Segments.updateSegment` può essere chiamato **esclusivamente** da `executeControlledSegmentWrite`, dopo `evaluateControlledWriteGate`, conferma esplicita via checkbox Prima/Dopo, rilettura freschezza, verifica post-scrittura e rollback chirurgico `sdk.Editing.undo()`.
@@ -128,7 +135,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ### Scelte funzionali consolidate (da non regredire)
 - **4 sole categorie veicolo selezionabili** nel wizard, nell'ordine: `PRIVATE`, `EV`, `MOTORCYCLE`, `TAXI` (preservando comunque tutte le altre categorie native già presenti sui segmenti).
 - **3 tipologie colorate:** Rosso (*Transito vietato*: nessuna selezione = tutti vietati `BLOCKED`; con selezione = base `FREE` + `BLOCKED` solo ai selezionati), Verde (*Transito consentito*: base `BLOCKED` + `FREE` con pass/occupanti indipendenti per veicolo), Azzurro (*Transito esente da pedaggio*: base `TOLL` + `FREE`, senza mutare `hasToll`, bloccata se *Strada a pedaggio* globale è già attiva).
-- **6 lingue obbligatorie:** `it`, `en`, `fr`, `es`, `de`, `pt`, tutte coperte dai test automatici; `@version` sempre identico a `VERSION`.
+- **7 lingue obbligatorie:** `it`, `en`, `fr`, `es`, `de`, `pt`, `pt-BR`, tutte coperte dai test automatici; `@version` sempre identico a `VERSION`.
 
 ### Preferenze di lavoro e formato di consegna
 - Rispondere sempre in **italiano**, in modo chiaro e semplice (evitando tecnicismi superflui quando si spiegano i piani).
@@ -153,6 +160,6 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ```text
 /plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
 Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
-La stabile attuale su main è 4.0.5; l'Alpha corrente su develop/v4-guided-restrictions è 4.0.13-alpha.1.
+La stabile su main è 4.0.5 (candidata 4.0.6 pronta su develop/v4-guided-restrictions); l'Alpha corrente su develop/v4-guided-restrictions è 4.0.15-alpha.1.
 Spiegami il piano in italiano chiaro e semplice prima di modificare codice, rispettando tutte le regole di sicurezza in AGENTS.md.
 ```

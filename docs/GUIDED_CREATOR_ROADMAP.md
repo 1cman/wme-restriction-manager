@@ -1301,7 +1301,24 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
   - Disabled all guided write/apply CTAs in the script sidebar when `!perm.allowed`: single & multi-segment launch, per-row *Modifica guidata* / *Elimina e ricrea* / *Elimina*, multi-segment *Elimina restrizioni modificabili*, local preset *Anteprima e applica*, and calendar *Applica solo calendario*, while keeping read-only inspection, *Salva come preset*, *Salva dal segmento*, and local storage tools enabled.
   - Added runtime fail-closed entry guards (`guardSelectionEditable` + notifier permission checks) in `openWizard`, `openDeletePreview`, `openMultiDeletePreview`, `openPresetApplyPreview`, `openCalendarOnlyApplyPreview`, `applyCalendarToZone`, and `handleNotificationUpdateAction`.
 - **Simulated verification:** verified locally with unit tests for `inspectSelectionPermissions`, 6-language translation/placeholder checks, and fake-DOM VM scenarios (denied empty segment with disabled `<wz-button>`, denied segment with existing editable restriction, dynamic permission toggle + stale-DOM race guard, mixed multi-segment selection, and unverified `hasPermissions` throwing error with zero `console.warn` calls) in `tests/guided-alpha.cjs`.
-- **Known limit / live check required:** on segments where an editor holds *partial* non-restriction permissions (`hasPermissions === true` while WME disables the native restrictions button in its UI), `#rm-guided-alpha-native` also disables via the `findDisabledNativeAnchor()` UI fallback, whereas sidebar CTAs rely on `hasPermissions` until a live WME check inspects WME's exact `SegmentPermission` behavior/values if needed. Live verification in WME Standard and Beta is pending user testing on branch `develop/v4-guided-restrictions`.
+- **Known limit / live check required:** on segments where an editor holds *partial* non-restriction permissions (`hasPermissions === true` while WME disables the native restrictions button in its UI), `#rm-guided-alpha-native` also disables via the `findDisabledNativeAnchor()` UI fallback, whereas sidebar CTAs rely on `hasPermissions` until a live WME check inspects WME's exact `SegmentPermission` behavior/values if needed.
+
+**Live acceptance: confirmed by the editor in WME Standard and Beta (2026-12-07, *"Collaudo effettuato funziona tutto come previsto"*).**
+
+## `4.0.15-alpha.1` — Brazilian Portuguese (`pt-BR`) 7th interface language (2026-12-07, branch `develop/v4-guided-restrictions`)
+
+- **SDK facts:** `sdk.Settings.getLocale()` returns `{ localeCode }` (e.g. `pt-BR`, `pt-PT`, `it`, `en`), matching WME's URL/language settings (`waze.com/pt-BR/editor` vs `waze.com/pt-PT/editor`). Previously the script only kept the base language subtag (`localeCode.split(/[-_]/)[0]`), mapping both Brazil and Portugal to `pt`.
+- **Implemented behavior in `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`):**
+  - Expanded `LANGS` to 7 codes (`["it", "en", "fr", "es", "de", "pt", "pt-BR"]`) and added exported `resolveSupportedLang(localeCode)` (matching regional variants like `pt-BR` / `pt_BR` / `pt-Latn-BR` before falling back to base subtags `pt-PT` / `pt` → `pt` or `'en'`), wired into both `refresh()` and `sortPermits()`.
+  - Added full Brazilian Portuguese (`pt-BR`) translations across all 649 `labels` keys and all 4 `vehicleLabels` (`Carros particulares`, `Veículos elétricos`, `Motocicletas`, `Táxis`), using WME Brazil terminology (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*, `você` imperatives), plus `"modificar restrição"` in `nativeEditLabels`.
+  - Updated `scripts/promote-alpha.cjs`, `tests/lib/update-notice-checks.cjs`, `tests/guided-alpha.cjs`, and `tests/validate.cjs` for 7-language parity.
+- **Simulated verification:** verified locally with 649-key parity/placeholder/jargon/holdover checks, `resolveSupportedLang` unit tests, `sortPermits`/`holidayCountryOptions('pt-BR')` checks, and a fake-DOM VM scenario verifying dynamic `pt-BR` vs `pt-PT` rendering with 0 `console.warn` calls in `tests/guided-alpha.cjs`.
+- **Pending live check:** live WME Standard/Beta verification with WME language switched to **Português (Brasil)** (`waze.com/pt-BR/editor`) and **Português (Portugal)** (`waze.com/pt-PT/editor`) is pending user testing.
+
+## Stable 4.0.6 (2026-12-07, prepared on `develop/v4-guided-restrictions`)
+
+- Generated `dist/Restriction_Manager.user.js` (`4.0.6`) from `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`) via `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`, bundling live-confirmed `4.0.14-alpha.1` (permission-aware disabling of guided buttons) and `4.0.15-alpha.1` (Brazilian Portuguese `pt-BR` 7th language).
+- Published `docs/RELEASE_NOTES_4.0.6.md` and updated `CHANGELOG.md`, `README.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md` on `develop/v4-guided-restrictions`, ready for PR/merge to `main` and `Draft a tested release` (`4.0.6`).
 
 ## Acceptance criteria before real editing
 
