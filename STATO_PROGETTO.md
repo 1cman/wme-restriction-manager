@@ -1,10 +1,9 @@
 # STATO_PROGETTO.md — Restriction Manager (WME) 4.0
 
-> **Ultimo aggiornamento:** 7 dicembre 2026
+> **Ultimo aggiornamento:** 8 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Versione Stabile pubblicata su `main`:** **`4.0.5`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), pubblicata su GitHub Releases (`v4.0.5`) e confermata dal vivo in **WME Standard e Beta** il 7 dicembre 2026 (*"funziona tutto"*).
-> **Stabile `4.0.6` pronta su `develop/v4-guided-restrictions`:** `dist/Restriction_Manager.user.js` (`4.0.6`) generata dall'Alpha **`4.0.15-alpha.1`** (che unisce `4.0.14-alpha.1`, confermata live il 7 dicembre 2026, e il supporto al **Portoghese Brasiliano `pt-BR`**, 7ª lingua completa), pronta per PR/merge verso `main` e workflow *Draft a tested release*.
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.15-alpha.1`, suite completa `tests/guided-alpha.cjs`).
+> **Versione Stabile pubblicata su `main`:** **`4.0.6`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), pubblicata su GitHub Releases (`v4.0.6`) dall'Alpha **`4.0.15-alpha.1`** (riunisce `4.0.14-alpha.1` e `4.0.15-alpha.1`, entrambe confermate dal vivo in **WME Standard e Beta** il 7–8 dicembre 2026).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.15-alpha.1`, allineata alla stabile `4.0.6` su `main`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -41,13 +40,13 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.5` pubblicata su `main`, candidata `4.0.6` pronta su `develop/v4-guided-restrictions`). |
+| `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.6` pubblicata su `main` come `v4.0.6`). |
 | `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 7 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
 | `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.15-alpha.1`) su `develop/v4-guided-restrictions`. |
 | `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
 | `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
-| `docs/RELEASE_NOTES_4.0.6.md` | **Note ufficiali della candidata release stabile `4.0.6`** (precedenti `4.0.0–4.0.5` nella cartella `docs/`). |
+| `docs/RELEASE_NOTES_4.0.6.md` | **Note ufficiali della release stabile `4.0.6`** (precedenti `4.0.0–4.0.5` nella cartella `docs/`). |
 | `STATO_PROGETTO.md` | **Questo documento**. |
 | `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.6`**. |
 
@@ -69,11 +68,11 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
 
-### Rilascio `4.0.6` (7 dicembre 2026, preparata su `develop/v4-guided-restrictions` da Alpha `4.0.15-alpha.1`)
-- Riunisce le Alpha `4.0.14-alpha.1` e `4.0.15-alpha.1`:
+### Rilascio `4.0.6` (8 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.15-alpha.1`)
+- Riunisce le Alpha `4.0.14-alpha.1` e `4.0.15-alpha.1`, entrambe confermate live dall'editor su WME Standard e Beta:
   - **`4.0.14-alpha.1`** (confermata live il 7 dicembre 2026, *"Collaudo effettuato funziona tutto come previsto"*): disabilitazione automatica (lasciando visibili e attenuati i pulsanti con `disabled`, `aria-disabled="true"`, tooltip e avviso in entrambi i pannelli) quando mancano i permessi di modifica sui segmenti selezionati, mantenendo attive le azioni in sola lettura e le guardie fail-closed all'apertura delle modali.
-  - **`4.0.15-alpha.1`** (7 dicembre 2026): aggiunto il **Portoghese Brasiliano (`pt-BR`)** come 7ª lingua completa dell'interfaccia con rilevamento locale `resolveSupportedLang(localeCode)` distinto da `pt`/`pt-PT` e terminologia brasiliana dedicata (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*).
-- Note di rilascio: `docs/RELEASE_NOTES_4.0.6.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`. Pronta su `develop/v4-guided-restrictions` per PR/merge verso `main` e `Draft a tested release`.
+  - **`4.0.15-alpha.1`** (confermata live l'8 dicembre 2026): aggiunto il **Portoghese Brasiliano (`pt-BR`)** come 7ª lingua completa dell'interfaccia con rilevamento locale `resolveSupportedLang(localeCode)` distinto da `pt`/`pt-PT` e terminologia brasiliana dedicata (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*).
+- Note di rilascio: `docs/RELEASE_NOTES_4.0.6.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`, unita su `main` via PR e pubblicata su GitHub Releases come `v4.0.6`.
 
 ### Rilascio `4.0.5` (7 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.13-alpha.1`)
 - Riunisce le Alpha `4.0.10–4.0.13-alpha.1`, tutte confermate live dall'editor su WME Standard e Beta:
@@ -117,8 +116,8 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 ## 5. Regole e preferenze importanti da ricordare
 
-### Alpha incluse nella candidata stabile `4.0.6` (da `develop/v4-guided-restrictions`)
-- **`4.0.14-alpha.1`** *(confermata live 7 dicembre 2026)* e **`4.0.15-alpha.1`** *(Portoghese Brasiliano `pt-BR`, 7 dicembre 2026)* sono incluse in `dist/Restriction_Manager.user.js` (`4.0.6`) pronta su `develop/v4-guided-restrictions`.
+### Alpha incluse nella stabile `4.0.6` (pubblicata su `main`)
+- **`4.0.14-alpha.1`** *(confermata live 7 dicembre 2026)* e **`4.0.15-alpha.1`** *(Portoghese Brasiliano `pt-BR`, confermata live 8 dicembre 2026)* sono incluse in `dist/Restriction_Manager.user.js` (`4.0.6`) pubblicata su `main`.
 
 ### Branch e protezione della stabile
 - Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
@@ -160,6 +159,6 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ```text
 /plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
 Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
-La stabile su main è 4.0.5 (candidata 4.0.6 pronta su develop/v4-guided-restrictions); l'Alpha corrente su develop/v4-guided-restrictions è 4.0.15-alpha.1.
+La stabile su main è 4.0.6 (pubblicata come v4.0.6); l'Alpha corrente su develop/v4-guided-restrictions è 4.0.15-alpha.1 (allineata alla stabile 4.0.6).
 Spiegami il piano in italiano chiaro e semplice prima di modificare codice, rispettando tutte le regole di sicurezza in AGENTS.md.
 ```

@@ -2,8 +2,8 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
-## [4.0.6] — 2026-12-07
-Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and update highlights aside). It bundles Alpha `4.0.14-alpha.1` (confirmed live by the editor in WME Standard and Beta on 2026-12-07) and Alpha `4.0.15-alpha.1` (details below).
+## [4.0.6] — 2026-12-08
+Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and update highlights aside). It bundles Alpha `4.0.14-alpha.1` (confirmed live on 2026-12-07) and Alpha `4.0.15-alpha.1` (confirmed live on 2026-12-08) in WME Standard and Beta (details below).
 ### Added
 - **Brazilian Portuguese (`pt-BR`) as 7th full interface language:** complete `pt-BR` localization across all 649 labels and 4 vehicle classes using WME Brazil terminology (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*), plus `resolveSupportedLang(localeCode)` so WME `pt-BR`/`pt_BR` resolves cleanly without colliding with European Portuguese (`pt`/`pt-PT`).
 ### Changed & Fixed
@@ -13,7 +13,7 @@ Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and updat
 
 ## Alpha history included in 4.0.6
 
-### 4.0.15 (Alpha `4.0.15-alpha.1`)
+### 4.0.15 (Alpha `4.0.15-alpha.1`, confirmed live 2026-12-08)
 ### Added
 - **Brazilian Portuguese (`pt-BR`) 7th language:** added `pt-BR` to `LANGS`, `resolveSupportedLang(localeCode)` (used by `refresh()` and `sortPermits`), all 649 `labels`, 4 `vehicleLabels`, `nativeEditLabels` (`"modificar restrição"`), and 7-language parity checks across `scripts/promote-alpha.cjs`, `tests/lib/update-notice-checks.cjs`, and `tests/guided-alpha.cjs`.
 

@@ -148,7 +148,7 @@ Include script version (e.g. `4.0.6`), WME environment (Standard / Beta), browse
 
 ## Compatibility and limits / Compatibilità e limiti
 
-- **v4.0.6** has been live-tested in its permission-guard Alpha (`4.0.14-alpha.1`) by editors on **WME Standard and Beta** (note: `pt-BR` localization is verified in automated tests and pending final live check in WME `pt-BR`/`pt-PT`; license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy).
+- **v4.0.6** has been live-tested across both included Alphas (`4.0.14-alpha.1` permission guards and `4.0.15-alpha.1` Brazilian Portuguese `pt-BR` localization) by editors on **WME Standard and Beta** (license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy).
 - Motorcycle engine conditions rely partly on WME's internal model (`ActionManager` + `restriction.with()`) and may need adaptation if WME changes internal structures.
 - Multi-segment updates apply sequentially with automatic rollback (`undo()`) on verification mismatch; always review pending edits before manual Save.
 - Expiration notifications and calendar renewal helpers **never save WME automatically**.

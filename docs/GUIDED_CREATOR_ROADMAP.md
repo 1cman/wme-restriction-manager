@@ -1313,12 +1313,12 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
   - Added full Brazilian Portuguese (`pt-BR`) translations across all 649 `labels` keys and all 4 `vehicleLabels` (`Carros particulares`, `Veículos elétricos`, `Motocicletas`, `Táxis`), using WME Brazil terminology (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*, `você` imperatives), plus `"modificar restrição"` in `nativeEditLabels`.
   - Updated `scripts/promote-alpha.cjs`, `tests/lib/update-notice-checks.cjs`, `tests/guided-alpha.cjs`, and `tests/validate.cjs` for 7-language parity.
 - **Simulated verification:** verified locally with 649-key parity/placeholder/jargon/holdover checks, `resolveSupportedLang` unit tests, `sortPermits`/`holidayCountryOptions('pt-BR')` checks, and a fake-DOM VM scenario verifying dynamic `pt-BR` vs `pt-PT` rendering with 0 `console.warn` calls in `tests/guided-alpha.cjs`.
-- **Pending live check:** live WME Standard/Beta verification with WME language switched to **Português (Brasil)** (`waze.com/pt-BR/editor`) and **Português (Portugal)** (`waze.com/pt-PT/editor`) is pending user testing.
+**Live acceptance: confirmed by the editor in WME Standard and Beta (2026-12-08, *"collaudo effettuato"*).**
 
-## Stable 4.0.6 (2026-12-07, prepared on `develop/v4-guided-restrictions`)
+## Stable 4.0.6 (2026-12-08)
 
-- Generated `dist/Restriction_Manager.user.js` (`4.0.6`) from `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`) via `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`, bundling live-confirmed `4.0.14-alpha.1` (permission-aware disabling of guided buttons) and `4.0.15-alpha.1` (Brazilian Portuguese `pt-BR` 7th language).
-- Published `docs/RELEASE_NOTES_4.0.6.md` and updated `CHANGELOG.md`, `README.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md` on `develop/v4-guided-restrictions`, ready for PR/merge to `main` and `Draft a tested release` (`4.0.6`).
+- Generated `dist/Restriction_Manager.user.js` (`4.0.6`) from live-confirmed `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`) via `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`, bundling live-confirmed `4.0.14-alpha.1` (permission-aware disabling of guided buttons, 2026-12-07) and `4.0.15-alpha.1` (Brazilian Portuguese `pt-BR` 7th language, 2026-12-08).
+- Published `docs/RELEASE_NOTES_4.0.6.md` and updated `CHANGELOG.md`, `README.md`, `CONTRIBUTING.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md`, verified locally and in GitHub Actions CI (`checks.yml`), merged into `main`, and published as GitHub Release `v4.0.6` (`Latest`) via *Draft a tested release*.
 
 ## Acceptance criteria before real editing
 

@@ -1,20 +1,18 @@
 # AGENTS.md — Restriction Manager (WME) 4.0
 
-> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **7 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
+> Istruzioni per gli agenti che lavorano in questo repository. Stato verificato al **8 dicembre 2026**; leggere sempre i file e il branch correnti, che possono cambiare.
 >
-> **Stabile pubblicata su `main`:** **`4.0.5`** (7 dicembre 2026, `dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), pubblicata (`v4.0.5`) e confermata live il 7 dicembre 2026 (*"funziona tutto"*).
->
-> **Stabile `4.0.6` pronta su `develop/v4-guided-restrictions`:** `dist/Restriction_Manager.user.js` (`4.0.6`) generata da Alpha **`4.0.15-alpha.1`** (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e `update_highlights` diversi; ogni testo `update_highlights` max 260 caratteri). Riunisce **`4.0.14-alpha.1`** (pulsanti guidati visibili ma disabilitati con avviso quando mancano i permessi di modifica sui segmenti selezionati in entrambi i pannelli, **confermata live il 7 dicembre 2026**) e **`4.0.15-alpha.1`** (**Portoghese Brasiliano `pt-BR`** come 7ª lingua completa con `resolveSupportedLang`). Note: `docs/RELEASE_NOTES_4.0.6.md`. Ordine di rilascio: PR o merge verso `main` → workflow «Draft a tested release» (`4.0.6`) → pubblicazione della bozza.
+> **Stabile pubblicata su `main`:** **`4.0.6`** (8 dicembre 2026, `dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), generata da Alpha **`4.0.15-alpha.1`** (solo identità, `VERSION`, `UPDATE_HIGHLIGHTS_VERSION` e `update_highlights` diversi; ogni testo `update_highlights` max 260 caratteri) e pubblicata (`v4.0.6`). Riunisce **`4.0.14-alpha.1`** (pulsanti guidati visibili ma disabilitati con avviso quando mancano i permessi di modifica sui segmenti selezionati in entrambi i pannelli, **confermata live il 7 dicembre 2026**) e **`4.0.15-alpha.1`** (**Portoghese Brasiliano `pt-BR`** come 7ª lingua completa con `resolveSupportedLang`, **confermata live l'8 dicembre 2026**). Note: `docs/RELEASE_NOTES_4.0.6.md`.
 >
 > **Stabili precedenti:** `4.0.5` (Foglio Google più sicuro, riscontro sincronizzazione, WCAG AA, pulizia interna), `4.0.4` (preset dal passo 1 del wizard, SAFE20 per segmento), `4.0.3` (backup facoltativo preset/calendari su Foglio Google, procedura guidata modernizzata, riepilogo snello, freccette sui riquadri `<details>`), `4.0.2` (calendari avanzati passo passo), `4.0.1` («Solo nei giorni festivi», avviso aggiornamento, fix Tema Scuro, supporto WME Studio), `4.0.0` (Guided Creator completo, multi-segmento, orari separati `A→B`/`B→A`, preset/calendari retrocompatibili con `3.2.0`, targhe negli 8 Paesi Waze abilitati, tracker scadenze + *WME Alert System*, Save manuale WME).
 >
-> **Canale Alpha su `develop/v4-guided-restrictions`:** Alpha **`4.0.15-alpha.1`** (con `4.0.14-alpha.1` confermata live il 7 dicembre 2026 + Portoghese Brasiliano `pt-BR`), allineata alla candidata stabile `4.0.6` salvo identità/versione/highlights.
+> **Canale Alpha su `develop/v4-guided-restrictions`:** Alpha **`4.0.15-alpha.1`** (confermata live l'8 dicembre 2026, comprensiva di `4.0.14-alpha.1` e Portoghese Brasiliano `pt-BR`), allineata alla stabile `4.0.6` su `main` salvo identità/versione/highlights.
 
 ## Fonti da leggere prima di toccare codice
 
 1. **`STATO_PROGETTO.md`** — riassunto esecutivo in italiano di obiettivo, stato confermato live, file principali e regole/preferenze chiave per riprendere subito in una nuova sessione.
 2. **`docs/GUIDED_CREATOR_ROADMAP.md`** — storia *integrale* delle Alpha 4–53, Beta 1–14, RC 1 e rilasci `4.0.0–4.0.6` + Alpha `4.0.x`, screenshot/evidenze native, decisioni, rischi e collaudi. Conservare questo documento: contiene molti più dettagli del presente sommario.
-3. **`dist/Restriction_Manager.user.js`** — userscript stabile (candidata **`4.0.6`** su `develop/v4-guided-restrictions`, `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`).
+3. **`dist/Restriction_Manager.user.js`** — userscript stabile (**`4.0.6`** su `main`, `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`).
 4. **`tests/validate.cjs`**, **`tests/guided-alpha.cjs`** e **`scripts/promote-alpha.cjs`** — suite di test automatici (metadati Tampermonkey, licenza GPL-3.0, 7 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`, smoke test DOM, mock Apps Script) e tool di verifica/promozione Alpha → Stabile.
 5. **`README.md`**, **`CHANGELOG.md`**, **`docs/RELEASE_NOTES_4.0.6.md`**, **`LICENSE`** — documentazione pubblica e licenza `GPL-3.0-or-later`.
 6. **`alpha/Restriction_Manager_Guided_Alpha.user.js`** — canale separato di sviluppo/test (`@name Restriction Manager 4.0 RC`, `ID = "rm-guided-alpha"`).
@@ -23,7 +21,7 @@
 
 - **Userscript autonomi Tampermonkey**, senza build o dipendenze npm dichiarate: funzionano su **Waze Map Editor Standard e Beta**, tramite **SDK ufficiale WME**. Mantengono **namespace e ID distinti**, quindi possono essere installati insieme (`restriction-manager-sdk` per la stabile, `rm-guided-alpha` per la Alpha).
 - Entrambi usano `@require` di *WME Alert System* (GPL-3.0), `@grant GM_xmlhttpRequest`, `GM_getValue`, `GM_setValue`, `GM_addValueChangeListener`, `unsafeWindow`, e `@connect` verso `nagerholidays.com` (festività Nager.Holidays su richiesta esplicita), `script.google.com` e `script.googleusercontent.com` (sync opzionale Foglio Google personale). Usano `localStorage` per preset (`rtmgr:`), calendari avanzati (`rmcal:`), scadenze (`rmexp:*`) e metadati sync (`rmpreset:sync`, `rmcalsync:meta`), e il **Save nativo WME è sempre manuale**. Alcune condizioni motore moto dipendono da API interne `W.model` (`ActionManager` + `restriction.with()`).
-- `alpha/Restriction_Manager_Guided_Alpha.user.js` è la base di sviluppo su `develop/v4-guided-restrictions` (attualmente `4.0.15-alpha.1`, allineata alla candidata stabile `4.0.6` salvo identità/versione/highlights). Esporta in Node funzioni pure, `VERSION`, `LANGS`, `resolveSupportedLang`, `labels` e `vehicleLabels` tramite `module.exports` per testare senza eseguire WME.
+- `alpha/Restriction_Manager_Guided_Alpha.user.js` è la base di sviluppo su `develop/v4-guided-restrictions` (attualmente `4.0.15-alpha.1`, allineata alla stabile `4.0.6` salvo identità/versione/highlights). Esporta in Node funzioni pure, `VERSION`, `LANGS`, `resolveSupportedLang`, `labels` e `vehicleLabels` tramite `module.exports` per testare senza eseguire WME.
 - `tests/validate.cjs` controlla la stabile; `tests/guided-alpha.cjs` usa Node built-in `assert`/`vm` per la Alpha (incluse verifiche complete su tutte le chiavi delle 7 lingue, test condivisi in `tests/lib/*.cjs` e smoke test DOM); `scripts/promote-alpha.cjs --check` verifica la parità degli header tra Alpha e stabile. Workflow `.github/workflows/checks.yml`: Node **22**, `concurrency` per evitare run duplicati su push/PR. Workflow `draft-release.yml` e script `scripts/*` servono al rilascio stabile su `main`.
 
 **NON MODIFICARE la stabile** (`dist/Restriction_Manager.user.js`) né `main` per modifiche Alpha; usare `scripts/promote-alpha.cjs --write` solo quando l'editor chiede esplicitamente di preparare una nuova release stabile, e non cambiare il formato backup/preset senza richiesta esplicita.
@@ -59,8 +57,8 @@
 
 ## Stato e manutenzione corrente
 
-- Le Fasi 0–6 e le release `4.0.0–4.0.5` sono **completate e confermate live** in WME Standard e Beta.
-- Su `develop/v4-guided-restrictions` è stata confermata live `4.0.14-alpha.1`, è stata aggiunta `4.0.15-alpha.1` (Portoghese Brasiliano `pt-BR`) ed è pronta la candidata stabile `4.0.6` in `dist/Restriction_Manager.user.js`.
+- Le Fasi 0–6 e le release `4.0.0–4.0.6` sono **completate e confermate live** in WME Standard e Beta.
+- Su `develop/v4-guided-restrictions` l'Alpha corrente è `4.0.15-alpha.1` (comprensiva di `4.0.14-alpha.1` e Portoghese Brasiliano `pt-BR`, entrambe confermate live), allineata alla stabile `4.0.6` pubblicata su `main` (`dist/Restriction_Manager.user.js`).
 
 ## Workflow e definizione di completamento
 

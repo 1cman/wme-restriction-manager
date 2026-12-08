@@ -1,6 +1,6 @@
 # Restriction Manager 4.0.6 — Note di rilascio
 
-> **Versione:** **`4.0.6`** (stabile, `dist/Restriction_Manager.user.js`, stesso codice delle Alpha `4.0.14-alpha.1` e `4.0.15-alpha.1`; `4.0.14-alpha.1` confermata dal vivo su **WME Standard e Beta** il 7 dicembre 2026).
+> **Versione:** **`4.0.6`** (stabile, `dist/Restriction_Manager.user.js`, collaudata dal vivo su **WME Standard e Beta**: stesso codice delle Alpha `4.0.14-alpha.1` e `4.0.15-alpha.1`, confermate dall'editor il 7–8 dicembre 2026).
 > **Compatibilità:** aggiornamento automatico da `4.0.5`, `4.0.4`, `4.0.3`, `4.0.2`, `4.0.1`, `4.0.0` e `3.2.0` in Tampermonkey; preset (`rtmgr:`), calendari (`rmcal:`), scadenze, salvataggio sul Foglio Google e backup JSON (`rmBackupVersion: 1`) conservati integralmente.
 > **Licenza:** `GPL-3.0-or-later`.
 
