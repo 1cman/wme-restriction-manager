@@ -52,7 +52,8 @@ function runUpdateNoticeChecks(mod, source, label) {
   assert.equal(p.data.url, mod.releaseNotesUrl('4.0.1'));
   assert.ok(p.title.length <= 140 && p.message.length <= 260, 'Bell payload within WME Alert System limits');
   assert.equal(mod.buildUpdateNoticePayload('4.0.1', null, { tr: trIt }).title, 'Restriction Manager aggiornato alla versione 4.0.1');
-  for (let i = 0; i < 6; i++) {
+  assert.equal(mod.labels.update_highlights.length, mod.LANGS.length, `${label}: update_highlights must match LANGS length.`);
+  for (let i = 0; i < mod.LANGS.length; i++) {
     assert.ok(mod.labels.update_highlights[i].length <= 260, `${label}: update_highlights[${i}] must fit the bell message (260).`);
   }
 

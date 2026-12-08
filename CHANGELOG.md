@@ -2,6 +2,29 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.6] — 2026-12-08
+Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and update highlights aside). It bundles Alpha `4.0.14-alpha.1` (confirmed live on 2026-12-07) and Alpha `4.0.15-alpha.1` (confirmed live on 2026-12-08) in WME Standard and Beta (details below).
+### Added
+- **Brazilian Portuguese (`pt-BR`) as 7th full interface language:** complete `pt-BR` localization across all 649 labels and 4 vehicle classes using WME Brazil terminology (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*), plus `resolveSupportedLang(localeCode)` so WME `pt-BR`/`pt_BR` resolves cleanly without colliding with European Portuguese (`pt`/`pt-PT`).
+### Changed & Fixed
+- **Permission-aware disabling of guided restriction buttons (single & multi-segment):** when the WME editor lacks editing permission on one or more selected segments (or when WME disables its native restrictions anchor), guided create/edit/delete/apply buttons in both the WME segment panel and script sidebar remain visible but dimmed and disabled with an explanatory tooltip, alert banner, and runtime fail-closed entry guards, while read-only actions (*Salva come preset*, *Salva dal segmento*, viewing restrictions, managing local presets/calendars/backups) stay enabled.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Restriction writes unchanged; manual WME Save only.
+
+## Alpha history included in 4.0.6
+
+### 4.0.15 (Alpha `4.0.15-alpha.1`, confirmed live 2026-12-08)
+### Added
+- **Brazilian Portuguese (`pt-BR`) 7th language:** added `pt-BR` to `LANGS`, `resolveSupportedLang(localeCode)` (used by `refresh()` and `sortPermits`), all 649 `labels`, 4 `vehicleLabels`, `nativeEditLabels` (`"modificar restrição"`), and 7-language parity checks across `scripts/promote-alpha.cjs`, `tests/lib/update-notice-checks.cjs`, and `tests/guided-alpha.cjs`.
+
+### 4.0.14 (Alpha `4.0.14-alpha.1`, confirmed live 2026-12-07)
+### Changed & Fixed
+- **Permission-aware disabling of guided restriction buttons (single & multi-segment):** when the WME editor lacks editing permission on one or more selected segments (`hasPermissions` returns `false` or cannot be verified, or when WME itself disables the native restrictions anchor), guided action buttons remain visible but are dimmed (`.rmg-btn:disabled` opacity `0.48`, `not-allowed` cursor, `disabled`, `aria-disabled="true"` on the native panel button, explanatory `title` tooltip, and alert banner in the sidebar):
+  - **WME segment editing panel:** `#rm-guided-alpha-native` (*Crea / Modifica restrizione guidata* or multi-segment *Crea restrizione guidata (N segmenti)*), anchored cleanly even beside a disabled native `<wz-button>`.
+  - **Script sidebar:** main guided launch CTA, per-row *Modifica guidata*, *Elimina e ricrea*, and *Elimina*, multi-segment *Elimina restrizioni modificabili*, *Anteprima e applica* (Local presets), and *Applica solo calendario* (Advanced calendars).
+  - **Read-only actions stay enabled:** viewing existing restrictions, *Salva come preset*, *Salva dal segmento*, managing local presets/calendars/backups, and native WME fallback when WME leaves it active.
+- **Runtime fail-closed entry guards:** `openWizard`, `openDeletePreview`, `openMultiDeletePreview`, `openPresetApplyPreview`, `openCalendarOnlyApplyPreview`, `applyCalendarToZone`, and `handleNotificationUpdateAction` re-verify selection permissions against fresh context before opening modals or proceeding, updating both panels in-place if permissions were revoked.
+
 ## [4.0.5] — 2026-12-07
 Stable release with the same code as Alpha `4.0.13-alpha.1` (identity, version and update highlights aside). It includes Alphas `4.0.10-alpha.1` to `4.0.13-alpha.1` (details below), all confirmed live by the editor in WME Standard and Beta.
 ### Changed

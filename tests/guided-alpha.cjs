@@ -1963,7 +1963,7 @@ for(const key of ['conversion_no_permission','conversion_non_drivable','conversi
  const match=new RegExp(`\\b${key}:\\[([^\\]]+)\\]`).exec(src);
  assert.ok(match,'Missing label key: '+key);
  const entries=JSON.parse('['+match[1]+']');
- assert.equal(entries.length,6,'Label key must provide 6 language translations: '+key);
+ assert.equal(entries.length,7,'Label key must provide 7 language translations: '+key);
  assert.ok(entries.every(text=>typeof text==='string'&&text.trim().length>0),'Empty translation in key: '+key);
 }
 // Alpha 41: immediate existing-restriction warning and hard conflict gate.
@@ -2045,7 +2045,7 @@ assert.ok(src.includes('button(tr("edit_or_delete_native"),openNativeEditRestric
  const match=/\bedit_native_switch_tab:\[([^\]]+)\]/.exec(src);
  assert.ok(match,'Missing label key: edit_native_switch_tab');
  const entries=JSON.parse('['+match[1]+']');
- assert.equal(entries.length,6,'edit_native_switch_tab must provide 6 language translations');
+ assert.equal(entries.length,7,'edit_native_switch_tab must provide 7 language translations');
  assert.ok(entries.every(text=>typeof text==='string'&&text.trim().length>0));
 }
 assert.ok(src.includes('function findNativeAnchor(allowHidden=false)') &&
@@ -2071,12 +2071,12 @@ assert.ok(src.includes('if(step===7)next.disabled=!isScheduleValid()||currentCon
 assert.ok(src.includes('threshold.addEventListener("input",updateThreshold);') &&
  src.includes('input.addEventListener("input",updateOccupancy);'),
  'Step 5 numeric inputs must update validation and Next button without destroying focus');
-// Alpha 43: complete 6-language i18n integrity, version alignment, and dead-code cleanup.
+// Alpha 43: complete 7-language i18n integrity, version alignment, and dead-code cleanup.
 const headerVersionMatch=src.match(/^\/\/\s*@version\s+([^\s]+)$/m);
 assert.ok(headerVersionMatch && headerVersionMatch[1]===a.VERSION,
  '@version header must match exported VERSION constant');
-assert.deepEqual(a.LANGS,['it','en','fr','es','de','pt'],
- 'Guided Alpha must preserve the six supported UI languages');
+assert.deepEqual(a.LANGS,['it','en','fr','es','de','pt','pt-BR'],
+ 'Guided Alpha must preserve all seven supported UI languages');
 for(const [tableName,table] of [['labels',a.labels],['vehicleLabels',a.vehicleLabels]]){
  const keys=Object.keys(table);
  assert.ok(keys.length>0,tableName+' must not be empty');
@@ -2566,7 +2566,7 @@ assert.equal(a.launchButtonLabelKey({restrictions:[]}),'launch');
 assert.equal(a.launchButtonLabelKey({restrictions:[f2RedAllRes]}),'launch_existing');
 assert.equal(a.launchButtonLabelKey({restrictions:null}),'launch_existing');
 assert.equal(a.labels.launch_existing[0],'Modifica restrizione guidata');
-assert.equal(a.labels.launch_existing.length,6);
+assert.equal(a.labels.launch_existing.length,7);
 (async()=>{
  // Minimal fake-DOM VM harness executing the full UI path (no real timers/network/writes)
  // to catch runtime ReferenceErrors like the Alpha 45 renderExistingRestrictionList bug.
@@ -7043,7 +7043,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'cal_create_from_step7_btn','cal_renew_inline_btn','cal_offset_days_label'
   ];
   for(const k of phase6FKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum)\b/i.test(txt),'No technical jargon in Phase 6F label '+k+': '+txt);
@@ -7387,7 +7387,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'expiry_refresh_notif_btn','expiry_refresh_notif_done'
   ];
   for(const k of phase6GKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in Phase 6G label '+k+': '+txt);
@@ -7676,7 +7676,7 @@ assert.equal(a.labels.launch_existing.length,6);
    'days_every_day','summary_where_label','summary_rule_label','summary_period_label'
   ];
   for(const k of rcKeys){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6,'Missing 6-language RC label: '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'Missing 7-language RC label: '+k);
    for(const txt of a.labels[k]){
     assert.ok(typeof txt==='string'&&txt.trim().length>0,'Empty RC translation for '+k);
     assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),'No technical jargon in RC label '+k+': '+txt);
@@ -7804,7 +7804,7 @@ assert.equal(a.labels.launch_existing.length,6);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.13-alpha.1');
+  assert.equal(a.VERSION,'4.0.15-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -8247,7 +8247,7 @@ assert.equal(a.labels.launch_existing.length,6);
   assert.ok(!JSON.stringify(backup).includes('rmpreset:sync'));
   // UI wiring and notes.
   for(const k of ['preset_sync_label','preset_sync_hint','preset_sync_active','preset_sync_last','preset_sync_ok','preset_sync_now_btn','preset_sync_script_outdated','preset_sync_too_large','preset_sync_invalid','preset_local_warning','backup_local_warning']){
-   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+   assert.equal(a.labels[k].length,7,k+' must exist in 7 languages');
   }
   assert.ok(/persi/.test(a.labels.preset_local_warning[0])&&/persi/.test(a.labels.backup_local_warning[0]),'Data-loss note present (IT)');
   assert.ok(src.includes('"guidedPresetSyncNote"')&&src.includes('"guidedCalendarSyncNote"')&&src.includes('dataset.guidedBackupLocalNote')&&src.includes('dataset.guidedExpPresetSync')&&src.includes('dataset.guidedExpCalendarSync'),'Preset/calendar/backup notes and setup checkboxes rendered');
@@ -8274,7 +8274,7 @@ assert.equal(a.labels.launch_existing.length,6);
    assert.equal(sb.f({sheetUrl:url,presetSync:false,calendarSync:true}),'backup_local_warning_presets');
    assert.equal(sb.f({sheetUrl:url,presetSync:true,calendarSync:true}),null,'Everything on the Sheet: no backup warning');
    for(const key of ['backup_local_warning_presets','backup_local_warning_calendars'])
-    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===6&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+key);
+    assert.ok(Array.isArray(a.labels[key])&&a.labels[key].length===7&&a.labels[key].every(x=>typeof x==='string'&&x.trim()),'7 languages for '+key);
    assert.ok(src.includes('localNote.dataset.guidedBackupLocalNote = backupWarnKey;'));
    assert.equal(a.labels.calendar_zone_unset,undefined,'The duplicated time-zone line was removed with its labels');
    assert.ok(!src.includes('tr("calendar_draft_zone")'));
@@ -8283,7 +8283,7 @@ assert.equal(a.labels.launch_existing.length,6);
   }
   // 4.0.5: modernised wizard layout (presentation only, no change to drafts or SDK writes).
   for(const k of ['kind_desc_BLOCKED','kind_desc_ALLOWED','kind_desc_TOLL']){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'6 languages for '+k);
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7&&a.labels[k].every(x=>typeof x==='string'&&x.trim()),'7 languages for '+k);
   }
   assert.ok(src.includes('label.className="rmg-choice"')&&src.includes('box.className="rmg-choice-group"')&&src.includes('box.setAttribute("role","radiogroup")'),'Direction/scope/lane radios are rendered as an accessible pill group');
   assert.ok(src.includes('tr("kind_desc_"+k)'),'Restriction type cards show a description');
@@ -8341,7 +8341,7 @@ assert.equal(a.labels.launch_existing.length,6);
   const badCal=a.applyRemoteCalendarRows(mem(),[{id:'cal-xxxxxx',name:'X',updatedAt:'2027-02-01',deleted:false,calendarJson:CA.getItem('rmcal:cal-000001')}],a.normalizeSheetSyncMeta({},'calendars'));
   assert.equal(badCal.invalid,1);
   for(const k of ['cal_sync_label','cal_sync_active','cal_sync_ok','cal_sync_too_large','cal_sync_invalid','cal_local_warning']){
-   assert.equal(a.labels[k].length,6,k+' must exist in 6 languages');
+   assert.equal(a.labels[k].length,7,k+' must exist in 7 languages');
   }
   assert.ok(/persi/.test(a.labels.cal_local_warning[0])&&/calendari/.test(a.labels.backup_local_warning[0]));
   const backup2=a.buildBackupPayload(CA);
@@ -8564,10 +8564,10 @@ assert.equal(a.labels.launch_existing.length,6);
   }
   assert.deepEqual(orphans,[],'Unused label keys found: '+orphans.join(', '));
 
-  // 2. storage_quota_exceeded label in 6 languages + safeStorageSet error mapping across writers.
-  assert.ok(Array.isArray(a.labels.storage_quota_exceeded)&&a.labels.storage_quota_exceeded.length===6&&
+  // 2. storage_quota_exceeded label in 7 languages + safeStorageSet error mapping across writers.
+  assert.ok(Array.isArray(a.labels.storage_quota_exceeded)&&a.labels.storage_quota_exceeded.length===7&&
    a.labels.storage_quota_exceeded.every(s=>typeof s==='string'&&s.trim().length>0),
-   'storage_quota_exceeded must have 6 non-empty translations');
+   'storage_quota_exceeded must have 7 non-empty translations');
   const makeThrowingStorage=(errObj)=>{
    const map=new Map();
    return {
@@ -8634,8 +8634,8 @@ assert.equal(a.labels.launch_existing.length,6);
  // 4.0.13: explicit live sync feedback (in-progress state, seconds timestamp, sequential sheet sync)
  {
   for(const k of ['sheet_sync_in_progress','exp_sync_partial_err']){
-   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===6&&a.labels[k].every(s=>typeof s==='string'&&s.trim().length>0),
-    k+' must have 6 non-empty translations');
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7&&a.labels[k].every(s=>typeof s==='string'&&s.trim().length>0),
+    k+' must have 7 non-empty translations');
   }
   const syncKindFn=src.slice(src.indexOf('async function syncKindToSheet'),src.indexOf('function syncPresetsToSheet'));
   assert.ok(syncKindFn.includes('pending: true')&&syncKindFn.indexOf('renderPanel()')<syncKindFn.indexOf('await ui.call('),
@@ -8663,6 +8663,569 @@ assert.equal(a.labels.launch_existing.length,6);
 
   const fmtFn=src.slice(src.indexOf('function formatLocalDateTime'),src.indexOf('async function syncKindToSheet'));
   assert.ok(fmtFn.includes('getSeconds()'),'Local sync timestamps must include seconds');
+ }
+ // 4.0.14: disable guided buttons when editor lacks segment editing permissions
+ {
+  const emptyPerm=a.inspectSelectionPermissions([]);
+  assert.deepEqual(emptyPerm,{
+   allowed:false,status:'UNKNOWN',reason:'write_permission_unverified',
+   deniedSegmentIds:[],unverifiedSegmentIds:[],totalCount:0
+  });
+  const okSinglePerm=a.inspectSelectionPermissions([{segment:{id:100},access:{hasPermissions:true}}]);
+  assert.deepEqual(okSinglePerm,{
+   allowed:true,status:'ALLOWED',reason:null,
+   deniedSegmentIds:[],unverifiedSegmentIds:[],totalCount:1
+  });
+  const deniedSinglePerm=a.inspectSelectionPermissions([{segment:{id:101},access:{hasPermissions:false}}]);
+  assert.deepEqual(deniedSinglePerm,{
+   allowed:false,status:'NO_PERMISSION',reason:'conversion_no_permission',
+   deniedSegmentIds:[101],unverifiedSegmentIds:[],totalCount:1
+  });
+  const unverifiedSinglePerm=a.inspectSelectionPermissions([{segment:{id:102},access:{hasPermissions:null}}]);
+  assert.deepEqual(unverifiedSinglePerm,{
+   allowed:false,status:'UNVERIFIED',reason:'write_permission_unverified',
+   deniedSegmentIds:[],unverifiedSegmentIds:[102],totalCount:1
+  });
+  const okMultiPerm=a.inspectSelectionPermissions([
+   {segment:{id:200},access:{hasPermissions:true}},
+   {segment:{id:201},access:{hasPermissions:true}}
+  ]);
+  assert.equal(okMultiPerm.allowed,true);
+  assert.equal(okMultiPerm.status,'ALLOWED');
+  assert.equal(okMultiPerm.totalCount,2);
+  const mixedDeniedPerm=a.inspectSelectionPermissions([
+   {segment:{id:201},access:{hasPermissions:true}},
+   {segment:{id:202},access:{hasPermissions:false}}
+  ]);
+  assert.equal(mixedDeniedPerm.allowed,false);
+  assert.equal(mixedDeniedPerm.status,'NO_PERMISSION');
+  assert.equal(mixedDeniedPerm.reason,'conversion_no_permission');
+  assert.deepEqual(mixedDeniedPerm.deniedSegmentIds,[202]);
+  assert.deepEqual(mixedDeniedPerm.unverifiedSegmentIds,[]);
+  assert.equal(mixedDeniedPerm.totalCount,2);
+  const mixedUnverifiedPerm=a.inspectSelectionPermissions([
+   {segment:{id:201},access:{hasPermissions:true}},
+   {segment:{id:203},access:{hasPermissions:null}}
+  ]);
+  assert.equal(mixedUnverifiedPerm.allowed,false);
+  assert.equal(mixedUnverifiedPerm.status,'UNVERIFIED');
+  assert.equal(mixedUnverifiedPerm.reason,'write_permission_unverified');
+  assert.deepEqual(mixedUnverifiedPerm.deniedSegmentIds,[]);
+  assert.deepEqual(mixedUnverifiedPerm.unverifiedSegmentIds,[203]);
+  assert.equal(mixedUnverifiedPerm.totalCount,2);
+  const deniedPrecedencePerm=a.inspectSelectionPermissions([
+   {segment:{id:204},access:{hasPermissions:false}},
+   {segment:{id:205},access:{hasPermissions:null}}
+  ]);
+  assert.equal(deniedPrecedencePerm.allowed,false);
+  assert.equal(deniedPrecedencePerm.status,'NO_PERMISSION');
+  assert.deepEqual(deniedPrecedencePerm.deniedSegmentIds,[204]);
+  assert.deepEqual(deniedPrecedencePerm.unverifiedSegmentIds,[205]);
+
+  for(const k of ['multi_no_permission','multi_permission_unverified']){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,'7 translations required for '+k);
+   for(const txt of a.labels[k]){
+    assert.ok(typeof txt==='string'&&txt.trim().length>0,'Non-empty translation required for '+k);
+    assert.ok(txt.includes('{n}')&&txt.includes('{total}'),`${k} translation must include {n} and {total}: ${txt}`);
+   }
+  }
+
+  await(async()=>{
+   const storeMap=new Map();
+   const vmStorage={
+    get length(){return storeMap.size;},
+    key:i=>[...storeMap.keys()][i]??null,
+    getItem:k=>storeMap.has(k)?storeMap.get(k):null,
+    setItem:(k,v)=>storeMap.set(k,String(v)),
+    removeItem:k=>storeMap.delete(k)
+   };
+   const seedRule={
+    defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,
+    timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'12:00',weekdays:['MONDAY'],timeZone:null,repeatYearly:false,dayAlternation:null}],
+    vehicleRules:{}
+   };
+   a.writeLocalPreset(vmStorage,'Preset_4014',{
+    formatVersion:5,legacy:false,sourceDirection:'A_TO_B',sourceDirectionLabel:'A→B',
+    motorcycleDataCaptured:false,restrictions:[seedRule],motorcycleConditions:[[]],calendarId:null
+   });
+   a.writeLocalCalendar(vmStorage,a.normalizeStoredCalendar({
+    id:'cal-401401',name:'Test 4014',timeZone:'Europe/Rome',startDate:'2027-01-01',endDate:'2027-12-31',
+    repeatYearly:false,slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'08:00',toTime:'12:00'}],holidaySelectionEnabled:false
+   }));
+
+   const toCamel=k=>k.replace(/^data-/,'').replace(/-([a-z0-9])/g,(_,c)=>c.toUpperCase());
+   const readAttr=(el,name)=>{
+    if(el.attrs&&Object.hasOwn(el.attrs,name))return el.attrs[name];
+    if(name.startsWith('data-')&&el.dataset){
+     const ck=toCamel(name);
+     if(Object.hasOwn(el.dataset,ck))return String(el.dataset[ck]);
+    }
+    if(name==='id')return el.id||null;
+    if(name==='role')return el.attrs?.role??null;
+    return null;
+   };
+   const matchesSingle=(el,raw)=>{
+    const s=raw.trim();
+    if(!s||el.tagName==='TEXT')return false;
+    if(s.startsWith('#'))return el.id===s.slice(1);
+    if(s.startsWith('.'))return String(el.className||'').split(/\s+/).includes(s.slice(1));
+    if(s.startsWith('[')&&s.endsWith(']')){
+     const inner=s.slice(1,-1);
+     const eqIdx=inner.indexOf('=');
+     if(eqIdx>=0){
+      const k=inner.slice(0,eqIdx).trim();
+      const v=inner.slice(eqIdx+1).trim().replace(/^["']|["']$/g,'');
+      return readAttr(el,k)===v;
+     }
+     return readAttr(el,inner)!==null;
+    }
+    return el.tagName===s.toUpperCase();
+   };
+   const matchesSel=(el,sel)=>sel.split(',').some(p=>matchesSingle(el,p));
+
+   const mkEl=(tag,doc)=>{
+    const el={
+     tagName:String(tag||'div').toUpperCase(),id:'',className:'',type:'',value:'',title:'',
+     checked:false,disabled:false,open:false,hidden:false,_text:'',
+     style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get isConnected(){let p=this;while(p){if(p===doc.body||p===doc.head)return true;p=p.parentElement;}return false;},
+     get textContent(){
+      if(this.children.length){
+       return (this._text||'')+this.children.map(c=>c.tagName==='TEXT'?(c.textContent||''):c.textContent).join('');
+      }
+      return this._text||'';
+     },
+     set textContent(v){for(const c of this.children)c.parentElement=null;this.children=[];this._text=String(v??'');},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){
+      if(!this.parentElement)return null;
+      const i=this.parentElement.children.indexOf(this);
+      return i>0?this.parentElement.children[i-1]:null;
+     },
+     append(...nodes){
+      for(const n of nodes){
+       if(n===null||n===undefined)continue;
+       if(typeof n==='string'){
+        const t=doc.createTextNode(n);t.parentElement=this;this.children.push(t);
+       }else{n.parentElement=this;this.children.push(n);}
+      }
+     },
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     remove(){
+      if(!this.parentElement)return;
+      this.parentElement.children=this.parentElement.children.filter(c=>c!==this);
+      this.parentElement=null;
+     },
+     insertAdjacentElement(pos,n){
+      if(pos!=='afterend'||!this.parentElement||!n)return;
+      if(n.parentElement)n.remove();
+      const i=this.parentElement.children.indexOf(this);
+      n.parentElement=this.parentElement;
+      this.parentElement.children.splice(i+1,0,n);
+     },
+     setAttribute(k,v){
+      this.attrs[k]=String(v);
+      if(k==='disabled'&&String(v)!=='false')this.disabled=true;
+      if(k.startsWith('data-'))this.dataset[toCamel(k)]=String(v);
+     },
+     getAttribute(k){
+      if(Object.hasOwn(this.attrs,k))return this.attrs[k];
+      if(k==='disabled'&&this.disabled)return '';
+      return null;
+     },
+     removeAttribute(k){
+      delete this.attrs[k];
+      if(k==='disabled')this.disabled=false;
+     },
+     contains(other){let c=other;while(c){if(c===this)return true;c=c.parentElement;}return false;},
+     closest(sel){let c=this;while(c){if(matchesSel(c,sel))return c;c=c.parentElement;}return null;},
+     getClientRects(){return (!this.hidden&&this.style?.display!=='none')?[{width:100,height:24}]:[];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this,stopPropagation(){},preventDefault(){}});},
+     showModal(){this.open=true;},
+     close(){this.open=false;},
+     focus(){},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){
+       if(c.tagName==='TEXT')continue;
+       if(matchesSel(c,sel))out.push(c);
+       walk(c);
+      }};
+      walk(this);
+      return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fakeDoc={
+    hidden:false,head:null,body:null,listeners:{},
+    createElement(t){return mkEl(t,this);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fakeDoc.head=mkEl('head',fakeDoc);
+   fakeDoc.body=mkEl('body',fakeDoc);
+   const pane=fakeDoc.createElement('div');
+   const tabLabel=fakeDoc.createElement('span');
+   const nativePanel=fakeDoc.createElement('div');
+   fakeDoc.body.append(pane,nativePanel);
+
+   const dispatchRawClick=el=>{
+    for(const fn of (el.listeners.click||[]))fn({target:el,stopPropagation(){},preventDefault(){}});
+   };
+
+   const segEmpty={id:9401,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+   const segWithEditable={
+    id:9402,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+    restrictions:[{...seedRule,editable:true}]
+   };
+   const segMultiOk={
+    id:9410,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+    restrictions:[{...seedRule,editable:true}]
+   };
+   const segMultiDenied={
+    id:9411,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,
+    restrictions:[{...seedRule,editable:true}]
+   };
+   const segUnverified={id:9420,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+   const segsById=new Map([
+    [9401,segEmpty],[9402,segWithEditable],
+    [9410,segMultiOk],[9411,segMultiDenied],
+    [9420,segUnverified]
+   ]);
+   const permById=new Map([
+    [9401,false],[9402,false],
+    [9410,true],[9411,false],
+    [9420,'THROW']
+   ]);
+   let selIds=[9401];
+   let refreshCb=null;
+   const warns=[];
+   const sb={
+    window:{},document:fakeDoc,
+    unsafeWindow:{
+     location:{href:'https://www.waze.com/it/editor?env=row'},
+     addEventListener:()=>{},removeEventListener:()=>{},
+     getWmeSdk:()=>({
+      Sidebar:{registerScriptTab:async()=>({tabLabel,tabPane:pane})},
+      Settings:{getLocale:async()=>({localeCode:'it'})},
+      Editing:{getSelection:async()=>selIds.length?{objectType:'segment',ids:[...selIds]}:null,undo:async()=>{}},
+      DataModel:{
+       Segments:{
+        getById:async({segmentId})=>segsById.get(segmentId)||null,
+        getAddress:async()=>({street:{name:'Via Test'},city:{name:'Roma'},country:{id:106,name:'Italy',abbr:'IT'}}),
+        hasPermissions:async({segmentId})=>{
+         const v=permById.get(segmentId);
+         if(v==='THROW')throw Error('permission check unavailable');
+         return v;
+        },
+        isRoadTypeDrivable:async()=>true,
+        isTollSegment:async()=>false
+       },
+       Countries:{getById:async()=>({id:106,name:'Italy',abbr:'IT',restrictionSubscriptions:[]})}
+      }
+     }),
+     localStorage:vmStorage,
+     confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshCb=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+
+   // Scenario 1: single segment, hasPermissions:false, 0 restrictions, native <wz-button disabled><span>Aggiungi restrizioni</span></wz-button>
+   const wzBtn=fakeDoc.createElement('wz-button');
+   wzBtn.disabled=true;wzBtn.setAttribute('disabled','');
+   const wzSpan=fakeDoc.createElement('span');wzSpan.textContent='Aggiungi restrizioni';
+   wzBtn.append(wzSpan);
+   nativePanel.append(wzBtn);
+
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,50));
+   const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
+   assert.ok(rootEl&&typeof refreshCb==='function','VM instance must mount root and register refresh interval');
+
+   const pSel=rootEl.querySelector('[data-guided-preset-select="true"]');
+   pSel.value='Preset_4014';for(const fn of (pSel.listeners.change||[]))fn({});
+   const cSel=rootEl.querySelector('[data-guided-calendar-select="true"]');
+   cSel.value='cal-401401';for(const fn of (cSel.listeners.change||[]))fn({});
+
+   const native1=fakeDoc.getElementById('rm-guided-alpha-native');
+   assert.ok(native1&&native1.isConnected,'Native button must stay visible even without editing permissions');
+   assert.equal(native1.previousElementSibling,wzBtn,'Native button must be placed right after disabled <wz-button>');
+   assert.equal(native1.textContent,a.labels.launch[0]);
+   assert.equal(native1.disabled,true);
+   assert.equal(native1.getAttribute('aria-disabled'),'true');
+   assert.ok(native1.title&&native1.title.length>0,'Disabled native button must expose explanatory title');
+
+   const alert1=rootEl.querySelector('[data-guided-no-permission="true"]');
+   assert.ok(alert1,'Sidebar must display no-permission alert');
+   assert.equal(alert1.dataset.guidedPermissionStatus,'NO_PERMISSION');
+
+   const launch1=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]);
+   const presetApply1=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   const calApply1=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true');
+   for(const [lbl,btn] of [['launch',launch1],['presetApply',presetApply1],['calApply',calApply1]]){
+    assert.ok(btn,`${lbl} button must remain visible`);
+    assert.equal(btn.disabled,true,`${lbl} button must be disabled when lacking permissions`);
+    assert.ok(btn.title&&btn.title.length>0,`${lbl} button must have non-empty title`);
+    dispatchRawClick(btn);
+   }
+   dispatchRawClick(native1);
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(Boolean(fakeDoc.getElementById('rm-guided-alpha-dialog')?.open),false,'Clicking disabled buttons must not open any dialog');
+
+   // Scenario 2: single segment, hasPermissions:false, 1 editable restriction, enabled native <button>Modifica restrizioni</button>
+   native1.remove();
+   const nativeEditBtn=fakeDoc.createElement('button');
+   nativeEditBtn.textContent='Modifica restrizioni';
+   nativePanel.replaceChildren(nativeEditBtn);
+   selIds=[9402];
+   await refreshCb();
+
+   const native2=fakeDoc.getElementById('rm-guided-alpha-native');
+   assert.ok(native2&&native2.isConnected,'Native button must stay visible on segment with existing restriction & no permission');
+   assert.equal(native2.textContent,a.labels.launch_existing[0]);
+   assert.equal(native2.disabled,true);
+   assert.ok(native2.title&&native2.title.length>0);
+
+   const launch2=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch_existing[0]);
+   const rowEdit2=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
+   const rowRecreate2=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.delete_recreate_btn[0]);
+   const rowDel2=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.delete_preview_btn[0]);
+   const saveSinglePreset2=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+   const saveFromSeg2=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetSaveBtn==='true');
+
+   for(const [lbl,btn] of [['launch',launch2],['edit_guided',rowEdit2],['delete_recreate',rowRecreate2],['delete_preview',rowDel2]]){
+    assert.ok(btn,`${lbl} button must remain visible`);
+    assert.equal(btn.disabled,true,`${lbl} button must be disabled without permissions`);
+    assert.ok(btn.title&&btn.title.length>0,`${lbl} button must have non-empty title`);
+    dispatchRawClick(btn);
+   }
+   assert.ok(saveSinglePreset2&&saveSinglePreset2.disabled===false,'Read-only save single preset must remain enabled');
+   assert.ok(saveFromSeg2&&saveFromSeg2.disabled===false,'Read-only save from segment must remain enabled');
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(Boolean(fakeDoc.getElementById('rm-guided-alpha-dialog')?.open),false,'Disabled existing-row actions must not open dialogs');
+
+   // Scenario 3: dynamic permission toggle on same native anchor node (false -> true -> false) + runtime guard race
+   permById.set(9402,true);
+   await refreshCb();
+   const native3=fakeDoc.getElementById('rm-guided-alpha-native');
+   assert.equal(native3,native2,'Same native button instance must be updated in-place on permission grant');
+   assert.equal(native3.disabled,false);
+   assert.equal(native3.getAttribute('aria-disabled'),null);
+   assert.equal(native3.title,'');
+   assert.equal(rootEl.querySelector('[data-guided-no-permission="true"]'),null);
+   const launch3=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch_existing[0]);
+   const rowEdit3=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
+   const rowRecreate3=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.delete_recreate_btn[0]);
+   const rowDel3=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.delete_preview_btn[0]);
+   const presetApply3=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   const calApply3=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true');
+   for(const [lbl,btn] of [['launch',launch3],['edit',rowEdit3],['recreate',rowRecreate3],['del',rowDel3],['presetApply',presetApply3],['calApply',calApply3]]){
+    assert.equal(btn.disabled,false,`${lbl} button must re-enable when permission returns true`);
+   }
+
+   // Race test: revoke permission in SDK before next refresh tick, then click stale-enabled sidebar launch
+   permById.set(9402,false);
+   launch3.click();
+   await new Promise(r=>setTimeout(r,30));
+   assert.equal(Boolean(fakeDoc.getElementById('rm-guided-alpha-dialog')?.open),false,'Runtime guard must abort openWizard when permission dropped');
+   assert.equal(fakeDoc.getElementById('rm-guided-alpha-native').disabled,true,'Runtime guard must update native button to disabled');
+   assert.equal(rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch_existing[0]).disabled,true,
+    'Runtime guard must re-render sidebar launch as disabled');
+
+   // Fallback check: hasPermissions true, but WME itself renders native <wz-button disabled>
+   permById.set(9401,true);
+   selIds=[9401];
+   wzBtn.disabled=true;wzBtn.setAttribute('disabled','');
+   nativePanel.replaceChildren(wzBtn);
+   await refreshCb();
+   const nativeFallback=fakeDoc.getElementById('rm-guided-alpha-native');
+   assert.ok(nativeFallback&&nativeFallback.disabled===true,'#rm-guided-alpha-native must disable when WME native anchor is disabled even if hasPermissions is true');
+
+   // Scenario 4: multi-segment mixed permissions (1 editable #9410 + 1 denied #9411)
+   wzBtn.disabled=false;wzBtn.removeAttribute('disabled');
+   wzSpan.textContent='Modifica restrizioni';
+   selIds=[9410,9411];
+   await refreshCb();
+   const native4=fakeDoc.getElementById('rm-guided-alpha-native');
+   const mLaunch4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true');
+   const mDel4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiDeleteBtn==='true');
+   const presetApply4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   const calApply4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true');
+   for(const [lbl,btn] of [['native4',native4],['multiLaunch',mLaunch4],['multiDel',mDel4],['presetApply',presetApply4],['calApply',calApply4]]){
+    assert.ok(btn,`${lbl} must be rendered in mixed multi-segment view`);
+    assert.equal(btn.disabled,true,`${lbl} must be disabled in mixed multi-segment view`);
+    dispatchRawClick(btn);
+   }
+   const alert4=rootEl.querySelector('[data-guided-no-permission="true"]');
+   assert.ok(alert4&&alert4.textContent.includes('#9411')&&!alert4.textContent.includes('#9410'),
+    'Multi-segment permission alert must list only denied segment #9411');
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(Boolean(fakeDoc.getElementById('rm-guided-alpha-dialog')?.open),false);
+
+   // Scenario 5: unverified permissions (hasPermissions throws -> null) fails closed with 0 console.warn calls
+   selIds=[9420];
+   wzSpan.textContent='Aggiungi restrizioni';
+   await refreshCb();
+   const native5=fakeDoc.getElementById('rm-guided-alpha-native');
+   const launch5=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]);
+   const presetApply5=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   const calApply5=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true');
+   for(const [lbl,btn] of [['native5',native5],['launch5',launch5],['presetApply5',presetApply5],['calApply5',calApply5]]){
+    assert.ok(btn&&btn.disabled===true,`${lbl} must fail closed when permission check throws`);
+   }
+   const alert5=rootEl.querySelector('[data-guided-no-permission="true"]');
+   assert.ok(alert5,'Unverified permission check must display alert');
+   assert.equal(alert5.dataset.guidedPermissionStatus,'UNVERIFIED');
+   assert.equal(alert5.textContent,a.labels.write_permission_unverified[0]);
+   assert.equal(warns.length,0,'No console.warn allowed during 4.0.14 permission-guard fake-DOM scenarios');
+  })();
+ }
+ // 4.0.15: Brazilian Portuguese (pt-BR) 7th language & regional locale detection
+ {
+  const cases=[
+   ['pt-BR','pt-BR'],['pt-br','pt-BR'],['pt_BR','pt-BR'],['pt-Latn-BR','pt-BR'],
+   ['pt-PT','pt'],['pt_PT','pt'],['pt','pt'],
+   ['it-IT','it'],['en-US','en'],['es-419','es'],['fr-CA','fr'],['de-AT','de'],
+   ['ja','en'],['','en'],[null,'en'],[undefined,'en']
+  ];
+  for(const [input,expected] of cases){
+   assert.equal(a.resolveSupportedLang(input),expected,`resolveSupportedLang(${String(input)}) must equal ${expected}`);
+  }
+
+  assert.equal(a.vehicleLabels.PRIVATE[6],'Carros particulares');
+  assert.notEqual(a.vehicleLabels.PRIVATE[6],a.vehicleLabels.PRIVATE[5]);
+  assert.equal(a.vehicleLabels.MOTORCYCLE[6],'Motocicletas');
+  assert.notEqual(a.vehicleLabels.MOTORCYCLE[6],a.vehicleLabels.MOTORCYCLE[5]);
+  assert.ok(/pedágio/i.test(a.labels.TOLL[6]),'pt-BR TOLL must use pedágio');
+  assert.ok(/Faixa/.test(a.labels.left[6]),'pt-BR lane must use Faixa');
+  assert.ok(/placa/i.test(a.labels.native_plate[6]),'pt-BR plate label must use placa');
+  assert.ok(a.labels.cal_holiday_region[6].includes('BR-SP'),'pt-BR holiday region hint must use BR-SP');
+  assert.ok(/arquivo/i.test(a.labels.backup_empty_error[6]),'pt-BR backup label must use arquivo');
+
+  const sortedBr=a.sortPermits([{id:'2',name:'Área Azul'},{id:'1',name:'Água'}],'pt-BR');
+  assert.equal(sortedBr.length,2);
+  const brCountries=a.holidayCountryOptions('pt-BR');
+  assert.equal(brCountries.find(c=>c.code==='BR')?.name,'Brasil');
+
+  assert.equal(a.nativeRestrictionAction('Adicionar restrições'),'add');
+  assert.equal(a.nativeRestrictionAction('Editar restrições'),'edit');
+  assert.equal(a.nativeRestrictionAction('Modificar restrição'),'edit');
+
+  await(async()=>{
+   const vm=require('node:vm');
+   const storeMap=new Map();
+   const vmStorage={
+    get length(){return storeMap.size;},
+    key:i=>[...storeMap.keys()][i]??null,
+    getItem:k=>storeMap.has(k)?storeMap.get(k):null,
+    setItem:(k,v)=>storeMap.set(k,String(v)),
+    removeItem:k=>storeMap.delete(k)
+   };
+   const mkEl=(tag)=>{
+    const el={
+     tagName:String(tag||'div').toUpperCase(),id:'',className:'',type:'',value:'',title:'',
+     checked:false,disabled:false,open:false,hidden:false,_text:'',
+     style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get isConnected(){let p=this;while(p){if(p===fakeDoc.body||p===fakeDoc.head)return true;p=p.parentElement;}return false;},
+     get textContent(){return this.children.length?(this._text||'')+this.children.map(c=>c.textContent||'').join(''):(this._text||'');},
+     set textContent(v){for(const c of this.children)c.parentElement=null;this.children=[];this._text=String(v??'');},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+     append(...nodes){for(const n of nodes){if(n==null)continue;if(typeof n==='string'){const t=fakeDoc.createTextNode(n);t.parentElement=this;this.children.push(t);}else{n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     insertAdjacentElement(){},
+     setAttribute(k,v){this.attrs[k]=String(v);},
+     getAttribute(k){return Object.hasOwn(this.attrs,k)?this.attrs[k]:null;},
+     removeAttribute(k){delete this.attrs[k];},
+     contains(){return false;},closest(){return null;},getClientRects(){return [];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this,stopPropagation(){},preventDefault(){}});},
+     showModal(){this.open=true;},close(){this.open=false;},focus(){},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){
+       if(c.tagName==='TEXT')continue;
+       const m=sel.split(',').some(p=>{const s=p.trim();if(s.startsWith('#'))return c.id===s.slice(1);return c.tagName===s.toUpperCase();});
+       if(m)out.push(c);walk(c);
+      }};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fakeDoc={
+    hidden:false,head:null,body:null,listeners:{},
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fakeDoc.head=mkEl('head');fakeDoc.body=mkEl('body');
+   const pane=fakeDoc.createElement('div');
+   const tabLabel=fakeDoc.createElement('span');
+   fakeDoc.body.append(pane);
+
+   let currentLocale='pt-BR';
+   let refreshCb=null;
+   const warns=[];
+   const seg={id:9501,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+   const sb={
+    window:{},document:fakeDoc,
+    unsafeWindow:{
+     location:{href:'https://www.waze.com/pt-BR/editor'},
+     addEventListener:()=>{},removeEventListener:()=>{},
+     getWmeSdk:()=>({
+      Sidebar:{registerScriptTab:async()=>({tabLabel,tabPane:pane})},
+      Settings:{getLocale:async()=>({localeCode:currentLocale})},
+      Editing:{getSelection:async()=>({objectType:'segment',ids:[9501]}),undo:async()=>{}},
+      DataModel:{
+       Segments:{
+        getById:async()=>seg,
+        getAddress:async()=>({street:{name:'Av. Paulista'},city:{name:'São Paulo'},country:{id:30,name:'Brazil',abbr:'BR'}}),
+        hasPermissions:async()=>true,
+        isRoadTypeDrivable:async()=>true,
+        isTollSegment:async()=>false
+       },
+       Countries:{getById:async()=>({id:30,name:'Brazil',abbr:'BR',restrictionSubscriptions:[]})}
+      }
+     }),
+     localStorage:vmStorage,
+     confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshCb=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,50));
+   const root=fakeDoc.getElementById('rm-guided-alpha-root');
+   assert.ok(root&&typeof refreshCb==='function','pt-BR VM instance must mount root');
+   assert.ok(root.querySelectorAll('button').some(b=>b.textContent===a.labels.launch[6]),'pt-BR sidebar must render launch[6]');
+   assert.ok(root.querySelectorAll('summary,span,strong').some(el=>el.textContent.includes(a.labels.preset_section_title[6])),'pt-BR sidebar must display "Presets locais"');
+
+   currentLocale='pt-PT';
+   await refreshCb();
+   assert.ok(root.querySelectorAll('button').some(b=>b.textContent===a.labels.launch[5]),'pt-PT sidebar must render launch[5]');
+   assert.ok(root.querySelectorAll('summary,span,strong').some(el=>el.textContent.includes(a.labels.preset_section_title[5])),'pt-PT sidebar must display "Predefinições locais"');
+   assert.equal(warns.length,0,'No console.warn allowed during 4.0.15 pt-BR/pt-PT fake-DOM scenario');
+  })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

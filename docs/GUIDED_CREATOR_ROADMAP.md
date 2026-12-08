@@ -1290,7 +1290,35 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 
 - Generated `dist/Restriction_Manager.user.js` (`4.0.5`) from live-confirmed `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.13-alpha.1`) via `scripts/promote-alpha.cjs 4.0.5 --highlights-file ... --write`, bundling all live-verified Alphas `4.0.10-alpha.1` through `4.0.13-alpha.1` (identical code except stable identity `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"`, `VERSION = "4.0.5"`, `UPDATE_HIGHLIGHTS_VERSION = "4.0.5"`, and 6-language `update_highlights` ≤ 260 chars).
 - Published `docs/RELEASE_NOTES_4.0.5.md` and updated `README.md`, `CHANGELOG.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md`.
-- Verified locally with `node --check` (stable, alpha, `promote-alpha.cjs`), `node tests/validate.cjs`, `node tests/guided-alpha.cjs`, `node scripts/promote-alpha.cjs --check`, and `node scripts/check-release.cjs 4.0.5`; awaiting GitHub Release `v4.0.5` publication and final live post-update check in WME Standard and Beta.
+- Verified locally with `node --check` (stable, alpha, `promote-alpha.cjs`), `node tests/validate.cjs`, `node tests/guided-alpha.cjs`, `node scripts/promote-alpha.cjs --check`, and `node scripts/check-release.cjs 4.0.5`, plus GitHub Actions CI green on `main`. Published as GitHub Release `v4.0.5` and confirmed live by the editor after updating in WME on 2026-12-07 (*"funziona tutto"*).
+
+## `4.0.14-alpha.1` — Disable guided restriction buttons when editor lacks segment permissions (2026-12-07, branch `develop/v4-guided-restrictions`)
+
+- **SDK facts (verified in `wme-sdk-typings`):** `sdk.DataModel.Segments.hasPermissions({ segmentId })` returns a `boolean` indicating whether the editor holds *any* permission on `segmentId` (or `null`/throws when unverified). In accordance with `AGENTS.md`, no unverified `SegmentPermission` enum strings are guessed or passed.
+- **Implemented behavior in `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.14-alpha.1`):**
+  - Added pure helper `inspectSelectionPermissions(segmentEntries)` (and 6-language `multi_no_permission` / `multi_permission_unverified` labels + sidebar `renderPermissionAlert`) failing closed on `false` or unverified (`null`/throw) across single-segment and multi-segment selections.
+  - Added `isNativeElementDisabled`, `findDisabledNativeAnchor`, and `syncNativeButtonState` so `#rm-guided-alpha-native` remains **visible** (never hidden or removed when permissions are lacking), dimmed via `.rmg-btn:disabled` (`opacity: .48; cursor: not-allowed`), `disabled = true`, `aria-disabled="true"`, and an explanatory `title` tooltip, even when WME renders its own anchor as `<wz-button disabled>`.
+  - Disabled all guided write/apply CTAs in the script sidebar when `!perm.allowed`: single & multi-segment launch, per-row *Modifica guidata* / *Elimina e ricrea* / *Elimina*, multi-segment *Elimina restrizioni modificabili*, local preset *Anteprima e applica*, and calendar *Applica solo calendario*, while keeping read-only inspection, *Salva come preset*, *Salva dal segmento*, and local storage tools enabled.
+  - Added runtime fail-closed entry guards (`guardSelectionEditable` + notifier permission checks) in `openWizard`, `openDeletePreview`, `openMultiDeletePreview`, `openPresetApplyPreview`, `openCalendarOnlyApplyPreview`, `applyCalendarToZone`, and `handleNotificationUpdateAction`.
+- **Simulated verification:** verified locally with unit tests for `inspectSelectionPermissions`, 6-language translation/placeholder checks, and fake-DOM VM scenarios (denied empty segment with disabled `<wz-button>`, denied segment with existing editable restriction, dynamic permission toggle + stale-DOM race guard, mixed multi-segment selection, and unverified `hasPermissions` throwing error with zero `console.warn` calls) in `tests/guided-alpha.cjs`.
+- **Known limit / live check required:** on segments where an editor holds *partial* non-restriction permissions (`hasPermissions === true` while WME disables the native restrictions button in its UI), `#rm-guided-alpha-native` also disables via the `findDisabledNativeAnchor()` UI fallback, whereas sidebar CTAs rely on `hasPermissions` until a live WME check inspects WME's exact `SegmentPermission` behavior/values if needed.
+
+**Live acceptance: confirmed by the editor in WME Standard and Beta (2026-12-07, *"Collaudo effettuato funziona tutto come previsto"*).**
+
+## `4.0.15-alpha.1` — Brazilian Portuguese (`pt-BR`) 7th interface language (2026-12-07, branch `develop/v4-guided-restrictions`)
+
+- **SDK facts:** `sdk.Settings.getLocale()` returns `{ localeCode }` (e.g. `pt-BR`, `pt-PT`, `it`, `en`), matching WME's URL/language settings (`waze.com/pt-BR/editor` vs `waze.com/pt-PT/editor`). Previously the script only kept the base language subtag (`localeCode.split(/[-_]/)[0]`), mapping both Brazil and Portugal to `pt`.
+- **Implemented behavior in `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`):**
+  - Expanded `LANGS` to 7 codes (`["it", "en", "fr", "es", "de", "pt", "pt-BR"]`) and added exported `resolveSupportedLang(localeCode)` (matching regional variants like `pt-BR` / `pt_BR` / `pt-Latn-BR` before falling back to base subtags `pt-PT` / `pt` → `pt` or `'en'`), wired into both `refresh()` and `sortPermits()`.
+  - Added full Brazilian Portuguese (`pt-BR`) translations across all 649 `labels` keys and all 4 `vehicleLabels` (`Carros particulares`, `Veículos elétricos`, `Motocicletas`, `Táxis`), using WME Brazil terminology (*pedágio*, *faixa*, *placa*, *salvar*, *excluir*, *arquivo*, *Planilha Google*, `você` imperatives), plus `"modificar restrição"` in `nativeEditLabels`.
+  - Updated `scripts/promote-alpha.cjs`, `tests/lib/update-notice-checks.cjs`, `tests/guided-alpha.cjs`, and `tests/validate.cjs` for 7-language parity.
+- **Simulated verification:** verified locally with 649-key parity/placeholder/jargon/holdover checks, `resolveSupportedLang` unit tests, `sortPermits`/`holidayCountryOptions('pt-BR')` checks, and a fake-DOM VM scenario verifying dynamic `pt-BR` vs `pt-PT` rendering with 0 `console.warn` calls in `tests/guided-alpha.cjs`.
+**Live acceptance: confirmed by the editor in WME Standard and Beta (2026-12-08, *"collaudo effettuato"*).**
+
+## Stable 4.0.6 (2026-12-08)
+
+- Generated `dist/Restriction_Manager.user.js` (`4.0.6`) from live-confirmed `alpha/Restriction_Manager_Guided_Alpha.user.js` (`4.0.15-alpha.1`) via `node scripts/promote-alpha.cjs 4.0.6 --highlights-file ... --write`, bundling live-confirmed `4.0.14-alpha.1` (permission-aware disabling of guided buttons, 2026-12-07) and `4.0.15-alpha.1` (Brazilian Portuguese `pt-BR` 7th language, 2026-12-08).
+- Published `docs/RELEASE_NOTES_4.0.6.md` and updated `CHANGELOG.md`, `README.md`, `CONTRIBUTING.md`, `docs/GUIDA_UTENTE.md`, `docs/USER_GUIDE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `STATO_PROGETTO.md`, `AGENTS.md`, and `docs/CODEX_HANDOFF_PROMPT.md`, verified locally and in GitHub Actions CI (`checks.yml`), merged into `main`, and published as GitHub Release `v4.0.6` (`Latest`) via *Draft a tested release*.
 
 ## Acceptance criteria before real editing
 

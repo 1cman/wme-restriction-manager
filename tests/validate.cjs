@@ -46,7 +46,9 @@ assert.ok(!/\bwindow\.fetch\s*\(/.test(source), 'Network calls must go exclusive
 // 4. Load exported pure helpers and verify core 4.0 behavior & 3.2.0 backwards compatibility.
 const mod = require(file);
 assert.equal(mod.VERSION, version);
-assert.deepEqual(mod.LANGS, ['it', 'en', 'fr', 'es', 'de', 'pt']);
+assert.deepEqual(mod.LANGS, ['it', 'en', 'fr', 'es', 'de', 'pt', 'pt-BR']);
+assert.equal(mod.resolveSupportedLang('pt-BR'), 'pt-BR');
+assert.equal(mod.resolveSupportedLang('pt-PT'), 'pt');
 assert.equal(mod.PRESET_STORAGE_PREFIX, 'rtmgr:');
 assert.equal(mod.PRESET_FORMAT_VERSION, 5);
 assert.equal(mod.CAL_STORAGE_PREFIX, 'rmcal:');
@@ -55,16 +57,17 @@ assert.equal(mod.EXPIRY_STORAGE_KEY, 'rmexp:entries');
 assert.equal(mod.EXPIRY_CONFIG_KEY, 'rmexp:config');
 assert.equal(mod.MAX_DRAFT_TIME_FRAMES, 20);
 
-// All 6 languages complete on every label and vehicle label.
+// All 7 languages complete on every label and vehicle label.
+const langCount = mod.LANGS.length;
 for (const [key, row] of Object.entries(mod.labels)) {
-  assert.ok(Array.isArray(row) && row.length === 6, `labels.${key} must have 6 translations.`);
-  for (let i = 0; i < 6; i++) {
+  assert.ok(Array.isArray(row) && row.length === langCount, `labels.${key} must have ${langCount} translations.`);
+  for (let i = 0; i < langCount; i++) {
     assert.ok(typeof row[i] === 'string' && row[i].trim().length > 0, `labels.${key}[${i}] must be non-empty.`);
   }
 }
 for (const [key, row] of Object.entries(mod.vehicleLabels)) {
-  assert.ok(Array.isArray(row) && row.length === 6, `vehicleLabels.${key} must have 6 translations.`);
-  for (let i = 0; i < 6; i++) {
+  assert.ok(Array.isArray(row) && row.length === langCount, `vehicleLabels.${key} must have ${langCount} translations.`);
+  for (let i = 0; i < langCount; i++) {
     assert.ok(typeof row[i] === 'string' && row[i].trim().length > 0, `vehicleLabels.${key}[${i}] must be non-empty.`);
   }
 }
@@ -133,7 +136,7 @@ assert.equal(mod.listLocalPresets(storage).length, 1);
 const gateBlocked = mod.evaluateConflictGate({ status: 'POTENTIAL_CONFLICT', reasons: ['overlap'] });
 assert.equal(gateBlocked.blocked, true);
 
-console.log(`PASS: stable 4.0 metadata, GPL-3.0-or-later, 6 languages, SAFE20, SDK serializer & 3.2.0 backup compatibility — v${version}`);
+console.log(`PASS: stable 4.0 metadata, GPL-3.0-or-later, 7 languages, SAFE20, SDK serializer & 3.2.0 backup compatibility — v${version}`);
 
 // 4.0.1: Theme detection (OS dark + vanilla WME => light), WME Studio integration & dark dialog readability.
 require('./lib/theme-checks.cjs').runThemeChecks(mod, source, 'stable');
