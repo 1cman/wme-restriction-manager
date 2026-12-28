@@ -2,6 +2,20 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.16-alpha.1] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
+Full parity with writable native Waze Map Editor segment restrictions in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). Pending live verification in WME Standard and Beta.
+### Added
+- **All 5 writable WME vehicle types (`PUBLIC_TRANSPORTATION` added):** `VEHICLE_TYPES` now exposes `PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, and `TAXI` across Red (`BLOCKED`), Green (`ALLOWED`), and Blue (`TOLL`), with full 7-language translations (`it/en/fr/es/de/pt/pt-BR`). Legacy read-only SDK categories (`TRUCK`, `HYBRID`, `RV`, etc.) remain blocked and preserved read-only.
+- **Unified multi-row `OR` / intra-row `AND` rule builder (Step 4 for Green & Blue):** combines vehicle selection and conditions into a single Step 4 screen (`[0, 3, 4, 7, 6]`), supporting multiple `OR` rule rows (including multiple rows for the same vehicle type), **«Qualsiasi veicolo»** (`vehicleTypes: []` strictly limited to `FREE` rules with ≥ 1 active condition), occupancy pill selector (`0 / 2+ / 3+ / 4+`), searchable per-row pass picker with unique IDs, and 8-country license plate rules. Blue (`TOLL`) exemptions now support the exact same conditions as Green (`ALLOWED`).
+- **Optional «Ripeti ogni anno» (`repeatYearly`):** added to Step 7 (enabled and selectable only when both start and end dates are set) and Guided Edit preload; treated conservatively in conflict preview (never declared `SEPARATE` on same direction/lane).
+### Changed & Fixed
+- **«Qualsiasi veicolo» (`vehicleTypes: []`) inspection, presets & Guided Edit:** fixed `inspectNativeVehicleCondition`, `inspectRestrictionUpdateShape`, `reviewVehicleConflictEffects`, `serializeExistingRestrictionForSdk`, `normalizePresetRestrictionData`, `evaluateControlledWriteGate`, and `renderExistingRestrictionList` so native conditional `FREE` rules with `vehicleTypes: []` (such as Ontario HOV rules) display as **«Qualsiasi veicolo»** instead of *«Non rilevato»* and can be saved as presets, applied, and edited in Guided Edit without *«Struttura da verificare»*. Neutral `minPassengers: 0` stays conservative (`UNKNOWN`) in the diagnostic reader while still displaying the «Qualsiasi veicolo» target label.
+- **Hidden audit & preload bug fixes:** restricted motorcycle `engineCapacities` checks (`native_engine_review` / `restrictionHasMotorcycle`) strictly to `BLOCKED` profiles (eliminating false blocks when saving/editing Green or Blue rules containing `MOTORCYCLE`), allowed empty known sibling arrays (e.g. `{ FREE: [...], BLOCKED: [] }`) in `vehicleRules`, and supported `weekdays: null` → all 7 weekdays plus `repeatYearly: true` (with both dates) in `preloadExistingRestrictionToWizard`.
+- **Cleaner UX & 7-language copy:** removed outdated `conversion_conditions` warning on Pass+Occupants, removed 9 obsolete single-row Step 4/5 labels while keeping zero orphan keys, and updated `update_highlights` for `4.0.16` (≤ 260 chars across all 7 languages).
+### Compatibility & Safety
+- All non-negotiable invariants preserved: sole `Segments.updateSegment` entry point in `executeControlledSegmentWrite`, manual WME Save only, `editable: false` untouched, hard conflict blocking, SAFE20 per segment, no `hasToll` mutation + `toll_road_all_vehicles_blocked` guard, pass/plate/engine redaction in logs/diagnostics, backward-compatible `rtmgr:` `FORMAT = 5` presets and `rmBackupVersion: 1` backups.
+- **Verification status:** automated Node unit, fail-closed, 7-language, preset, and fake-DOM end-to-end tests added and passing in `tests/guided-alpha.cjs`. Live WME Standard and Beta validation pending.
+
 ## [4.0.6] — 2026-12-08
 Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and update highlights aside). It bundles Alpha `4.0.14-alpha.1` (confirmed live on 2026-12-07) and Alpha `4.0.15-alpha.1` (confirmed live on 2026-12-08) in WME Standard and Beta (details below).
 ### Added

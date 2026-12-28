@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.15-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.16-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.15-alpha.1";
+    const VERSION = "4.0.16-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -64,7 +64,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.15";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.16";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -90,10 +90,9 @@
     // Standard and Beta SDK readers. Used only to compare existing rows.
     const INTERNAL_LANE_SCOPES = Object.freeze(["NONE","WHOLE_SEGMENT","LEFT_LANE","MIDDLE_LANE","RIGHT_LANE"]);
     const INTERNAL_LANE_TYPES = Object.freeze([null,"HOV","HOT","EXPRESS","BUS","FAST"]);
-    // Editor-requested wizard shortlist (NOT the complete SDK catalogue).
-    // These four categories are the ONLY selectable types in new restriction drafts.
-    // This does not imply other SDK types never exist in WME or client routing.
-    // Local WME eligibility remains unverified until live validation.
+    // Full catalogue of writable WME AddableVehicleType categories in UI order.
+    // Legacy read-only SDK vehicle types (e.g. TRUCK, HYBRID, RV) remain blocked
+    // and are never altered or silently dropped.
     // Wizard intents are deliberately separate from SDK defaultType enums.
     // "ALLOWED" is an editor intent, NOT an SDK RESTRICTION_TYPE.
     const RESTRICTION_TYPES = ["BLOCKED", "ALLOWED", "TOLL"];
@@ -110,8 +109,8 @@
     // BLOCKED without selected types = all blocked. With selected types, default
     // changes to FREE, with explicit BLOCKED rules for the targeted types.
     const DEFAULT_TYPES = Object.freeze({BLOCKED:"BLOCKED",ALLOWED:"BLOCKED",TOLL:"TOLL"});
-    const VEHICLE_TYPES = Object.freeze(["PRIVATE", "EV", "MOTORCYCLE", "TAXI"]);
-    // The published write contract includes types beyond the wizard shortlist.
+    const VEHICLE_TYPES = Object.freeze(["PRIVATE", "EV", "MOTORCYCLE", "PUBLIC_TRANSPORTATION", "TAXI"]);
+    // Published SDK AddableVehicleType values.
     const SDK_ADDABLE_VEHICLE_TYPES = ["PRIVATE","EV","MOTORCYCLE","TAXI","PUBLIC_TRANSPORTATION"];
     const SDK_MIN_PASSENGERS = [0,2,3,4];
     const LICENSE_PLATE_RULES = Object.freeze([
@@ -319,9 +318,6 @@
         kind_desc_TOLL:["Strada a pedaggio per tutti, tranne i tipi di veicolo scelti, che ne sono esenti.","Tolled for everyone except the chosen vehicle types, which are exempt.","À péage pour tous, sauf pour les types de véhicules choisis, qui en sont exemptés.","De peaje para todos, salvo los tipos de vehículo elegidos, que están exentos.","Mautpflichtig für alle außer den gewählten Fahrzeugtypen, die befreit sind.","Com portagem para todos, exceto os tipos de veículo escolhidos, que ficam isentos.","Via com pedágio para todos, exceto os tipos de veículo escolhidos, que ficam isentos."],
         blocked_vehicle_step:["A quali veicoli vuoi vietare il transito?","Which vehicles should be prohibited?","Quels véhicules doivent être interdits ?","¿Qué vehículos quieres prohibir?","Welche Fahrzeugarten sollen gesperrt werden?","Que veículos pretende proibir?","Quais veículos você deseja proibir?"],
         vehicles_optional:["Nessuna selezione = transito vietato a TUTTI. Seleziona uno o più tipi di veicolo per vietare il transito SOLO a quelli scelti; gli altri restano autorizzati.","No selection = ALL vehicles prohibited. Select vehicle types to prohibit ONLY those types; others remain allowed.","Aucun choix : TOUS les véhicules interdits. Sinon seuls les types choisis sont interdits.","Sin selección: TODOS prohibidos. Con selección, solo se prohíben los tipos elegidos.","Ohne Auswahl: ALLE Fahrzeuge gesperrt. Mit Auswahl nur die gewählten Arten.","Sem seleção: TODOS proibidos. Com seleção apenas os tipos escolhidos.","Nenhuma seleção = TODOS os veículos proibidos. Selecione tipos de veículo para proibir APENAS esses tipos; os demais continuam permitidos."],
-        vehicles_allowed:["Seleziona almeno un tipo di veicolo autorizzato. Tutte le altre categorie rimangono vietate; pass e occupanti si impostano nel passaggio successivo.","Select at least one allowed vehicle type. All other traffic stays blocked; permits and occupancy are configured next.","Choisissez au moins un type de véhicule autorisé. Les autres restent interdits ; permis et occupants à l'étape suivante.","Selecciona al menos un tipo de vehículo autorizado. Los demás siguen prohibidos; permisos y ocupantes se configuran después.","Wähle mindestens eine zugelassene Fahrzeugart. Alle anderen bleiben gesperrt; Berechtigungen und Insassen folgen.","Selecione pelo menos um tipo de veículo autorizado. Os restantes ficam bloqueados; autorizações e ocupantes seguem-se.","Selecione pelo menos um tipo de veículo autorizado. Todo o restante fica proibido; autorizações e ocupantes são configurados na etapa seguinte."],
-        allowed_step:["Quali veicoli vuoi autorizzare?","Which vehicles should be allowed?","Quels véhicules souhaitez-vous autoriser ?","¿Qué vehículos quieres autorizar?","Welche Fahrzeuge sollen zugelassen werden?","Que veículos pretende autorizar?","Quais veículos você deseja autorizar?"],
-        allowed_required:["Seleziona almeno un tipo di veicolo autorizzato per proseguire.","Select at least one allowed vehicle type to continue.","Sélectionnez au moins un type de véhicule autorisé pour continuer.","Selecciona al menos un tipo de vehículo autorizado para continuar.","Wähle mindestens eine zugelassene Fahrzeugart, um fortzufahren.","Selecione pelo menos um tipo de veículo autorizado para continuar.","Selecione pelo menos um tipo de veículo autorizado para continuar."],
         allowed_default:["Transito vietato per impostazione predefinita","Access blocked by default","Accès interdit par défaut","Acceso prohibido por defecto","Zufahrt standardmäßig gesperrt","Passagem proibida por predefinição","Acesso proibido por padrão"],
         blocked_preview:["Veicoli ai quali è vietato il transito","Vehicles prohibited from passing","Véhicules interdits de circulation","Vehículos con circulación prohibida","Gesperrte Fahrzeugarten","Veículos proibidos de circular","Veículos proibidos de passar"],
         blocked_everyone:["Transito vietato a tutti i veicoli","All vehicles prohibited","Circulation interdite à tous les véhicules","Tránsito prohibido a todos los vehículos","Durchfahrt für alle Fahrzeuge verboten","Passagem proibida para todos os veículos","Trânsito proibido para todos os veículos"],
@@ -329,7 +325,6 @@
         motor_ban_all:["Tutte le motociclette selezionate sono vietate, senza distinzioni di motore.","All selected motorcycles are prohibited regardless of engine.","Toutes les motos sélectionnées sont interdites, sans condition moteur.","Todas las motos seleccionadas están prohibidas, sin condición de motor.","Alle gewählten Motorräder sind unabhängig vom Motor gesperrt.","Todas as motas selecionadas são proibidas independentemente do motor.","Todas as motocicletas selecionadas são proibidas, sem distinção de motor."],
         motor_ban_conditional:["Solo le motociclette che soddisfano le condizioni motore indicate saranno vietate.","Only motorcycles matching engine conditions are prohibited.","Seules les motos correspondant aux conditions moteur sont interdites.","Solo motos con las condiciones de motor indicadas están prohibidas.","Nur Motorräder mit den Motorbedingungen sind gesperrt.","Só as motas com as condições do motor são proibidas.","Apenas as motocicletas que atendem às condições de motor indicadas serão proibidas."],
         toll_preview:["Veicoli esentati dal pedaggio","Vehicles exempt from toll","Véhicules exonérés de péage","Vehículos exentos de peaje","Von der Maut ausgenommene Fahrzeuge","Veículos isentos de portagem","Veículos isentos de pedágio"],
-        toll_vehicle_step:["Quali veicoli vuoi esentare dal pedaggio?","Which vehicles should be exempt from tolls?","Quels véhicules exempter du péage ?","¿Qué vehículos quieres eximir del peaje?","Welche Fahrzeuge sollen von der Maut befreit werden?","Que veículos pretende isentar da portagem?","Quais veículos você deseja isentar de pedágio?"],
         toll_schedule:["Date e fasce orarie dell'esenzione dal pedaggio","Toll exemption dates and times","Dates et horaires d'exemption de péage","Fechas y horarios de exención del peaje","Daten und Uhrzeiten der Mautbefreiung","Datas e horários da isenção de portagem","Datas e horários da isenção de pedágio"],
         green_schedule:["Date e fasce orarie del transito consentito","Dates and times of permitted traffic","Dates et horaires de circulation autorisée","Fechas y horarios del tráfico permitido","Zeiten der erlaubten Durchfahrt","Datas e horários da circulação autorizada","Datas e horários do trânsito permitido"],
         green_schedule_intro:["Imposta date, giorni e fasce orarie per i veicoli autorizzati e le loro condizioni (pass, occupanti).","Set dates, weekdays and time ranges for authorized vehicles and their conditions (permits, occupancy).","Définissez les dates, jours et horaires pour les véhicules autorisés et leurs conditions (permis, occupants).","Indica fechas, días y horarios para los vehículos autorizados y sus condiciones (permisos, ocupantes).","Lege Daten, Wochentage und Zeiten für zugelassene Fahrzeuge und deren Bedingungen (Ausweis, Insassen) fest.","Define datas, dias e horários para os veículos autorizados e respetivas condições (autorizações, ocupantes).","Defina datas, dias da semana e faixas de horário para os veículos autorizados e suas condições (autorizações, ocupantes)."],
@@ -404,19 +399,14 @@
         toll_schedule_intro:["Le fasce orarie si applicano all'esenzione dei veicoli scelti. Gli altri restano soggetti al pedaggio.","Time ranges apply to the selected exempt vehicles. All other vehicles remain subject to toll.","Les plages horaires s’appliquent aux véhicules exemptés. Les autres restent soumis au péage.","Las franjas horarias se aplican a los vehículos exentos. Los demás siguen sujetos al peaje.","Die Zeitfenster gelten für die befreiten Fahrzeuge. Alle anderen bleiben mautpflichtig.","Os horários aplicam-se aos veículos isentos. Os restantes continuam sujeitos a portagem.","As faixas de horário se aplicam aos veículos isentos selecionados. Todos os outros veículos continuam sujeitos a pedágio."],
         toll_nonexempt:["Gli altri veicoli restano soggetti al pedaggio.","All other vehicles remain subject to toll.","Les autres véhicules restent soumis au péage.","Los demás vehículos pagan peaje.","Andere Fahrzeuge bleiben mautpflichtig.","Os outros veículos continuam sujeitos a portagem.","Todos os outros veículos continuam sujeitos a pedágio."],
         others_blocked:["Ogni altro traffico rimane vietato.","All other traffic remains prohibited.","Toute autre circulation reste interdite.","El resto del tráfico sigue prohibido.","Alle anderen Fahrzeuge bleiben gesperrt.","Todo o restante tráfego continua proibido.","Todo o restante do tráfego continua proibido."],
-        vehicles_toll:["Seleziona almeno un tipo di veicolo esente dal pedaggio.","Select at least one vehicle type to exempt from the toll.","Choisissez au moins un type de véhicule exempté du péage.","Selecciona al menos un tipo de vehículo exento del peaje.","Wähle mindestens eine von der Maut befreite Fahrzeugart.","Seleciona pelo menos um tipo de veículo isento da portagem.","Selecione pelo menos um tipo de veículo isento de pedágio."],
         select_vehicle:["Seleziona almeno un veicolo per questo tipo di restrizione.","Select at least one vehicle for this restriction type.","Sélectionnez au moins un véhicule pour ce type de restriction.","Selecciona al menos un vehículo para este tipo de restricción.","Wähle mindestens eine Fahrzeugart für diese Beschränkung.","Seleciona pelo menos um veículo para este tipo de restrição.","Selecione pelo menos um veículo para este tipo de restrição."],
         summary:["Riepilogo","Summary","Résumé","Resumen","Übersicht","Resumo","Resumo"],
         advanced:["Condizioni aggiuntive","Additional conditions","Conditions supplémentaires","Condiciones adicionales","Zusätzliche Bedingungen","Condições adicionais","Condições adicionais"],
-        advanced_allowed_intro:["Per ogni tipo di veicolo scegli se sono necessari un pass o un numero minimo di occupanti. Senza condizioni aggiuntive, il veicolo è autorizzato direttamente.","For each vehicle type, choose whether a permit or minimum occupancy is required. With neither selected, access is unconditional.","Pour chaque véhicule, choisissez permis ou occupants. Sans condition, accès direct.","Para cada tipo de vehículo, selecciona permiso u ocupantes. Sin condiciones, acceso directo.","Für jeden Fahrzeugtyp Berechtigung oder Insassen wählen. Ohne Bedingungen direkte Zulassung.","Para cada veículo, selecione autorização ou ocupantes. Sem condições, acesso direto.","Para cada tipo de veículo, escolha se é necessária uma autorização ou um número mínimo de ocupantes. Sem condições adicionais, o acesso é direto."],
         requires_pass:["Richiede un pass","Requires a permit","Permis obligatoire","Requiere un permiso","Berechtigung erforderlich","Requer autorização","Exige uma autorização"],
-        requires_occupancy:["Richiede un numero minimo di occupanti","Requires minimum occupancy","Occupants minimum requis","Requiere ocupantes mínimos","Mindestinsassen erforderlich","Requer ocupação mínima","Exige ocupação mínima"],
         direct_access:["Autorizzato direttamente, senza condizioni aggiuntive","Authorized directly, no extra conditions","Autorisé directement, sans condition","Autorizado directamente, sin condiciones","Direkt berechtigt, ohne weitere Bedingungen","Autorizado diretamente, sem condições","Autorizado diretamente, sem condições adicionais"],
         vehicle_occupancy:["Occupanti minimi per questo veicolo","Minimum occupants for this vehicle","Occupants minimum pour ce véhicule","Ocupantes mínimos para este vehículo","Mindestinsassen für dieses Fahrzeug","Ocupantes mínimos para este veículo","Mínimo de ocupantes para este veículo"],
         missing_vehicle_pass:["Seleziona almeno un pass per questo veicolo.","Select at least one permit for this vehicle.","Sélectionnez au moins un permis pour ce véhicule.","Selecciona al menos un permiso para este vehículo.","Wähle mindestens eine Berechtigung für dieses Fahrzeug.","Selecione pelo menos uma autorização para este veículo.","Selecione pelo menos uma autorização para este veículo."],
-        missing_vehicle_occupancy:["Indica almeno 2 occupanti per questo veicolo.","Enter at least 2 occupants for this vehicle.","Saisissez au moins 2 occupants pour ce véhicule.","Indica al menos 2 ocupantes para este vehículo.","Mindestens 2 Insassen für dieses Fahrzeug eingeben.","Indique pelo menos 2 ocupantes para este veículo.","Informe pelo menos 2 ocupantes para este veículo."],
         vehicle_rules_summary:["Condizioni per ciascun veicolo autorizzato","Conditions for each authorized vehicle","Conditions pour chaque véhicule autorisé","Condiciones para cada vehículo autorizado","Bedingungen für jedes zugelassene Fahrzeug","Condições por veículo autorizado","Condições para cada veículo autorizado"],
-        both_conditions:["Per questo veicolo sono richiesti sia il pass sia il numero minimo di occupanti.","Both permit and minimum occupancy are required for this vehicle.","Permis et nombre minimal d’occupants requis pour ce véhicule.","Se requieren permiso y ocupantes mínimos para este vehículo.","Für dieses Fahrzeug sind Berechtigung und Mindestinsassen erforderlich.","São exigidos autorização e ocupação mínima para este veículo.","Tanto autorização quanto ocupação mínima são exigidas para este veículo."],
         country_permits:["Pass disponibili per questo Paese","Permits available for this country","Permis disponibles pour ce pays","Permisos disponibles para este país","Verfügbare Berechtigungen für dieses Land","Autorizações disponíveis para este país","Autorizações disponíveis para este país"],
         permit_search:["Cerca un pass","Search for a permit","Rechercher un permis","Buscar un permiso","Berechtigung suchen","Pesquisar uma autorização","Pesquisar autorização"],
         permit_search_placeholder:["Digita il nome del pass...","Type a permit name...","Saisissez un nom de permis...","Escribe el nombre del permiso...","Name der Berechtigung eingeben...","Introduza o nome da autorização...","Digite o nome da autorização..."],
@@ -737,13 +727,13 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})","(da {prev})"],
         update_highlights:[
-            "Novità: aggiunto il Portoghese Brasiliano (pt-BR) come 7ª lingua completa con rilevamento automatico dal locale di WME (oltre ai pulsanti guidati disabilitati quando mancano i permessi di modifica).",
-            "What's new: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic detection from WME's locale (alongside permission-aware disabling of guided buttons).",
-            "Nouveautés : ajout du portugais brésilien (pt-BR) comme 7e langue complète avec détection automatique depuis la langue WME (en plus des boutons guidés désactivés sans droits d'édition).",
-            "Novedades: se añadió el portugués brasileño (pt-BR) como 7.º idioma completo con detección automática desde el idioma de WME (además de los botones guiados desactivados sin permisos).",
-            "Neu: Brasilianisches Portugiesisch (pt-BR) als 7. vollständige Sprache mit automatischer Erkennung aus der WME-Sprache hinzugefügt (zusätzlich zu den bei fehlenden Rechten deaktivierten Schaltflächen).",
-            "Novidades: adicionado o Português do Brasil (pt-BR) como 7.º idioma completo com deteção automática a partir do idioma do WME (além dos botões guiados desativados sem permissões de edição).",
-            "Novidades: adicionado o Português do Brasil (pt-BR) como 7º idioma completo com detecção automática pelo idioma do WME (além dos botões guiados desativados quando faltam permissões de edição)."
+            "Novità: tutti i 5 tipi di veicolo WME (incluso Trasporto pubblico), regole a più righe (OPPURE) con condizioni combinate (E) e «Qualsiasi veicolo» per Verde e Azzurro, «Ripeti ogni anno» e pieno supporto a preset e modifica guidata.",
+            "What's new: all 5 WME vehicle types (added Public transportation), multi-row OR rules with combined AND conditions and “Any vehicle” for Green and Blue, “Repeat every year”, plus full preset and guided edit parity.",
+            "Nouveautés : les 5 types de véhicules WME (ajout des transports en commun), règles multi-lignes (OU) avec conditions combinées (ET) et « Tout véhicule » (Vert/Bleu), répétition annuelle et pleine compatibilité préréglages/édition.",
+            "Novedades: los 5 tipos de vehículo WME (incluye transporte público), reglas de varias filas (O) con condiciones combinadas (Y) y «Cualquier vehículo» en Verde y Azul, «Repetir cada año» y soporte total de ajustes y edición guiada.",
+            "Neu: alle 5 WME-Fahrzeugtypen (inkl. öffentl. Verkehr), mehrzeilige ODER-Regeln mit kombinierten UND-Bedingungen und „Jedes Fahrzeug“ für Grün/Blau, „Jedes Jahr wiederholen“ sowie volle Vorlagen- und Bearbeitungsunterstützung.",
+            "Novidades: os 5 tipos de veículo WME (incluindo transportes públicos), regras em várias linhas (OU) com condições combinadas (E) e «Qualquer veículo» (Verde/Azul), repetir todos os anos e suporte total a predefinições e edição guiada.",
+            "Novidades: todos os 5 tipos de veículo WME (incluindo transporte público), regras em várias linhas (OU) com condições combinadas (E) e «Qualquer veículo» (Verde/Azul), repetir todos os anos e suporte total a presets e edição guiada."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar","Fechar"],
@@ -820,13 +810,33 @@
         days_every_day:["Tutti i giorni","Every day","Tous les jours","Todos los días","Jeden Tag","Todos os dias","Todos os dias"],
         summary_where_label:["Dove","Where","Où","Dónde","Wo","Onde","Onde"],
         summary_rule_label:["Regola","Rule","Règle","Regla","Regel","Regra","Regra"],
-        summary_period_label:["Periodo","Period","Période","Periodo","Zeitraum","Período","Período"]
+        summary_period_label:["Periodo","Period","Période","Periodo","Zeitraum","Período","Período"],
+        any_vehicle:["Qualsiasi veicolo","Any vehicle","Tout véhicule","Cualquier vehículo","Jedes Fahrzeug","Qualquer veículo","Qualquer veículo"],
+        edit_nav_rules:["Regole","Rules","Règles","Reglas","Regeln","Regras","Regras"],
+        rules_step_allowed:["Chi può transitare (regole)","Who can drive (rules)","Qui peut circuler (règles)","Quién puede circular (reglas)","Wer fahren darf (Regeln)","Quem pode circular (regras)","Quem pode circular (regras)"],
+        rules_step_toll:["Chi è esente dal pedaggio (regole)","Who is toll-exempt (rules)","Qui est exempté de péage (règles)","Quién está exento de peaje (reglas)","Wer mautbefreit ist (Regeln)","Quem está isento de portagem (regras)","Quem é isento de pedágio (regras)"],
+        rules_intro_allowed:["Ogni riga definisce chi può passare: le righe si combinano con OPPURE, le condizioni nella stessa riga con E. Tutti gli altri veicoli restano vietati.","Each row defines who can pass: rows combine with OR, conditions inside a row combine with AND. All other vehicles remain blocked.","Chaque ligne définit qui peut passer : les lignes se combinent avec OU, les conditions d’une même ligne avec ET. Tous les autres véhicules restent interdits.","Cada fila define quién puede pasar: las filas se combinan con O y las condiciones dentro de cada fila con Y. Los demás vehículos siguen prohibidos.","Jede Zeile legt fest, wer fahren darf: Zeilen werden mit ODER verknüpft, Bedingungen innerhalb einer Zeile mit UND. Alle anderen Fahrzeuge bleiben gesperrt.","Cada linha define quem pode passar: as linhas combinam-se com OU e as condições na mesma linha com E. Os restantes veículos ficam proibidos.","Cada linha define quem pode passar: as linhas se combinam com OU e as condições na mesma linha com E. Todos os outros veículos continuam proibidos."],
+        rules_intro_toll:["Ogni riga definisce chi è esente dal pedaggio: le righe si combinano con OPPURE, le condizioni nella stessa riga con E. Tutti gli altri veicoli pagano il pedaggio.","Each row defines who is exempt from toll: rows combine with OR, conditions inside a row combine with AND. All other vehicles pay toll.","Chaque ligne définit qui est exempté de péage : les lignes se combinent avec OU, les conditions d’une même ligne avec ET. Tous les autres véhicules paient le péage.","Cada fila define quién está exento de peaje: las filas se combinan con O y las condiciones dentro de cada fila con Y. Los demás vehículos pagan peaje.","Jede Zeile legt fest, wer mautbefreit ist: Zeilen werden mit ODER verknüpft, Bedingungen innerhalb einer Zeile mit UND. Alle anderen Fahrzeuge bleiben mautpflichtig.","Cada linha define quem fica isento de portagem: as linhas combinam-se com OU e as condições na mesma linha com E. Os restantes veículos pagam portagem.","Cada linha define quem é isento de pedágio: as linhas se combinam com OU e as condições na mesma linha com E. Todos os outros veículos pagam pedágio."],
+        rule_row_title:["Regola","Rule","Règle","Regla","Regel","Regra","Regra"],
+        rule_target_label:["A chi si applica","Applies to","S’applique à","Se aplica a","Gilt für","Aplica-se a","Aplica-se a"],
+        rule_target_specific:["Tipi di veicolo specifici","Specific vehicle types","Types de véhicules spécifiques","Tipos de vehículo específicos","Bestimmte Fahrzeugtypen","Tipos de veículo específicos","Tipos de veículo específicos"],
+        rule_target_any:["Qualsiasi veicolo (con condizioni)","Any vehicle (with conditions)","Tout véhicule (avec conditions)","Cualquier vehículo (con condiciones)","Jedes Fahrzeug (mit Bedingungen)","Qualquer veículo (com condições)","Qualquer veículo (com condições)"],
+        rule_add_or_btn:["➕ Aggiungi un’altra regola (OPPURE)","➕ Add another rule (OR)","➕ Ajouter une autre règle (OU)","➕ Añadir otra regla (O)","➕ Weitere Regel hinzufügen (ODER)","➕ Adicionar outra regra (OU)","➕ Adicionar outra regra (OU)"],
+        rule_remove_btn:["Rimuovi regola","Remove rule","Supprimer la règle","Eliminar regla","Regel entfernen","Remover regra","Remover regra"],
+        rule_any_needs_condition:["Con «Qualsiasi veicolo» devi impostare almeno una condizione (occupanti, pass o targa).","With “Any vehicle”, set at least one condition (occupants, pass, or license plate).","Avec « Tout véhicule », définissez au moins une condition (occupants, permis ou plaque).","Con «Cualquier vehículo», indica al menos una condición (ocupantes, permiso o matrícula).","Bei „Jedes Fahrzeug“ mindestens eine Bedingung festlegen (Insassen, Berechtigung oder Kennzeichen).","Com «Qualquer veículo», define pelo menos uma condição (ocupantes, autorização ou matrícula).","Com «Qualquer veículo», defina pelo menos uma condição (ocupantes, autorização ou placa)."],
+        rule_and_note:["Tutte le condizioni selezionate in questa riga devono essere soddisfatte insieme (E).","All conditions selected in this row must be met together (AND).","Toutes les conditions cochées sur cette ligne s’appliquent ensemble (ET).","Todas las condiciones marcadas en esta fila deben cumplirse juntas (Y).","Alle in dieser Zeile gewählten Bedingungen gelten gemeinsam (UND).","Todas as condições selecionadas nesta linha aplicam-se em conjunto (E).","Todas as condições marcadas nesta linha devem ser atendidas juntas (E)."],
+        rule_or_divider:["OPPURE","OR","OU","O","ODER","OU","OU"],
+        occ_none:["Nessun minimo","No minimum","Aucun minimum","Sin mínimo","Kein Minimum","Sem mínimo","Sem mínimo"],
+        occ_at_least:["Almeno {n} occupanti","At least {n} occupants","Au moins {n} occupants","Al menos {n} ocupantes","Mindestens {n} Insassen","Pelo menos {n} ocupantes","Pelo menos {n} ocupantes"],
+        schedule_repeat_yearly:["Ripeti ogni anno","Repeat every year","Répéter chaque année","Repetir cada año","Jedes Jahr wiederholen","Repetir todos os anos","Repetir todos os anos"],
+        schedule_repeat_yearly_hint:["Disponibile quando sono impostate sia la data di inizio sia la data di fine.","Available when both start and end dates are set.","Disponible lorsque les dates de début et de fin sont définies.","Disponible cuando se indican la fecha de inicio y la de fin.","Verfügbar, wenn Start- und Enddatum angegeben sind.","Disponível quando as datas de início e fim estão definidas.","Disponível quando as datas de início e término estão definidas."]
     };
-    // Labels for the four user-selected wizard options, in UI order.
+    // Labels for the five writable WME vehicle options, in UI order.
     const vehicleLabels = {
         PRIVATE:["Auto private","Private cars","Voitures particulières","Coches particulares","Private Pkw","Automóveis particulares","Carros particulares"],
         EV:["Veicoli elettrici","Electric vehicles","Véhicules électriques","Vehículos eléctricos","Elektrofahrzeuge","Veículos elétricos","Veículos elétricos"],
         MOTORCYCLE:["Motociclette","Motorcycles","Motos","Motocicletas","Motorräder","Motociclos","Motocicletas"],
+        PUBLIC_TRANSPORTATION:["Trasporto pubblico","Public transportation","Transports en commun","Transporte público","Öffentlicher Verkehr","Transportes públicos","Transporte público"],
         TAXI:["Taxi","Taxis","Taxis","Taxis","Taxis","Táxis","Táxis"]
     };
     // The native action changes when a selected segment already has restrictions.
@@ -901,12 +911,37 @@
         if (!Array.isArray(types) || types.some(type => !VEHICLE_TYPES.includes(type))) throw new Error("Invalid vehicle selection");
         return VEHICLE_TYPES.filter(type => types.includes(type));
     }
+    function hasActiveSdkRuleConditions(rule) {
+        if (!rule || typeof rule !== "object" || Array.isArray(rule)) return false;
+        const mp = rule.minPassengers ?? rule.numPassengers ?? 0;
+        const hasOcc = SDK_MIN_PASSENGERS.includes(mp) && mp >= 2;
+        const hasPass = Array.isArray(rule.subscriptions) &&
+            rule.subscriptions.some(id => typeof id === "string" && id.trim().length > 0);
+        const rawPlate = rule.licensePlateRule ??
+            (rule.licensePlateNumber === "" ? null : rule.licensePlateNumber) ?? null;
+        const hasPlate = isSdkPlateRule(rawPlate);
+        return Boolean(hasOcc || hasPass || hasPlate);
+    }
+    function hasValidCriteriaRows(rows) {
+        if (!Array.isArray(rows) || !rows.length) return false;
+        return rows.every(row => {
+            if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+            const types = Array.isArray(row.vehicleTypes) ? selectedVehicleTypes(row.vehicleTypes) : [];
+            if (row.anyVehicle === true) {
+                return types.length === 0 && Boolean(row.requiresPass || row.requiresOccupancy || row.requiresPlate);
+            }
+            return types.length > 0;
+        });
+    }
     // SDK semantics: BLOCKED defaults can have FREE vehicle rules; TOLL can have FREE
     // exemptions. The green ALLOWED wizard intent is a BLOCKED default plus a FREE
     // whitelist; it must never turn into SDK defaultType FREE (which would allow all).
-    function hasAllowedCriteria(draft) {
-        // A whitelist requires a vehicle category; passes/occupancy can only refine it.
-        return selectedVehicleTypes(draft.vehicleTypes).length>0;
+    function hasAllowedCriteria(draft, criteriaRules = null) {
+        const explicitRows = Array.isArray(criteriaRules) ? criteriaRules :
+            (Array.isArray(draft?.ruleRows) ? draft.ruleRows : null);
+        if (explicitRows) return hasValidCriteriaRows(explicitRows);
+        // Legacy fallback: a whitelist requires a vehicle category; passes/occupancy can only refine it.
+        return selectedVehicleTypes(draft.vehicleTypes).length > 0;
     }
     function sortPermits(permits,locale="en") {
         const collator=new Intl.Collator(resolveSupportedLang(locale),
@@ -946,18 +981,37 @@
             verified:false
         };
     }
-    function normalizeDraft(draft, segment) {
+    function normalizeDraft(draft, segment, criteriaRules = null) {
         if (!availableDirections(segment).includes(draft.direction)) throw new Error("Direction unavailable");
         if (!SCOPES.includes(draft.scope)) throw new Error("Invalid scope");
         if (!LANES.includes(draft.lane)) throw new Error("Invalid lane design option");
         // Scope and lane labels are not yet verified SDK enum values.
         if (!RESTRICTION_TYPES.includes(draft.restrictionType)) throw new Error("Invalid restriction intent");
-        const vehicleTypes = selectedVehicleTypes(draft.vehicleTypes);
-        if (draft.restrictionType==="TOLL" && !vehicleTypes.length) {
-            throw new Error("TOLL requires explicit vehicle exemption rules");
-        }
-        if (draft.restrictionType==="ALLOWED" && !hasAllowedCriteria(draft)) {
-            throw new Error("ALLOWED requires at least one authorized vehicle type");
+        const explicitRows = (draft.restrictionType === "ALLOWED" || draft.restrictionType === "TOLL") ?
+            (Array.isArray(criteriaRules) ? criteriaRules :
+                (Array.isArray(draft?.ruleRows) ? draft.ruleRows : null)) : null;
+        let vehicleTypes;
+        if (explicitRows) {
+            if (!hasValidCriteriaRows(explicitRows)) {
+                throw new Error(draft.restrictionType === "TOLL" ?
+                    "TOLL requires explicit vehicle exemption rules" :
+                    "ALLOWED requires at least one authorized vehicle type");
+            }
+            const union = new Set();
+            for (const row of explicitRows) {
+                for (const t of selectedVehicleTypes(Array.isArray(row.vehicleTypes) ? row.vehicleTypes : [])) {
+                    union.add(t);
+                }
+            }
+            vehicleTypes = VEHICLE_TYPES.filter(t => union.has(t));
+        } else {
+            vehicleTypes = selectedVehicleTypes(draft.vehicleTypes);
+            if (draft.restrictionType==="TOLL" && !vehicleTypes.length) {
+                throw new Error("TOLL requires explicit vehicle exemption rules");
+            }
+            if (draft.restrictionType==="ALLOWED" && !hasAllowedCriteria(draft)) {
+                throw new Error("ALLOWED requires at least one authorized vehicle type");
+            }
         }
         const description = typeof draft.description === "string" && draft.description.trim() ?
             draft.description.trim().slice(0, 200) : null;
@@ -1090,7 +1144,7 @@
             verified:false,saveAllowed:false};
     }
     function wizardStepSequence(intent,types=[]) {
-        const hasConditions=(intent==="ALLOWED")||(intent==="BLOCKED"&&Array.isArray(types)&&types.includes("MOTORCYCLE"));
+        const hasConditions=intent==="BLOCKED"&&Array.isArray(types)&&types.includes("MOTORCYCLE");
         return hasConditions?[0,3,4,5,7,6]:[0,3,4,7,6];
     }
     function nextWizardStep(step,intent,types=[]) {
@@ -1098,17 +1152,15 @@
         if(step===1||step===2)return 3;
         if(step===3)return 4;
         if(step===4&&intent==="BLOCKED")return types.includes("MOTORCYCLE")?5:7;
-        if(step===4&&intent==="TOLL")return 7;
-        if(step===4&&intent==="ALLOWED")return 5;
-        if(step===5&&(intent==="BLOCKED"||intent==="ALLOWED"))return 7;
+        if(step===4&&(intent==="TOLL"||intent==="ALLOWED"))return 7;
+        if(step===5&&intent==="BLOCKED")return 7;
         if(step===7&&RESTRICTION_TYPES.includes(intent))return 6;
         return null;
     }
     function previousWizardStep(step,intent,types=[]) {
         if(step===6&&RESTRICTION_TYPES.includes(intent))return 7;
         if(step===7&&intent==="BLOCKED")return types.includes("MOTORCYCLE")?5:4;
-        if(step===7&&intent==="ALLOWED")return 5;
-        if(step===7&&intent==="TOLL")return 4;
+        if(step===7&&(intent==="ALLOWED"||intent==="TOLL"))return 4;
         if(step===5)return 4;
         if(step===4)return 3;
         if(step===3)return 0;
@@ -1160,6 +1212,11 @@
         const start=schedule.startDate||null,end=schedule.endDate||null;
         if((start&&!isScheduleDate(start))||(end&&!isScheduleDate(end))||(start&&end&&start>end))
             throw Error("Invalid dates");
+        const rawRepeat=schedule.repeatYearly;
+        if(rawRepeat!==undefined&&rawRepeat!==null&&typeof rawRepeat!=="boolean")
+            throw Error("Invalid repeatYearly");
+        const repeatYearly=rawRepeat===true;
+        if(repeatYearly&&(!start||!end))throw Error("Invalid repeatYearly");
         const days=schedule.weekdays;
         if(!Array.isArray(days)||!days.length||
             days.some(day=>!WEEKDAYS.includes(day))||new Set(days).size!==days.length)
@@ -1173,6 +1230,7 @@
                slot.fromTime===slot.toTime))throw Error("Invalid time range");
             return {startDate:start,endDate:end,weekdays:[...days],
                 fromTime:slot.fromTime,toTime:slot.toTime,
+                ...(repeatYearly?{repeatYearly:true}:{}),
                 timeZone:null,verified:false};
         });
         return {timeFrames:frames,verified:false};
@@ -1605,6 +1663,85 @@
         });
         return {vehicles,verified:false};
     }
+    function normalizeCriteriaRules(rows,permits) {
+        if(!Array.isArray(rows)||!rows.length)throw Error("No rule rows");
+        const validPermits=new Set((permits||[]).map(p=>p.id));
+        const normalized=rows.map(rule=>{
+            if(!rule||typeof rule!=="object"||Array.isArray(rule))throw Error("Invalid rule row");
+            const anyVehicle=rule.anyVehicle===true;
+            const vehicleTypes=selectedVehicleTypes(Array.isArray(rule.vehicleTypes)?rule.vehicleTypes:[]);
+            if(anyVehicle&&vehicleTypes.length>0)throw Error("Any-vehicle rule cannot specify vehicle types");
+            if(!anyVehicle&&!vehicleTypes.length)throw Error("Select at least one vehicle type or any vehicle");
+            if(typeof rule.requiresPass!=="boolean"||typeof rule.requiresOccupancy!=="boolean"||
+               (rule.requiresPlate!==undefined&&typeof rule.requiresPlate!=="boolean")||
+               !Array.isArray(rule.permitIds))throw Error("Invalid vehicle conditions");
+            const requiresPlate=rule.requiresPlate===true;
+            const permitIds=[...new Set(rule.permitIds)];
+            if(permitIds.some(id=>typeof id!=="string"||!validPermits.has(id)))
+                throw Error("Unrecognized vehicle permit");
+            if(rule.requiresPass&&!permitIds.length)throw Error("Missing vehicle permit");
+            if(!rule.requiresPass&&permitIds.length)throw Error("Inactive permit has IDs");
+            const minPassengers=rule.minPassengers??null;
+            if(rule.requiresOccupancy&&(!Number.isSafeInteger(minPassengers)||minPassengers<2))
+                throw Error("Invalid vehicle occupancy");
+            if(!rule.requiresOccupancy&&minPassengers!==null)throw Error("Inactive occupancy has value");
+            const licensePlateRule=rule.licensePlateRule??null;
+            if(requiresPlate&&!isSdkPlateRule(licensePlateRule))
+                throw Error("Invalid vehicle license plate");
+            if(!requiresPlate&&licensePlateRule!==null)
+                throw Error("Inactive license plate has value");
+            if(anyVehicle&&!rule.requiresPass&&!rule.requiresOccupancy&&!requiresPlate)
+                throw Error("Any-vehicle rule requires at least one condition");
+            return {
+                anyVehicle,
+                vehicleTypes,
+                access:rule.requiresPass||rule.requiresOccupancy||requiresPlate?"CONDITIONAL":"DIRECT",
+                requiresPass:rule.requiresPass,
+                requiresOccupancy:rule.requiresOccupancy,
+                requiresPlate,
+                permitIds,
+                minPassengers,
+                licensePlateRule
+            };
+        });
+        return {rules:normalized,verified:false};
+    }
+    function resolveCriteriaRulesInput(intent,draft,vehicleRules,permits) {
+        if(Array.isArray(vehicleRules))return normalizeCriteriaRules(vehicleRules,permits);
+        if(Array.isArray(draft?.ruleRows))return normalizeCriteriaRules(draft.ruleRows,permits);
+        if(intent==="TOLL"){
+            if(vehicleRules&&typeof vehicleRules==="object"&&!Array.isArray(vehicleRules)&&Object.keys(vehicleRules).length>0){
+                const legacy=normalizeVehicleRules(draft.vehicleTypes,vehicleRules,permits);
+                return {
+                    rules:legacy.vehicles.map(v=>({
+                        anyVehicle:false,vehicleTypes:[v.vehicleType],access:v.access,
+                        requiresPass:v.requiresPass,requiresOccupancy:v.requiresOccupancy,requiresPlate:v.requiresPlate,
+                        permitIds:[...v.permitIds],minPassengers:v.minPassengers,licensePlateRule:v.licensePlateRule
+                    })),
+                    verified:false
+                };
+            }
+            const chosen=selectedVehicleTypes(draft.vehicleTypes);
+            if(!chosen.length)throw Error("No exempt vehicle types");
+            return {
+                rules:[{
+                    anyVehicle:false,vehicleTypes:chosen,access:"DIRECT",
+                    requiresPass:false,requiresOccupancy:false,requiresPlate:false,
+                    permitIds:[],minPassengers:null,licensePlateRule:null
+                }],
+                verified:false
+            };
+        }
+        const legacy=normalizeVehicleRules(draft.vehicleTypes,vehicleRules,permits);
+        return {
+            rules:legacy.vehicles.map(v=>({
+                anyVehicle:false,vehicleTypes:[v.vehicleType],access:v.access,
+                requiresPass:v.requiresPass,requiresOccupancy:v.requiresOccupancy,requiresPlate:v.requiresPlate,
+                permitIds:[...v.permitIds],minPassengers:v.minPassengers,licensePlateRule:v.licensePlateRule
+            })),
+            verified:false
+        };
+    }
     // Only audit documented SDK read-model fields. Never treat a
     // SegmentRestriction object as an addable SegmentRestrictionData object.
     // Read only. Data exposed here is taken from the selected SDK Segment.
@@ -1666,8 +1803,8 @@
     // SDK VehicleRule documents minPassengers and its deprecated alias.
     // AddableVehicleRule lists 0, 2, 3 and 4. Keep zero uncertain until its
     // meaning in existing native rules is checked in WME.
-    function inspectNativeVehicleCondition(rule) {
-        const unknown={status:"UNKNOWN",types:[],passCount:null,
+    function inspectNativeVehicleCondition(rule,group=null) {
+        const unknown={status:"UNKNOWN",types:[],anyVehicle:false,passCount:null,
             minPassengers:null,occupancyFields:[],occupancyStatus:"NOT_REPORTED",
             hasPlate:false,hasEngine:false,
             unknownFields:[],conditions:[],verified:false};
@@ -1680,10 +1817,11 @@
             "capacityThreshold","operator","engineCapacities"
         ]);
         const unknownFields=Object.keys(rule).filter(key=>!keys.has(key)).sort();
+        const emptyTypesArray=Array.isArray(rule.vehicleTypes)&&rule.vehicleTypes.length===0;
         const types=Array.isArray(rule.vehicleTypes)&&
             rule.vehicleTypes.length&&rule.vehicleTypes.every(x=>
                 typeof x==="string"&&x.trim())?[...new Set(rule.vehicleTypes)]:[];
-        let invalid=!types.length||unknownFields.length>0;
+        let invalid=(!types.length&&!emptyTypesArray)||unknownFields.length>0;
         const conditions=[];
         let passCount=null,minPassengers=null,hasEngine=false;
         let occupancyStatus="NOT_REPORTED";
@@ -1728,11 +1866,15 @@
             hasEngine=true;
         }
         if(hasEngine)conditions.push("ENGINE");
-        // A public motorcycle rule can omit engine conditions visible in WME.
-        const engineUncertain=types.includes("MOTORCYCLE")&&!conditions.length;
+        const anyVehicle=emptyTypesArray&&group!=="BLOCKED"&&conditions.length>0&&
+            !unknownFields.length&&hasActiveSdkRuleConditions(rule);
+        if(emptyTypesArray&&!anyVehicle)invalid=true;
+        // A public BLOCKED motorcycle rule can omit engine conditions visible in WME;
+        // FREE rules never carry motorcycle engineCapacities in native WME.
+        const engineUncertain=group!=="FREE"&&types.includes("MOTORCYCLE")&&!conditions.length;
         return {
             status:invalid||engineUncertain?"UNKNOWN":conditions.length?"CONDITIONAL":"UNCONDITIONAL",
-            types,passCount,minPassengers,occupancyFields,occupancyStatus,hasPlate,hasEngine,
+            types,anyVehicle,passCount,minPassengers,occupancyFields,occupancyStatus,hasPlate,hasEngine,
             unknownFields,conditions,verified:false
         };
     }
@@ -1830,19 +1972,19 @@
         const rows=[];
         for(const group of Object.keys(groups).sort()){
             if(!Array.isArray(groups[group])){
-                rows.push({group,index:1,...inspectNativeVehicleCondition(null)});
+                rows.push({group,index:1,...inspectNativeVehicleCondition(null,group)});
                 continue;
             }
             groups[group].forEach((rule,index)=>
-                rows.push({group,index:index+1,...inspectNativeVehicleCondition(rule)}));
+                rows.push({group,index:index+1,...inspectNativeVehicleCondition(rule,group)}));
         }
         return {available:true,
             legacyComparison:compareLegacyVehicleRules(
                 groups,restriction?.driveProfiles),
             rows,verified:false};
     }
-    // Alpha 21: conservative semantic comparison for the four editor-supported
-    // categories. This is NOT a routing-engine evaluator: categories may
+    // Alpha 21 / 4.0.16: conservative semantic comparison for all five writable
+    // WME vehicle categories. This is NOT a routing-engine evaluator: categories may
     // intersect, and the relative precedence of multiple restrictions is unknown.
     function reviewVehicleConflictEffects(existing,normalized,proposal={}) {
         const types=[...VEHICLE_TYPES];
@@ -1857,7 +1999,9 @@
             const overrides=existing.vehicleRules;
             const expected=existing.defaultType==="FREE"?"BLOCKED":"FREE";
             const keys=Object.keys(overrides);
-            const allowed=keys.every(key=>key===expected&&Array.isArray(overrides[key]));
+            const allowed=keys.every(key=>
+                (key===expected&&Array.isArray(overrides[key]))||
+                (["FREE","BLOCKED","TOLL"].includes(key)&&Array.isArray(overrides[key])&&overrides[key].length===0));
             // A legacy profile that carries data not present in vehicleRules
             // is an additional unknown effect; never silently ignore it.
             const legacyComparison=compareLegacyVehicleRules(
@@ -1865,16 +2009,26 @@
             const legacyOpaque=legacyComparison==="DIFFERENT"||
                 legacyComparison==="UNKNOWN";
             if(allowed&&!legacyOpaque&&
-               !(existing.defaultType!=="BLOCKED"&&!keys.length)){
+               !(existing.defaultType!=="BLOCKED"&&!Array.isArray(overrides[expected]))){
                 for(const type of types)native[type]=existing.defaultType;
                 nativeKnown=true;
                 const seenTypes=new Set();
                 for(const row of overrides[expected]||[]){
-                    if(!isRuleObject(row)||!Array.isArray(row.vehicleTypes)||
-                       !row.vehicleTypes.length){
+                    if(!isRuleObject(row)||!Array.isArray(row.vehicleTypes)){
                         nativeKnown=false;break;
                     }
                     const raw=row.vehicleTypes;
+                    if(!raw.length){
+                        const condition=inspectNativeVehicleCondition(row,expected);
+                        if(expected==="FREE"&&condition.anyVehicle===true&&condition.status==="CONDITIONAL"){
+                            for(const type of types){
+                                seenTypes.add(type);
+                                if(native[type]!=="UNKNOWN")native[type]="CONDITIONAL";
+                            }
+                            continue;
+                        }
+                        nativeKnown=false;break;
+                    }
                     if(raw.some(type=>typeof type!=="string"||!type.trim())){
                         nativeKnown=false;break;
                     }
@@ -1883,7 +2037,7 @@
                     // Only independently recognizable, unconditional profile
                     // objects can be considered simple overrides. Permit,
                     // occupancy, plate and engine values remain conditional.
-                    const condition=inspectNativeVehicleCondition(row);
+                    const condition=inspectNativeVehicleCondition(row,expected);
                     for(const type of raw.filter(type=>types.includes(type))){
                         if(seenTypes.has(type)){
                             // Multiple rules for the same type may combine by
@@ -1911,18 +2065,66 @@
                     planned[type]=type==="MOTORCYCLE"&&proposal.motorDraft?.enabled?
                         "CONDITIONAL":"BLOCKED";
                 }
-            }else if(normalized.restrictionIntent==="TOLL"){
-                for(const type of chosen)planned[type]="FREE";
-            }else if(normalized.restrictionIntent==="ALLOWED"){
-                for(const type of chosen){
-                    const rule=proposal.vehicleRules?.[type];
-                    if(!rule||typeof rule!=="object"){
-                        planned[type]="UNKNOWN";
-                    }else if(rule.requiresPass===true||rule.requiresOccupancy===true||rule.requiresPlate===true){
-                        planned[type]="CONDITIONAL";
-                    }else if(rule.requiresPass===false&&rule.requiresOccupancy===false&&rule.requiresPlate!==true){
-                        planned[type]="FREE";
-                    }else planned[type]="UNKNOWN";
+            }else if(normalized.restrictionIntent==="TOLL"||normalized.restrictionIntent==="ALLOWED"){
+                const hasRowInput=Array.isArray(proposal.vehicleRules)||Array.isArray(normalized?.ruleRows);
+                if(hasRowInput){
+                    let resolved=null;
+                    try{
+                        resolved=resolveCriteriaRulesInput(
+                            normalized.restrictionIntent,
+                            {...normalized,ruleRows:normalized?.ruleRows},
+                            proposal.vehicleRules,
+                            proposal.permits
+                        );
+                    }catch(_){resolved=null;}
+                    if(!resolved){
+                        // Fallback when permits list isn't passed to previewRestrictionConflicts: inspect raw rows safely.
+                        const rawRows=Array.isArray(proposal.vehicleRules)?proposal.vehicleRules:normalized?.ruleRows;
+                        if(Array.isArray(rawRows)&&rawRows.length){
+                            const seenPlanned=new Set();
+                            for(const row of rawRows){
+                                if(!row||typeof row!=="object"){for(const t of types)planned[t]="UNKNOWN";break;}
+                                const cond=Boolean(row.requiresPass||row.requiresOccupancy||row.requiresPlate);
+                                if(row.anyVehicle===true){
+                                    if(!cond){for(const t of types)planned[t]="UNKNOWN";break;}
+                                    for(const t of types){seenPlanned.add(t);if(planned[t]!=="UNKNOWN")planned[t]="CONDITIONAL";}
+                                    continue;
+                                }
+                                const rowTypes=Array.isArray(row.vehicleTypes)?row.vehicleTypes.filter(t=>types.includes(t)):[];
+                                for(const t of rowTypes){
+                                    if(seenPlanned.has(t)){if(planned[t]!=="UNKNOWN")planned[t]="CONDITIONAL";}
+                                    else{seenPlanned.add(t);planned[t]=cond?"CONDITIONAL":"FREE";}
+                                }
+                            }
+                        }else{
+                            for(const t of types)planned[t]="UNKNOWN";
+                        }
+                    }else{
+                        const seenPlanned=new Set();
+                        for(const row of resolved.rules){
+                            if(row.anyVehicle){
+                                for(const t of types){seenPlanned.add(t);if(planned[t]!=="UNKNOWN")planned[t]="CONDITIONAL";}
+                                continue;
+                            }
+                            for(const t of row.vehicleTypes){
+                                if(seenPlanned.has(t)){if(planned[t]!=="UNKNOWN")planned[t]="CONDITIONAL";}
+                                else{seenPlanned.add(t);planned[t]=row.access==="CONDITIONAL"?"CONDITIONAL":"FREE";}
+                            }
+                        }
+                    }
+                }else if(normalized.restrictionIntent==="TOLL"){
+                    for(const type of chosen)planned[type]="FREE";
+                }else{
+                    for(const type of chosen){
+                        const rule=proposal.vehicleRules?.[type];
+                        if(!rule||typeof rule!=="object"){
+                            planned[type]="UNKNOWN";
+                        }else if(rule.requiresPass===true||rule.requiresOccupancy===true||rule.requiresPlate===true){
+                            planned[type]="CONDITIONAL";
+                        }else if(rule.requiresPass===false&&rule.requiresOccupancy===false&&rule.requiresPlate!==true){
+                            planned[type]="FREE";
+                        }else planned[type]="UNKNOWN";
+                    }
                 }
             }
         }
@@ -1963,7 +2165,7 @@
         }
         const listed=listExistingRestrictions(segment);
         if(!listed.available)return {status:"UNKNOWN",items:[],verified:false,saveAllowed:false};
-        const normalized=normalizeDraft(draft,segment);
+        const normalized=normalizeDraft(draft,segment,proposal?.vehicleRules);
         const proposed=Array.isArray(proposal?.savedCalendarFrames)&&proposal.savedCalendarFrames.length?
             proposal.savedCalendarFrames:normalizeRedSchedule(schedule).timeFrames;
         const targetScope=LANE_SCOPE_CANDIDATES[normalized.scope];
@@ -1973,7 +2175,8 @@
             // Compare simple civil-time windows on this segment only. The
             // draft time zone and endpoint inclusivity still require WME review.
             // The morning portion can overlap even on another weekday/date.
-            if(existing.reviewRequired||crossesMidnight(planned))return null;
+            // Yearly recurring frames are treated conservatively as uncertain.
+            if(existing.reviewRequired||crossesMidnight(planned)||planned.repeatYearly===true)return null;
             if((existing.endDate&&planned.startDate&&existing.endDate<planned.startDate)||
                (planned.endDate&&existing.startDate&&planned.endDate<existing.startDate))return false;
             if(!existing.weekdays.some(day=>planned.weekdays.includes(day)))return false;
@@ -2070,7 +2273,13 @@
         else{
             const expected=rule.defaultType==="FREE"?"BLOCKED":"FREE";
             const group=rule.vehicleRules[expected];
-            if(outside(rule.vehicleRules,[expected]))flag("vehicleRules");
+            const badSibling=Object.getOwnPropertyNames(rule.vehicleRules).some(key=>{
+                if(key===expected)return false;
+                if(!["FREE","BLOCKED","TOLL"].includes(key))return true;
+                const val=rule.vehicleRules[key];
+                return !Array.isArray(val)||val.length>0;
+            });
+            if(badSibling)flag("vehicleRules");
             if(!Array.isArray(group)&&(group!==undefined||rule.defaultType!=="BLOCKED"))
                 flag("vehicleRules."+expected);
             if(Array.isArray(group)){
@@ -2084,11 +2293,12 @@
                         ["licensePlateRule",row.licensePlateRule===null||isSdkPlateRule(row.licensePlateRule)],
                         ["subscriptions",Array.isArray(row.subscriptions)&&row.subscriptions.every(id=>typeof id==="string")],
                         ["vehicleTypes",Array.isArray(row.vehicleTypes)&&
-                            row.vehicleTypes.every(type=>SDK_ADDABLE_VEHICLE_TYPES.includes(type))]
+                            row.vehicleTypes.every(type=>SDK_ADDABLE_VEHICLE_TYPES.includes(type))&&
+                            (row.vehicleTypes.length>0||(expected==="FREE"&&hasActiveSdkRuleConditions(row)))]
                     ]);
                     checkAlias(row,path+".","numPassengers","minPassengers");
                     checkAlias(row,path+".","licensePlateNumber","licensePlateRule");
-                    if(Array.isArray(row.vehicleTypes)&&row.vehicleTypes.includes("MOTORCYCLE"))
+                    if(expected==="BLOCKED"&&Array.isArray(row.vehicleTypes)&&row.vehicleTypes.includes("MOTORCYCLE"))
                         flag(path,"native_engine_review");
                 }
             }
@@ -2352,18 +2562,31 @@
     // Segments.updateSegment payload. Only the top-level rule pairing is
     // supported by the published SDK docs. Everything else fails closed.
     function reviewSdkConversion(draft,segment,schedule,vehicleRules,permits,motorDraft,country,segmentContext={}) {
-        const normalized=normalizeDraft(draft,segment);
+        const normalized=normalizeDraft(draft,segment,vehicleRules);
         const dateDraft=normalizeRedSchedule(schedule);
         let vehicleConditionRows=[];
         let motorMode=null;
-        if(normalized.restrictionIntent==="ALLOWED"){
-            const rows=normalizeVehicleRules(normalized.vehicleTypes,vehicleRules,permits);
-            vehicleConditionRows=rows.vehicles.map(row=>({
-                vehicleType:row.vehicleType,ruleType:"FREE",access:row.access,
-                requiresPass:row.requiresPass,requiresOccupancy:row.requiresOccupancy,
-                permitCount:row.permitIds.length,minPassengers:row.minPassengers
-            }));
-        }else if(normalized.restrictionIntent==="BLOCKED"){
+        if(normalized.restrictionIntent==="ALLOWED"||normalized.restrictionIntent==="TOLL"){
+            const resolved=resolveCriteriaRulesInput(normalized.restrictionIntent,draft,vehicleRules,permits);
+            const isToll=normalized.restrictionIntent==="TOLL";
+            vehicleConditionRows=resolved.rules.map(row=>{
+                if(isToll&&row.access==="DIRECT"&&!row.anyVehicle&&row.vehicleTypes.length===1){
+                    return {vehicleType:row.vehicleTypes[0],ruleType:"FREE",access:"TOLL_EXEMPT"};
+                }
+                return {
+                    vehicleType:row.anyVehicle?"ANY":row.vehicleTypes.join(","),
+                    anyVehicle:row.anyVehicle,
+                    vehicleTypes:[...row.vehicleTypes],
+                    ruleType:"FREE",
+                    access:row.access==="CONDITIONAL"?"CONDITIONAL":(isToll?"TOLL_EXEMPT":"DIRECT"),
+                    requiresPass:row.requiresPass,
+                    requiresOccupancy:row.requiresOccupancy,
+                    requiresPlate:row.requiresPlate,
+                    permitCount:row.permitIds.length,
+                    minPassengers:row.minPassengers
+                };
+            });
+        }else{
             const motor=normalizeMotorDraft(motorDraft,
                 normalized.vehicleTypes.includes("MOTORCYCLE"));
             motorMode=normalized.vehicleTypes.includes("MOTORCYCLE")?motor.mode:null;
@@ -2371,10 +2594,6 @@
                 vehicleType:type,ruleType:"BLOCKED",
                 access:"PROHIBITED",
                 engineFilter:type==="MOTORCYCLE"?motor.mode:null
-            }));
-        }else{
-            vehicleConditionRows=normalized.vehicleTypes.map(type=>({
-                vehicleType:type,ruleType:"FREE",access:"TOLL_EXEMPT"
             }));
         }
         const budget=estimateSafe12Budget(segment?.restrictions,dateDraft.timeFrames);
@@ -2501,7 +2720,8 @@
             for(const [index,row] of sourceRules.entries()){
                 if(!row||typeof row!=="object"||Array.isArray(row))continue;
                 const prefix="vehicleRules."+expectedGroup+"["+index+"].";
-                if(!Array.isArray(row.vehicleTypes)||!row.vehicleTypes.length||
+                if(!Array.isArray(row.vehicleTypes)||
+                   (!row.vehicleTypes.length&&!(expectedGroup==="FREE"&&hasActiveSdkRuleConditions(row)))||
                    new Set(row.vehicleTypes).size!==row.vehicleTypes.length)
                     addIssue(prefix+"vehicleTypes","preservation_field_shape");
                 if(Array.isArray(row.subscriptions)&&
@@ -2565,7 +2785,7 @@
     // candidate SegmentRestrictionData[] matching the published SDK contract.
     // Never invokes updateSegment or mutates WME state.
     function serializeDraftForSdk(draft,segment,schedule,vehicleRules,permits,motorDraft,options={}) {
-        const normalized=normalizeDraft(draft,segment);
+        const normalized=normalizeDraft(draft,segment,vehicleRules);
         const hasSavedFrames=Array.isArray(options?.savedCalendarFrames)&&options.savedCalendarFrames.length>0;
         const splitActive=Boolean(!hasSavedFrames && options?.directionalSchedules?.enabled && normalized.direction==="BOTH");
         const directionalEntries=hasSavedFrames?
@@ -2589,27 +2809,15 @@
         let sdkVehicleRules={};
         let ruleCount=0;
         let hasSensitiveValues=false;
-        if(normalized.restrictionIntent==="TOLL"){
-            sdkVehicleRules={
-                FREE:[{
-                    licensePlateRule:null,
-                    minPassengers:0,
-                    subscriptions:[],
-                    vehicleTypes:[...normalized.vehicleTypes]
-                }]
-            };
-            ruleCount=1;
-        }
-        if(normalized.restrictionIntent==="ALLOWED"){
-            const rows=normalizeVehicleRules(normalized.vehicleTypes,vehicleRules,permits);
+        if(normalized.restrictionIntent==="TOLL"||normalized.restrictionIntent==="ALLOWED"){
+            const resolved=resolveCriteriaRulesInput(normalized.restrictionIntent,draft,vehicleRules,permits);
             const plateAllowed=options?.plateAllowed===true||isLicensePlateCountry(options?.country);
             const freeRules=[];
-            for(const row of rows.vehicles){
+            const seenKeys=new Set();
+            for(const row of resolved.rules){
                 const minPassengers=row.requiresOccupancy?row.minPassengers:0;
                 if(!SDK_MIN_PASSENGERS.includes(minPassengers))
                     blockers.push("serializer_occupancy_out_of_range");
-                if(row.requiresPass&&row.requiresOccupancy)
-                    warnings.push("conversion_conditions");
                 const subscriptions=row.requiresPass?[...row.permitIds]:[];
                 if(subscriptions.length)hasSensitiveValues=true;
                 const licensePlateRule=row.requiresPlate?row.licensePlateRule:null;
@@ -2617,12 +2825,25 @@
                     hasSensitiveValues=true;
                     if(!plateAllowed)blockers.push("serializer_plate_country_blocked");
                 }
-                freeRules.push({
+                const vehicleTypes=row.anyVehicle?[]:[...row.vehicleTypes];
+                if(!vehicleTypes.length&&!hasActiveSdkRuleConditions({minPassengers,subscriptions,licensePlateRule})){
+                    blockers.push("preservation_field_shape");
+                }
+                const serialized={
                     licensePlateRule,
                     minPassengers,
                     subscriptions,
-                    vehicleTypes:[row.vehicleType]
+                    vehicleTypes
+                };
+                const dedupKey=JSON.stringify({
+                    licensePlateRule,
+                    minPassengers,
+                    subscriptions:[...subscriptions].sort(),
+                    vehicleTypes:[...vehicleTypes].sort()
                 });
+                if(seenKeys.has(dedupKey))continue;
+                seenKeys.add(dedupKey);
+                freeRules.push(serialized);
             }
             sdkVehicleRules={FREE:freeRules};
             ruleCount=freeRules.length;
@@ -2718,7 +2939,7 @@
                     dayAlternation:frame.dayAlternation??null,
                     endDate:frame.endDate??null,
                     fromTime:frame.fromTime??null,
-                    repeatYearly:frame.repeatYearly??null,
+                    repeatYearly:frame.repeatYearly===true?true:(frame.repeatYearly??null),
                     startDate:frame.startDate??null,
                     timeZone:frame.timeZone??timeZone,
                     toTime:frame.toTime??null,
@@ -2846,24 +3067,79 @@
         const preloadedDescription=typeof data.description==="string"?data.description.slice(0,200):"";
         let restrictionType=null;
         let vehicleTypes=[];
+        let ruleRows=[];
         const vehicleRules=Object.create(null);
+        const preloadFreeRules=(freeRules,targetIntent)=>{
+            const permitSet=Array.isArray(permits)?new Set(permits.map(p=>p.id)):null;
+            const plateAllowed=options?.plateAllowed===true||isLicensePlateCountry(options?.country);
+            const seen=new Set();
+            const rows=[];
+            let canFillLegacyMap=targetIntent==="ALLOWED";
+            const legacySeen=new Set();
+            for(const rule of freeRules){
+                if(!Array.isArray(rule.vehicleTypes)){
+                    blockers.push("edit_preload_vehicle_rules");continue;
+                }
+                const anyVehicle=rule.vehicleTypes.length===0;
+                if(anyVehicle&&!hasActiveSdkRuleConditions(rule)){
+                    blockers.push("edit_preload_vehicle_rules");continue;
+                }
+                if(!anyVehicle&&!rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
+                    blockers.push("edit_preload_vehicle_rules");continue;
+                }
+                if(!SDK_MIN_PASSENGERS.includes(rule.minPassengers)){
+                    blockers.push("edit_preload_vehicle_rules");continue;
+                }
+                if(rule.licensePlateRule!==null&&(!plateAllowed||!isSdkPlateRule(rule.licensePlateRule))){
+                    blockers.push("edit_preload_vehicle_rules");continue;
+                }
+                if(rule.subscriptions.length&&(!permitSet||
+                   rule.subscriptions.some(id=>!permitSet.has(id)))){
+                    blockers.push("edit_preload_unknown_permit");continue;
+                }
+                const rowTypes=anyVehicle?[]:VEHICLE_TYPES.filter(type=>rule.vehicleTypes.includes(type));
+                for(const type of rowTypes)seen.add(type);
+                const rowObj={
+                    anyVehicle,
+                    vehicleTypes:rowTypes,
+                    requiresPass:rule.subscriptions.length>0,
+                    requiresOccupancy:rule.minPassengers>=2,
+                    requiresPlate:rule.licensePlateRule!==null,
+                    permitIds:[...rule.subscriptions],
+                    minPassengers:rule.minPassengers>=2?rule.minPassengers:null,
+                    licensePlateRule:rule.licensePlateRule??null
+                };
+                rows.push(rowObj);
+                if(anyVehicle||rowTypes.length!==1||legacySeen.has(rowTypes[0])){
+                    canFillLegacyMap=false;
+                }else{
+                    legacySeen.add(rowTypes[0]);
+                }
+            }
+            if(!rows.length)blockers.push("edit_preload_vehicle_rules");
+            if(canFillLegacyMap){
+                for(const rowObj of rows){
+                    const [t]=rowObj.vehicleTypes;
+                    vehicleRules[t]={
+                        requiresPass:rowObj.requiresPass,
+                        requiresOccupancy:rowObj.requiresOccupancy,
+                        requiresPlate:rowObj.requiresPlate,
+                        permitIds:[...rowObj.permitIds],
+                        minPassengers:rowObj.minPassengers,
+                        licensePlateRule:rowObj.licensePlateRule
+                    };
+                }
+            }
+            restrictionType=targetIntent;
+            vehicleTypes=VEHICLE_TYPES.filter(type=>seen.has(type));
+            ruleRows=rows;
+        };
         if(data.defaultType==="TOLL"){
             const freeRules=data.vehicleRules?.FREE;
             if(!Array.isArray(freeRules)||!freeRules.length){
                 blockers.push("edit_preload_vehicle_rules");
             }else{
-                restrictionType="TOLL";
-                const seen=new Set();
-                for(const rule of freeRules){
-                    if(rule.licensePlateRule!==null||rule.minPassengers!==0||
-                       rule.subscriptions.length>0||
-                       !rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
-                        blockers.push("edit_preload_vehicle_rules");continue;
-                    }
-                    for(const type of rule.vehicleTypes)seen.add(type);
-                }
-                vehicleTypes=VEHICLE_TYPES.filter(type=>seen.has(type));
-                if(!vehicleTypes.length)blockers.push("edit_preload_vehicle_rules");
+                preloadFreeRules(freeRules,"TOLL");
             }
         }else if(data.defaultType==="BLOCKED"){
             const freeRules=data.vehicleRules?.FREE;
@@ -2871,38 +3147,7 @@
                 restrictionType="BLOCKED";
                 vehicleTypes=[];
             }else{
-                restrictionType="ALLOWED";
-                const permitSet=Array.isArray(permits)?new Set(permits.map(p=>p.id)):null;
-                const plateAllowed=options?.plateAllowed===true||isLicensePlateCountry(options?.country);
-                const seen=new Set();
-                for(const rule of freeRules){
-                    if(rule.licensePlateRule!==null&&(!plateAllowed||!isSdkPlateRule(rule.licensePlateRule))){
-                        blockers.push("edit_preload_vehicle_rules");continue;
-                    }
-                    if(!rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
-                        blockers.push("edit_preload_vehicle_rules");continue;
-                    }
-                    if(rule.subscriptions.length&&(!permitSet||
-                       rule.subscriptions.some(id=>!permitSet.has(id)))){
-                        blockers.push("edit_preload_unknown_permit");continue;
-                    }
-                    for(const type of rule.vehicleTypes){
-                        if(seen.has(type)){
-                            blockers.push("edit_preload_vehicle_rules");continue;
-                        }
-                        seen.add(type);
-                        vehicleRules[type]={
-                            requiresPass:rule.subscriptions.length>0,
-                            requiresOccupancy:rule.minPassengers>=2,
-                            requiresPlate:rule.licensePlateRule!==null,
-                            permitIds:[...rule.subscriptions],
-                            minPassengers:rule.minPassengers>=2?rule.minPassengers:null,
-                            licensePlateRule:rule.licensePlateRule??null
-                        };
-                    }
-                }
-                vehicleTypes=VEHICLE_TYPES.filter(type=>seen.has(type));
-                if(!vehicleTypes.length)blockers.push("edit_preload_vehicle_rules");
+                preloadFreeRules(freeRules,"ALLOWED");
             }
         }else if(data.defaultType==="FREE"){
             const blockedRules=data.vehicleRules?.BLOCKED;
@@ -2914,6 +3159,7 @@
                 for(const rule of blockedRules){
                     if(rule.licensePlateRule!==null||rule.minPassengers!==0||
                        rule.subscriptions.length>0||
+                       !rule.vehicleTypes.length||
                        !rule.vehicleTypes.every(type=>VEHICLE_TYPES.includes(type))){
                         blockers.push("edit_preload_vehicle_rules");continue;
                     }
@@ -2932,11 +3178,13 @@
             blockers.push("edit_preload_schedule");
         }else{
             const first=frames[0];
-            const sortDays=days=>Array.isArray(days)?WEEKDAYS.filter(d=>days.includes(d)):null;
+            const sortDays=days=>days===null?[...WEEKDAYS]:(Array.isArray(days)?WEEKDAYS.filter(d=>days.includes(d)):null);
             const baseDays=sortDays(first.weekdays);
-            const allSameMeta=Boolean(baseDays&&baseDays.length)&&frames.every(frame=>{
+            const baseRepeat=first.repeatYearly===true;
+            const repeatValid=!baseRepeat||Boolean(first.startDate&&first.endDate);
+            const allSameMeta=repeatValid&&Boolean(baseDays&&baseDays.length)&&frames.every(frame=>{
                 const days=sortDays(frame.weekdays);
-                return (frame.repeatYearly===null||frame.repeatYearly===false)&&
+                return (frame.repeatYearly===true)===baseRepeat&&
                     frame.dayAlternation===null&&
                     frame.startDate===first.startDate&&
                     frame.endDate===first.endDate&&
@@ -2954,6 +3202,7 @@
                         endDate:first.endDate||"",
                         weekdays:[...baseDays],
                         allDay:true,
+                        repeatYearly:baseRepeat,
                         slots:[{fromTime:"08:00",toTime:"18:00"}]
                     };
                 }else if(timedFrames){
@@ -2962,6 +3211,7 @@
                         endDate:first.endDate||"",
                         weekdays:[...baseDays],
                         allDay:false,
+                        repeatYearly:baseRepeat,
                         slots:frames.map(f=>({fromTime:f.fromTime,toTime:f.toTime}))
                     };
                 }else{
@@ -3003,6 +3253,7 @@
             preloaded:{
                 draft:{direction:data.direction,scope,lane,restrictionType,vehicleTypes,description:preloadedDescription},
                 vehicleRules,
+                ruleRows,
                 motorDraft:preloadedMotorDraft,
                 redSchedule,
                 recordedTimeZone,
@@ -3222,7 +3473,8 @@
                     for(const frame of row.timeFrames){
                         if(!frame||typeof frame!=="object"||Array.isArray(frame)||
                            (frame.fromTime===null)!==(frame.toTime===null)||
-                           (frame.fromTime!==null&&frame.fromTime===frame.toTime)){
+                           (frame.fromTime!==null&&frame.fromTime===frame.toTime)||
+                           (frame.repeatYearly===true&&(!frame.startDate||!frame.endDate))){
                             blockers.push("preservation_field_shape");
                         }
                     }
@@ -3248,6 +3500,11 @@
                             const mp=rule?.minPassengers??0;
                             if(!SDK_MIN_PASSENGERS.includes(mp))
                                 blockers.push("serializer_occupancy_out_of_range");
+                            if(!Array.isArray(rule?.vehicleTypes)||
+                               !rule.vehicleTypes.every(t=>SDK_ADDABLE_VEHICLE_TYPES.includes(t))||
+                               (!rule.vehicleTypes.length&&!(group==="FREE"&&hasActiveSdkRuleConditions(rule)))){
+                                blockers.push("preservation_field_shape");
+                            }
                         }
                     }
                 }
@@ -4142,9 +4399,10 @@
     }
     function restrictionHasMotorcycle(restriction) {
         const rules = restriction?.vehicleRules || restriction?.driveProfiles || {};
-        return Object.values(rules).some(group =>
-            Array.isArray(group) && group.some(rule =>
-                Array.isArray(rule?.vehicleTypes) && rule.vehicleTypes.includes("MOTORCYCLE")));
+        // Native WME engineCapacities exist only on BLOCKED motorcycle profiles, never on FREE rules.
+        const blocked = rules.BLOCKED;
+        return Array.isArray(blocked) && blocked.some(rule =>
+            Array.isArray(rule?.vehicleTypes) && rule.vehicleTypes.includes("MOTORCYCLE"));
     }
     function normalizePresetMotorItem(item) {
         const rawThreshold = item?.capacityThreshold;
@@ -4194,10 +4452,17 @@
                     rule.subscriptions.filter(s => typeof s === "string" && s.trim()) : [];
                 const vehicleTypes = Array.isArray(rule.vehicleTypes) ?
                     rule.vehicleTypes.filter(t => typeof t === "string" && t.trim()) : [];
-                if (!vehicleTypes.length) throw Error("preset_corrupt_error");
-                const plate = rule.licensePlateRule ?? rule.licensePlateNumber ?? null;
+                const rawPlate = rule.licensePlateRule ?? rule.licensePlateNumber ?? null;
+                const licensePlateRule = rawPlate === "" ? null : rawPlate;
+                if (!vehicleTypes.length && !(group === "FREE" && hasActiveSdkRuleConditions({
+                    minPassengers,
+                    subscriptions,
+                    licensePlateRule
+                }))) {
+                    throw Error("preset_corrupt_error");
+                }
                 return {
-                    licensePlateRule: plate === "" ? null : plate,
+                    licensePlateRule,
                     minPassengers,
                     subscriptions: [...subscriptions],
                     vehicleTypes: [...vehicleTypes]
@@ -6906,7 +7171,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasAllowedCriteria,normalizeVehicleRules,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -7576,7 +7841,7 @@
             if(diagnostics.rows.length){
                 for(const rule of diagnostics.rows){
                     const names=rule.types.map(t=>vehicleLabels[t]?.[LANGS.indexOf(lang)]||t);
-                    const parts=[formatVehicleRuleGroupLabel(rule.group)+": "+(names.join(", ")||tr("unknown"))];
+                    const parts=[formatVehicleRuleGroupLabel(rule.group)+": "+(names.join(", ")||(rule.anyVehicle?tr("any_vehicle"):tr("unknown")))];
                     if(rule.passCount!==null&&rule.passCount>0)
                         parts.push(tr("native_passes")+": "+rule.passCount);
                     if(rule.occupancyStatus==="MINIMUM")
@@ -11535,9 +11800,35 @@
         const draft={direction:availableDirections(current.segment).at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};
         if(isMulti)draft.direction=initialDirs.at(-1);
         const vehicleRules=Object.create(null);
+        const emptyRuleRow=()=>({
+            anyVehicle:false,vehicleTypes:[],
+            requiresPass:false,requiresOccupancy:false,requiresPlate:false,
+            permitIds:[],minPassengers:null,licensePlateRule:null
+        });
+        const cloneRuleRow=src=>({
+            anyVehicle:Boolean(src?.anyVehicle),
+            vehicleTypes:Array.isArray(src?.vehicleTypes)?[...src.vehicleTypes]:[],
+            requiresPass:Boolean(src?.requiresPass),
+            requiresOccupancy:Boolean(src?.requiresOccupancy),
+            requiresPlate:Boolean(src?.requiresPlate),
+            permitIds:Array.isArray(src?.permitIds)?[...src.permitIds]:[],
+            minPassengers:src?.minPassengers??null,
+            licensePlateRule:src?.licensePlateRule??null
+        });
+        let ruleRows=[emptyRuleRow()];
+        const syncDraftVehicleTypesFromRows=()=>{
+            if(draft.restrictionType==="BLOCKED")return;
+            const union=new Set();
+            for(const r of ruleRows){
+                if(r.anyVehicle)continue;
+                for(const t of r.vehicleTypes){if(VEHICLE_TYPES.includes(t))union.add(t);}
+            }
+            draft.vehicleTypes=VEHICLE_TYPES.filter(t=>union.has(t));
+        };
+        const activeCriteriaInput=()=>draft.restrictionType==="BLOCKED"?{}:ruleRows;
         const motorDraft={enabled:false,conditions:[]};
         const redSchedule={
-            startDate:"",endDate:"",weekdays:[...WEEKDAYS],allDay:true,
+            startDate:"",endDate:"",weekdays:[...WEEKDAYS],allDay:true,repeatYearly:false,
             slots:[{fromTime:"08:00",toTime:"18:00"}]
         };
         const cloneSchedule=src=>({
@@ -11545,6 +11836,7 @@
             endDate:src.endDate||"",
             weekdays:[...src.weekdays],
             allDay:Boolean(src.allDay),
+            repeatYearly:Boolean(src.repeatYearly),
             slots:src.slots.map(s=>({fromTime:s.fromTime,toTime:s.toTime}))
         });
         const directionalSchedules={
@@ -11596,12 +11888,20 @@
                 for(const [k,v] of Object.entries(pre.preloaded.vehicleRules)){
                     vehicleRules[k]={...v,permitIds:[...v.permitIds]};
                 }
+                if((draft.restrictionType==="ALLOWED"||draft.restrictionType==="TOLL")&&
+                   Array.isArray(pre.preloaded.ruleRows)&&pre.preloaded.ruleRows.length){
+                    ruleRows=pre.preloaded.ruleRows.map(cloneRuleRow);
+                    syncDraftVehicleTypesFromRows();
+                }else{
+                    ruleRows=[emptyRuleRow()];
+                }
                 motorDraft.enabled=pre.preloaded.motorDraft.enabled;
                 motorDraft.conditions=pre.preloaded.motorDraft.conditions.map(c=>({...c}));
                 redSchedule.startDate=pre.preloaded.redSchedule.startDate;
                 redSchedule.endDate=pre.preloaded.redSchedule.endDate;
                 redSchedule.weekdays=[...pre.preloaded.redSchedule.weekdays];
                 redSchedule.allDay=pre.preloaded.redSchedule.allDay;
+                redSchedule.repeatYearly=Boolean(pre.preloaded.redSchedule.repeatYearly);
                 redSchedule.slots=pre.preloaded.redSchedule.slots.map(s=>({...s}));
                 directionalSchedules.fwd=cloneSchedule(redSchedule);
                 directionalSchedules.rev=cloneSchedule(redSchedule);
@@ -11702,14 +12002,22 @@
             }
             return box;
         };
+        function isStep4Valid(){
+            if(draft.restrictionType==="BLOCKED")return true;
+            try{
+                const res=normalizeCriteriaRules(ruleRows,current.permits);
+                for(const row of res.rules){
+                    if(row.requiresOccupancy&&!SDK_MIN_PASSENGERS.includes(row.minPassengers))return false;
+                    if(row.requiresPlate&&!plateAllowed)return false;
+                }
+                return res.rules.length>0;
+            }catch(_){return false;}
+        }
         function isAdvancedValid(){
             try {
-                if(draft.restrictionType==="ALLOWED")
-                    normalizeVehicleRules(draft.vehicleTypes,vehicleRules,current.permits);
-                else if(draft.restrictionType==="BLOCKED")
-                    normalizeMotorDraft(motorDraft,draft.vehicleTypes.includes("MOTORCYCLE"));
-                else return false;
-                return true;
+                if(draft.restrictionType==="BLOCKED")
+                    return Boolean(normalizeMotorDraft(motorDraft,draft.vehicleTypes.includes("MOTORCYCLE")));
+                return isStep4Valid();
             }catch(_){return false;}
         }
         function isScheduleValid(){
@@ -11728,7 +12036,8 @@
             const hours=frame.fromTime===null?tr("schedule_all_day"):
                 frame.fromTime+"–"+frame.toTime+
                 (crossesMidnight(frame)?" ("+tr("schedule_next_day")+")":"");
-            return [dates,days,hours].filter(Boolean).join(" · ");
+            const yearly=frame.repeatYearly===true?tr("existing_repeat_yearly"):"";
+            return [dates,yearly,days,hours].filter(Boolean).join(" · ");
         }
         function renderScheduleSummary(schedule,target=dialog){
             const periodHead=node("strong",tr("summary_period_label")+":");
@@ -11797,7 +12106,7 @@
                 let batchPlan=null;
                 try{
                     batchPlan=buildMultiSegmentBeforeAfterPlan(
-                        draft,current.segments,redSchedule,vehicleRules,current.permits,motorDraft,
+                        draft,current.segments,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
                         {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
                             directionalSchedules:split,savedCalendarFrames,
                             country:current.country??null,plateAllowed}
@@ -11874,7 +12183,7 @@
                     plan=targetIndex!==null?
                         buildExistingActionPlan(
                             "REPLACE",targetIndex,current.segment,
-                            {draft,schedule:redSchedule,vehicleRules,permits:current.permits,motorDraft},
+                            {draft,schedule:redSchedule,vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft},
                             {mode:actionMode,access:current.access,
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,
@@ -11884,7 +12193,7 @@
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
-                            draft,current.segment,redSchedule,vehicleRules,current.permits,motorDraft,
+                            draft,current.segment,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
                             {access:current.access,
                                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
@@ -11974,9 +12283,13 @@
             const design=[tr(conversion.restrictionIntent),whereSummary].filter(Boolean).join(" · ");
             details.append(node("p",tr("before_after_addition")+" · "+design));
             if(conversion.overrideType){
-                const types=conversion.vehicleConditionRows.map(row=>
-                    vehicleLabels[row.vehicleType]?.[LANGS.indexOf(lang)]||row.vehicleType);
-                details.append(node("p",tr("conversion_overrides")+" · "+formatVehicleRuleGroupLabel(conversion.overrideType)+": "+types.join(", ")));
+                const types=conversion.vehicleConditionRows.map(row=>{
+                    if(row.anyVehicle||row.vehicleType==="ANY")return tr("any_vehicle");
+                    const list=Array.isArray(row.vehicleTypes)&&row.vehicleTypes.length?
+                        row.vehicleTypes:String(row.vehicleType||"").split(",").filter(Boolean);
+                    return list.map(t=>vehicleLabels[t]?.[LANGS.indexOf(lang)]||t).join(", ");
+                });
+                details.append(node("p",tr("conversion_overrides")+" · "+formatVehicleRuleGroupLabel(conversion.overrideType)+": "+types.join(" / ")));
             }
             if(split){
                 for(const entry of normalizeDirectionalSchedules(draft,redSchedule,split)){
@@ -11996,14 +12309,15 @@
         function isDraftReadyForSummary(){
             if(!availableDirections(current.segment).includes(draft.direction))return false;
             if(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)||!RESTRICTION_TYPES.includes(draft.restrictionType))return false;
-            if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")&&!selectedVehicleTypes(draft.vehicleTypes).length)return false;
-            if((draft.restrictionType==="ALLOWED"||(draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE")))&&!isAdvancedValid())return false;
+            if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")&&!isStep4Valid())return false;
+            if(draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE")&&!isAdvancedValid())return false;
             if(!isScheduleValid()||currentConflictGate().blocked)return false;
             return true;
         }
         function refreshNext(){
             const next=dialog.querySelector('[data-guided-next="true"]');
             if(next){
+                if(step===4)next.disabled=!isStep4Valid();
                 if(step===5)next.disabled=!isAdvancedValid();
                 if(step===7)next.disabled=!isScheduleValid()||currentConflictGate().blocked;
             }
@@ -12174,12 +12488,12 @@
                     const segs=Array.isArray(targetCtxOrSeg)?targetCtxOrSeg:
                         (Array.isArray(targetCtxOrSeg?.segments)?targetCtxOrSeg.segments.map(e=>e.segment):currentSegments());
                     return evaluateMultiConflictGate(previewMultiSegmentConflicts(
-                        draft,segs,redSchedule,{vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames}
+                        draft,segs,redSchedule,{vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames}
                     ));
                 }
                 const targetSegment=targetCtxOrSeg&&"restrictions" in targetCtxOrSeg?targetCtxOrSeg:current.segment;
                 return evaluateConflictGate(previewRestrictionConflicts(
-                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames}
+                    draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames}
                 ));
             }catch(_){
                 return evaluateConflictGate(null);
@@ -12198,16 +12512,16 @@
             if ((step === 0 || step === 1) && !SCOPES.includes(draft.scope)) return;
             if ((step === 0 || step === 2) && !LANES.includes(draft.lane)) return;
             if (step === 3 && !RESTRICTION_TYPES.includes(draft.restrictionType)) return;
-            if (step===4 && (draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")
-                && !selectedVehicleTypes(draft.vehicleTypes).length)return;
+            if (step===4 && (draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")){
+                if(!isStep4Valid())return;
+                try{normalizeDraft(draft,current.segment,activeCriteriaInput());}catch(_){return;}
+            }
             if(step===5){
                 try{
-                    if(draft.restrictionType==="ALLOWED")
-                        normalizeVehicleRules(draft.vehicleTypes,vehicleRules,current.permits);
-                    else if(draft.restrictionType==="BLOCKED")
+                    if(draft.restrictionType==="BLOCKED")
                         normalizeMotorDraft(motorDraft,draft.vehicleTypes.includes("MOTORCYCLE"));
                     else return;
-                    normalizeDraft(draft,current.segment);
+                    normalizeDraft(draft,current.segment,activeCriteriaInput());
                 }catch(_){return;}
             }
             if(step===7){
@@ -12309,6 +12623,7 @@
                         if(draft.restrictionType===v)return;
                         draft.restrictionType=v;
                         draft.vehicleTypes=[];
+                        ruleRows=[emptyRuleRow()];
                         motorDraft.enabled=false;motorDraft.conditions=[];
                         for(const key of Object.keys(vehicleRules))delete vehicleRules[key];
                     },"kind"));
@@ -12327,36 +12642,37 @@
                 }
         }
         function renderStepVehicles(){
-                dialog.append(headingWithTip("h3",tr(draft.restrictionType==="BLOCKED"?"blocked_vehicle_step":
-                    draft.restrictionType==="ALLOWED"?"allowed_step":"toll_vehicle_step"),"tip_step_vehicles"));
-                const helpKey = draft.restrictionType==="BLOCKED"?"vehicles_optional":
-                    draft.restrictionType==="ALLOWED"?"vehicles_allowed":"vehicles_toll";
-                dialog.append(node("p",tr(helpKey)));
-                const all = node("div");
-                all.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;";
-                for (const type of VEHICLE_TYPES) {
-                    const label=node("label"),input=node("input");
-                    input.type="checkbox";input.value=type;input.checked=draft.vehicleTypes.includes(type);
-                    input.addEventListener("change",()=>{
-                        draft.vehicleTypes=input.checked?
-                            [...new Set([...draft.vehicleTypes,type])]:
-                            draft.vehicleTypes.filter(value=>value!==type);
-                        if(input.checked)vehicleRules[type]=emptyRule();
-                        else delete vehicleRules[type]; // Never retain hidden conditions on deselection.
-                        if(type==="MOTORCYCLE"&&!input.checked){
-                            motorDraft.enabled=false;motorDraft.conditions=[];
-                        }
-                        render();
-                    });
-                    label.style.cssText="display:flex;align-items:start;gap:6px;font-size:12px;padding:5px 0;";
-                    label.append(input,document.createTextNode(vehicleLabels[type]?.[LANGS.indexOf(lang)]||type));
-                    all.append(label);
+                if(draft.restrictionType==="BLOCKED"){
+                    dialog.append(headingWithTip("h3",tr("blocked_vehicle_step"),"tip_step_vehicles"));
+                    dialog.append(node("p",tr("vehicles_optional")));
+                    const all = node("div");
+                    all.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;";
+                    for (const type of VEHICLE_TYPES) {
+                        const label=node("label"),input=node("input");
+                        input.type="checkbox";input.value=type;input.checked=draft.vehicleTypes.includes(type);
+                        input.addEventListener("change",()=>{
+                            draft.vehicleTypes=input.checked?
+                                [...new Set([...draft.vehicleTypes,type])]:
+                                draft.vehicleTypes.filter(value=>value!==type);
+                            if(type==="MOTORCYCLE"&&!input.checked){
+                                motorDraft.enabled=false;motorDraft.conditions=[];
+                            }
+                            render();
+                        });
+                        label.style.cssText="display:flex;align-items:start;gap:6px;font-size:12px;padding:5px 0;";
+                        label.append(input,document.createTextNode(vehicleLabels[type]?.[LANGS.indexOf(lang)]||type));
+                        all.append(label);
+                    }
+                    dialog.append(all);
+                    return;
                 }
-                dialog.append(all);
-                if(draft.restrictionType==="TOLL"){
+                const isToll=draft.restrictionType==="TOLL";
+                dialog.append(headingWithTip("h3",tr(isToll?"rules_step_toll":"rules_step_allowed"),"tip_step_vehicles"));
+                dialog.append(node("p",tr(isToll?"rules_intro_toll":"rules_intro_allowed")));
+                if(isToll){
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
-                    tollNote.style.cssText="margin-top:10px;padding:8px 10px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
+                    tollNote.style.cssText="margin:8px 0;padding:8px 10px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     dialog.append(tollNote);
                     const tollCompat=currentTollRoadCompat();
                     if(!tollCompat.compatible&&tollCompat.blocker){
@@ -12366,15 +12682,227 @@
                         const warn=node("p",msgText);
                         warn.setAttribute("role","alert");
                         warn.dataset.guidedTollRoadWarn="true";
-                        warn.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
+                        warn.style.cssText="margin:8px 0;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
                         dialog.append(warn);
                     }
                 }
-                if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED") && !draft.vehicleTypes.length) {
-                    const warning=node("p",tr(draft.restrictionType==="ALLOWED"?"allowed_required":"select_vehicle"));
-                    warning.setAttribute("role","alert");warning.style.cssText="color:var(--rmg-err-text,#c62828);font-weight:600;";
-                    dialog.append(warning);
+                if(!Array.isArray(ruleRows)||!ruleRows.length)ruleRows=[emptyRuleRow()];
+                const borderVar=isToll?"var(--rmg-kind-blue-border,#1E7ACD)":"var(--rmg-kind-green-border,#258B4C)";
+                for(const [rowIdx,row] of ruleRows.entries()){
+                    if(rowIdx>0){
+                        const divider=node("div",tr("rule_or_divider"));
+                        divider.style.cssText="text-align:center;font-size:11px;font-weight:800;letter-spacing:0.08em;color:var(--rmg-muted,#475569);margin:6px 0;";
+                        dialog.append(divider);
+                    }
+                    const card=node("fieldset");
+                    card.dataset.guidedRuleRow=String(rowIdx);
+                    card.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-left:4px solid "+borderVar+";border-radius:9px;padding:11px 12px;margin:8px 0;background:var(--rmg-surface,#f8fafc);";
+                    const legend=node("legend",tr("rule_row_title")+" "+(rowIdx+1));
+                    legend.style.cssText="font-weight:700;padding:0 6px;color:var(--rmg-text,#1e293b);";
+                    card.append(legend);
+                    if(ruleRows.length>1){
+                        const topActions=node("div");
+                        topActions.style.cssText="display:flex;justify-content:flex-end;margin:-4px 0 6px;";
+                        const rmBtn=button(tr("rule_remove_btn")+" "+(rowIdx+1),()=>{
+                            ruleRows.splice(rowIdx,1);
+                            if(!ruleRows.length)ruleRows=[emptyRuleRow()];
+                            syncDraftVehicleTypesFromRows();
+                            render();
+                        },"secondary");
+                        rmBtn.type="button";
+                        rmBtn.dataset.guidedRemoveRuleRow=String(rowIdx);
+                        rmBtn.setAttribute("aria-label",tr("rule_remove_btn")+" "+(rowIdx+1));
+                        rmBtn.style.cssText="padding:3px 8px;font-size:11.5px;border:1px solid var(--rmg-err-border,#fca5a5);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-err-text,#991b1b);cursor:pointer;";
+                        topActions.append(rmBtn);
+                        card.append(topActions);
+                    }
+                    const targetLabel=node("span",tr("rule_target_label"));
+                    targetLabel.style.cssText="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--rmg-muted,#475569);";
+                    const targetGroup=node("div");
+                    targetGroup.className="rmg-choice-group";
+                    targetGroup.setAttribute("role","radiogroup");
+                    targetGroup.setAttribute("aria-label",tr("rule_target_label")+" "+(rowIdx+1));
+                    targetGroup.dataset.guidedRuleTarget=String(rowIdx);
+                    const targetRadioName=ID+"-rule-target-"+rowIdx;
+                    for(const [val,lblKey] of [["specific","rule_target_specific"],["any","rule_target_any"]]){
+                        const lbl=node("label"),rad=node("input");
+                        lbl.className="rmg-choice";
+                        rad.type="radio";rad.name=targetRadioName;rad.value=val;
+                        rad.checked=val==="any"?row.anyVehicle:!row.anyVehicle;
+                        rad.style.margin="0";
+                        rad.addEventListener("change",()=>{
+                            const nextAny=val==="any";
+                            if(row.anyVehicle===nextAny)return;
+                            row.anyVehicle=nextAny;
+                            if(nextAny)row.vehicleTypes=[];
+                            syncDraftVehicleTypesFromRows();
+                            render();
+                        });
+                        lbl.append(rad,document.createTextNode(tr(lblKey)));
+                        targetGroup.append(lbl);
+                    }
+                    card.append(targetLabel,targetGroup);
+                    if(!row.anyVehicle){
+                        const vGrid=node("div");
+                        vGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin:8px 0;";
+                        for(const type of VEHICLE_TYPES){
+                            const label=node("label"),input=node("input");
+                            input.type="checkbox";input.value=type;
+                            input.checked=row.vehicleTypes.includes(type);
+                            input.dataset.guidedRuleVehicle=rowIdx+":"+type;
+                            input.addEventListener("change",()=>{
+                                row.vehicleTypes=input.checked?
+                                    VEHICLE_TYPES.filter(t=>t===type||row.vehicleTypes.includes(t)):
+                                    row.vehicleTypes.filter(t=>t!==type);
+                                syncDraftVehicleTypesFromRows();
+                                render();
+                            });
+                            label.style.cssText="display:flex;align-items:start;gap:6px;font-size:12px;padding:4px 0;cursor:pointer;";
+                            label.append(input,document.createTextNode(vehicleLabels[type]?.[LANGS.indexOf(lang)]||type));
+                            vGrid.append(label);
+                        }
+                        card.append(vGrid);
+                    }
+                    const condHead=node("h5",tr("advanced"));
+                    condHead.style.cssText="margin:10px 0 6px;font-size:12px;font-weight:700;color:var(--rmg-muted,#475569);";
+                    card.append(condHead);
+
+                    const statusLine=node("p");
+                    statusLine.style.cssText="margin:8px 0 0;font-size:12px;font-weight:600;";
+                    const updateRowStatus=()=>{
+                        const condCount=(row.requiresPass?1:0)+(row.requiresOccupancy?1:0)+(row.requiresPlate?1:0);
+                        if(row.anyVehicle&&condCount===0){
+                            statusLine.textContent=tr("rule_any_needs_condition");
+                            statusLine.setAttribute("role","alert");
+                            statusLine.style.color="var(--rmg-err-text,#b91c1c)";
+                        }else if(!row.anyVehicle&&!row.vehicleTypes.length){
+                            statusLine.textContent=tr("select_vehicle");
+                            statusLine.setAttribute("role","alert");
+                            statusLine.style.color="var(--rmg-err-text,#b91c1c)";
+                        }else if(condCount>=2){
+                            statusLine.textContent=tr("rule_and_note");
+                            statusLine.removeAttribute?.("role");
+                            statusLine.style.color="var(--rmg-info-text,#1e3a8a)";
+                        }else if(condCount===0){
+                            statusLine.textContent=tr("direct_access");
+                            statusLine.removeAttribute?.("role");
+                            statusLine.style.color="var(--rmg-ok-text,#17603c)";
+                        }else{
+                            statusLine.textContent="";
+                            statusLine.removeAttribute?.("role");
+                        }
+                        statusLine.hidden=!statusLine.textContent;
+                    };
+
+                    // Occupancy pill radiogroup (exact SDK values: 0, 2, 3, 4)
+                    const occLabel=node("span",tr("vehicle_occupancy"));
+                    occLabel.style.cssText="display:block;font-size:12px;font-weight:600;margin:4px 0;";
+                    const occGroup=node("div");
+                    occGroup.className="rmg-choice-group";
+                    occGroup.setAttribute("role","radiogroup");
+                    occGroup.setAttribute("aria-label",tr("vehicle_occupancy")+" "+(rowIdx+1));
+                    occGroup.dataset.guidedRuleOcc=String(rowIdx);
+                    const occRadioName=ID+"-rule-occ-"+rowIdx;
+                    const activeOcc=row.requiresOccupancy&&SDK_MIN_PASSENGERS.includes(row.minPassengers)&&row.minPassengers>=2?row.minPassengers:0;
+                    for(const val of SDK_MIN_PASSENGERS){
+                        const lbl=node("label"),rad=node("input");
+                        lbl.className="rmg-choice";
+                        rad.type="radio";rad.name=occRadioName;rad.value=String(val);
+                        rad.checked=activeOcc===val;
+                        rad.style.margin="0";
+                        rad.addEventListener("change",()=>{
+                            row.requiresOccupancy=val>=2;
+                            row.minPassengers=val>=2?val:null;
+                            updateRowStatus();
+                            refreshNext();
+                        });
+                        const text=val===0?tr("occ_none"):tr("occ_at_least").replace("{n}",String(val));
+                        lbl.append(rad,document.createTextNode(text));
+                        occGroup.append(lbl);
+                    }
+                    card.append(occLabel,occGroup);
+
+                    // Pass / permit toggle + searchable picker
+                    const passLbl=node("label"),passCheck=node("input");
+                    passLbl.style.cssText="display:flex;align-items:center;gap:8px;margin:8px 0 4px;cursor:pointer;font-weight:600;font-size:12.5px;";
+                    passCheck.type="checkbox";passCheck.checked=Boolean(row.requiresPass);
+                    passCheck.dataset.guidedRulePassToggle=String(rowIdx);
+                    passCheck.addEventListener("change",()=>{
+                        row.requiresPass=passCheck.checked;
+                        if(!passCheck.checked)row.permitIds=[];
+                        render();
+                    });
+                    passLbl.append(passCheck,document.createTextNode(tr("requires_pass")));
+                    card.append(passLbl);
+                    if(row.requiresPass){
+                        const subTitle=node("h5",tr("country_permits"));
+                        subTitle.style.cssText="margin:6px 0 4px;";
+                        card.append(subTitle,vehiclePermitPicker("row-"+rowIdx,row));
+                    }
+
+                    // License plate rule (only in the 8 Waze-enabled countries)
+                    if(plateAllowed){
+                        const plateLbl=node("label"),plateCheck=node("input");
+                        plateLbl.style.cssText="display:flex;align-items:center;gap:8px;margin:8px 0 4px;cursor:pointer;font-weight:600;font-size:12.5px;";
+                        plateCheck.type="checkbox";plateCheck.checked=Boolean(row.requiresPlate);
+                        plateCheck.dataset.guidedRulePlateToggle=String(rowIdx);
+                        if(!row.anyVehicle&&row.vehicleTypes.length===1){
+                            plateCheck.dataset.guidedPlateToggle=row.vehicleTypes[0];
+                        }
+                        plateCheck.addEventListener("change",()=>{
+                            row.requiresPlate=plateCheck.checked;
+                            if(!plateCheck.checked)row.licensePlateRule=null;
+                            render();
+                        });
+                        plateLbl.append(plateCheck,document.createTextNode(tr("requires_plate")),infoTipBadge("tip_vehicle_plate"));
+                        card.append(plateLbl);
+                        if(row.requiresPlate){
+                            const selLbl=node("label",tr("vehicle_plate"));
+                            selLbl.style.cssText="display:block;margin-top:6px;font-weight:600;font-size:12px;";
+                            const sel=node("select");
+                            sel.id=ID+"-rule-plate-"+rowIdx;
+                            sel.dataset.guidedRulePlateSelect=String(rowIdx);
+                            if(!row.anyVehicle&&row.vehicleTypes.length===1){
+                                sel.dataset.guidedPlateRule=row.vehicleTypes[0];
+                            }
+                            sel.style.cssText="display:block;width:100%;max-width:260px;padding:7px;margin:5px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;background:var(--rmg-bg,#fff);font:inherit;";
+                            const ph=node("option",tr("plate_select_placeholder"));
+                            ph.value="";sel.append(ph);
+                            for(const code of LICENSE_PLATE_RULES){
+                                const opt=node("option",formatLicensePlateRuleLabel(code));
+                                opt.value=code;sel.append(opt);
+                            }
+                            sel.value=isSdkPlateRule(row.licensePlateRule)?row.licensePlateRule:"";
+                            const plateWarn=node("p",tr("missing_vehicle_plate"));
+                            plateWarn.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;font-size:12px;margin:4px 0;";
+                            plateWarn.setAttribute("role","alert");
+                            const updatePlate=()=>{
+                                row.licensePlateRule=isSdkPlateRule(sel.value)?sel.value:null;
+                                plateWarn.hidden=isSdkPlateRule(row.licensePlateRule);
+                                updateRowStatus();
+                                refreshNext();
+                            };
+                            sel.addEventListener("change",updatePlate);
+                            selLbl.append(sel);card.append(selLbl,plateWarn);
+                            updatePlate();
+                        }
+                    }
+
+                    updateRowStatus();
+                    card.append(statusLine);
+                    dialog.append(card);
                 }
+                const addRowBtn=button(tr("rule_add_or_btn"),()=>{
+                    if(ruleRows.length<MAX_DRAFT_TIME_FRAMES){
+                        ruleRows.push(emptyRuleRow());
+                        render();
+                    }
+                },"secondary");
+                addRowBtn.type="button";
+                addRowBtn.dataset.guidedAddRuleRow="true";
+                addRowBtn.disabled=ruleRows.length>=MAX_DRAFT_TIME_FRAMES;
+                addRowBtn.style.cssText="margin-top:8px;padding:7px 11px;border:1px solid "+borderVar+";border-radius:7px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#1e293b);font-size:12.5px;font-weight:700;cursor:pointer;";
+                dialog.append(addRowBtn);
         }
         function renderStepConditions(){
                 if(draft.restrictionType==="BLOCKED"){
@@ -12479,103 +13007,6 @@
                         }
                         dialog.append(node("p",tr("motor_ban_conditional")));
                     }
-                }else if(draft.restrictionType==="ALLOWED"){
-                    dialog.append(headingWithTip("h3",tr("advanced"),"tip_step_conditions"),node("p",tr("advanced_allowed_intro")));
-                    for(const type of selectedVehicleTypes(draft.vehicleTypes)){
-                        const rule=vehicleRules[type]??(vehicleRules[type]=emptyRule());
-                        const card=node("div");
-                        card.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:9px;"+
-                            "padding:12px;margin:10px 0;background:var(--rmg-surface,#f8fafc);";
-                        const title=node("h4",vehicleLabels[type]?.[LANGS.indexOf(lang)]||type);
-                        title.style.cssText="margin:0 0 8px;color:var(--rmg-text,#243447);";
-                        card.append(title);
-                        function toggleRequirement(key,text,tipKey){
-                            const label=node("label"),check=node("input");
-                            label.style.cssText="display:flex;align-items:center;gap:8px;"+
-                                "margin:7px 0;cursor:pointer;";
-                            check.type="checkbox";check.checked=Boolean(rule[key]);
-                            if(key==="requiresPlate")check.dataset.guidedPlateToggle=type;
-                            check.addEventListener("change",()=>{
-                                rule[key]=check.checked;
-                                if(key==="requiresPass")rule.permitIds=[];
-                                if(key==="requiresOccupancy")rule.minPassengers=null;
-                                if(key==="requiresPlate")rule.licensePlateRule=null;
-                                render();
-                            });
-                            label.append(check,document.createTextNode(text));
-                            if(tipKey)label.append(infoTipBadge(tipKey));
-                            return label;
-                        }
-                        card.append(
-                            toggleRequirement("requiresPass",tr("requires_pass")),
-                            toggleRequirement("requiresOccupancy",tr("requires_occupancy"))
-                        );
-                        if(plateAllowed){
-                            card.append(toggleRequirement("requiresPlate",tr("requires_plate"),"tip_vehicle_plate"));
-                        }
-                        if(!rule.requiresPass&&!rule.requiresOccupancy&&!rule.requiresPlate){
-                            const info=node("p",tr("direct_access"));
-                            info.style.cssText="color:var(--rmg-ok-text,#17603c);font-weight:600;margin:8px 0;";
-                            card.append(info);
-                        }
-                        if(rule.requiresPass){
-                            const subTitle=node("h5",tr("country_permits"));
-                            subTitle.style.cssText="margin:10px 0 5px;";
-                            card.append(subTitle,vehiclePermitPicker(type,rule));
-                        }
-                        if(rule.requiresOccupancy){
-                            const label=node("label",tr("vehicle_occupancy"));
-                            label.style.cssText="display:block;margin-top:10px;font-weight:600;";
-                            const input=node("input");
-                            input.type="number";input.min="2";input.step="1";
-                            input.value=rule.minPassengers===null?"":String(rule.minPassengers);
-                            input.style.cssText="display:block;width:115px;padding:7px;"+
-                                "margin:5px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
-                            const warning=node("p",tr("missing_vehicle_occupancy"));
-                            warning.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
-                            warning.setAttribute("role","alert");
-                            const updateOccupancy=()=>{
-                                rule.minPassengers=input.value.trim()===""?null:Number(input.value);
-                                warning.hidden=Number.isSafeInteger(rule.minPassengers)&&rule.minPassengers>=2;
-                                refreshNext();
-                            };
-                            input.addEventListener("input",updateOccupancy);
-                            input.addEventListener("change",updateOccupancy);
-                            label.append(input);card.append(label,warning);
-                            updateOccupancy();
-                        }
-                        if(plateAllowed&&rule.requiresPlate){
-                            const label=node("label",tr("vehicle_plate"));
-                            label.style.cssText="display:block;margin-top:10px;font-weight:600;";
-                            const sel=node("select");
-                            sel.dataset.guidedPlateRule=type;
-                            sel.style.cssText="display:block;width:100%;max-width:260px;padding:7px;"+
-                                "margin:5px 0;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;background:var(--rmg-bg,#fff);font:inherit;";
-                            const ph=node("option",tr("plate_select_placeholder"));
-                            ph.value="";
-                            sel.append(ph);
-                            for(const code of LICENSE_PLATE_RULES){
-                                const opt=node("option",formatLicensePlateRuleLabel(code));
-                                opt.value=code;
-                                sel.append(opt);
-                            }
-                            sel.value=isSdkPlateRule(rule.licensePlateRule)?rule.licensePlateRule:"";
-                            const warning=node("p",tr("missing_vehicle_plate"));
-                            warning.style.cssText="color:var(--rmg-err-text,#b91c1c);font-weight:600;";
-                            warning.setAttribute("role","alert");
-                            const updatePlate=()=>{
-                                rule.licensePlateRule=isSdkPlateRule(sel.value)?sel.value:null;
-                                warning.hidden=isSdkPlateRule(rule.licensePlateRule);
-                                refreshNext();
-                            };
-                            sel.addEventListener("change",updatePlate);
-                            label.append(sel);card.append(label,warning);
-                            updatePlate();
-                        }
-                        if(rule.requiresPass&&rule.requiresOccupancy)
-                            card.append(node("p",tr("both_conditions")));
-                        dialog.append(card);
-                    }
                 }
         }
         function renderStepSchedule(){
@@ -12598,7 +13029,7 @@
                             (!redSchedule.allDay&&redSchedule.slots.some(crossesMidnight)));
                     if(hasOvernight)feedback.append(node("p",tr("schedule_overnight")));
                     if(isScheduleValid()){
-                        const conflictProposal={vehicleRules,motorDraft,directionalSchedules:split,savedCalendarFrames};
+                        const conflictProposal={vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames};
                         if(isMulti){
                             const segs=currentSegments();
                             feedback.append(renderMultiConflictPreflight(draft,segs,redSchedule,conflictProposal));
@@ -12736,6 +13167,35 @@
                 const renderScheduleEditor=(container,targetSchedule,dirTag=null)=>{
                     const dates=node("div");
                     dates.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;";
+                    const repeatWrap=node("div");
+                    repeatWrap.style.cssText="margin:8px 0 4px;";
+                    const repeatLabel=node("label"),repeatBox=node("input");
+                    repeatLabel.style.cssText="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;cursor:pointer;";
+                    repeatBox.type="checkbox";
+                    repeatBox.dataset.guidedRepeatYearly="true";
+                    if(dirTag)repeatBox.dataset.guidedSplitDir=dirTag;
+                    const repeatHint=node("p",tr("schedule_repeat_yearly_hint"));
+                    repeatHint.style.cssText="margin:2px 0 0 24px;font-size:11.5px;color:var(--rmg-muted,#64748b);";
+                    const syncRepeatState=()=>{
+                        const hasBoth=Boolean(targetSchedule.startDate&&targetSchedule.endDate);
+                        repeatBox.disabled=!hasBoth;
+                        if(!hasBoth)targetSchedule.repeatYearly=false;
+                        repeatBox.checked=Boolean(hasBoth&&targetSchedule.repeatYearly);
+                        repeatHint.hidden=hasBoth;
+                        repeatLabel.style.opacity=hasBoth?"1":"0.65";
+                        repeatLabel.style.cursor=hasBoth?"pointer":"not-allowed";
+                    };
+                    repeatBox.addEventListener("change",()=>{
+                        if(!targetSchedule.startDate||!targetSchedule.endDate){
+                            targetSchedule.repeatYearly=false;
+                            repeatBox.checked=false;
+                            return;
+                        }
+                        targetSchedule.repeatYearly=repeatBox.checked;
+                        renderScheduleFeedback();
+                    });
+                    repeatLabel.append(repeatBox,document.createTextNode(tr("schedule_repeat_yearly")));
+                    repeatWrap.append(repeatLabel,repeatHint);
                     for(const field of ["startDate","endDate"]){
                         const label=node("label",tr(field==="startDate"?"schedule_start":"schedule_end"));
                         label.style.cssText="display:block;font-weight:600;";
@@ -12743,12 +13203,17 @@
                         if(dirTag)input.dataset.guidedSplitDir=dirTag;
                         input.style.cssText="display:block;box-sizing:border-box;width:100%;"+
                             "padding:7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:6px;";
-                        const updateDate=()=>{targetSchedule[field]=input.value;renderScheduleFeedback();};
+                        const updateDate=()=>{
+                            targetSchedule[field]=input.value;
+                            syncRepeatState();
+                            renderScheduleFeedback();
+                        };
                         input.addEventListener("input",updateDate);
                         input.addEventListener("change",updateDate);
                         label.append(input);dates.append(label);
                     }
-                    container.append(dates,node("h4",tr("schedule_days")));
+                    syncRepeatState();
+                    container.append(dates,repeatWrap,node("h4",tr("schedule_days")));
                     container.append(weekdayQuickBar(selectedDays=>{
                         targetSchedule.weekdays=selectedDays;
                         render();
@@ -12887,7 +13352,7 @@
                 const schedule=savedFrames?{timeFrames:savedFrames}:normalizeRedSchedule(redSchedule);
                 // Read-only design review. Never pass this object to updateSegment.
                 const conversion=reviewSdkConversion(
-                    draft,current.segment,redSchedule,vehicleRules,
+                    draft,current.segment,redSchedule,activeCriteriaInput(),
                     current.permits,motorDraft,current.country,
                     {access:current.access,isTollSegment:current.isTollSegment}
                 );
@@ -12914,23 +13379,24 @@
                         summaryCard.append(dp);
                     }
                 };
-                dialog.append(headingWithTip("h3",tr("summary"),"tip_step_summary"));
-                if(draft.restrictionType==="ALLOWED"){
-                    const checked=normalizeDraft(draft,current.segment);
-                    const conditions=normalizeVehicleRules(
-                        checked.vehicleTypes,vehicleRules,current.permits
-                    );
-                    addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
-                    addField("summary_rule_label",tr("allowed_default"));
-                    const vTitle=node("strong",tr("vehicle_rules_summary"));
+                const appendCriteriaRuleCards=(resolved,isToll)=>{
+                    const vTitle=node("strong",tr(isToll?"toll_preview":"vehicle_rules_summary"));
                     vTitle.style.cssText="display:block;margin:8px 0 4px;font-size:12.5px;color:var(--rmg-muted,#475569);";
                     summaryCard.append(vTitle);
-                    for(const rule of conditions.vehicles){
+                    const rowBorder=isToll?"var(--rmg-kind-blue-border,#1E7ACD)":"var(--rmg-kind-green-border,#258B4C)";
+                    resolved.rules.forEach((rule,idx)=>{
+                        if(idx>0){
+                            const orLine=node("p",tr("rule_or_divider"));
+                            orLine.style.cssText="text-align:center;font-size:11px;font-weight:800;letter-spacing:0.08em;color:var(--rmg-muted,#475569);margin:4px 0;";
+                            summaryCard.append(orLine);
+                        }
                         const box=node("div");
                         box.style.cssText="padding:7px 9px;margin:5px 0;border-radius:6px;"+
-                            "border-left:4px solid "+(rule.access==="DIRECT"?"var(--rmg-kind-green-border,#258B4C)":"var(--rmg-kind-blue-border,#1E7ACD)")+";"+
+                            "border-left:4px solid "+(rule.access==="DIRECT"?rowBorder:"var(--rmg-kind-blue-border,#1E7ACD)")+";"+
                             "background:var(--rmg-bg,#fff);";
-                        box.append(node("strong",vehicleLabels[rule.vehicleType]?.[LANGS.indexOf(lang)]||rule.vehicleType));
+                        const targetText=rule.anyVehicle?tr("any_vehicle"):
+                            rule.vehicleTypes.map(t=>vehicleLabels[t]?.[LANGS.indexOf(lang)]||t).join(", ");
+                        box.append(node("strong",targetText));
                         if(rule.access==="DIRECT")box.append(node("p",tr("direct_access")));
                         if(rule.requiresPass){
                             const names=rule.permitIds.map(id=>
@@ -12938,16 +13404,24 @@
                             box.append(node("p",tr("country_permits")+": "+names.join(", ")));
                         }
                         if(rule.requiresOccupancy)
-                            box.append(node("p",tr("vehicle_occupancy")+": "+rule.minPassengers));
+                            box.append(node("p",tr("occ_at_least").replace("{n}",String(rule.minPassengers))));
                         if(rule.requiresPlate){
                             const pl=node("p",tr("vehicle_plate")+": "+formatLicensePlateRuleLabel(rule.licensePlateRule));
                             pl.dataset.guidedSummaryPlate="true";
                             box.append(pl);
                         }
-                        if(rule.requiresPass&&rule.requiresOccupancy)
-                            box.append(node("p",tr("both_conditions")));
+                        const condCount=(rule.requiresPass?1:0)+(rule.requiresOccupancy?1:0)+(rule.requiresPlate?1:0);
+                        if(condCount>=2)box.append(node("p",tr("rule_and_note")));
                         summaryCard.append(box);
-                    }
+                    });
+                };
+                dialog.append(headingWithTip("h3",tr("summary"),"tip_step_summary"));
+                if(draft.restrictionType==="ALLOWED"){
+                    const checked=normalizeDraft(draft,current.segment,activeCriteriaInput());
+                    const resolved=resolveCriteriaRulesInput("ALLOWED",draft,activeCriteriaInput(),current.permits);
+                    addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
+                    addField("summary_rule_label",tr("allowed_default"));
+                    appendCriteriaRuleCards(resolved,false);
                     const oth=node("p",tr("others_blocked"));
                     oth.style.cssText="margin:4px 0;font-size:12.5px;color:var(--rmg-muted,#475569);";
                     summaryCard.append(oth);
@@ -12993,14 +13467,13 @@
                     renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
                 }else if(draft.restrictionType==="TOLL"){
-                    const checked=normalizeDraft(draft,current.segment);
+                    const checked=normalizeDraft(draft,current.segment,activeCriteriaInput());
+                    const resolved=resolveCriteriaRulesInput("TOLL",draft,activeCriteriaInput(),current.permits);
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
                     tollNote.style.cssText="margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
-                    addField("summary_rule_label",tr("toll_preview")+": "+
-                        checked.vehicleTypes.map(type=>
-                            vehicleLabels[type]?.[LANGS.indexOf(lang)]||type).join(", "));
+                    appendCriteriaRuleCards(resolved,true);
                     const nonEx=node("p",tr("toll_nonexempt"));
                     nonEx.style.cssText="margin:2px 0 4px;font-size:12.5px;color:var(--rmg-muted,#475569);";
                     summaryCard.append(nonEx,tollNote);
@@ -13025,7 +13498,8 @@
             // Visual progress bar (steps already visited are clickable to jump back directly)
             const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
             const curSeqIdx=Math.max(0,seq.indexOf(step));
-            const stepLabelKey={0:"edit_nav_where",3:"edit_nav_kind",4:"edit_nav_vehicles",5:"edit_nav_conditions",7:"edit_nav_schedule",6:"edit_nav_summary"};
+            const step4LabelKey=draft.restrictionType==="BLOCKED"?"edit_nav_vehicles":"edit_nav_rules";
+            const stepLabelKey={0:"edit_nav_where",3:"edit_nav_kind",4:step4LabelKey,5:"edit_nav_conditions",7:"edit_nav_schedule",6:"edit_nav_summary"};
             const progressBar=node("div");
             progressBar.className="rmg-progress";
             progressBar.dataset.guidedProgressBar="true";
@@ -13081,12 +13555,11 @@
                     const navBar=node("div");
                     navBar.dataset.guidedEditNav="true";
                     navBar.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
-                    const hasStep5=draft.restrictionType==="ALLOWED"&&selectedVehicleTypes(draft.vehicleTypes).length>0||
-                        draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE");
+                    const hasStep5=draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE");
                     const items=[
                         [0,"edit_nav_where"],
                         [3,"edit_nav_kind"],
-                        [4,"edit_nav_vehicles"],
+                        [4,step4LabelKey],
                         ...(hasStep5?[[5,"edit_nav_conditions"]]:[]),
                         [7,"edit_nav_schedule"],
                         [6,"edit_nav_summary"]
@@ -13121,7 +13594,7 @@
                 const next=button(tr("next"),advance,"primary");
                 next.dataset.guidedNext="true";
                 next.disabled=(step===0&&(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)))||
-                    (step===4&&(draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")&&!draft.vehicleTypes.length) ||
+                    (step===4&&!isStep4Valid())||
                     (step===5&&!isAdvancedValid())||
                     (step===7&&!isScheduleValid())||
                     (step===7&&currentConflictGate().blocked);
