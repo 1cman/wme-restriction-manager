@@ -2,6 +2,15 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.16-alpha.2] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
+Two preset safety and usability fixes in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). Pending live verification in WME Standard and Beta.
+### Changed & Fixed
+- **Save presets from read-only segments / `editable: false` restrictions:** `buildPresetFromSegment` and `buildPresetFromSingleRestriction` now pass opt-in `allowReadOnlyTemplate: true` to `serializeExistingRestrictionForSdk`, allowing valid writable restrictions to be copied as local presets even when the source restriction has `editable: false` or the editor lacks edit permission on the source segment. The per-row *«Salva come preset»* button is now visible on locked (`editable: false`) cards too while keeping `edit_locked_note` visible and edit/recreate/delete actions hidden.
+- **Conservative `repeatYearly` and `dayAlternation` conflict checks on preset apply:** `presetRowsConflictWithExisting` now treats `repeatYearly: true` (both existing and proposed) and proposed `dayAlternation != null` conservatively as overlapping when direction and lane match, preventing a yearly recurring preset from slipping past the conflict gate against another year's restriction. Empty targets, opposite directions, and non-overlapping distinct lanes remain allowed.
+### Compatibility & Safety
+- All non-negotiable invariants preserved: `serializeExistingRestrictionForSdk` still blocks `editable: false` by default and returns the true `editable` boolean; `preloadExistingRestrictionToWizard` explicitly forces `allowReadOnlyTemplate: false`; unknown `editable` (`null`/non-boolean), legacy unwritable vehicle types (`TRUCK`/`HYBRID`/`RV`), missing `BLOCKED` motorcycle data, and applying presets to segments without edit permissions (`conversion_no_permission`) or with locked existing rows (`preservation_field_permission`) all remain strictly blocked.
+- **Verification status:** automated Node unit, fail-closed, conflict, and fake-DOM tests updated and passing in `tests/guided-alpha.cjs`. Live WME Standard and Beta validation pending.
+
 ## [4.0.16-alpha.1] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
 Full parity with writable native Waze Map Editor segment restrictions in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). Pending live verification in WME Standard and Beta.
 ### Added

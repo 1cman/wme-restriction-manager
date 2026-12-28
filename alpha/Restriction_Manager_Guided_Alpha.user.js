@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.16-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.16-alpha.2
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.16-alpha.1";
+    const VERSION = "4.0.16-alpha.2";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -2684,6 +2684,8 @@
         );
         for(const issue of inspectRestrictionUpdateShape(copied,failedFields)){
             if(failedFields.has(issue.field))continue;
+            if(issue.reason==="preservation_field_permission"&&
+               options?.allowReadOnlyTemplate===true&&editable===false)continue;
             if(issue.reason==="native_engine_review"){
                 if(verifiedZeroEngines||canPreserveMotors)continue;
                 if(verifiedPositiveEngines){addIssue(issue.field,"serializer_engine_gap");continue;}
@@ -2770,7 +2772,7 @@
             vehicleRules
         };
         return {
-            status:"CANDIDATE_READY",editable:true,
+            status:"CANDIDATE_READY",editable:editable===true,
             blockers:[],fields:[],candidateData,hasSensitiveValues,
             requiresInternalMotorPreservation:canPreserveMotors,
             internalMotorSpec:canPreserveMotors?{
@@ -3048,7 +3050,7 @@
     // pass, schedule feature, description, or motorcycle engine detail cannot
     // be represented without data loss.
     function preloadExistingRestrictionToWizard(restriction,segment,permits,options={}) {
-        const roundTrip=serializeExistingRestrictionForSdk(restriction,options);
+        const roundTrip=serializeExistingRestrictionForSdk(restriction,{...options,allowReadOnlyTemplate:false});
         if(roundTrip.status!=="CANDIDATE_READY"||!roundTrip.candidateData){
             return {
                 editableInWizard:false,
@@ -4636,7 +4638,8 @@
             const check = engineChecks?.get ? engineChecks.get(i + 1) : (engineChecks?.[i + 1] ?? null);
             const rt = serializeExistingRestrictionForSdk(native, {
                 engineCheck: check,
-                preserveMotorsWithInternal: true
+                preserveMotorsWithInternal: true,
+                allowReadOnlyTemplate: true
             });
             if (rt.status !== "CANDIDATE_READY" || !rt.candidateData) {
                 throw Error(rt.blockers[0] || "preservation_unknown");
@@ -4688,7 +4691,8 @@
         const check = engineChecks?.get ? engineChecks.get(restrictionIndex) : (engineChecks?.[restrictionIndex] ?? null);
         const rt = serializeExistingRestrictionForSdk(native, {
             engineCheck: check,
-            preserveMotorsWithInternal: true
+            preserveMotorsWithInternal: true,
+            allowReadOnlyTemplate: true
         });
         if (rt.status !== "CANDIDATE_READY" || !rt.candidateData) {
             throw Error(rt.blockers[0] || "preservation_unknown");
@@ -4755,7 +4759,8 @@
         if (!listed.entries.length) return { blocked:false, reason:null };
         const dirSet = v => v === "BOTH" ? ["FWD", "REV"] : (v === "FWD" || v === "REV" ? [v] : null);
         const framesOverlap = (a, b) => {
-            if (a.reviewRequired || crossesMidnight(a) || crossesMidnight(b)) return true;
+            if (a.reviewRequired || a.repeatYearly === true || b.repeatYearly === true ||
+                b.dayAlternation != null || crossesMidnight(a) || crossesMidnight(b)) return true;
             if ((a.endDate && b.startDate && a.endDate < b.startDate) ||
                 (b.endDate && a.startDate && b.endDate < a.startDate)) return false;
             const aDays = Array.isArray(a.weekdays) ? a.weekdays : null;
@@ -7931,53 +7936,53 @@
                         why.style.cssText="margin:5px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
                         actionsBox.append(why);
                     }
-                    const pStorage=getPresetStorage();
-                    if(pStorage){
-                        const spWrap=node("div");
-                        spWrap.style.cssText="margin-top:6px;";
-                        const spForm=node("div");
-                        spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
-                        const spToggle=button(tr("save_single_preset_btn"),()=>{
-                            spForm.style.display=spForm.style.display==="none"?"block":"none";
-                        });
-                        spToggle.dataset.guidedSaveSinglePreset=String(entry.index);
-                        spToggle.style.cssText="padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
-                        const spInp=node("input");
-                        spInp.type="text";
-                        spInp.maxLength=80;
-                        spInp.placeholder=tr("preset_name_placeholder");
-                        spInp.value=typeof nativeRow?.description==="string"?nativeRow.description.trim().slice(0,60):"";
-                        spInp.dataset.guidedSinglePresetName=String(entry.index);
-                        spInp.style.cssText="width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
-                        const spMsg=node("p");
-                        spMsg.style.cssText="margin:4px 0 0;font-size:11.5px;font-weight:600;";
-                        const spSave=button(tr("preset_save_draft_btn"),()=>{
-                            const pname=spInp.value.trim();
-                            if(!isValidPresetName(pname)){
-                                spMsg.style.color="var(--rmg-err-text,#b91c1c)";
-                                spMsg.textContent=tr("preset_invalid_name");
-                                return;
-                            }
-                            try{
-                                const built=buildPresetFromSingleRestriction(segment,entry.index,page);
-                                writeLocalPreset(pStorage,pname,built);
-                                selectedPresetName=pname;
-                                presetStatusMessage=tr("save_single_preset_saved")+" ("+pname+")";
-                                presetStatusIsError=false;
-                                spMsg.style.color="var(--rmg-ok-text,#166534)";
-                                spMsg.textContent=tr("save_single_preset_saved");
-                                renderPanel();
-                            }catch(err){
-                                spMsg.style.color="var(--rmg-err-text,#b91c1c)";
-                                spMsg.textContent=tr(err?.message||"preset_corrupt_error");
-                            }
-                        },"success");
-                        spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
-                        spSave.style.cssText="padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
-                        spForm.append(spInp,spSave,spMsg);
-                        spWrap.append(spToggle,spForm);
-                        actionsBox.append(spWrap);
-                    }
+                }
+                const pStorage=getPresetStorage();
+                if(pStorage){
+                    const spWrap=node("div");
+                    spWrap.style.cssText="margin-top:6px;";
+                    const spForm=node("div");
+                    spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
+                    const spToggle=button(tr("save_single_preset_btn"),()=>{
+                        spForm.style.display=spForm.style.display==="none"?"block":"none";
+                    });
+                    spToggle.dataset.guidedSaveSinglePreset=String(entry.index);
+                    spToggle.style.cssText="padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    const spInp=node("input");
+                    spInp.type="text";
+                    spInp.maxLength=80;
+                    spInp.placeholder=tr("preset_name_placeholder");
+                    spInp.value=typeof nativeRow?.description==="string"?nativeRow.description.trim().slice(0,60):"";
+                    spInp.dataset.guidedSinglePresetName=String(entry.index);
+                    spInp.style.cssText="width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
+                    const spMsg=node("p");
+                    spMsg.style.cssText="margin:4px 0 0;font-size:11.5px;font-weight:600;";
+                    const spSave=button(tr("preset_save_draft_btn"),()=>{
+                        const pname=spInp.value.trim();
+                        if(!isValidPresetName(pname)){
+                            spMsg.style.color="var(--rmg-err-text,#b91c1c)";
+                            spMsg.textContent=tr("preset_invalid_name");
+                            return;
+                        }
+                        try{
+                            const built=buildPresetFromSingleRestriction(segment,entry.index,page);
+                            writeLocalPreset(pStorage,pname,built);
+                            selectedPresetName=pname;
+                            presetStatusMessage=tr("save_single_preset_saved")+" ("+pname+")";
+                            presetStatusIsError=false;
+                            spMsg.style.color="var(--rmg-ok-text,#166534)";
+                            spMsg.textContent=tr("save_single_preset_saved");
+                            renderPanel();
+                        }catch(err){
+                            spMsg.style.color="var(--rmg-err-text,#b91c1c)";
+                            spMsg.textContent=tr(err?.message||"preset_corrupt_error");
+                        }
+                    },"success");
+                    spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
+                    spSave.style.cssText="padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+                    spForm.append(spInp,spSave,spMsg);
+                    spWrap.append(spToggle,spForm);
+                    actionsBox.append(spWrap);
                 }
                 item.append(actionsBox);
             }

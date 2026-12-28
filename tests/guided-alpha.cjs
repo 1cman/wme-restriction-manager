@@ -7431,8 +7431,33 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.equal(singlePreset.formatVersion,5);
   assert.equal(singlePreset.restrictions.length,1);
   assert.equal(singlePreset.restrictions[0].timeFrames[0].fromTime,'08:00');
-  assert.throws(()=>a.buildPresetFromSingleRestriction(segA,2),/preservation_field_permission/,
-   'Non-editable restriction must fail closed in buildPresetFromSingleRestriction');
+  const singleLockedPreset=a.buildPresetFromSingleRestriction(segA,2);
+  assert.equal(singleLockedPreset.formatVersion,5);
+  assert.equal(singleLockedPreset.restrictions.length,1);
+  assert.equal(singleLockedPreset.restrictions[0].timeFrames[0].fromTime,'14:00');
+  assert.equal(singleLockedPreset.restrictions[0].description,'Protetta');
+  const fullSegPresetWithLocked=a.buildPresetFromSegment(segA);
+  assert.equal(fullSegPresetWithLocked.restrictions.length,2);
+  assert.equal(fullSegPresetWithLocked.restrictions[1].timeFrames[0].fromTime,'14:00');
+  // Unknown/corrupt editability must STILL fail closed even for preset saving
+  assert.throws(()=>a.buildPresetFromSingleRestriction({...segA,restrictions:[{...segA.restrictions[1],editable:null}]},1),
+   /preservation_field_permission/,'Unknown editable:null must fail closed in buildPresetFromSingleRestriction');
+  // Default serializer and Guided Edit preload MUST still block editable:false (even with allowReadOnlyTemplate:true)
+  assert.equal(a.serializeExistingRestrictionForSdk(segA.restrictions[1]).status,'BLOCKED');
+  assert.ok(a.serializeExistingRestrictionForSdk(segA.restrictions[1]).blockers.includes('preservation_field_permission'));
+  const lockedPreload=a.preloadExistingRestrictionToWizard(segA.restrictions[1],segA,[],{allowReadOnlyTemplate:true});
+  assert.equal(lockedPreload.editableInWizard,false);
+  assert.ok(lockedPreload.blockers.includes('preservation_field_permission'));
+  // Preset saved from editable:false applies ONLY on editable targets without conflicting locked rows
+  const emptyTarget6G={id:9199,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const applyLockedOk=a.buildPresetApplyPlan(singleLockedPreset,[{segment:emptyTarget6G,access:{hasPermissions:true,isDrivable:true}}]);
+  assert.equal(applyLockedOk.status,'CANDIDATE_COMPLETE');
+  const applyLockedNoPerm=a.buildPresetApplyPlan(singleLockedPreset,[{segment:emptyTarget6G,access:{hasPermissions:false,isDrivable:true}}]);
+  assert.equal(applyLockedNoPerm.status,'BLOCKED');
+  assert.ok(applyLockedNoPerm.blockers.includes('conversion_no_permission'));
+  const applyOntoLockedExisting=a.buildPresetApplyPlan(singleLockedPreset,[{segment:{...emptyTarget6G,restrictions:[mkRow6G('FWD','18:00','20:00',false,'Altra')]},access:{hasPermissions:true,isDrivable:true}}]);
+  assert.equal(applyOntoLockedExisting.status,'BLOCKED');
+  assert.ok(applyOntoLockedExisting.blockers.includes('preservation_field_permission'));
 
   // Fail-closed protection when a segment contains an editable:false row
   const protPlan=a.buildMultiSegmentDeletePlan([
@@ -7624,14 +7649,24 @@ assert.equal(a.labels.launch_existing.length,7);
    'Switching restriction type RED->GREEN must preserve previously selected Mon-Fri weekdays');
   wiz6G.close();
 
-  // B) Single-restriction "Save as preset" from sidebar existing card on seg 9101 (only editable #1 exposes it; protected #2 does not)
+  // B) Single-restriction "Save as preset" from sidebar existing card on seg 9101 (both editable #1 and protected #2 expose Save as preset; #2 still blocks edit/delete)
   selIds6G=[9101];
   await refreshCb6G();
   const spToggle=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
   assert.ok(spToggle,'Editable restriction card #1 must expose Save as preset button');
-  assert.equal(root6G.querySelectorAll('button').some(b=>b.dataset?.guidedSaveSinglePreset==='2'),false,
-   'Protected editable:false card #2 must not expose Save as preset button');
-  spToggle.click();
+  const spToggleLocked=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='2');
+  assert.ok(spToggleLocked,'Protected editable:false card #2 must also expose read-only Save as preset button');
+  assert.ok(root6G.querySelectorAll('p').some(p=>p.textContent===a.labels.edit_locked_note[0]),'Protected editable:false card #2 must still show locked note');
+  spToggleLocked.click();
+  const spInpLocked=root6G.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='2');
+  spInpLocked.value='Protetta_6G';
+  const spConfirmLocked=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='2');
+  spConfirmLocked.click();
+  const savedSingleLocked=a.readLocalPreset(vmStorage6G,'Protetta_6G');
+  assert.ok(savedSingleLocked&&savedSingleLocked.restrictions.length===1&&savedSingleLocked.restrictions[0].timeFrames[0].fromTime==='14:00',
+   'Single-restriction Save as preset must save protected restriction #2 cleanly');
+  const spToggleAfter=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+  spToggleAfter.click();
   const spInp=root6G.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
   spInp.value='Singola_6G';
   const spConfirm=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1');
@@ -7809,7 +7844,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.16-alpha.1');
+  assert.equal(a.VERSION,'4.0.16-alpha.2');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -9462,7 +9497,7 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.ok(a.labels.update_highlights.every(s=>s.length<=260),'All update_highlights <= 260 chars');
 
   // 7. Fake-DOM end-to-end tests: Screenshot 2 sidebar/preset/edit, Screenshot 1 creation, Blue TOLL with Any+2+ & PUBLIC_TRANSPORTATION
-  const mount4016Vm=async(initialSeg,countryObj,permitsList,tollFlags={fwdToll:false,revToll:false})=>{
+  const mount4016Vm=async(initialSeg,countryObj,permitsList,tollFlags={fwdToll:false,revToll:false},hasPerm=true)=>{
    const storeMap=new Map();
    const storage={
     get length(){return storeMap.size;},key:i=>Array.from(storeMap.keys())[i]??null,
@@ -9519,7 +9554,7 @@ assert.equal(a.labels.launch_existing.length,7);
      Segments:{
       getById:async()=>activeSeg,
       getAddress:async()=>({country:countryObj}),
-      hasPermissions:async()=>true,isTollSegment:async()=>Boolean(tollFlags.fwdToll||tollFlags.revToll),isRoadTypeDrivable:async()=>true,
+      hasPermissions:async()=>Boolean(hasPerm),isTollSegment:async()=>Boolean(tollFlags.fwdToll||tollFlags.revToll),isRoadTypeDrivable:async()=>true,
       updateSegment:async({segmentId,restrictions})=>{
        updates.push({segmentId,restrictions});
        activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true}))};
@@ -9671,6 +9706,93 @@ assert.equal(a.labels.launch_existing.length,7);
    });
    assert.equal(t1.warns.length,0);
    dt.close();
+  })();
+
+  // 4.0.16-alpha.2: Read-only preset saving (editable:false) & conservative repeatYearly/dayAlternation preset conflicts
+  await(async()=>{
+   const roOntario={
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',editable:false,
+    description:'HOV ReadOnly',
+    timeFrames:[{startDate:'2026-06-01',endDate:'2026-08-31',fromTime:'07:00',toTime:'19:00',
+     weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'],repeatYearly:true,dayAlternation:null,timeZone:'America/Toronto'}],
+    vehicleRules:{FREE:[
+     {vehicleTypes:[],minPassengers:2,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:[],minPassengers:0,subscriptions:['ontario-greenplate-canada'],licensePlateRule:null}
+    ]}
+   };
+   const roSeg={...onSeg,id:40162,restrictions:[roOntario]};
+   const pSingle=a.buildPresetFromSingleRestriction(roSeg,1,null);
+   const pSeg=a.buildPresetFromSegment(roSeg,null);
+   for(const p of [pSingle,pSeg]){
+    assert.equal(p.restrictions.length,1);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.restrictions[0])),{
+     defaultType:'BLOCKED',description:'HOV ReadOnly',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',
+     timeFrames:[{dayAlternation:null,endDate:'2026-08-31',fromTime:'07:00',repeatYearly:true,startDate:'2026-06-01',
+      timeZone:'America/Toronto',toTime:'19:00',weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY']}],
+     vehicleRules:{FREE:[
+      {licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]},
+      {licensePlateRule:null,minPassengers:0,subscriptions:['ontario-greenplate-canada'],vehicleTypes:[]}
+     ]}
+    });
+   }
+   // Default serializer stays blocked on editable:false and returns true editable boolean
+   assert.equal(a.serializeExistingRestrictionForSdk(roOntario).status,'BLOCKED');
+   assert.equal(a.serializeExistingRestrictionForSdk(roOntario,{allowReadOnlyTemplate:true}).editable,false);
+   assert.equal(a.serializeExistingRestrictionForSdk({...roOntario,editable:true}).editable,true);
+   // Unwritable legacy vehicle type STILL fails closed even when editable:false
+   assert.throws(()=>a.buildPresetFromSingleRestriction({...roSeg,restrictions:[{...roOntario,vehicleRules:{FREE:[{vehicleTypes:['TRUCK'],minPassengers:0,subscriptions:[],licensePlateRule:null}]}}]},1),
+    /preservation_field_shape/,'Legacy TRUCK must still fail closed on read-only preset save');
+   // Empty target with edit permissions -> ALLOWED; read-only target -> BLOCKED
+   const emptyTarget={...onSeg,id:40163,restrictions:[]};
+   assert.equal(a.buildPresetApplyPlan(pSingle,[{segment:emptyTarget,access:{hasPermissions:true,isDrivable:true}}]).status,'CANDIDATE_COMPLETE');
+   const roTargetPlan=a.buildPresetApplyPlan(pSingle,[{segment:emptyTarget,access:{hasPermissions:false,isDrivable:true}}]);
+   assert.equal(roTargetPlan.status,'BLOCKED');
+   assert.ok(roTargetPlan.blockers.includes('conversion_no_permission'));
+
+   // Conservative conflict checks for repeatYearly:true and dayAlternation!=null
+   const otherYearExisting={
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,description:'Estate 2027',
+    timeFrames:[{startDate:'2027-07-01',endDate:'2027-07-31',fromTime:'08:00',toTime:'10:00',
+     weekdays:['MONDAY'],repeatYearly:false,dayAlternation:null,timeZone:'America/Toronto'}],
+    vehicleRules:{}
+   };
+   const otherYearSeg={...onSeg,id:40164,restrictions:[otherYearExisting]};
+   const conflictYearly=a.presetRowsConflictWithExisting(otherYearSeg,pSingle.restrictions);
+   assert.equal(conflictYearly.blocked,true,'repeatYearly preset must conservatively block same dir/lane in another year');
+   assert.equal(conflictYearly.reason,'preset_conflict_blocked');
+   const yearlyPlanBlocked=a.buildPresetApplyPlan(pSingle,[{segment:otherYearSeg,access:{hasPermissions:true,isDrivable:true}}]);
+   assert.equal(yearlyPlanBlocked.status,'BLOCKED');
+   assert.ok(yearlyPlanBlocked.blockers.includes('preset_conflict_blocked'));
+   // Opposite direction (REV vs FWD) -> ALLOWED
+   const revOtherYearSeg={...onSeg,id:40165,isAtoB:true,isBtoA:true,isTwoWay:true,restrictions:[{...otherYearExisting,direction:'REV'}]};
+   assert.equal(a.presetRowsConflictWithExisting(revOtherYearSeg,pSingle.restrictions).blocked,false);
+   assert.equal(a.buildPresetApplyPlan(pSingle,[{segment:revOtherYearSeg,access:{hasPermissions:true,isDrivable:true}}]).status,'CANDIDATE_COMPLETE');
+   // Existing repeatYearly:true against non-yearly preset in another year -> BLOCKED
+   const nonYearlyPreset={...pSingle,restrictions:[{...pSingle.restrictions[0],timeFrames:[{...pSingle.restrictions[0].timeFrames[0],startDate:'2028-07-01',endDate:'2028-07-31',repeatYearly:false}]}]};
+   const yearlyExistingSeg={...onSeg,id:40166,restrictions:[{...otherYearExisting,startDate:undefined,timeFrames:[{...otherYearExisting.timeFrames[0],startDate:'2025-07-01',endDate:'2025-07-31',repeatYearly:true}]}]};
+   assert.equal(a.presetRowsConflictWithExisting(yearlyExistingSeg,nonYearlyPreset.restrictions).blocked,true);
+   // Proposed dayAlternation:'EVEN_DAYS' against non-overlapping date span on same dir/lane -> BLOCKED
+   const evenPreset={...pSingle,restrictions:[{...pSingle.restrictions[0],timeFrames:[{...pSingle.restrictions[0].timeFrames[0],startDate:'2026-01-01',endDate:'2026-01-31',repeatYearly:false,dayAlternation:'EVEN_DAYS'}]}]};
+   assert.equal(a.presetRowsConflictWithExisting(otherYearSeg,evenPreset.restrictions).blocked,true);
+   assert.equal(a.presetRowsConflictWithExisting(otherYearSeg,evenPreset.restrictions).reason,'preset_conflict_blocked');
+
+   // Fake-DOM: fully read-only segment (hasPermissions:false, editable:false) exposes Save preset buttons, keeps Apply disabled
+   const vmRo=await mount4016Vm(roSeg,{id:40,name:'Canada',abbr:'CA'},caPermits,{fwdToll:false,revToll:false},false);
+   assert.ok(vmRo.rootEl.querySelectorAll('p').some(p=>p.textContent===a.labels.edit_locked_note[0]),'Read-only row must still show locked note');
+   const roSingleBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+   const roSegSaveBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetSaveBtn==='true');
+   assert.ok(roSingleBtn&&roSingleBtn.disabled===false,'Read-only row must expose enabled Save as preset button');
+   assert.ok(roSegSaveBtn&&roSegSaveBtn.disabled===false,'Read-only segment must expose enabled Save from segment button');
+   roSingleBtn.click();
+   const roNameInp=vmRo.rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
+   roNameInp.value='RO_Ontario_HOV';
+   vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1').click();
+   const roSaved=a.readLocalPreset(vmRo.storage,'RO_Ontario_HOV');
+   assert.ok(roSaved&&roSaved.restrictions.length===1&&roSaved.restrictions[0].timeFrames[0].repeatYearly===true,
+    'Saving from read-only segment DOM must persist full Ontario HOV repeatYearly preset');
+   const roApplyBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   assert.ok(roApplyBtn&&roApplyBtn.disabled===true,'Apply preset button must stay disabled on read-only segment');
+   assert.equal(vmRo.warns.length,0);
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
