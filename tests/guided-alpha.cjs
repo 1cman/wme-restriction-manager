@@ -65,9 +65,9 @@ assert.throws(()=>a.normalizeAdvanced({minPassengers:null,permitIds:['unlisted']
 assert.throws(()=>a.normalizeAdvanced({minPassengers:null,permitIds:['pass1']},null),/Unrecognized country permit/);
 assert.throws(()=>a.normalizeAdvanced({minPassengers:null,permitIds:'pass1'},null),/Invalid permits/);
 assert.ok(src.includes('if(step===6) {'),'Advanced step must precede the summary');
-assert.ok(src.includes('normalizeVehicleRules(draft.vehicleTypes,vehicleRules,current.permits);') &&
-          src.includes('normalizeDraft(draft,current.segment);'),
-  'Next handler must validate per-vehicle advanced conditions before reaching summary');
+assert.ok(src.includes('if(!isStep4Valid())return;') &&
+          src.includes('normalizeDraft(draft,current.segment,activeCriteriaInput());'),
+  'Next handler must validate unified rule rows before reaching summary');
 assert.ok(src.includes('JSON.stringify(fresh.permits)!==JSON.stringify(current.permits)'),
   'Changes to country permit choices must abort the wizard');
 assert.deepEqual(a.availableDirections({isAtoB:true}),['FWD']);
@@ -83,11 +83,11 @@ assert.equal(a.LANES.length,6);
 assert.deepEqual(a.RESTRICTION_TYPES,['BLOCKED','ALLOWED','TOLL']);
 assert.deepEqual(a.DEFAULT_TYPES,{BLOCKED:'BLOCKED',ALLOWED:'BLOCKED',TOLL:'TOLL'});
 assert.ok(!a.RESTRICTION_TYPES.includes('FREE'),'Do not confuse wizard intents with SDK defaultType FREE');
-assert.deepEqual(a.VEHICLE_TYPES,['PRIVATE','EV','MOTORCYCLE','TAXI']);
-assert.equal(new Set(a.VEHICLE_TYPES).size,4);
+assert.deepEqual(a.VEHICLE_TYPES,['PRIVATE','EV','MOTORCYCLE','PUBLIC_TRANSPORTATION','TAXI']);
+assert.equal(new Set(a.VEHICLE_TYPES).size,5);
 const excludedSdkTypes=[
  'BUS','CAV','CLEAN_FUEL','HAZARDOUS_MATERIALS','HOV_2','HOV_3',
- 'HYBRID','PUBLIC_TRANSPORTATION','RV','TOWING_VEHICLE','TRUCK'
+ 'HYBRID','RV','TOWING_VEHICLE','TRUCK'
 ];
 for(const excluded of excludedSdkTypes){
  assert.throws(()=>a.selectedVehicleTypes([excluded]),/Invalid vehicle selection/);
@@ -99,8 +99,8 @@ for(const excluded of excludedSdkTypes){
  }
  assert.throws(()=>a.normalizeVehicleRules([excluded],{},null),/Invalid vehicle selection/);
 }
-assert.deepEqual(a.selectedVehicleTypes(['TAXI','PRIVATE','EV','MOTORCYCLE']),
- ['PRIVATE','EV','MOTORCYCLE','TAXI']);
+assert.deepEqual(a.selectedVehicleTypes(['TAXI','PRIVATE','EV','MOTORCYCLE','PUBLIC_TRANSPORTATION']),
+ ['PRIVATE','EV','MOTORCYCLE','PUBLIC_TRANSPORTATION','TAXI']);
 assert.equal(a.OVERRIDE_TYPES.BLOCKED,'FREE');
 assert.equal(a.OVERRIDE_TYPES.ALLOWED,'FREE');
 assert.equal(a.OVERRIDE_TYPES.TOLL,'FREE');
@@ -143,7 +143,7 @@ assert.ok(src.includes('addField("summary_rule_label",tr("blocked_everyone"))'),
 assert.ok(src.includes('tr("blocked_only_selected")'), 'Selective red prohibition must preserve other vehicle access');
 assert.ok(src.includes('"FREE":DEFAULT_TYPES[draft.restrictionType]'), 'Selective red default must switch to FREE');
 assert.ok(src.includes('"BLOCKED":OVERRIDE_TYPES[draft.restrictionType]'), 'Selective red vehicle rules must be BLOCKED');
-assert.ok(src.includes('"BLOCKED"?"blocked_vehicle_step"'), 'Red vehicle question must refer to prohibited, not exempt types');
+assert.ok(src.includes('tr("blocked_vehicle_step")'), 'Red vehicle question must refer to prohibited, not exempt types');
 assert.ok(src.includes('motorDraft.conditions'), 'Motor conditions must be tracked separately');
 assert.ok(src.includes('motor_select_fuel') && src.includes('motor_select_electric'), 'Native-style fuel/electric UI missing');
 assert.ok(src.includes('motor_limit_cc') && src.includes('motor_limit_kw'), 'Native-style cc/kW thresholds missing');
@@ -195,11 +195,11 @@ assert.ok(src.includes('(draft.restrictionType==="TOLL"||draft.restrictionType==
   'Both ALLOWED and TOLL steps must require at least one selected vehicle');
 assert.ok(src.includes('if (step===4 && (draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")'),
   'Advance must enforce selection, not just disable the button');
-assert.ok(src.includes('(step===4&&(draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")&&!draft.vehicleTypes.length)'),
-  'Next button must be disabled when green whitelist has no vehicle');
-assert.ok(src.includes('normalizeDraft(draft,current.segment);') &&
-          src.includes('normalizeVehicleRules(draft.vehicleTypes,vehicleRules,current.permits);'),
-  'Advanced vehicle draft must be validated before proceeding and in the summary');
+assert.ok(src.includes('(step===4&&!isStep4Valid())'),
+  'Next button must be disabled when green whitelist or blue exemption rules are invalid');
+assert.ok(src.includes('normalizeDraft(draft,current.segment,activeCriteriaInput())') &&
+          src.includes('normalizeCriteriaRules(ruleRows,current.permits)'),
+  'Unified Step 4 rule rows must be validated before proceeding and in the summary');
 assert.ok(src.includes('draft.restrictionType==="ALLOWED" && !hasAllowedCriteria(draft)'),
   'ALLOWED requires vehicle types irrespective of passes and occupancy');
 assert.ok(src.includes('for(const key of Object.keys(vehicleRules))delete vehicleRules[key];') &&
@@ -235,8 +235,8 @@ assert.ok(src.includes('rule.permitIds=rule.permitIds.includes(id)?'),
   'Autocomplete and checkboxes must share a persistent per-vehicle selection');
 assert.ok(src.includes('next.disabled=(step===0&&(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)))'),
   'Next button must still guard scope and lane');
-// Alpha 15: only the four editor-requested categories are valid in a new draft.
-assert.ok(src.includes('const VEHICLE_TYPES = Object.freeze(["PRIVATE", "EV", "MOTORCYCLE", "TAXI"]);'));
+// 4.0.16: all five writable WME AddableVehicleType categories are valid in a new draft.
+assert.ok(src.includes('const VEHICLE_TYPES = Object.freeze(["PRIVATE", "EV", "MOTORCYCLE", "PUBLIC_TRANSPORTATION", "TAXI"]);'));
 assert.ok(src.includes('for (const type of VEHICLE_TYPES)'),
  'The wizard must render exclusively the validated shortlist');
 assert.ok(src.includes('selectedVehicleTypes(draft.vehicleTypes)'),
@@ -301,17 +301,16 @@ assert.throws(()=>a.normalizeVehicleRules(['PRIVATE'],{PRIVATE:{
 assert.throws(()=>a.normalizeVehicleRules(['PRIVATE'],{PRIVATE:{
   requiresPass:false,requiresOccupancy:false,permitIds:[],minPassengers:3
 }},knownPermits),/Inactive occupancy/);
-assert.ok(src.includes('if(input.checked)vehicleRules[type]=emptyRule();') &&
-  src.includes('else delete vehicleRules[type];'),'Deselection must remove the vehicle conditions');
-assert.ok(src.includes('if(draft.restrictionType==="ALLOWED")') &&
-  src.includes('normalizeVehicleRules(draft.vehicleTypes,vehicleRules,current.permits)'),
-  'Whitelist next-step validation must use per-vehicle rules');
-assert.ok(src.includes('vehiclePermitPicker(type,rule)') &&
+assert.ok(src.includes('if(!passCheck.checked)row.permitIds=[];') &&
+  src.includes('if(nextAny)row.vehicleTypes=[];'),'Deselection must clear stale row conditions and vehicle types');
+assert.ok(src.includes('normalizeCriteriaRules(ruleRows,current.permits)'),
+  'Whitelist next-step validation must use rule-row validation');
+assert.ok(src.includes('vehiclePermitPicker("row-"+rowIdx,row)') &&
   src.includes('search.setAttribute("role","combobox")'),
-  'Vehicles requiring permits must retain searchable autocomplete');
-assert.ok(src.includes('const conditions=normalizeVehicleRules(') &&
-  src.includes('node("strong",tr("vehicle_rules_summary"))'),
-  'Summary must distinguish vehicle-by-vehicle rules');
+  'Rule rows requiring permits must retain searchable autocomplete');
+assert.ok(src.includes('resolveCriteriaRulesInput("ALLOWED",draft,activeCriteriaInput(),current.permits)') &&
+  src.includes('tr(isToll?"toll_preview":"vehicle_rules_summary")'),
+  'Summary must distinguish rule-by-rule criteria');
 assert.ok(src.includes('if(rule.access==="DIRECT")box.append(node("p",tr("direct_access")))'),
   'Summary must clearly label direct access');
 assert.ok(src.includes('(step===5&&!isAdvancedValid())'),
@@ -328,12 +327,11 @@ assert.equal(a.nextWizardStep(7,'BLOCKED',['MOTORCYCLE']),6);
 assert.equal(a.previousWizardStep(6,'BLOCKED',['MOTORCYCLE']),7);
 assert.equal(a.previousWizardStep(7,'BLOCKED',['MOTORCYCLE']),5);
 assert.equal(a.previousWizardStep(5,'BLOCKED',['MOTORCYCLE']),4);
-assert.equal(a.nextWizardStep(4,'ALLOWED',['MOTORCYCLE']),5);
-assert.equal(a.nextWizardStep(5,'ALLOWED',['MOTORCYCLE']),7);
+assert.equal(a.nextWizardStep(4,'ALLOWED',['MOTORCYCLE']),7);
 assert.equal(a.nextWizardStep(7,'ALLOWED',['MOTORCYCLE']),6);
 assert.equal(a.previousWizardStep(6,'ALLOWED',['MOTORCYCLE']),7);
-assert.equal(a.previousWizardStep(7,'ALLOWED',['MOTORCYCLE']),5);
-// The blue exemption skips advanced pass/occupancy/plate conditions entirely.
+assert.equal(a.previousWizardStep(7,'ALLOWED',['MOTORCYCLE']),4);
+// The blue exemption uses the same unified Step 4 rules screen as ALLOWED.
 for(const types of [['PRIVATE'],['PRIVATE','TAXI'],['MOTORCYCLE','EV']]){
  assert.equal(a.nextWizardStep(4,'TOLL',types),7);
  assert.equal(a.nextWizardStep(7,'TOLL',types),6);
@@ -358,10 +356,10 @@ assert.throws(()=>a.normalizeTollActivationDraft(
 for(const bad of [[],[0],[-3],['101'],[1,1],[1.5]]){
  assert.throws(()=>a.normalizeTollActivationDraft(tollDraft,bad),/Invalid toll target segments/);
 }
-assert.ok(src.includes('if(step===4&&intent==="TOLL")return 7;'),
- 'Toll must bypass advanced pass and occupancy screens');
-assert.ok(src.includes('if(step===7&&intent==="TOLL")return 4;'),
- 'Toll back navigation goes directly to selected vehicle types');
+assert.ok(src.includes('if(step===4&&(intent==="TOLL"||intent==="ALLOWED"))return 7;'),
+ 'Unified Step 4 for ALLOWED and TOLL must advance directly to the calendar');
+assert.ok(src.includes('if(step===7&&(intent==="ALLOWED"||intent==="TOLL"))return 4;'),
+ 'Back from ALLOWED/TOLL schedule returns directly to unified Step 4 rules');
 assert.ok(src.includes('tr("toll_rule_native_note")'),
  'Toll summary and Step 4 must explain live-verified native TOLL behavior');
 assert.ok(src.includes('checkTollRoadCompatibility('),
@@ -785,13 +783,13 @@ assert.ok(src.includes('showDraftContextProblem(reason)') && src.includes('node(
  'Stale drafts must show a clear message');
 assert.ok(!src.includes('node("summary",tr("inspection_title"))'),
  'Redundant technical inspection box must stay removed from the cleaned-up sidebar');
-// Alpha 14: a green whitelist must have dates and hours AFTER vehicle-specific conditions.
-assert.ok(src.includes('if(step===5&&(intent==="BLOCKED"||intent==="ALLOWED"))return 7;'),
- 'Green advanced conditions must continue to the shared calendar');
+// 4.0.16: green whitelist and blue exemption share unified Step 4 before the calendar.
+assert.ok(src.includes('if(step===5&&intent==="BLOCKED")return 7;'),
+ 'Red motorcycle conditions must continue to the shared calendar');
 assert.ok(src.includes('if(step===7&&RESTRICTION_TYPES.includes(intent))return 6;'),
  'Every restriction type must go from calendar to summary');
-assert.ok(src.includes('if(step===7&&intent==="ALLOWED")return 5;'),
- 'Back from green schedule must return to per-vehicle rules');
+assert.ok(src.includes('if(step===7&&(intent==="ALLOWED"||intent==="TOLL"))return 4;'),
+ 'Back from green/blue schedule must return to unified Step 4 rules');
 assert.equal((src.match(/renderScheduleSummary\(schedule,summaryCard\);/g)||[]).length,3,
  'All 3 restriction type summaries (ALLOWED/BLOCKED/TOLL) must share renderScheduleSummary');
 assert.ok(src.includes('tr("schedule_overnight")')&&src.includes('tr("schedule_next_day")'),
@@ -1191,7 +1189,7 @@ const publicRestriction={defaultType:'FREE',description:'PRIVATE-DESCRIPTION',di
 const preservedShape=a.auditRestrictionPreservation({restrictions:[publicRestriction]});
 assert.deepEqual(preservedShape.entries,[{index:1,issues:[]}],
  'A documented SDK vehicle category can match the SDK shape outside the wizard shortlist');
-assert.ok(!a.VEHICLE_TYPES.includes('PUBLIC_TRANSPORTATION'));
+assert.ok(a.VEHICLE_TYPES.includes('PUBLIC_TRANSPORTATION'));
 assert.equal(preservedShape.status,'REQUIRES_ROUNDTRIP');
 assert.equal(preservedShape.writeReady,false);
 const sdkReadback={
@@ -1526,6 +1524,7 @@ assert.deepEqual(sameMotor.rows.map(r=>[r.vehicleType,r.existingEffect,r.propose
  ['PRIVATE','FREE','FREE','SAME'],
  ['EV','FREE','FREE','SAME'],
  ['MOTORCYCLE','UNKNOWN','BLOCKED','UNKNOWN'],
+ ['PUBLIC_TRANSPORTATION','FREE','FREE','SAME'],
  ['TAXI','FREE','FREE','SAME']
 ]);
 assert.equal(sameMotor.status,'UNKNOWN','Public SDK cannot exclude an engine filter');
@@ -1650,7 +1649,7 @@ assert.ok(src.includes('tr("vehicle_compare_unmodeled")'),
 const nativeSimple={vehicleTypes:['MOTORCYCLE'],subscriptions:[],
  licensePlateNumber:'',engineCapacities:[]};
 assert.deepEqual(a.inspectNativeVehicleCondition(nativeSimple),{
- status:'UNKNOWN',types:['MOTORCYCLE'],passCount:0,
+ status:'UNKNOWN',types:['MOTORCYCLE'],anyVehicle:false,passCount:0,
  minPassengers:null,occupancyFields:[],occupancyStatus:'NOT_REPORTED',
  hasPlate:false,hasEngine:false,
  unknownFields:[],conditions:[],verified:false
@@ -1765,7 +1764,7 @@ assert.equal(matchingReview.rows.find(row=>row.vehicleType==='EV').relation,'SAM
 assert.equal(matchingReview.status,'SAME_EFFECT');
 assert.deepEqual(a.inspectNativeVehicleRules(legacyMatchingRestriction),{
  available:true,legacyComparison:'SAME',
- rows:[{group:'FREE',index:1,status:'UNCONDITIONAL',types:['EV'],
+ rows:[{group:'FREE',index:1,status:'UNCONDITIONAL',types:['EV'],anyVehicle:false,
   passCount:0,minPassengers:null,occupancyFields:[],occupancyStatus:'NOT_REPORTED',
   hasPlate:false,hasEngine:false,
   unknownFields:[],conditions:[],verified:false}],verified:false
@@ -2069,8 +2068,8 @@ assert.ok(src.includes('const renderScheduleFeedback=()=>{') &&
 assert.ok(src.includes('if(step===7)next.disabled=!isScheduleValid()||currentConflictGate().blocked;'),
  'refreshNext must keep step 7 Next button state synced without full dialog re-render');
 assert.ok(src.includes('threshold.addEventListener("input",updateThreshold);') &&
- src.includes('input.addEventListener("input",updateOccupancy);'),
- 'Step 5 numeric inputs must update validation and Next button without destroying focus');
+ src.includes('updateRowStatus();') && src.includes('refreshNext();'),
+ 'Step 5 numeric inputs and Step 4 occupancy controls must update validation and Next button without destroying focus');
 // Alpha 43: complete 7-language i18n integrity, version alignment, and dead-code cleanup.
 const headerVersionMatch=src.match(/^\/\/\s*@version\s+([^\s]+)$/m);
 assert.ok(headerVersionMatch && headerVersionMatch[1]===a.VERSION,
@@ -2263,7 +2262,7 @@ const f1Green=a.serializeDraftForSdk(
 assert.equal(f1Green.status,'CANDIDATE_READY');
 assert.equal(f1Green.timeZoneMode,'EXPLICIT');
 assert.equal(f1Green.summary.hasSensitiveValues,true);
-assert.ok(f1Green.warnings.includes('conversion_conditions'));
+assert.ok(!f1Green.warnings.includes('conversion_conditions'));
 assert.deepEqual(f1Green.candidateRestrictions[0].vehicleRules,{
  FREE:[
   {licensePlateRule:null,minPassengers:3,subscriptions:['ztl-a'],vehicleTypes:['PRIVATE']},
@@ -2455,9 +2454,14 @@ assert.ok(a.preloadExistingRestrictionToWizard(motoExisting,f2SegTwoWay,f2Permit
 const f2PreDesc=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({description:'Custom note'}),f2SegTwoWay,f2Permits);
 assert.equal(f2PreDesc.editableInWizard,true,'Custom description is now editable in wizard');
 assert.equal(f2PreDesc.preloaded.draft.description,'Custom note');
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+const f2PrePub=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PUBLIC_TRANSPORTATION']})]}
-}),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_vehicle_rules'));
+}),f2SegTwoWay,f2Permits);
+assert.equal(f2PrePub.editableInWizard,true);
+assert.deepEqual(f2PrePub.preloaded.draft.vehicleTypes,['PUBLIC_TRANSPORTATION']);
+assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+ vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['TRUCK']})]}
+}),f2SegTwoWay,f2Permits).blockers.includes('preservation_field_shape'));
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PRIVATE'],subscriptions:['missing-pass']})]}
 }),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_unknown_permit'));
@@ -2467,9 +2471,12 @@ const f2PreToll=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
 assert.equal(f2PreToll.editableInWizard,true);
 assert.equal(f2PreToll.preloaded.draft.restrictionType,'TOLL');
 assert.deepEqual(f2PreToll.preloaded.draft.vehicleTypes,['EV','TAXI']);
-assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
+const f2PreTollCond=a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
  defaultType:'TOLL',vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['EV'],minPassengers:2})]}
-}),f2SegTwoWay,f2Permits).blockers.includes('edit_preload_vehicle_rules'));
+}),f2SegTwoWay,f2Permits);
+assert.equal(f2PreTollCond.editableInWizard,true);
+assert.equal(f2PreTollCond.preloaded.ruleRows[0].requiresOccupancy,true);
+assert.equal(f2PreTollCond.preloaded.ruleRows[0].minPassengers,2);
 assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'HOV'}),f2SegTwoWay,f2Permits).preloaded.draft.lane,'hov');
 assert.equal(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({laneType:'UNKNOWN_LANE'}),f2SegTwoWay,f2Permits).editableInWizard,false);
 assert.ok(a.preloadExistingRestrictionToWizard(makeLiveSdkRestriction({
@@ -2534,9 +2541,9 @@ const f2EditConflictsSibling=a.buildExistingActionPlan('REPLACE',1,f2TwoSeg,{
 assert.equal(f2EditConflictsSibling.status,'BLOCKED');
 assert.equal(f2EditConflictsSibling.candidateRestrictions,null);
 assert.ok(f2EditConflictsSibling.blockers.includes('conversion_conflict_blocked'));
-// DELETE_AND_RECREATE can replace an editable restriction that cannot be preloaded in-place (e.g. PUBLIC_TRANSPORTATION).
+// DELETE_AND_RECREATE can replace an editable restriction that cannot be preloaded in-place (e.g. TRUCK).
 const f2ComplexEditable=makeLiveSdkRestriction({
- editable:true,vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['PUBLIC_TRANSPORTATION']})]}
+ editable:true,vehicleRules:{FREE:[makeLiveSdkRule({vehicleTypes:['TRUCK']})]}
 });
 const f2RecreateOk=a.buildExistingActionPlan('REPLACE',1,{...f2SegTwoWay,restrictions:[f2ComplexEditable]},f2EditDraftState,{mode:'DELETE_AND_RECREATE'});
 assert.equal(f2RecreateOk.status,'CANDIDATE_COMPLETE');
@@ -3733,14 +3740,14 @@ assert.equal(a.labels.launch_existing.length,7);
  const lBusRadio=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='public_transport');
  lBusRadio.checked=true;for(const fn of (lBusRadio.listeners.change||[]))fn({});
  assert.ok(!lDlg.querySelectorAll('p').some(p=>p.dataset?.guidedHotTollNote==='true'));
- // Step 0 -> Step 3 (ALLOWED) -> Step 4 (TAXI) -> Step 5 -> Step 7 -> Step 6 -> Apply!
+ // Step 0 -> Step 3 (ALLOWED) -> Step 4 (TAXI) -> Step 7 -> Step 6 -> Apply!
  await lNext();
  const lAllowed=lDlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
  lAllowed.checked=true;for(const fn of (lAllowed.listeners.change||[]))fn({});
  await lNext();
  const lTaxi=lDlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='TAXI');
  lTaxi.checked=true;for(const fn of (lTaxi.listeners.change||[]))fn({});
- await lNext();await lNext();await lNext();
+ await lNext();await lNext();
  const lConfirm=lDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
  const lApply=lDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
  assert.ok(lConfirm&&lApply,'Special lane BUS draft must reach green apply box');
@@ -6036,7 +6043,6 @@ assert.equal(a.labels.launch_existing.length,7);
    nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
    const privCb=dlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='PRIVATE');
    privCb.checked=true;for(const fn of (privCb.listeners.change||[]))fn({});
-   nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 5
    return {fakeDoc,rootEl,dlg,nextBtn,updates,warns,refreshCb};
   };
 
@@ -6058,7 +6064,7 @@ assert.equal(a.labels.launch_existing.length,7);
   plateSel.value='ENDS_WITH_ODD';
   for(const fn of (plateSel.listeners.change||[]))fn({});
   assert.equal(brRun.nextBtn().disabled,false,'Selecting ENDS_WITH_ODD must enable Next');
-  brRun.nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 5 -> 7
+  brRun.nextBtn().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
   brRun.nextBtn().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
   const sumPlate=brRun.dlg.querySelectorAll('p').find(p=>p.dataset?.guidedSummaryPlate==='true');
   assert.ok(sumPlate&&sumPlate.textContent.includes('Cifra finale dispari'),'Step 6 must display localized plate rule');
@@ -6070,13 +6076,13 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.equal(brRun.updates[0].restrictions[0].vehicleRules.FREE[0].licensePlateRule,'ENDS_WITH_ODD');
   brRun.dlg.close();
 
-  // Refresh sidebar in BR -> Guided Edit -> Step 5 preloaded ENDS_WITH_ODD -> change to ENDS_WITH_0 -> apply
+  // Refresh sidebar in BR -> Guided Edit -> Step 4 preloaded ENDS_WITH_ODD -> change to ENDS_WITH_0 -> apply
   await brRun.refreshCb();
   const editBrBtn=brRun.rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
   assert.ok(editBrBtn,'Guided Edit button must be available for plate rule in Brazil');
   editBrBtn.click();await new Promise(r=>setTimeout(r,20));
   const eDlg=brRun.fakeDoc.getElementById('rm-guided-alpha-dialog');
-  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='5').click();
+  eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='4').click();
   await new Promise(r=>setTimeout(r,20));
   const editPlateSel=eDlg.querySelectorAll('select').find(s=>s.dataset?.guidedPlateRule==='PRIVATE');
   assert.equal(editPlateSel.value,'ENDS_WITH_ODD','Guided Edit must preload existing licensePlateRule');
@@ -7401,7 +7407,7 @@ assert.equal(a.labels.launch_existing.length,7);
   // 1. Pure helpers: wizardStepSequence, detectWmeDarkMode, buildPresetFromSingleRestriction, buildMultiSegmentDeletePlan
   assert.deepEqual(a.wizardStepSequence('BLOCKED',[]),[0,3,4,7,6]);
   assert.deepEqual(a.wizardStepSequence('BLOCKED',['MOTORCYCLE']),[0,3,4,5,7,6]);
-  assert.deepEqual(a.wizardStepSequence('ALLOWED',['PRIVATE']),[0,3,4,5,7,6]);
+  assert.deepEqual(a.wizardStepSequence('ALLOWED',['PRIVATE']),[0,3,4,7,6]);
   assert.deepEqual(a.wizardStepSequence('TOLL',['EV']),[0,3,4,7,6]);
   assert.equal(a.nextWizardStep(0,'BLOCKED',[]),3);
   assert.equal(a.previousWizardStep(3,'BLOCKED',[]),0);
@@ -7425,8 +7431,33 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.equal(singlePreset.formatVersion,5);
   assert.equal(singlePreset.restrictions.length,1);
   assert.equal(singlePreset.restrictions[0].timeFrames[0].fromTime,'08:00');
-  assert.throws(()=>a.buildPresetFromSingleRestriction(segA,2),/preservation_field_permission/,
-   'Non-editable restriction must fail closed in buildPresetFromSingleRestriction');
+  const singleLockedPreset=a.buildPresetFromSingleRestriction(segA,2);
+  assert.equal(singleLockedPreset.formatVersion,5);
+  assert.equal(singleLockedPreset.restrictions.length,1);
+  assert.equal(singleLockedPreset.restrictions[0].timeFrames[0].fromTime,'14:00');
+  assert.equal(singleLockedPreset.restrictions[0].description,'Protetta');
+  const fullSegPresetWithLocked=a.buildPresetFromSegment(segA);
+  assert.equal(fullSegPresetWithLocked.restrictions.length,2);
+  assert.equal(fullSegPresetWithLocked.restrictions[1].timeFrames[0].fromTime,'14:00');
+  // Unknown/corrupt editability must STILL fail closed even for preset saving
+  assert.throws(()=>a.buildPresetFromSingleRestriction({...segA,restrictions:[{...segA.restrictions[1],editable:null}]},1),
+   /preservation_field_permission/,'Unknown editable:null must fail closed in buildPresetFromSingleRestriction');
+  // Default serializer and Guided Edit preload MUST still block editable:false (even with allowReadOnlyTemplate:true)
+  assert.equal(a.serializeExistingRestrictionForSdk(segA.restrictions[1]).status,'BLOCKED');
+  assert.ok(a.serializeExistingRestrictionForSdk(segA.restrictions[1]).blockers.includes('preservation_field_permission'));
+  const lockedPreload=a.preloadExistingRestrictionToWizard(segA.restrictions[1],segA,[],{allowReadOnlyTemplate:true});
+  assert.equal(lockedPreload.editableInWizard,false);
+  assert.ok(lockedPreload.blockers.includes('preservation_field_permission'));
+  // Preset saved from editable:false applies ONLY on editable targets without conflicting locked rows
+  const emptyTarget6G={id:9199,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+  const applyLockedOk=a.buildPresetApplyPlan(singleLockedPreset,[{segment:emptyTarget6G,access:{hasPermissions:true,isDrivable:true}}]);
+  assert.equal(applyLockedOk.status,'CANDIDATE_COMPLETE');
+  const applyLockedNoPerm=a.buildPresetApplyPlan(singleLockedPreset,[{segment:emptyTarget6G,access:{hasPermissions:false,isDrivable:true}}]);
+  assert.equal(applyLockedNoPerm.status,'BLOCKED');
+  assert.ok(applyLockedNoPerm.blockers.includes('conversion_no_permission'));
+  const applyOntoLockedExisting=a.buildPresetApplyPlan(singleLockedPreset,[{segment:{...emptyTarget6G,restrictions:[mkRow6G('FWD','18:00','20:00',false,'Altra')]},access:{hasPermissions:true,isDrivable:true}}]);
+  assert.equal(applyOntoLockedExisting.status,'BLOCKED');
+  assert.ok(applyOntoLockedExisting.blockers.includes('preservation_field_permission'));
 
   // Fail-closed protection when a segment contains an editable:false row
   const protPlan=a.buildMultiSegmentDeletePlan([
@@ -7611,22 +7642,31 @@ assert.equal(a.labels.launch_existing.length,7);
   next6G().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
   const privC=wiz6G.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.value==='PRIVATE');
   privC.checked=true;for(const fn of (privC.listeners.change||[]))fn({});
-  next6G().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 5
-  next6G().click();await new Promise(r=>setTimeout(r,20)); // 5 -> 7
+  next6G().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
   assert.equal(wiz6G.querySelectorAll('input').filter(i=>i.type==='date')[1].value,'2027-06-30',
    'Switching restriction type RED->GREEN must preserve previously entered endDate');
   assert.equal(wiz6G.querySelectorAll('input').filter(i=>i.type==='checkbox'&&i.checked).length,6,
    'Switching restriction type RED->GREEN must preserve previously selected Mon-Fri weekdays');
   wiz6G.close();
 
-  // B) Single-restriction "Save as preset" from sidebar existing card on seg 9101 (only editable #1 exposes it; protected #2 does not)
+  // B) Single-restriction "Save as preset" from sidebar existing card on seg 9101 (both editable #1 and protected #2 expose Save as preset; #2 still blocks edit/delete)
   selIds6G=[9101];
   await refreshCb6G();
   const spToggle=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
   assert.ok(spToggle,'Editable restriction card #1 must expose Save as preset button');
-  assert.equal(root6G.querySelectorAll('button').some(b=>b.dataset?.guidedSaveSinglePreset==='2'),false,
-   'Protected editable:false card #2 must not expose Save as preset button');
-  spToggle.click();
+  const spToggleLocked=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='2');
+  assert.ok(spToggleLocked,'Protected editable:false card #2 must also expose read-only Save as preset button');
+  assert.ok(root6G.querySelectorAll('p').some(p=>p.textContent===a.labels.edit_locked_note[0]),'Protected editable:false card #2 must still show locked note');
+  spToggleLocked.click();
+  const spInpLocked=root6G.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='2');
+  spInpLocked.value='Protetta_6G';
+  const spConfirmLocked=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='2');
+  spConfirmLocked.click();
+  const savedSingleLocked=a.readLocalPreset(vmStorage6G,'Protetta_6G');
+  assert.ok(savedSingleLocked&&savedSingleLocked.restrictions.length===1&&savedSingleLocked.restrictions[0].timeFrames[0].fromTime==='14:00',
+   'Single-restriction Save as preset must save protected restriction #2 cleanly');
+  const spToggleAfter=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+  spToggleAfter.click();
   const spInp=root6G.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
   spInp.value='Singola_6G';
   const spConfirm=root6G.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1');
@@ -7804,7 +7844,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.15-alpha.1');
+  assert.equal(a.VERSION,'4.0.16-alpha.3');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -9225,6 +9265,625 @@ assert.equal(a.labels.launch_existing.length,7);
    assert.ok(root.querySelectorAll('button').some(b=>b.textContent===a.labels.launch[5]),'pt-PT sidebar must render launch[5]');
    assert.ok(root.querySelectorAll('summary,span,strong').some(el=>el.textContent.includes(a.labels.preset_section_title[5])),'pt-PT sidebar must display "Predefinições locais"');
    assert.equal(warns.length,0,'No console.warn allowed during 4.0.15 pt-BR/pt-PT fake-DOM scenario');
+  })();
+ }
+ // 4.0.16-alpha.1: Full WME native restriction parity (5 vehicle types, multi-row OR/AND, Any vehicle, conditional TOLL, repeatYearly, FREE moto & empty sibling fixes)
+ {
+  const caPermits=[{id:'ontario-greenplate-canada',name:'Ontario Green Plate (Canada)'},{id:'ztl-it',name:'ZTL Test'}];
+  const onSeg={id:40161,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:6,restrictions:[]};
+  const brSeg={id:40162,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+  const accessOk={hasPermissions:true,isRoadTypeDrivable:true};
+
+  // 1. Exact Screenshot 1 reproduction: Private + 2+ occ + pass, Motorcycle, Taxi, WHOLE_SEGMENT, HOV, date range + repeatYearly:true
+  const shot1Rules=[
+   {anyVehicle:false,vehicleTypes:['PRIVATE'],requiresPass:true,requiresOccupancy:true,requiresPlate:false,permitIds:['ontario-greenplate-canada'],minPassengers:2,licensePlateRule:null},
+   {anyVehicle:false,vehicleTypes:['MOTORCYCLE'],requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null},
+   {anyVehicle:false,vehicleTypes:['TAXI'],requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null}
+  ];
+  const shot1Schedule={startDate:'2026-05-01',endDate:'2026-10-31',weekdays:[...a.WEEKDAYS],allDay:true,repeatYearly:true,slots:[]};
+  const shot1Draft={direction:'FWD',scope:'segment',lane:'hov',restrictionType:'ALLOWED',vehicleTypes:['PRIVATE','MOTORCYCLE','TAXI']};
+  const shot1Ser=a.serializeDraftForSdk(shot1Draft,onSeg,shot1Schedule,shot1Rules,caPermits,{enabled:false,conditions:[]},{timeZone:'America/Toronto'});
+  assert.equal(shot1Ser.status,'CANDIDATE_READY');
+  assert.deepEqual(shot1Ser.blockers,[]);
+  assert.ok(!shot1Ser.warnings.includes('conversion_conditions'),'Pass+Occupants must not warn conversion_conditions');
+  assert.equal(shot1Ser.candidateRestrictions.length,1);
+  assert.equal(shot1Ser.candidateRestrictions[0].laneScope,'WHOLE_SEGMENT');
+  assert.equal(shot1Ser.candidateRestrictions[0].laneType,'HOV');
+  assert.equal(shot1Ser.candidateRestrictions[0].timeFrames[0].repeatYearly,true);
+  assert.deepEqual(shot1Ser.candidateRestrictions[0].vehicleRules,{
+   FREE:[
+    {licensePlateRule:null,minPassengers:2,subscriptions:['ontario-greenplate-canada'],vehicleTypes:['PRIVATE']},
+    {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['MOTORCYCLE']},
+    {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['TAXI']}
+   ]
+  });
+  const shot1Existing={...shot1Ser.candidateRestrictions[0],editable:true,isExpired:false};
+  const shot1Pre=a.preloadExistingRestrictionToWizard(shot1Existing,onSeg,caPermits,{country:{id:40,name:'Canada',code:'CA'}});
+  assert.equal(shot1Pre.editableInWizard,true);
+  assert.equal(shot1Pre.preloaded.ruleRows.length,3);
+  assert.equal(shot1Pre.preloaded.redSchedule.repeatYearly,true);
+  assert.equal(shot1Pre.preloaded.redSchedule.startDate,'2026-05-01');
+  assert.equal(shot1Pre.preloaded.redSchedule.endDate,'2026-10-31');
+  assert.equal(shot1Pre.preloaded.vehicleRules.PRIVATE.minPassengers,2);
+  assert.deepEqual(shot1Pre.preloaded.vehicleRules.PRIVATE.permitIds,['ontario-greenplate-canada']);
+  // Presets on FREE motorcycle restrictions MUST succeed without pageWindow
+  const shot1SegWithRes={...onSeg,restrictions:[shot1Existing]};
+  const shot1SinglePreset=a.buildPresetFromSingleRestriction(shot1SegWithRes,1,null);
+  assert.equal(shot1SinglePreset.formatVersion,a.PRESET_FORMAT_VERSION);
+  assert.equal(shot1SinglePreset.restrictions.length,1);
+  assert.equal(shot1SinglePreset.restrictions[0].timeFrames[0].repeatYearly,true);
+  const shot1SegPreset=a.buildPresetFromSegment(shot1SegWithRes,null);
+  assert.equal(shot1SegPreset.restrictions.length,1);
+  assert.equal(a.verifyAppliedSegmentRestrictions(shot1Ser.candidateRestrictions,shot1SegWithRes).ok,true);
+  assert.equal(a.verifyAppliedSegmentRestrictions(shot1Ser.candidateRestrictions,{
+   ...onSeg,restrictions:[{...shot1Existing,timeFrames:[{...shot1Existing.timeFrames[0],repeatYearly:false}]}]
+  }).ok,false,'verifyAppliedSegmentRestrictions must catch repeatYearly mismatch');
+  assert.equal(a.verifyAppliedSegmentRestrictions(shot1Ser.candidateRestrictions,{
+   ...onSeg,restrictions:[{...shot1Existing,vehicleRules:{FREE:[{...shot1Existing.vehicleRules.FREE[0],minPassengers:3},shot1Existing.vehicleRules.FREE[1],shot1Existing.vehicleRules.FREE[2]]}}]
+  }).ok,false,'verifyAppliedSegmentRestrictions must catch minPassengers mismatch');
+
+  // 2. Exact Screenshot 2 reproduction: Ontario HOV with Any-vehicle conditional FREE rules
+  const shot2Restriction={
+   defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',
+   editable:true,isExpired:false,
+   timeFrames:[{startDate:null,endDate:null,fromTime:null,toTime:null,weekdays:[...a.WEEKDAYS],timeZone:'America/Toronto',repeatYearly:false,dayAlternation:null}],
+   vehicleRules:{
+    FREE:[
+     {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['MOTORCYCLE']},
+     {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['TAXI']},
+     {licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]},
+     {licensePlateRule:null,minPassengers:0,subscriptions:['ontario-greenplate-canada'],vehicleTypes:[]}
+    ]
+   }
+  };
+  const shot2Diag=a.inspectNativeVehicleRules(shot2Restriction);
+  assert.equal(shot2Diag.available,true);
+  assert.equal(shot2Diag.rows[0].status,'UNKNOWN','minPassengers:0 keeps conservative ZERO/UNKNOWN in diagnostic reader');
+  assert.equal(shot2Diag.rows[0].occupancyStatus,'ZERO');
+  assert.equal(a.inspectNativeVehicleCondition({vehicleTypes:['MOTORCYCLE'],subscriptions:[]},'FREE').status,'UNCONDITIONAL','FREE motorcycle without minPassengers:0 or engine fields is UNCONDITIONAL');
+  assert.equal(a.inspectNativeVehicleCondition({vehicleTypes:['MOTORCYCLE'],subscriptions:[]},'BLOCKED').status,'UNKNOWN','BLOCKED motorcycle without engine fields remains UNKNOWN');
+  assert.equal(shot2Diag.rows[2].anyVehicle,true);
+  assert.equal(shot2Diag.rows[2].status,'CONDITIONAL');
+  assert.equal(shot2Diag.rows[2].minPassengers,2);
+  assert.equal(shot2Diag.rows[3].anyVehicle,true);
+  assert.equal(shot2Diag.rows[3].status,'UNKNOWN','minPassengers:0 keeps conservative UNKNOWN while anyVehicle stays true for sidebar label');
+  assert.equal(shot2Diag.rows[3].passCount,1);
+  assert.equal(a.inspectNativeVehicleCondition({vehicleTypes:[],subscriptions:['ontario-greenplate-canada']},'FREE').status,'CONDITIONAL');
+  const shot2Rt=a.serializeExistingRestrictionForSdk(shot2Restriction);
+  assert.equal(shot2Rt.status,'CANDIDATE_READY');
+  assert.deepEqual(shot2Rt.blockers,[]);
+  const shot2Seg={...onSeg,restrictions:[shot2Restriction]};
+  const shot2SinglePreset=a.buildPresetFromSingleRestriction(shot2Seg,1,null);
+  const shot2Preset=a.buildPresetFromSegment(shot2Seg,null);
+  assert.equal(shot2SinglePreset.restrictions.length,1);
+  assert.equal(shot2Preset.restrictions.length,1);
+  assert.equal(a.normalizeStoredPreset(shot2Preset).hasMotorcycle,false,'FREE motorcycle does not trigger internal motor requirement');
+  const shot2ApplyPlan=a.buildPresetApplyPlan(shot2Preset,[{segment:{...onSeg,id:40169,restrictions:[]},access:accessOk,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}]);
+  assert.equal(shot2ApplyPlan.status,'CANDIDATE_COMPLETE');
+  const shot2Pre=a.preloadExistingRestrictionToWizard(shot2Restriction,onSeg,caPermits,{country:{id:40,name:'Canada',code:'CA'}});
+  assert.equal(shot2Pre.editableInWizard,true);
+  assert.equal(shot2Pre.preloaded.ruleRows.length,4);
+  assert.equal(shot2Pre.preloaded.ruleRows[2].anyVehicle,true);
+  assert.equal(shot2Pre.preloaded.ruleRows[2].minPassengers,2);
+  assert.equal(shot2Pre.preloaded.ruleRows[3].anyVehicle,true);
+  assert.deepEqual(shot2Pre.preloaded.ruleRows[3].permitIds,['ontario-greenplate-canada']);
+  const shot2CleanCond={
+   ...shot2Restriction,
+   vehicleRules:{
+    FREE:[
+     {licensePlateRule:null,subscriptions:[],vehicleTypes:['MOTORCYCLE']},
+     {licensePlateRule:null,subscriptions:[],vehicleTypes:['TAXI']},
+     {licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]},
+     {licensePlateRule:null,subscriptions:['ontario-greenplate-canada'],vehicleTypes:[]}
+    ]
+   }
+  };
+  const shot2ConflictRev=a.reviewVehicleConflictEffects(shot2CleanCond,a.normalizeDraft(shot1Draft,onSeg,shot1Rules),{vehicleRules:shot1Rules,permits:caPermits});
+  assert.equal(shot2ConflictRev.rows.length,5);
+  assert.ok(shot2ConflictRev.rows.every(r=>r.existingEffect==='CONDITIONAL'),'Any-vehicle conditional FREE rules classify all 5 types as CONDITIONAL, not UNKNOWN');
+
+  // 3. All 5 VEHICLE_TYPES including PUBLIC_TRANSPORTATION on Red, Green, and conditional Blue TOLL
+  const schedAllDay={startDate:'',endDate:'',weekdays:['MONDAY'],allDay:true,slots:[]};
+  const redPub=a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:['PUBLIC_TRANSPORTATION']},
+   brSeg,schedAllDay,{},caPermits,{enabled:false,conditions:[]}
+  );
+  assert.equal(redPub.status,'CANDIDATE_READY');
+  assert.deepEqual(redPub.candidateRestrictions[0].vehicleRules,{
+   BLOCKED:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['PUBLIC_TRANSPORTATION']}]
+  });
+  const greenPub=a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'ALLOWED',vehicleTypes:['PUBLIC_TRANSPORTATION']},
+   brSeg,schedAllDay,
+   [{anyVehicle:false,vehicleTypes:['PUBLIC_TRANSPORTATION'],requiresPass:true,requiresOccupancy:false,requiresPlate:false,permitIds:['ztl-it'],minPassengers:null,licensePlateRule:null}],
+   caPermits,{enabled:false,conditions:[]}
+  );
+  assert.equal(greenPub.status,'CANDIDATE_READY');
+  assert.deepEqual(greenPub.candidateRestrictions[0].vehicleRules.FREE[0].vehicleTypes,['PUBLIC_TRANSPORTATION']);
+  const tollCondRules=[
+   {anyVehicle:false,vehicleTypes:['PUBLIC_TRANSPORTATION'],requiresPass:true,requiresOccupancy:true,requiresPlate:true,permitIds:['ztl-it'],minPassengers:3,licensePlateRule:'ENDS_WITH_EVEN'},
+   {anyVehicle:true,vehicleTypes:[],requiresPass:false,requiresOccupancy:true,requiresPlate:false,permitIds:[],minPassengers:4,licensePlateRule:null}
+  ];
+  const tollCond=a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'TOLL',vehicleTypes:[]},
+   brSeg,schedAllDay,tollCondRules,caPermits,{enabled:false,conditions:[]},{country:{id:30,name:'Brazil',code:'BR'}}
+  );
+  assert.equal(tollCond.status,'CANDIDATE_READY');
+  assert.equal(tollCond.candidateRestrictions[0].defaultType,'TOLL');
+  assert.deepEqual(tollCond.candidateRestrictions[0].vehicleRules,{
+   FREE:[
+    {licensePlateRule:'ENDS_WITH_EVEN',minPassengers:3,subscriptions:['ztl-it'],vehicleTypes:['PUBLIC_TRANSPORTATION']},
+    {licensePlateRule:null,minPassengers:4,subscriptions:[],vehicleTypes:[]}
+   ]
+  });
+  const tollCondPre=a.preloadExistingRestrictionToWizard({...tollCond.candidateRestrictions[0],editable:true},brSeg,caPermits,{country:{id:30,name:'Brazil',code:'BR'}});
+  assert.equal(tollCondPre.editableInWizard,true);
+  assert.equal(tollCondPre.preloaded.draft.restrictionType,'TOLL');
+  assert.equal(tollCondPre.preloaded.ruleRows.length,2);
+  assert.equal(tollCondPre.preloaded.ruleRows[1].anyVehicle,true);
+  assert.equal(tollCondPre.preloaded.ruleRows[1].minPassengers,4);
+
+  // 4. Multiple OR rows for same vehicle type + exact duplicate deduplication + round-trip preload
+  const multiSameRules=[
+   {anyVehicle:false,vehicleTypes:['PRIVATE'],requiresPass:false,requiresOccupancy:true,requiresPlate:false,permitIds:[],minPassengers:2,licensePlateRule:null},
+   {anyVehicle:false,vehicleTypes:['PRIVATE'],requiresPass:true,requiresOccupancy:false,requiresPlate:false,permitIds:['ontario-greenplate-canada'],minPassengers:null,licensePlateRule:null},
+   {anyVehicle:false,vehicleTypes:['PRIVATE'],requiresPass:true,requiresOccupancy:false,requiresPlate:false,permitIds:['ontario-greenplate-canada'],minPassengers:null,licensePlateRule:null},
+   {anyVehicle:false,vehicleTypes:['EV'],requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null}
+  ];
+  const multiSameSer=a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'hov',restrictionType:'ALLOWED',vehicleTypes:['PRIVATE','EV']},
+   onSeg,schedAllDay,multiSameRules,caPermits,{enabled:false,conditions:[]}
+  );
+  assert.equal(multiSameSer.status,'CANDIDATE_READY');
+  assert.equal(multiSameSer.candidateRestrictions[0].vehicleRules.FREE.length,3,'Exact duplicate FREE rule must be deduplicated');
+  const multiSamePre=a.preloadExistingRestrictionToWizard({...multiSameSer.candidateRestrictions[0],editable:true},onSeg,caPermits);
+  assert.equal(multiSamePre.editableInWizard,true);
+  assert.equal(multiSamePre.preloaded.ruleRows.length,3);
+
+  // 5. Strict fail-closed guardrails
+  assert.equal(a.inspectNativeVehicleCondition({vehicleTypes:[],subscriptions:[],minPassengers:0},'FREE').status,'UNKNOWN');
+  assert.equal(a.serializeExistingRestrictionForSdk({...shot2Restriction,vehicleRules:{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:[]}]}}).status,'BLOCKED');
+  assert.throws(()=>a.normalizeStoredPreset([{...shot2Restriction,vehicleRules:{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:[]}]}}]),/preset_corrupt_error/);
+  assert.equal(a.evaluateControlledWriteGate({status:'CANDIDATE_COMPLETE',candidateRestrictions:[{...shot2Restriction,vehicleRules:{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:[]}]}}]},onSeg,accessOk).allowed,false);
+  // Empty vehicleTypes with minPassengers:2 inside BLOCKED must fail closed everywhere
+  assert.equal(a.inspectNativeVehicleCondition({vehicleTypes:[],minPassengers:2},'BLOCKED').status,'UNKNOWN');
+  assert.equal(a.serializeExistingRestrictionForSdk({defaultType:'FREE',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,timeFrames:shot2Restriction.timeFrames,vehicleRules:{BLOCKED:[{licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]}]}}).status,'BLOCKED');
+  assert.throws(()=>a.normalizeStoredPreset([{defaultType:'FREE',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,timeFrames:shot2Restriction.timeFrames,vehicleRules:{BLOCKED:[{licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]}]}}]),/preset_corrupt_error/);
+  assert.equal(a.evaluateControlledWriteGate({status:'CANDIDATE_COMPLETE',candidateRestrictions:[{defaultType:'FREE',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,timeFrames:shot2Restriction.timeFrames,vehicleRules:{BLOCKED:[{licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]}]}}]},onSeg,accessOk).allowed,false);
+  // minPassengers: 5 blocked
+  assert.ok(a.serializeDraftForSdk(
+   {direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'ALLOWED',vehicleTypes:['PRIVATE']},
+   onSeg,schedAllDay,[{anyVehicle:false,vehicleTypes:['PRIVATE'],requiresPass:false,requiresOccupancy:true,requiresPlate:false,permitIds:[],minPassengers:5,licensePlateRule:null}],
+   caPermits,{enabled:false,conditions:[]}
+  ).blockers.includes('serializer_occupancy_out_of_range'));
+  // repeatYearly: true requires both startDate and endDate
+  assert.throws(()=>a.normalizeRedSchedule({startDate:'2026-05-01',endDate:'',weekdays:['MONDAY'],allDay:true,repeatYearly:true,slots:[]}),/Invalid repeatYearly/);
+  assert.throws(()=>a.normalizeRedSchedule({startDate:'',endDate:'2026-10-31',weekdays:['MONDAY'],allDay:true,repeatYearly:true,slots:[]}),/Invalid repeatYearly/);
+  assert.ok(a.preloadExistingRestrictionToWizard({...shot1Existing,timeFrames:[{...shot1Existing.timeFrames[0],startDate:null}]},onSeg,caPermits).blockers.includes('edit_preload_schedule'));
+  assert.equal(a.evaluateControlledWriteGate({status:'CANDIDATE_COMPLETE',candidateRestrictions:[{...shot1Existing,timeFrames:[{...shot1Existing.timeFrames[0],endDate:null}]}]},onSeg,accessOk).allowed,false);
+  // repeatYearly conflict check NEVER returns SEPARATE on same direction & lane
+  const nonOverlapExisting={...shot1Existing,timeFrames:[{startDate:'2024-01-01',endDate:'2024-02-01',fromTime:null,toTime:null,weekdays:[...a.WEEKDAYS],timeZone:'America/Toronto',repeatYearly:false,dayAlternation:null}]};
+  const repeatConflict=a.previewRestrictionConflicts(shot1Draft,{...onSeg,restrictions:[nonOverlapExisting]},shot1Schedule,{vehicleRules:shot1Rules,permits:caPermits});
+  assert.notEqual(repeatConflict.status,'SEPARATE','repeatYearly draft must never be declared SEPARATE on same direction/lane');
+  // weekdays: null preloads as all 7 WEEKDAYS while inspectNativeTimeFrame keeps reviewRequired: true
+  const nullDaysFrame={startDate:null,endDate:null,fromTime:null,toTime:null,weekdays:null,timeZone:'America/Toronto',repeatYearly:false,dayAlternation:null};
+  assert.equal(a.listExistingRestrictions({...onSeg,restrictions:[{...shot2Restriction,timeFrames:[nullDaysFrame]}]}).entries[0].frames[0].reviewRequired,true);
+  const nullDaysPre=a.preloadExistingRestrictionToWizard({...shot2Restriction,timeFrames:[nullDaysFrame]},onSeg,caPermits);
+  assert.equal(nullDaysPre.editableInWizard,true);
+  assert.deepEqual(nullDaysPre.preloaded.redSchedule.weekdays,[...a.WEEKDAYS]);
+  // BLOCKED motorcycle still requires engineCheck; FREE motorcycle passes without it
+  assert.ok(a.serializeExistingRestrictionForSdk({defaultType:'FREE',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,timeFrames:shot2Restriction.timeFrames,vehicleRules:{BLOCKED:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['MOTORCYCLE']}]}}).blockers.includes('native_engine_review'));
+  assert.equal(a.serializeExistingRestrictionForSdk({defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,timeFrames:shot2Restriction.timeFrames,vehicleRules:{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['MOTORCYCLE']}]}}).status,'CANDIDATE_READY');
+  // Empty known sibling array passes; non-empty unexpected sibling fails closed
+  const emptySiblingRes={...shot2Restriction,vehicleRules:{...shot2Restriction.vehicleRules,BLOCKED:[]}};
+  assert.equal(a.serializeExistingRestrictionForSdk(emptySiblingRes).status,'CANDIDATE_READY');
+  const nonEmptySiblingRes={...shot2Restriction,vehicleRules:{...shot2Restriction.vehicleRules,BLOCKED:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['TAXI']}]}};
+  assert.equal(a.serializeExistingRestrictionForSdk(nonEmptySiblingRes).status,'BLOCKED');
+  // Legacy non-addable categories remain blocked
+  for(const legacy of ['TRUCK','HYBRID','RV']){
+   assert.throws(()=>a.selectedVehicleTypes([legacy]),/Invalid vehicle selection/);
+   assert.throws(()=>a.normalizeDraft({direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'ALLOWED',vehicleTypes:[legacy]},onSeg),/Invalid vehicle selection/);
+   assert.equal(a.preloadExistingRestrictionToWizard({...shot2Restriction,vehicleRules:{FREE:[{licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:[legacy]}]}},onSeg,caPermits).editableInWizard,false);
+  }
+
+  // 6. 7-language completeness & update_highlights <= 260
+  assert.equal(a.vehicleLabels.PUBLIC_TRANSPORTATION.length,7);
+  assert.ok(a.vehicleLabels.PUBLIC_TRANSPORTATION.every(s=>typeof s==='string'&&s.trim().length>0));
+  assert.equal(a.labels.any_vehicle.length,7);
+  assert.ok(a.labels.any_vehicle.every(s=>typeof s==='string'&&s.trim().length>0));
+  for(const [k,arr] of Object.entries(a.labels)){
+   assert.equal(arr.length,7,`Label ${k} must have 7 translations`);
+  }
+  assert.ok(a.labels.update_highlights.every(s=>s.length<=260),'All update_highlights <= 260 chars');
+
+  // 7. Fake-DOM end-to-end tests: Screenshot 2 sidebar/preset/edit, Screenshot 1 creation, Blue TOLL with Any+2+ & PUBLIC_TRANSPORTATION
+  const mount4016Vm=async(initialSeg,countryObj,permitsList,tollFlags={fwdToll:false,revToll:false},hasPerm=true)=>{
+   const storeMap=new Map();
+   const storage={
+    get length(){return storeMap.size;},key:i=>Array.from(storeMap.keys())[i]??null,
+    getItem:k=>storeMap.has(k)?storeMap.get(k):null,setItem:(k,v)=>storeMap.set(k,String(v)),removeItem:k=>storeMap.delete(k)
+   };
+   const mkEl=(tag)=>{
+    const el={
+     tagName:tag.toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+     textContent:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get isConnected(){let p=this;while(p){if(p===fakeDoc.body||p===fakeDoc.head)return true;p=p.parentElement;}return false;},
+     append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){this.children=[];this.append(...nodes);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+     closest(){return null;},getClientRects(){return [];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     click(){if(this.disabled)return;for(const fn of (this.listeners.click||[]))fn({target:this});},
+     showModal(){this.open=true;},close(){this.open=false;},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){
+       if(c.tagName==='TEXT')continue;
+       const m=sel.split(',').some(p=>{
+        const s=p.trim();
+        if(s.startsWith('#'))return c.id===s.slice(1);
+        if(s==='[data-guided-next="true"]')return c.dataset?.guidedNext==='true';
+        if(s==='[data-guided-edit-step="6"]')return c.dataset?.guidedEditStep==='6';
+        return c.tagName===s.toUpperCase();
+       });
+       if(m)out.push(c);walk(c);
+      }};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fakeDoc={
+    hidden:false,head:null,body:null,
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];}
+   };
+   fakeDoc.head=mkEl('head');fakeDoc.body=mkEl('body');
+   const paneEl=fakeDoc.createElement('div');fakeDoc.body.append(paneEl);
+   let activeSeg=JSON.parse(JSON.stringify(initialSeg));
+   const updates=[];
+   const fakeSdk={
+    Sidebar:{registerScriptTab:async()=>({tabLabel:fakeDoc.createElement('span'),tabPane:paneEl})},
+    Settings:{getLocale:async()=>({localeCode:'it'})},
+    Editing:{getSelection:async()=>({objectType:'segment',ids:[activeSeg.id]}),undo:async()=>{}},
+    DataModel:{
+     Segments:{
+      getById:async()=>activeSeg,
+      getAddress:async()=>({country:countryObj}),
+      hasPermissions:async()=>Boolean(hasPerm),isTollSegment:async()=>Boolean(tollFlags.fwdToll||tollFlags.revToll),isRoadTypeDrivable:async()=>true,
+      updateSegment:async({segmentId,restrictions})=>{
+       updates.push({segmentId,restrictions});
+       activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true}))};
+      }
+     },
+     Countries:{getById:async()=>({restrictionSubscriptions:permitsList})}
+    }
+   };
+   const warns=[];
+   const sb={
+    window:{},document:fakeDoc,
+    unsafeWindow:{
+     getWmeSdk:()=>fakeSdk,localStorage:storage,confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:tollFlags})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:()=>1,
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,35));
+   return {fakeDoc,rootEl:fakeDoc.getElementById('rm-guided-alpha-root'),storage,updates,warns};
+  };
+  const collectText=el=>{
+   let s='';
+   const w=n=>{if(n.textContent)s+=' '+n.textContent;for(const c of (n.children||[]))w(c);};
+   w(el);return s;
+  };
+  await (async()=>{
+   // 7a. Screenshot 2 sidebar displays "Qualsiasi veicolo" (never "Non rilevato"), Save as preset succeeds, Guided Edit opens 4 rule rows
+   const s2=await mount4016Vm(
+    {...onSeg,restrictions:[shot2Restriction]},
+    {id:40,name:'Canada',abbr:'CA'},
+    caPermits
+   );
+   const s2Text=collectText(s2.rootEl);
+   assert.ok(s2Text.includes(a.labels.any_vehicle[0]),'Sidebar must render Qualsiasi veicolo for Any-vehicle FREE rules');
+   assert.ok(!s2Text.includes(a.labels.unknown[0]),'Sidebar must not render Non rilevato for Screenshot 2 restriction');
+   const spBtn=s2.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+   assert.ok(spBtn,'Save as preset button must be present');
+   spBtn.click();
+   const spInp=s2.rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
+   spInp.value='Ontario_HOV';
+   s2.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1').click();
+   const savedS2=a.readLocalPreset(s2.storage,'Ontario_HOV');
+   assert.ok(savedS2&&savedS2.restrictions.length===1,'Saving Screenshot 2 restriction as preset must succeed');
+   const editBtn=s2.rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.edit_guided_btn[0]);
+   assert.ok(editBtn&&!editBtn.disabled,'Guided Edit button must be enabled for Screenshot 2 restriction');
+   editBtn.click();await new Promise(r=>setTimeout(r,20));
+   const eDlg=s2.fakeDoc.getElementById('rm-guided-alpha-dialog');
+   eDlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='4').click();
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(eDlg.querySelectorAll('fieldset').filter(f=>f.dataset?.guidedRuleRow!==undefined).length,4,'Guided Edit Step 4 must show all 4 preloaded rule rows');
+   assert.equal(s2.warns.length,0);
+   eDlg.close();
+
+   // 7b. Create Screenshot 1 from scratch via unified Step 4 + Step 7 repeatYearly
+   const s1=await mount4016Vm({...onSeg,restrictions:[]},{id:40,name:'Canada',abbr:'CA'},caPermits);
+   s1.rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+   await new Promise(r=>setTimeout(r,20));
+   const d1=s1.fakeDoc.getElementById('rm-guided-alpha-dialog');
+   const next1=()=>d1.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+   const hovRadio=d1.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='hov');
+   hovRadio.checked=true;for(const fn of (hovRadio.listeners.change||[]))fn({});
+   next1().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
+   const allowedRadio=d1.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='ALLOWED');
+   allowedRadio.checked=true;for(const fn of (allowedRadio.listeners.change||[]))fn({});
+   next1().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+   // Row 0: PRIVATE + 2+ occupants + ontario-greenplate-canada
+   const r0Priv=d1.querySelectorAll('input').find(i=>i.dataset?.guidedRuleVehicle==='0:PRIVATE');
+   r0Priv.checked=true;for(const fn of (r0Priv.listeners.change||[]))fn({});
+   const r0Occ2=d1.querySelectorAll('input').find(i=>i.type==='radio'&&i.name.endsWith('-rule-occ-0')&&i.value==='2');
+   r0Occ2.checked=true;for(const fn of (r0Occ2.listeners.change||[]))fn({});
+   const r0PassToggle=d1.querySelectorAll('input').find(i=>i.dataset?.guidedRulePassToggle==='0');
+   r0PassToggle.checked=true;for(const fn of (r0PassToggle.listeners.change||[]))fn({});
+   const r0PassCb=d1.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.parentElement?.children?.some(c=>c.tagName==='TEXT'&&c.textContent==='Ontario Green Plate (Canada)'));
+   assert.ok(r0PassCb,'Permit checkbox for Ontario Green Plate must appear inside Row 0');
+   r0PassCb.checked=true;for(const fn of (r0PassCb.listeners.change||[]))fn({});
+   // Row 1: MOTORCYCLE
+   d1.querySelectorAll('button').find(b=>b.dataset?.guidedAddRuleRow==='true').click();
+   const r1Moto=d1.querySelectorAll('input').find(i=>i.dataset?.guidedRuleVehicle==='1:MOTORCYCLE');
+   r1Moto.checked=true;for(const fn of (r1Moto.listeners.change||[]))fn({});
+   // Row 2: TAXI
+   d1.querySelectorAll('button').find(b=>b.dataset?.guidedAddRuleRow==='true').click();
+   const r2Taxi=d1.querySelectorAll('input').find(i=>i.dataset?.guidedRuleVehicle==='2:TAXI');
+   r2Taxi.checked=true;for(const fn of (r2Taxi.listeners.change||[]))fn({});
+   next1().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
+   const repCb=d1.querySelectorAll('input').find(i=>i.dataset?.guidedRepeatYearly==='true');
+   assert.equal(repCb.disabled,true,'repeatYearly must be disabled until both dates are set');
+   const dates=d1.querySelectorAll('input').filter(i=>i.type==='date');
+   dates[0].value='2026-05-01';for(const fn of (dates[0].listeners.change||[]))fn({});
+   assert.equal(repCb.disabled,true,'repeatYearly must stay disabled with only startDate');
+   dates[1].value='2026-10-31';for(const fn of (dates[1].listeners.change||[]))fn({});
+   assert.equal(repCb.disabled,false,'repeatYearly must enable once both startDate and endDate are set');
+   repCb.checked=true;for(const fn of (repCb.listeners.change||[]))fn({});
+   next1().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
+   const c1=d1.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+   c1.checked=true;for(const fn of (c1.listeners.change||[]))fn({});
+   d1.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+   await new Promise(r=>setTimeout(r,40));
+   assert.equal(s1.updates.length,1);
+   assert.equal(s1.updates[0].restrictions[0].laneType,'HOV');
+   assert.equal(s1.updates[0].restrictions[0].timeFrames[0].startDate,'2026-05-01');
+   assert.equal(s1.updates[0].restrictions[0].timeFrames[0].endDate,'2026-10-31');
+   assert.equal(s1.updates[0].restrictions[0].timeFrames[0].repeatYearly,true);
+   assert.deepEqual(JSON.parse(JSON.stringify(s1.updates[0].restrictions[0].vehicleRules)),{
+    FREE:[
+     {licensePlateRule:null,minPassengers:2,subscriptions:['ontario-greenplate-canada'],vehicleTypes:['PRIVATE']},
+     {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['MOTORCYCLE']},
+     {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['TAXI']}
+    ]
+   });
+   assert.equal(s1.warns.length,0);
+   d1.close();
+
+   // 7c. Create Blue TOLL with Any vehicle + 2+ occ OR PUBLIC_TRANSPORTATION via unified Step 4
+   const t1=await mount4016Vm({...onSeg,restrictions:[]},{id:40,name:'Canada',abbr:'CA'},caPermits);
+   t1.rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+   await new Promise(r=>setTimeout(r,20));
+   const dt=t1.fakeDoc.getElementById('rm-guided-alpha-dialog');
+   const nextT=()=>dt.querySelectorAll('button').find(b=>b.dataset?.guidedNext==='true');
+   nextT().click();await new Promise(r=>setTimeout(r,20)); // 0 -> 3
+   const tollR=dt.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='TOLL');
+   tollR.checked=true;for(const fn of (tollR.listeners.change||[]))fn({});
+   nextT().click();await new Promise(r=>setTimeout(r,20)); // 3 -> 4
+   const anyR=dt.querySelectorAll('input').find(i=>i.type==='radio'&&i.name.endsWith('-rule-target-0')&&i.value==='any');
+   anyR.checked=true;for(const fn of (anyR.listeners.change||[]))fn({});
+   assert.equal(nextT().disabled,true,'Any vehicle without conditions must disable Next on TOLL');
+   const occ2=dt.querySelectorAll('input').find(i=>i.type==='radio'&&i.name.endsWith('-rule-occ-0')&&i.value==='2');
+   occ2.checked=true;for(const fn of (occ2.listeners.change||[]))fn({});
+   assert.equal(nextT().disabled,false,'Any vehicle with 2+ occupants must enable Next');
+   dt.querySelectorAll('button').find(b=>b.dataset?.guidedAddRuleRow==='true').click();
+   const r1Pub=dt.querySelectorAll('input').find(i=>i.dataset?.guidedRuleVehicle==='1:PUBLIC_TRANSPORTATION');
+   r1Pub.checked=true;for(const fn of (r1Pub.listeners.change||[]))fn({});
+   nextT().click();await new Promise(r=>setTimeout(r,20)); // 4 -> 7
+   nextT().click();await new Promise(r=>setTimeout(r,30)); // 7 -> 6
+   const cT=dt.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+   cT.checked=true;for(const fn of (cT.listeners.change||[]))fn({});
+   dt.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+   await new Promise(r=>setTimeout(r,40));
+   assert.equal(t1.updates.length,1);
+   assert.equal(t1.updates[0].restrictions[0].defaultType,'TOLL');
+   assert.deepEqual(JSON.parse(JSON.stringify(t1.updates[0].restrictions[0].vehicleRules)),{
+    FREE:[
+     {licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]},
+     {licensePlateRule:null,minPassengers:0,subscriptions:[],vehicleTypes:['PUBLIC_TRANSPORTATION']}
+    ]
+   });
+   assert.equal(t1.warns.length,0);
+   dt.close();
+  })();
+
+  // 4.0.16-alpha.2: Read-only preset saving (editable:false) & conservative repeatYearly/dayAlternation preset conflicts
+  await(async()=>{
+   const roOntario={
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',editable:false,
+    description:'HOV ReadOnly',
+    timeFrames:[{startDate:'2026-06-01',endDate:'2026-08-31',fromTime:'07:00',toTime:'19:00',
+     weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'],repeatYearly:true,dayAlternation:null,timeZone:'America/Toronto'}],
+    vehicleRules:{FREE:[
+     {vehicleTypes:[],minPassengers:2,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:[],minPassengers:0,subscriptions:['ontario-greenplate-canada'],licensePlateRule:null}
+    ]}
+   };
+   const roSeg={...onSeg,id:40162,restrictions:[roOntario]};
+   const pSingle=a.buildPresetFromSingleRestriction(roSeg,1,null);
+   const pSeg=a.buildPresetFromSegment(roSeg,null);
+   for(const p of [pSingle,pSeg]){
+    assert.equal(p.restrictions.length,1);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.restrictions[0])),{
+     defaultType:'BLOCKED',description:'HOV ReadOnly',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',
+     timeFrames:[{dayAlternation:null,endDate:'2026-08-31',fromTime:'07:00',repeatYearly:true,startDate:'2026-06-01',
+      timeZone:'America/Toronto',toTime:'19:00',weekdays:['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY']}],
+     vehicleRules:{FREE:[
+      {licensePlateRule:null,minPassengers:2,subscriptions:[],vehicleTypes:[]},
+      {licensePlateRule:null,minPassengers:0,subscriptions:['ontario-greenplate-canada'],vehicleTypes:[]}
+     ]}
+    });
+   }
+   // Default serializer stays blocked on editable:false and returns true editable boolean
+   assert.equal(a.serializeExistingRestrictionForSdk(roOntario).status,'BLOCKED');
+   assert.equal(a.serializeExistingRestrictionForSdk(roOntario,{allowReadOnlyTemplate:true}).editable,false);
+   assert.equal(a.serializeExistingRestrictionForSdk({...roOntario,editable:true}).editable,true);
+   // Unwritable legacy vehicle type STILL fails closed even when editable:false
+   assert.throws(()=>a.buildPresetFromSingleRestriction({...roSeg,restrictions:[{...roOntario,vehicleRules:{FREE:[{vehicleTypes:['TRUCK'],minPassengers:0,subscriptions:[],licensePlateRule:null}]}}]},1),
+    /preservation_field_shape/,'Legacy TRUCK must still fail closed on read-only preset save');
+   // Empty target with edit permissions -> ALLOWED; read-only target -> BLOCKED
+   const emptyTarget={...onSeg,id:40163,restrictions:[]};
+   assert.equal(a.buildPresetApplyPlan(pSingle,[{segment:emptyTarget,access:{hasPermissions:true,isDrivable:true}}]).status,'CANDIDATE_COMPLETE');
+   const roTargetPlan=a.buildPresetApplyPlan(pSingle,[{segment:emptyTarget,access:{hasPermissions:false,isDrivable:true}}]);
+   assert.equal(roTargetPlan.status,'BLOCKED');
+   assert.ok(roTargetPlan.blockers.includes('conversion_no_permission'));
+
+   // Conservative conflict checks for repeatYearly:true and dayAlternation!=null
+   const otherYearExisting={
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,description:'Estate 2027',
+    timeFrames:[{startDate:'2027-07-01',endDate:'2027-07-31',fromTime:'08:00',toTime:'10:00',
+     weekdays:['MONDAY'],repeatYearly:false,dayAlternation:null,timeZone:'America/Toronto'}],
+    vehicleRules:{}
+   };
+   const otherYearSeg={...onSeg,id:40164,restrictions:[otherYearExisting]};
+   const conflictYearly=a.presetRowsConflictWithExisting(otherYearSeg,pSingle.restrictions);
+   assert.equal(conflictYearly.blocked,true,'repeatYearly preset must conservatively block same dir/lane in another year');
+   assert.equal(conflictYearly.reason,'preset_conflict_blocked');
+   const yearlyPlanBlocked=a.buildPresetApplyPlan(pSingle,[{segment:otherYearSeg,access:{hasPermissions:true,isDrivable:true}}]);
+   assert.equal(yearlyPlanBlocked.status,'BLOCKED');
+   assert.ok(yearlyPlanBlocked.blockers.includes('preset_conflict_blocked'));
+   // Opposite direction (REV vs FWD) -> ALLOWED
+   const revOtherYearSeg={...onSeg,id:40165,isAtoB:true,isBtoA:true,isTwoWay:true,restrictions:[{...otherYearExisting,direction:'REV'}]};
+   assert.equal(a.presetRowsConflictWithExisting(revOtherYearSeg,pSingle.restrictions).blocked,false);
+   assert.equal(a.buildPresetApplyPlan(pSingle,[{segment:revOtherYearSeg,access:{hasPermissions:true,isDrivable:true}}]).status,'CANDIDATE_COMPLETE');
+   // Existing repeatYearly:true against non-yearly preset in another year -> BLOCKED
+   const nonYearlyPreset={...pSingle,restrictions:[{...pSingle.restrictions[0],timeFrames:[{...pSingle.restrictions[0].timeFrames[0],startDate:'2028-07-01',endDate:'2028-07-31',repeatYearly:false}]}]};
+   const yearlyExistingSeg={...onSeg,id:40166,restrictions:[{...otherYearExisting,startDate:undefined,timeFrames:[{...otherYearExisting.timeFrames[0],startDate:'2025-07-01',endDate:'2025-07-31',repeatYearly:true}]}]};
+   assert.equal(a.presetRowsConflictWithExisting(yearlyExistingSeg,nonYearlyPreset.restrictions).blocked,true);
+   // Proposed dayAlternation:'EVEN_DAYS' against non-overlapping date span on same dir/lane -> BLOCKED
+   const evenPreset={...pSingle,restrictions:[{...pSingle.restrictions[0],timeFrames:[{...pSingle.restrictions[0].timeFrames[0],startDate:'2026-01-01',endDate:'2026-01-31',repeatYearly:false,dayAlternation:'EVEN_DAYS'}]}]};
+   assert.equal(a.presetRowsConflictWithExisting(otherYearSeg,evenPreset.restrictions).blocked,true);
+   assert.equal(a.presetRowsConflictWithExisting(otherYearSeg,evenPreset.restrictions).reason,'preset_conflict_blocked');
+
+   // Fake-DOM: fully read-only segment (hasPermissions:false, editable:false) exposes Save preset buttons, keeps Apply disabled
+   const vmRo=await mount4016Vm(roSeg,{id:40,name:'Canada',abbr:'CA'},caPermits,{fwdToll:false,revToll:false},false);
+   assert.ok(vmRo.rootEl.querySelectorAll('p').some(p=>p.textContent===a.labels.edit_locked_note[0]),'Read-only row must still show locked note');
+   const roSingleBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSaveSinglePreset==='1');
+   const roSegSaveBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetSaveBtn==='true');
+   assert.ok(roSingleBtn&&roSingleBtn.disabled===false,'Read-only row must expose enabled Save as preset button');
+   assert.ok(roSegSaveBtn&&roSegSaveBtn.disabled===false,'Read-only segment must expose enabled Save from segment button');
+   roSingleBtn.click();
+   const roNameInp=vmRo.rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedSinglePresetName==='1');
+   roNameInp.value='RO_Ontario_HOV';
+   vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSinglePresetConfirm==='1').click();
+   const roSaved=a.readLocalPreset(vmRo.storage,'RO_Ontario_HOV');
+   assert.ok(roSaved&&roSaved.restrictions.length===1&&roSaved.restrictions[0].timeFrames[0].repeatYearly===true,
+    'Saving from read-only segment DOM must persist full Ontario HOV repeatYearly preset');
+   const roApplyBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
+   assert.ok(roApplyBtn&&roApplyBtn.disabled===true,'Apply preset button must stay disabled on read-only segment');
+   assert.equal(vmRo.warns.length,0);
+  })();
+
+  // 4.0.16-alpha.3: Legacy WME single-digit hour times ("6:00"/"9:00") — Hwy 404 S HOV 4-restriction preset & audit regression
+  await(async()=>{
+   assert.equal(a.normalizeScheduleTime('6:00'),'06:00');
+   assert.equal(a.normalizeScheduleTime('06:00'),'06:00');
+   assert.equal(a.normalizeScheduleTime('9:00'),'09:00');
+   assert.equal(a.normalizeScheduleTime('0:30'),'00:30');
+   assert.equal(a.normalizeScheduleTime('14:00'),'14:00');
+   assert.equal(a.normalizeScheduleTime('23:59'),'23:59');
+   for(const bad of ['24:00','6:60','06:00:00',' 6:00','6:0','',null,undefined,['6:00'],600]){
+    assert.equal(a.normalizeScheduleTime(bad),null,'Invalid time must return null: '+String(bad));
+   }
+   const mf404=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'];
+   const ss404=['SATURDAY','SUNDAY'];
+   const all404=[...mf404,...ss404];
+   const mk404=(fromTime,toTime,weekdays,startDate='2027-01-01',endDate='2027-12-31')=>({
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',editable:true,description:'',
+    timeFrames:[{startDate,endDate,fromTime,toTime,weekdays,timeZone:'America/Toronto',repeatYearly:false,dayAlternation:null}],
+    vehicleRules:{FREE:[
+     {vehicleTypes:[],minPassengers:2,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:[],minPassengers:0,subscriptions:['ontario-greenplate-canada'],licensePlateRule:null},
+     {vehicleTypes:['MOTORCYCLE'],minPassengers:0,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:['TAXI'],minPassengers:0,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:['PUBLIC_TRANSPORTATION'],minPassengers:0,subscriptions:[],licensePlateRule:null}
+    ]}
+   });
+   const hwy404Seg={...onSeg,id:40401,restrictions:[
+    mk404('6:00','10:00',mf404),
+    mk404('14:00','20:00',mf404),
+    mk404('9:00','21:00',ss404),
+    mk404(null,null,all404,'2026-12-28','2026-12-31')
+   ]};
+   const listed404=a.listExistingRestrictions(hwy404Seg);
+   assert.deepEqual(
+    listed404.entries.map(e=>({i:e.index,from:e.frames[0].fromTime,to:e.frames[0].toTime,rev:e.frames[0].reviewRequired})),
+    [
+     {i:1,from:'06:00',to:'10:00',rev:false},
+     {i:2,from:'14:00',to:'20:00',rev:false},
+     {i:3,from:'09:00',to:'21:00',rev:false},
+     {i:4,from:null,to:null,rev:false}
+    ]
+   );
+   // Truly invalid times must still trigger reviewRequired
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('24:00','10:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('6:60','10:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('22:00','06:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+
+   // Single-restriction AND full 4-restriction preset save MUST succeed and normalize to canonical HH:MM
+   for(let i=1;i<=4;i++){
+    const sp=a.buildPresetFromSingleRestriction(hwy404Seg,i,null);
+    assert.equal(sp.restrictions.length,1);
+    assert.equal(a.normalizeStoredPreset(sp).restrictions.length,1);
+   }
+   const full404=a.buildPresetFromSegment(hwy404Seg,null);
+   assert.equal(full404.restrictions.length,4);
+   assert.equal(full404.restrictions[0].timeFrames[0].fromTime,'06:00');
+   assert.equal(full404.restrictions[2].timeFrames[0].fromTime,'09:00');
+   const norm404=a.normalizeStoredPreset(full404);
+   assert.equal(norm404.restrictions[0].timeFrames[0].fromTime,'06:00');
+   // Direct normalizeStoredPreset on raw H:MM preset also normalizes cleanly
+   const rawPreset404={...full404,restrictions:[mk404('6:00','10:00',mf404)]};
+   assert.equal(a.normalizeStoredPreset(rawPreset404).restrictions[0].timeFrames[0].fromTime,'06:00');
+   assert.throws(()=>a.normalizeStoredPreset({...full404,restrictions:[mk404('24:00','10:00',mf404)]}),/preset_corrupt_error/);
+
+   // Guided Edit preload receives canonical HH:MM for <input type="time">
+   const pre1=a.preloadExistingRestrictionToWizard(hwy404Seg.restrictions[0],hwy404Seg,caPermits);
+   assert.equal(pre1.editableInWizard,true);
+   assert.deepEqual(JSON.parse(JSON.stringify(pre1.preloaded.redSchedule.slots)),[{fromTime:'06:00',toTime:'10:00'}]);
+   const pre3=a.preloadExistingRestrictionToWizard(hwy404Seg.restrictions[2],hwy404Seg,caPermits);
+   assert.equal(pre3.editableInWizard,true);
+   assert.deepEqual(JSON.parse(JSON.stringify(pre3.preloaded.redSchedule.slots)),[{fromTime:'09:00',toTime:'21:00'}]);
+
+   // Applying the saved 4-restriction preset to an empty editable segment succeeds
+   const target404={...onSeg,id:40402,restrictions:[]};
+   const apply404=a.buildPresetApplyPlan(full404,[{segment:target404,access:{hasPermissions:true,isDrivable:true}}]);
+   assert.equal(apply404.status,'CANDIDATE_COMPLETE');
+
+   // Post-write verification matches canonical '06:00'/'09:00' against echoed '6:00'/'9:00' (no false rollback)
+   assert.equal(a.verifyAppliedSegmentRestrictions(full404.restrictions,hwy404Seg).ok,true);
+
+   // Internal calendar comparison matches SDK '6:00' against internal '06:00'
+   const oneSdk=hwy404Seg.restrictions[0];
+   const oneInternal={
+    ...oneSdk,laneScope:undefined,disposition:1,laneType:1,
+    timeFrames:[{...oneSdk.timeFrames[0],fromTime:'06:00',weekdays:31,daysOfMonth:null}],
+    driveProfiles:{FREE:oneSdk.vehicleRules.FREE.map(x=>({...x,engineCapacities:[]}))}
+   };
+   const calPage={W:{model:{segments:{getObjectById:()=>({attributes:{restrictions:[{toJSON:()=>oneInternal}]}})}}}};
+   const calCmp=a.inspectInternalCalendarPreservation(calPage,{...hwy404Seg,restrictions:[oneSdk]});
+   assert.equal(calCmp[0].status,'MATCH');
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).

@@ -2,6 +2,52 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.7] — 2026-12-29
+Stable release promoted from Alpha `4.0.16-alpha.3` (identity, version and update highlights aside). It bundles Alphas `4.0.16-alpha.1`, `4.0.16-alpha.2`, and `4.0.16-alpha.3`, confirmed live by the editor on 2026-12-29 in WME Standard and Beta (details below).
+### Added
+- **All 5 writable WME vehicle types (`PUBLIC_TRANSPORTATION` added):** `PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, and `TAXI` across Red (`BLOCKED`), Green (`ALLOWED`), and Blue (`TOLL`), fully localized in all 7 languages (`it/en/fr/es/de/pt/pt-BR`).
+- **Unified multi-row `OR` / intra-row `AND` rule builder (Step 4 for Green & Blue):** multiple `OR` rule rows (including duplicate vehicle types), **«Any vehicle»** (`vehicleTypes: []` in `FREE` rules with ≥ 1 active condition), occupancy selector (`0 / 2+ / 3+ / 4+`), searchable per-row pass picker, and 8-country license plates — with full parity on Blue `TOLL` exemptions.
+- **Optional «Repeat every year» (`repeatYearly`):** Step 7 and Guided Edit preload when both start and end dates are set, with conservative conflict handling.
+### Changed & Fixed
+- **Save presets from read-only segments / `editable: false` restrictions:** whole-segment and per-row *Save as preset* now work on read-only source segments while keeping edit/delete/recreate blocked and requiring edit permissions on the target segment when applying.
+- **Legacy single-digit hour normalization (`"6:00"`, `"9:00"` → `"06:00"`, `"09:00"`):** eliminates false *«Validità da verificare nel pannello WME»* notices, false *«Struttura da verificare»* blocks, lexicographical time-comparison errors, and blank `<input type="time">` preloads on older WME segments.
+- **Preset & Guided Edit parity fixes:** fixed «Any vehicle» inspection/display on conditional `FREE` rules, restricted motorcycle `engineCapacities` checks strictly to `BLOCKED` profiles, allowed empty known sibling arrays in `vehicleRules`, supported `weekdays: null` → all 7 weekdays in preload, and added conservative `repeatYearly` / `dayAlternation` conflict checks on preset apply.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Sole `Segments.updateSegment` call site, rollback on mismatch, no `hasToll` mutation, and manual WME Save only.
+
+## Alpha history included in 4.0.7
+
+## [4.0.16-alpha.3] — 2026-12-29 (Alpha, branch `develop/v4-guided-restrictions`)
+Legacy single-digit hour normalization fix discovered on live Ontario `Hwy 404 S HOV` 4-restriction segment (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). **Confirmed live by the editor on 2026-12-29.**
+### Fixed
+- **Accept and normalize legacy WME single-digit hour times (`"6:00"`, `"9:00"` → `"06:00"`, `"09:00"`):** added pure helper `normalizeScheduleTime` (keeping `isScheduleTime` strict `HH:MM` for drafts and outgoing SDK writes) and applied it on read/audit/serialization/preset/verify paths (`inspectNativeTimeFrame`, `compareInternalCalendarFrames`, `inspectRestrictionUpdateShape`, `serializeExistingRestrictionForSdk`, `verifyAppliedSegmentRestrictions`, `normalizePresetRestrictionData`). Eliminates false `"Struttura da verificare"` (`preservation_field_shape`) blocks when saving presets, false `Validità da verificare nel pannello WME` warnings, lexicographical `"6:00" >= "10:00"` bugs in conflict comparisons, blank `<input type="time">` preloads in Guided Edit, and false post-write rollbacks if WME echoes back `H:MM`.
+### Compatibility & Safety
+- Outgoing writes, drafts, and stored presets always use canonical `HH:MM` (`"06:00"`, `"09:00"`). Truly invalid times (`"24:00"`, `"6:60"`, `"06:00:00"`, whitespace, non-strings) remain strictly rejected (`reviewRequired: true` / `preservation_field_shape` / `preset_corrupt_error`).
+- **Verification status:** automated Node regression tests passing in `tests/guided-alpha.cjs`, CI green, and **confirmed live on 2026-12-29** (no `Validità da verificare nel pannello WME` warning, 4-restriction preset saves and applies 1:1 to other segments, all other checks positive).
+
+## [4.0.16-alpha.2] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
+Two preset safety and usability fixes in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). **Confirmed live by the editor on 2026-12-29 (via `4.0.16-alpha.3`).**
+### Changed & Fixed
+- **Save presets from read-only segments / `editable: false` restrictions:** `buildPresetFromSegment` and `buildPresetFromSingleRestriction` now pass opt-in `allowReadOnlyTemplate: true` to `serializeExistingRestrictionForSdk`, allowing valid writable restrictions to be copied as local presets even when the source restriction has `editable: false` or the editor lacks edit permission on the source segment. The per-row *«Salva come preset»* button is now visible on locked (`editable: false`) cards too while keeping `edit_locked_note` visible and edit/recreate/delete actions hidden.
+- **Conservative `repeatYearly` and `dayAlternation` conflict checks on preset apply:** `presetRowsConflictWithExisting` now treats `repeatYearly: true` (both existing and proposed) and proposed `dayAlternation != null` conservatively as overlapping when direction and lane match, preventing a yearly recurring preset from slipping past the conflict gate against another year's restriction. Empty targets, opposite directions, and non-overlapping distinct lanes remain allowed.
+### Compatibility & Safety
+- All non-negotiable invariants preserved: `serializeExistingRestrictionForSdk` still blocks `editable: false` by default and returns the true `editable` boolean; `preloadExistingRestrictionToWizard` explicitly forces `allowReadOnlyTemplate: false`; unknown `editable` (`null`/non-boolean), legacy unwritable vehicle types (`TRUCK`/`HYBRID`/`RV`), missing `BLOCKED` motorcycle data, and applying presets to segments without edit permissions (`conversion_no_permission`) or with locked existing rows (`preservation_field_permission`) all remain strictly blocked.
+- **Verification status:** automated Node unit, fail-closed, conflict, and fake-DOM tests passing in `tests/guided-alpha.cjs`, CI green, and **confirmed live on 2026-12-29** (via `4.0.16-alpha.3`).
+
+## [4.0.16-alpha.1] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
+Full parity with writable native Waze Map Editor segment restrictions in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). **Confirmed live by the editor on 2026-12-29 (via `4.0.16-alpha.3`).**
+### Added
+- **All 5 writable WME vehicle types (`PUBLIC_TRANSPORTATION` added):** `VEHICLE_TYPES` now exposes `PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, and `TAXI` across Red (`BLOCKED`), Green (`ALLOWED`), and Blue (`TOLL`), with full 7-language translations (`it/en/fr/es/de/pt/pt-BR`). Legacy read-only SDK categories (`TRUCK`, `HYBRID`, `RV`, etc.) remain blocked and preserved read-only.
+- **Unified multi-row `OR` / intra-row `AND` rule builder (Step 4 for Green & Blue):** combines vehicle selection and conditions into a single Step 4 screen (`[0, 3, 4, 7, 6]`), supporting multiple `OR` rule rows (including multiple rows for the same vehicle type), **«Qualsiasi veicolo»** (`vehicleTypes: []` strictly limited to `FREE` rules with ≥ 1 active condition), occupancy pill selector (`0 / 2+ / 3+ / 4+`), searchable per-row pass picker with unique IDs, and 8-country license plate rules. Blue (`TOLL`) exemptions now support the exact same conditions as Green (`ALLOWED`).
+- **Optional «Ripeti ogni anno» (`repeatYearly`):** added to Step 7 (enabled and selectable only when both start and end dates are set) and Guided Edit preload; treated conservatively in conflict preview (never declared `SEPARATE` on same direction/lane).
+### Changed & Fixed
+- **«Qualsiasi veicolo» (`vehicleTypes: []`) inspection, presets & Guided Edit:** fixed `inspectNativeVehicleCondition`, `inspectRestrictionUpdateShape`, `reviewVehicleConflictEffects`, `serializeExistingRestrictionForSdk`, `normalizePresetRestrictionData`, `evaluateControlledWriteGate`, and `renderExistingRestrictionList` so native conditional `FREE` rules with `vehicleTypes: []` (such as Ontario HOV rules) display as **«Qualsiasi veicolo»** instead of *«Non rilevato»* and can be saved as presets, applied, and edited in Guided Edit without *«Struttura da verificare»*. Neutral `minPassengers: 0` stays conservative (`UNKNOWN`) in the diagnostic reader while still displaying the «Qualsiasi veicolo» target label.
+- **Hidden audit & preload bug fixes:** restricted motorcycle `engineCapacities` checks (`native_engine_review` / `restrictionHasMotorcycle`) strictly to `BLOCKED` profiles (eliminating false blocks when saving/editing Green or Blue rules containing `MOTORCYCLE`), allowed empty known sibling arrays (e.g. `{ FREE: [...], BLOCKED: [] }`) in `vehicleRules`, and supported `weekdays: null` → all 7 weekdays plus `repeatYearly: true` (with both dates) in `preloadExistingRestrictionToWizard`.
+- **Cleaner UX & 7-language copy:** removed outdated `conversion_conditions` warning on Pass+Occupants, removed 9 obsolete single-row Step 4/5 labels while keeping zero orphan keys, and updated `update_highlights` for `4.0.16` (≤ 260 chars across all 7 languages).
+### Compatibility & Safety
+- All non-negotiable invariants preserved: sole `Segments.updateSegment` entry point in `executeControlledSegmentWrite`, manual WME Save only, `editable: false` untouched, hard conflict blocking, SAFE20 per segment, no `hasToll` mutation + `toll_road_all_vehicles_blocked` guard, pass/plate/engine redaction in logs/diagnostics, backward-compatible `rtmgr:` `FORMAT = 5` presets and `rmBackupVersion: 1` backups.
+- **Verification status:** automated Node unit, fail-closed, 7-language, preset, and fake-DOM end-to-end tests passing in `tests/guided-alpha.cjs`, CI green, and **confirmed live on 2026-12-29** (via `4.0.16-alpha.3`).
+
 ## [4.0.6] — 2026-12-08
 Stable release promoted from Alpha `4.0.15-alpha.1` (identity, version and update highlights aside). It bundles Alpha `4.0.14-alpha.1` (confirmed live on 2026-12-07) and Alpha `4.0.15-alpha.1` (confirmed live on 2026-12-08) in WME Standard and Beta (details below).
 ### Added
