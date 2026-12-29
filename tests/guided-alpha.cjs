@@ -7844,7 +7844,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.16-alpha.2');
+  assert.equal(a.VERSION,'4.0.16-alpha.3');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -9793,6 +9793,97 @@ assert.equal(a.labels.launch_existing.length,7);
    const roApplyBtn=vmRo.rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
    assert.ok(roApplyBtn&&roApplyBtn.disabled===true,'Apply preset button must stay disabled on read-only segment');
    assert.equal(vmRo.warns.length,0);
+  })();
+
+  // 4.0.16-alpha.3: Legacy WME single-digit hour times ("6:00"/"9:00") — Hwy 404 S HOV 4-restriction preset & audit regression
+  await(async()=>{
+   assert.equal(a.normalizeScheduleTime('6:00'),'06:00');
+   assert.equal(a.normalizeScheduleTime('06:00'),'06:00');
+   assert.equal(a.normalizeScheduleTime('9:00'),'09:00');
+   assert.equal(a.normalizeScheduleTime('0:30'),'00:30');
+   assert.equal(a.normalizeScheduleTime('14:00'),'14:00');
+   assert.equal(a.normalizeScheduleTime('23:59'),'23:59');
+   for(const bad of ['24:00','6:60','06:00:00',' 6:00','6:0','',null,undefined,['6:00'],600]){
+    assert.equal(a.normalizeScheduleTime(bad),null,'Invalid time must return null: '+String(bad));
+   }
+   const mf404=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'];
+   const ss404=['SATURDAY','SUNDAY'];
+   const all404=[...mf404,...ss404];
+   const mk404=(fromTime,toTime,weekdays,startDate='2027-01-01',endDate='2027-12-31')=>({
+    defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:'HOV',editable:true,description:'',
+    timeFrames:[{startDate,endDate,fromTime,toTime,weekdays,timeZone:'America/Toronto',repeatYearly:false,dayAlternation:null}],
+    vehicleRules:{FREE:[
+     {vehicleTypes:[],minPassengers:2,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:[],minPassengers:0,subscriptions:['ontario-greenplate-canada'],licensePlateRule:null},
+     {vehicleTypes:['MOTORCYCLE'],minPassengers:0,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:['TAXI'],minPassengers:0,subscriptions:[],licensePlateRule:null},
+     {vehicleTypes:['PUBLIC_TRANSPORTATION'],minPassengers:0,subscriptions:[],licensePlateRule:null}
+    ]}
+   });
+   const hwy404Seg={...onSeg,id:40401,restrictions:[
+    mk404('6:00','10:00',mf404),
+    mk404('14:00','20:00',mf404),
+    mk404('9:00','21:00',ss404),
+    mk404(null,null,all404,'2026-12-28','2026-12-31')
+   ]};
+   const listed404=a.listExistingRestrictions(hwy404Seg);
+   assert.deepEqual(
+    listed404.entries.map(e=>({i:e.index,from:e.frames[0].fromTime,to:e.frames[0].toTime,rev:e.frames[0].reviewRequired})),
+    [
+     {i:1,from:'06:00',to:'10:00',rev:false},
+     {i:2,from:'14:00',to:'20:00',rev:false},
+     {i:3,from:'09:00',to:'21:00',rev:false},
+     {i:4,from:null,to:null,rev:false}
+    ]
+   );
+   // Truly invalid times must still trigger reviewRequired
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('24:00','10:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('6:60','10:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+   assert.equal(a.listExistingRestrictions({...hwy404Seg,restrictions:[mk404('22:00','06:00',mf404)]}).entries[0].frames[0].reviewRequired,true);
+
+   // Single-restriction AND full 4-restriction preset save MUST succeed and normalize to canonical HH:MM
+   for(let i=1;i<=4;i++){
+    const sp=a.buildPresetFromSingleRestriction(hwy404Seg,i,null);
+    assert.equal(sp.restrictions.length,1);
+    assert.equal(a.normalizeStoredPreset(sp).restrictions.length,1);
+   }
+   const full404=a.buildPresetFromSegment(hwy404Seg,null);
+   assert.equal(full404.restrictions.length,4);
+   assert.equal(full404.restrictions[0].timeFrames[0].fromTime,'06:00');
+   assert.equal(full404.restrictions[2].timeFrames[0].fromTime,'09:00');
+   const norm404=a.normalizeStoredPreset(full404);
+   assert.equal(norm404.restrictions[0].timeFrames[0].fromTime,'06:00');
+   // Direct normalizeStoredPreset on raw H:MM preset also normalizes cleanly
+   const rawPreset404={...full404,restrictions:[mk404('6:00','10:00',mf404)]};
+   assert.equal(a.normalizeStoredPreset(rawPreset404).restrictions[0].timeFrames[0].fromTime,'06:00');
+   assert.throws(()=>a.normalizeStoredPreset({...full404,restrictions:[mk404('24:00','10:00',mf404)]}),/preset_corrupt_error/);
+
+   // Guided Edit preload receives canonical HH:MM for <input type="time">
+   const pre1=a.preloadExistingRestrictionToWizard(hwy404Seg.restrictions[0],hwy404Seg,caPermits);
+   assert.equal(pre1.editableInWizard,true);
+   assert.deepEqual(JSON.parse(JSON.stringify(pre1.preloaded.redSchedule.slots)),[{fromTime:'06:00',toTime:'10:00'}]);
+   const pre3=a.preloadExistingRestrictionToWizard(hwy404Seg.restrictions[2],hwy404Seg,caPermits);
+   assert.equal(pre3.editableInWizard,true);
+   assert.deepEqual(JSON.parse(JSON.stringify(pre3.preloaded.redSchedule.slots)),[{fromTime:'09:00',toTime:'21:00'}]);
+
+   // Applying the saved 4-restriction preset to an empty editable segment succeeds
+   const target404={...onSeg,id:40402,restrictions:[]};
+   const apply404=a.buildPresetApplyPlan(full404,[{segment:target404,access:{hasPermissions:true,isDrivable:true}}]);
+   assert.equal(apply404.status,'CANDIDATE_COMPLETE');
+
+   // Post-write verification matches canonical '06:00'/'09:00' against echoed '6:00'/'9:00' (no false rollback)
+   assert.equal(a.verifyAppliedSegmentRestrictions(full404.restrictions,hwy404Seg).ok,true);
+
+   // Internal calendar comparison matches SDK '6:00' against internal '06:00'
+   const oneSdk=hwy404Seg.restrictions[0];
+   const oneInternal={
+    ...oneSdk,laneScope:undefined,disposition:1,laneType:1,
+    timeFrames:[{...oneSdk.timeFrames[0],fromTime:'06:00',weekdays:31,daysOfMonth:null}],
+    driveProfiles:{FREE:oneSdk.vehicleRules.FREE.map(x=>({...x,engineCapacities:[]}))}
+   };
+   const calPage={W:{model:{segments:{getObjectById:()=>({attributes:{restrictions:[{toJSON:()=>oneInternal}]}})}}}};
+   const calCmp=a.inspectInternalCalendarPreservation(calPage,{...hwy404Seg,restrictions:[oneSdk]});
+   assert.equal(calCmp[0].status,'MATCH');
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.16-alpha.2
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.16-alpha.3
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.16-alpha.2";
+    const VERSION = "4.0.16-alpha.3";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -1195,6 +1195,16 @@
     function isScheduleTime(value) {
         return typeof value==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
     }
+    // Native WME SDK occasionally returns single-digit hour strings (e.g. "6:00", "9:00")
+    // on older segments. Normalize them to canonical HH:MM on read/audit/preset/verify paths.
+    function normalizeScheduleTime(value) {
+        if(typeof value!=="string")return null;
+        const m=/^(\d{1,2}):([0-5]\d)$/.exec(value);
+        if(!m)return null;
+        const hour=Number(m[1]);
+        if(hour<0||hour>23)return null;
+        return String(hour).padStart(2,"0")+":"+m[2];
+    }
     function isScheduleDate(value) {
         return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
             !Number.isNaN(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
@@ -1585,13 +1595,16 @@
                     if(!valid||actual!==expected)result.fields.push(path+"."+field);
                     return valid&&actual===expected;
                 };
-                for(const [field,validate] of [
-                    ["startDate",isScheduleDate],["endDate",isScheduleDate],
-                    ["fromTime",isScheduleTime],["toTime",isScheduleTime],
-                    ["repeatYearly",value=>typeof value==="boolean"],["timeZone",isRecordedTimeZone]
+                for(const [field,validate,normalize] of [
+                    ["startDate",isScheduleDate,null],["endDate",isScheduleDate,null],
+                    ["fromTime",v=>normalizeScheduleTime(v)!==null,normalizeScheduleTime],
+                    ["toTime",v=>normalizeScheduleTime(v)!==null,normalizeScheduleTime],
+                    ["repeatYearly",value=>typeof value==="boolean",null],["timeZone",isRecordedTimeZone,null]
                 ]){
-                    const actual=frame[field],expected=stored[field]??null;
-                    const valid=(actual===null||validate(actual))&&(expected===null||validate(expected));
+                    const rawActual=frame[field],rawExpected=stored[field]??null;
+                    const valid=(rawActual===null||validate(rawActual))&&(rawExpected===null||validate(rawExpected));
+                    const actual=normalize&&rawActual!==null?(normalize(rawActual)??rawActual):rawActual;
+                    const expected=normalize&&rawExpected!==null?(normalize(rawExpected)??rawExpected):rawExpected;
                     if(check(field,actual,expected,valid)&&field==="timeZone")zones.add(actual);
                 }
                 // Observed in the Standard and Beta bundles: Monday is bit 0,
@@ -1751,6 +1764,8 @@
         const data=validObject?frame:{};
         const asString=value=>typeof value==="string"?value:null;
         const {startDate,endDate,fromTime,toTime,weekdays,timeZone,repeatYearly}=data;
+        const normFrom=normalizeScheduleTime(fromTime);
+        const normTo=normalizeScheduleTime(toTime);
         const alternation=data.dayAlternation??data.daysOfMonth??null;
         const reviewRequired=!validObject||Object.keys(data).some(key=>
             key!=="daysOfMonth"&&!SDK_TIME_FRAME_FIELDS.includes(key))||
@@ -1759,13 +1774,13 @@
             (startDate!=null&&endDate!=null&&startDate>endDate)||
             !Array.isArray(weekdays)||!weekdays.length||
             Array.from(weekdays).some(day=>!WEEKDAYS.includes(day))||
-            ((fromTime!=null||toTime!=null)&&(!isScheduleTime(fromTime)||!isScheduleTime(toTime)||fromTime>=toTime))||
+            ((fromTime!=null||toTime!=null)&&(!normFrom||!normTo||normFrom>=normTo))||
             (timeZone!=null&&(typeof timeZone!=="string"||!timeZone));
         const alternationAgrees=!Object.hasOwn(data,"dayAlternation")||
             !Object.hasOwn(data,"daysOfMonth")||data.dayAlternation===data.daysOfMonth;
         return {
             startDate:asString(startDate),endDate:asString(endDate),
-            fromTime:asString(fromTime),toTime:asString(toTime),
+            fromTime:normFrom??asString(fromTime),toTime:normTo??asString(toTime),
             weekdays:Array.isArray(weekdays)?Array.from(weekdays,asString):
                 typeof weekdays==="number"?String(weekdays):asString(weekdays),
             timeZone:asString(timeZone),repeatYearly:typeof repeatYearly==="boolean"?repeatYearly:null,
@@ -2312,8 +2327,8 @@
             check(path+".",[
                 ["startDate",frame.startDate===null||isScheduleDate(frame.startDate)],
                 ["endDate",frame.endDate===null||isScheduleDate(frame.endDate)],
-                ["fromTime",frame.fromTime===null||isScheduleTime(frame.fromTime)],
-                ["toTime",frame.toTime===null||isScheduleTime(frame.toTime)],
+                ["fromTime",frame.fromTime===null||normalizeScheduleTime(frame.fromTime)!==null],
+                ["toTime",frame.toTime===null||normalizeScheduleTime(frame.toTime)!==null],
                 ["weekdays",frame.weekdays===null||Array.isArray(frame.weekdays)&&
                     frame.weekdays.every(day=>WEEKDAYS.includes(day))],
                 ["timeZone",frame.timeZone===null||typeof frame.timeZone==="string"],
@@ -2704,8 +2719,10 @@
                 const prefix="timeFrames["+index+"].";
                 if(frame.startDate&&frame.endDate&&frame.startDate>frame.endDate)
                     addIssue(prefix+"endDate","preservation_field_shape");
-                if((frame.fromTime===null)!==(frame.toTime===null)||
-                   (frame.fromTime!==null&&frame.fromTime===frame.toTime))
+                const normFrom=frame.fromTime===null?null:(normalizeScheduleTime(frame.fromTime)??frame.fromTime);
+                const normTo=frame.toTime===null?null:(normalizeScheduleTime(frame.toTime)??frame.toTime);
+                if((normFrom===null)!==(normTo===null)||
+                   (normFrom!==null&&normFrom===normTo))
                     addIssue(prefix+"toTime","preservation_field_shape");
                 if(frame.timeZone!==null&&!isRecordedTimeZone(frame.timeZone))
                     addIssue(prefix+"timeZone","serializer_timezone_invalid");
@@ -2755,11 +2772,11 @@
         const timeFrames=copied.timeFrames.map(frame=>({
             dayAlternation:frame.dayAlternation,
             endDate:frame.endDate,
-            fromTime:frame.fromTime,
+            fromTime:frame.fromTime===null?null:(normalizeScheduleTime(frame.fromTime)??frame.fromTime),
             repeatYearly:frame.repeatYearly,
             startDate:frame.startDate,
             timeZone:frame.timeZone,
-            toTime:frame.toTime,
+            toTime:frame.toTime===null?null:(normalizeScheduleTime(frame.toTime)??frame.toTime),
             weekdays:Array.isArray(frame.weekdays)?[...frame.weekdays]:null
         }));
         const candidateData={
@@ -3594,8 +3611,10 @@
                 const ftag=tag+".frame["+(j+1)+"]";
                 if((af?.startDate??null)!==(ef?.startDate??null))mismatches.push(ftag+":startDate");
                 if((af?.endDate??null)!==(ef?.endDate??null))mismatches.push(ftag+":endDate");
-                if((af?.fromTime??null)!==(ef?.fromTime??null))mismatches.push(ftag+":fromTime");
-                if((af?.toTime??null)!==(ef?.toTime??null))mismatches.push(ftag+":toTime");
+                if((normalizeScheduleTime(af?.fromTime)??(af?.fromTime??null))!==
+                   (normalizeScheduleTime(ef?.fromTime)??(ef?.fromTime??null)))mismatches.push(ftag+":fromTime");
+                if((normalizeScheduleTime(af?.toTime)??(af?.toTime??null))!==
+                   (normalizeScheduleTime(ef?.toTime)??(ef?.toTime??null)))mismatches.push(ftag+":toTime");
                 if(Boolean(af?.repeatYearly)!==Boolean(ef?.repeatYearly))mismatches.push(ftag+":repeatYearly");
                 if((af?.dayAlternation??af?.daysOfMonth??null)!==(ef?.dayAlternation??null))
                     mismatches.push(ftag+":dayAlternation");
@@ -4480,10 +4499,12 @@
             const endDate = f.endDate ?? null;
             if ((startDate && !isScheduleDate(startDate)) || (endDate && !isScheduleDate(endDate)) ||
                 (startDate && endDate && startDate > endDate)) throw Error("preset_corrupt_error");
-            const fromTime = f.fromTime ?? null;
-            const toTime = f.toTime ?? null;
-            if ((fromTime === null) !== (toTime === null)) throw Error("preset_corrupt_error");
-            if (fromTime !== null && (!isScheduleTime(fromTime) || !isScheduleTime(toTime) || fromTime === toTime)) {
+            const rawFrom = f.fromTime ?? null;
+            const rawTo = f.toTime ?? null;
+            if ((rawFrom === null) !== (rawTo === null)) throw Error("preset_corrupt_error");
+            const fromTime = rawFrom === null ? null : normalizeScheduleTime(rawFrom);
+            const toTime = rawTo === null ? null : normalizeScheduleTime(rawTo);
+            if (rawFrom !== null && (!fromTime || !toTime || fromTime === toTime)) {
                 throw Error("preset_corrupt_error");
             }
             const weekdays = Array.isArray(f.weekdays) ? [...f.weekdays] : null;
@@ -7176,7 +7197,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,normalizeScheduleTime,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;

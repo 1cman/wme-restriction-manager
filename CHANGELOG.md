@@ -2,6 +2,14 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.16-alpha.3] — 2026-12-29 (Alpha, branch `develop/v4-guided-restrictions`)
+Legacy single-digit hour normalization fix discovered on live Ontario `Hwy 404 S HOV` 4-restriction segment (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). Pending live verification in WME Standard and Beta.
+### Fixed
+- **Accept and normalize legacy WME single-digit hour times (`"6:00"`, `"9:00"` → `"06:00"`, `"09:00"`):** added pure helper `normalizeScheduleTime` (keeping `isScheduleTime` strict `HH:MM` for drafts and outgoing SDK writes) and applied it on read/audit/serialization/preset/verify paths (`inspectNativeTimeFrame`, `compareInternalCalendarFrames`, `inspectRestrictionUpdateShape`, `serializeExistingRestrictionForSdk`, `verifyAppliedSegmentRestrictions`, `normalizePresetRestrictionData`). Eliminates false `"Struttura da verificare"` (`preservation_field_shape`) blocks when saving presets, false `Validità da verificare nel pannello WME` warnings, lexicographical `"6:00" >= "10:00"` bugs in conflict comparisons, blank `<input type="time">` preloads in Guided Edit, and false post-write rollbacks if WME echoes back `H:MM`.
+### Compatibility & Safety
+- Outgoing writes, drafts, and stored presets always use canonical `HH:MM` (`"06:00"`, `"09:00"`). Truly invalid times (`"24:00"`, `"6:60"`, `"06:00:00"`, whitespace, non-strings) remain strictly rejected (`reviewRequired: true` / `preservation_field_shape` / `preset_corrupt_error`).
+- **Verification status:** automated Node regression tests reproducing all 4 `Hwy 404 S HOV` restrictions added in `tests/guided-alpha.cjs`. Live WME Standard and Beta confirmation pending.
+
 ## [4.0.16-alpha.2] — 2026-12-28 (Alpha, branch `develop/v4-guided-restrictions`)
 Two preset safety and usability fixes in the Alpha channel (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). Pending live verification in WME Standard and Beta.
 ### Changed & Fixed
