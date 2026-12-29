@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.6** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.7** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:

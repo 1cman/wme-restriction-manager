@@ -2,6 +2,21 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.7] — 2026-12-29
+Stable release promoted from Alpha `4.0.16-alpha.3` (identity, version and update highlights aside). It bundles Alphas `4.0.16-alpha.1`, `4.0.16-alpha.2`, and `4.0.16-alpha.3`, confirmed live by the editor on 2026-12-29 in WME Standard and Beta (details below).
+### Added
+- **All 5 writable WME vehicle types (`PUBLIC_TRANSPORTATION` added):** `PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, and `TAXI` across Red (`BLOCKED`), Green (`ALLOWED`), and Blue (`TOLL`), fully localized in all 7 languages (`it/en/fr/es/de/pt/pt-BR`).
+- **Unified multi-row `OR` / intra-row `AND` rule builder (Step 4 for Green & Blue):** multiple `OR` rule rows (including duplicate vehicle types), **«Any vehicle»** (`vehicleTypes: []` in `FREE` rules with ≥ 1 active condition), occupancy selector (`0 / 2+ / 3+ / 4+`), searchable per-row pass picker, and 8-country license plates — with full parity on Blue `TOLL` exemptions.
+- **Optional «Repeat every year» (`repeatYearly`):** Step 7 and Guided Edit preload when both start and end dates are set, with conservative conflict handling.
+### Changed & Fixed
+- **Save presets from read-only segments / `editable: false` restrictions:** whole-segment and per-row *Save as preset* now work on read-only source segments while keeping edit/delete/recreate blocked and requiring edit permissions on the target segment when applying.
+- **Legacy single-digit hour normalization (`"6:00"`, `"9:00"` → `"06:00"`, `"09:00"`):** eliminates false *«Validità da verificare nel pannello WME»* notices, false *«Struttura da verificare»* blocks, lexicographical time-comparison errors, and blank `<input type="time">` preloads on older WME segments.
+- **Preset & Guided Edit parity fixes:** fixed «Any vehicle» inspection/display on conditional `FREE` rules, restricted motorcycle `engineCapacities` checks strictly to `BLOCKED` profiles, allowed empty known sibling arrays in `vehicleRules`, supported `weekdays: null` → all 7 weekdays in preload, and added conservative `repeatYearly` / `dayAlternation` conflict checks on preset apply.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Sole `Segments.updateSegment` call site, rollback on mismatch, no `hasToll` mutation, and manual WME Save only.
+
+## Alpha history included in 4.0.7
+
 ## [4.0.16-alpha.3] — 2026-12-29 (Alpha, branch `develop/v4-guided-restrictions`)
 Legacy single-digit hour normalization fix discovered on live Ontario `Hwy 404 S HOV` 4-restriction segment (`dist/Restriction_Manager.user.js` stable `4.0.6` untouched). **Confirmed live by the editor on 2026-12-29.**
 ### Fixed
