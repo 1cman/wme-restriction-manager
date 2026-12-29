@@ -86,8 +86,8 @@ There are 5 or 6 steps depending on the restriction type:
 |---|---|
 | 🔴 No entry (no motorcycles) | Where → Type → Vehicles → Dates & times → Summary |
 | 🔴 No entry with motorcycles | Where → Type → Vehicles → **Conditions** (engine) → Dates & times → Summary |
-| 🟢 Access allowed | Where → Type → Vehicles → **Conditions** (permit/occupancy/plate) → Dates & times → Summary |
-| 🔵 Toll-free exemption | Where → Type → Vehicles → Dates & times → Summary |
+| 🟢 Access allowed | Where → Type → **Rules** (vehicles & `OR`/`AND` conditions) → Dates & times → Summary |
+| 🔵 Toll-free exemption | Where → Type → **Rules** (vehicles & `OR`/`AND` conditions) → Dates & times → Summary |
 
 ### 3.1 Where it applies
 
@@ -109,42 +109,47 @@ If you have saved at least one preset (chapter 6), a **"Use a saved preset"** bo
 Three colored cards, each with a short description of what it does:
 
 - 🔴 **No entry (with optional exceptions)** — blocks passage.
-- 🟢 **Access allowed (authorized traffic only)** — everything is blocked except the vehicles you choose.
-- 🔵 **Toll-free passage exemption** — the stretch is tolled, except for the vehicles you choose.
+- 🟢 **Access allowed (authorized traffic only)** — everything is blocked except the vehicles/rules you choose.
+- 🔵 **Toll-free passage exemption** — the stretch is tolled, except for the vehicles/rules you choose (with the same conditions as green rules).
 
-### 3.3 Vehicles
+### 3.3 Vehicles (and rules)
 
-There are four selectable categories:
+All **five** writable WME vehicle categories are selectable:
 - **Private cars**;
 - **Electric vehicles**;
 - **Motorcycles**;
+- **Public transportation**;
 - **Taxis**.
+
+Legacy read-only WME vehicle categories already present on a segment (e.g. trucks, RVs, hybrids) are preserved untouched and are not selectable for new restrictions.
 
 What a selection means depends on the type:
 
 - 🔴 **No entry:**
   - **no selection = ALL vehicles prohibited**;
   - with one or more vehicles selected, the ban applies **only to those**; the others remain allowed.
-- 🟢 **Access allowed:** choose **at least one** authorized vehicle; all the others remain blocked.
-- 🔵 **Toll-free:** choose **at least one** exempt vehicle; the others pay the toll.
+- 🟢 **Access allowed** (*Who can drive (rules)*): define **one or more rules** for authorized traffic (specific vehicle types or **Any vehicle** with conditions); all others remain blocked.
+- 🔵 **Toll-free** (*Who is toll-exempt (rules)*): define **one or more rules** for exempt traffic (specific vehicle types or **Any vehicle** with conditions); all others pay the toll.
 
-### 3.4 Conditions
+### 3.4 Rules and conditions
 
-**🟢 Access allowed — conditions per vehicle.** Each chosen vehicle has its own conditions, independent of the others:
+**🟢 Access allowed & 🔵 Toll-free exemption — multi-row `OR` / `AND` rules.**
+From version `4.0.7`, vehicles and conditions share a single unified screen (Step 4) matching native WME rules:
 
-- **Requires a permit:**
-  - search the permit by typing its name (alphabetical list for the segment's country);
-  - you can select one or more;
-  - a permit chosen for *Private cars* does **not** automatically apply to *Electric vehicles*.
-- **Requires minimum occupancy** — from 2 to 4.
-- **Requires a license plate rule:**
-  - only available in the countries enabled by Waze: Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru;
-  - the rule can be *ends with even digit*, *odd digit*, or *ends with* a given digit.
-- **No condition** — the vehicle is allowed directly.
+- **Multiple alternative rules (`OR`):** click **➕ Add another rule (OR)** to add as many rows as you need (including multiple rows for the same vehicle type, for instance one row for *2+ occupants only* and a separate row for *permit only*). Click **Remove rule** to delete a row.
+- **Who each row applies to:**
+  - **Specific vehicle types** — tick one or more of the 5 available categories;
+  - **Any vehicle (with conditions)** — applies to every vehicle matching that row's conditions (does not require picking a vehicle type, but **requires at least one active condition**).
+- **Conditions within the same row (`AND` — all required together):**
+  - **Minimum occupancy:** pick *No minimum*, *At least 2 occupants*, *At least 3 occupants*, or *At least 4 occupants*.
+  - **Permit:** search the permit by typing its name (alphabetical list for the segment's country) and select one or more; a permit chosen for *Private cars* does **not** automatically apply to *Electric vehicles*.
+  - **License plate rule:** only available in the countries enabled by Waze (Brazil, Colombia, Costa Rica, Ecuador, Philippines, Indonesia, Mexico, Peru), as *ends with even digit*, *odd digit*, or *ends with* a given digit.
+- If you combine a permit and occupancy (and/or plate) on the **same row**, **all** of them are required (`AND`).
+- Leaving all conditions empty on a row with specific vehicle types allows/exempts those vehicles directly.
 
-If you choose both a permit and occupancy, **both** are required.
+> Typical HOV example: **Row 1:** *Any vehicle* + *At least 2 occupants* **OR** **Row 2:** *Any vehicle* + *permit* **OR** **Row 3:** *Motorcycles* **OR** **Row 4:** *Taxis* **OR** **Row 5:** *Public transportation*. Or a single row with *Private cars* + *At least 2 occupants* + *permit*.
 
-**🔴 No entry with Motorcycles — engine conditions (optional).** Tick *Limit the prohibition by engine* to ban only some motorcycles:
+**🔴 No entry with Motorcycles — engine conditions (optional).** Keeps its dedicated step. Tick *Limit the prohibition by engine* to ban only some motorcycles:
 
 - **Fuel powered** — engine size in **cc**: *All*, *Less than (<)* or *Less than or equal to (≤)* a threshold.
 - **Fully electric** — power in **kW**, with the same options.
@@ -156,11 +161,13 @@ Without engine conditions, all motorcycles are banned.
 - **Start date** and **End date** (both optional):
   - without dates the restriction is *Always active (no date limit)*;
   - with an end date you can get a warning before it expires (chapter 9).
+- **Repeat every year** — from version `4.0.7`, enabled when **both** start and end dates are set (clearing either date automatically disables and unchecks it). Treated conservatively by conflict checks.
 - **Days of the week**, with the *All*, *Mon–Fri* and *Weekend* shortcuts.
 - **Time ranges:**
   - *From* / *To*, or *All day*;
   - **Add time range** adds more ranges, for example morning and afternoon;
-  - **overnight ranges** are allowed (e.g. 22:00–06:00): the range starts on the chosen days and ends the next day.
+  - **overnight ranges** are allowed (e.g. 22:00–06:00): the range starts on the chosen days and ends the next day;
+  - legacy single-digit WME hour strings (e.g. `6:00` or `9:00`) are automatically read and normalized to `06:00` / `09:00`.
 - **Set different schedules for A→B and B→A** — if the restriction applies in both directions, each direction can have its own schedule. *Copy A→B schedule to B→A* starts from the same values.
 - **Or use a saved calendar:**
   - pick an advanced calendar (chapter 7) and the time frames are taken from it;
@@ -192,22 +199,22 @@ The script applies the change and **checks it again right away**:
 
 ## 4. Existing restrictions: edit, delete, delete and recreate
 
-If the segment already has restrictions, the script warns you immediately: *"Warning: existing restrictions on this segment"*. The list shows each restriction's direction, lane, rule, dates, days and vehicles.
+If the segment already has restrictions, the script warns you immediately: *"Warning: existing restrictions on this segment"*. The list shows each restriction's direction, lane, rule, dates, days and vehicles (native conditional `FREE` rules applying to all vehicles are shown as **Any vehicle**).
 
-Each restriction has these buttons:
+Each editable restriction has these buttons:
 
 - **Guided edit:**
-  - opens the wizard with the values already loaded;
-  - a quick-jump row (*Where, Lane type, Type, Vehicles, Conditions, Dates & times, Summary & apply*) takes you straight to the part you want to change.
+  - opens the wizard with the values already loaded (including *Repeat every year*, multi-row `OR`/`AND` rules and legacy times normalized to `HH:MM`);
+  - a quick-jump row (*Where, Lane type, Type, Rules* — or *Vehicles / Conditions* for Red — *Dates & times, Summary & apply*) takes you straight to the part you want to change.
 - **Delete:**
   - shows a Before/After preview that removes **only** that restriction;
   - then you confirm and click *Apply pending deletion in WME*.
 - **Delete and recreate** — removes the restriction and guides you to create a new one in its place, in a single operation.
-- **💾 Save as preset** — saves that single restriction as a reusable preset.
+- **💾 Save as preset** — saves that single restriction as a reusable preset (from `4.0.7` this is **also** available on protected read-only restrictions!).
 - **Edit in native WME panel** — opens WME's native panel.
 
 **What is never touched:**
-- restrictions **protected by WME** (not editable): they are marked as such and kept as they are;
+- restrictions **protected by WME** (not editable): they are marked as such and kept as they are (only **💾 Save as preset** stays available so you can copy them in read-only mode to other segments where you have edit permissions);
 - restrictions with data the script cannot interpret: they are kept as they are and must be edited in the native panel.
 
 **Conflicts.** You cannot add a new restriction that overlaps or may conflict with an existing one. That covers the same direction, lane and times, or data that cannot be checked. In that case creation is blocked. You can either:
@@ -239,21 +246,22 @@ To edit a **single** existing restriction, select only its segment.
 
 ## 6. Local presets
 
-A preset is a set of restrictions saved in your browser. You can re-apply it in one click on 1–20 segments.
+A preset is a set of restrictions saved in your browser. You can re-apply it **identically (1:1)** in one click on 1–20 segments (including multi-row `OR`/`AND` rules, *Any vehicle*, all 5 vehicle types, conditional toll-free rules, and *Repeat every year*).
 
 **Creating a preset:**
-- **Save from segment** — select one segment that has restrictions, type a name and save. All its restrictions are saved.
-- **💾 Save as preset** — in the list of existing restrictions, saves a single restriction.
+- **Save from segment** — select one segment that has restrictions, type a name and save. All its restrictions are saved (from `4.0.7` this works on **read-only segments** too and automatically normalizes legacy times such as `6:00` → `06:00`).
+- **💾 Save as preset** — in the list of existing restrictions, saves a single restriction (also available on protected `editable: false` rows).
 - **Save this configuration as a local preset** — in the wizard summary, type a name and click *Save preset*.
 
 **Using a preset:**
-1. Select one or more segments.
+1. Select one or more segments where you have edit permissions.
 2. Pick the preset from the list and click **Preview and apply** (the same list also appears in the first step of *Create guided restriction*, chapter 3.1).
 3. Review the preview, confirm and apply as pending, then **Save** in WME.
 
 How presets behave:
 - On one-way segments the direction is **inverted automatically** (A→B ↔ B→A) when needed, with a warning.
-- If the preset conflicts with existing restrictions, applying it is blocked.
+- If the preset conflicts with existing restrictions, applying it is blocked (including conservative checks for presets with **Repeat every year** or alternating days on the same direction and lane).
+- Presets copied from read-only segments still require edit permissions on the target segment when applied.
 - **Rename** and **Delete** manage your presets.
 - You can **link an advanced calendar** to a preset (chapter 7). When the preset is applied, dates and times come from the calendar.
 
@@ -489,6 +497,7 @@ The script prefers to **block** rather than risk damaging existing data. The mos
 | *Road type is non-drivable* | Vehicle restrictions do not apply to that road type. |
 | *This road is already set to "toll" for all vehicles* | 🔵 exemptions cannot be added while the global *Toll road* option is on in the WME panel. |
 | *License plate rules are not enabled in this segment's country* | Plate rules only work in the 8 countries enabled by Waze. |
+| *With “Any vehicle”, set at least one condition (occupants, pass, or license plate).* | On an *Any vehicle* row choose at least one condition (2+/3+/4+ occupants, pass, or license plate), or switch to *Specific vehicle types*. |
 | *Selection changed. Close and reopen the wizard.* | You changed segment or the restrictions changed: reopen the wizard. |
 | *Mismatch or error after apply: the edit was automatically undone* | No harm done: the edit was withdrawn. Try again or use the native panel. |
 
@@ -509,10 +518,22 @@ Press **Ctrl+Z** in WME before saving, once per segment.
 
 **The *Next* button is grey.**
 What is missing is written under the buttons. Examples:
-- no vehicle chosen for 🟢;
+- no vehicle chosen for 🟢 or 🔵;
+- *Any vehicle* selected with no active condition;
 - inverted dates;
 - a time range without days;
 - holidays not loaded.
+
+**Can I set minimum occupants and a pass as separate OR rules (or both together)?**
+Yes, both work:
+- **Both together (`AND`):** pick both *occupants* and *pass* on the **same row**.
+- **Separate (`OR`):** click **➕ Add another rule (OR)** and put *occupants* on Row 1 and *pass* on Row 2 (even with the same vehicle type or *Any vehicle*).
+
+**Can I save a preset from a read-only segment and apply it elsewhere?**
+Yes: from `4.0.7`, both **Save from segment** and **💾 Save as preset** on each row remain available on segments without edit permissions and on protected (`editable: false`) restrictions, copying all rules faithfully. Applying the preset still requires edit permissions on the target segment.
+
+**What about older WME restrictions displaying times like `6:00` or `9:00`?**
+From `4.0.7`, single-digit hour times are automatically read and normalized to `06:00` / `09:00`, so you can save them as presets, edit them, and verify them without false WME validity notices or *“Shape to verify”* errors.
 
 **The guided buttons (Create/Edit/Delete/Apply) are disabled and dimmed.**
 You lack editing permission on one or more selected segments (an alert banner is shown above the buttons). Read-only actions such as viewing existing restrictions and *Save as preset* / *Save from segment* remain enabled.
