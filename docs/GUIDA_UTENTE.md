@@ -74,8 +74,8 @@ I passaggi sono 5 o 6 a seconda del tipo di restrizione:
 |---|---|
 | 🔴 Transito vietato (senza moto) | Dove → Tipo → Veicoli → Date e orari → Riepilogo |
 | 🔴 Transito vietato con motociclette | Dove → Tipo → Veicoli → **Condizioni** (motore) → Date e orari → Riepilogo |
-| 🟢 Transito consentito | Dove → Tipo → Veicoli → **Condizioni** (pass/occupanti/targa) → Date e orari → Riepilogo |
-| 🔵 Esente da pedaggio | Dove → Tipo → Veicoli → Date e orari → Riepilogo |
+| 🟢 Transito consentito | Dove → Tipo → **Regole** (veicoli e condizioni `OPPURE`/`E`) → Date e orari → Riepilogo |
+| 🔵 Esente da pedaggio | Dove → Tipo → **Regole** (veicoli e condizioni `OPPURE`/`E`) → Date e orari → Riepilogo |
 
 ### 3.1 Dove si applica
 
@@ -92,37 +92,40 @@ Se hai salvato almeno un preset (capitolo 6), in cima compare il riquadro **«Us
 Tre schede colorate, ognuna con una breve descrizione che spiega cosa fa:
 
 - 🔴 **Transito vietato (con eventuali eccezioni)** — vieta il passaggio.
-- 🟢 **Transito consentito (solo ai veicoli autorizzati)** — tutto è vietato tranne i veicoli che scegli.
-- 🔵 **Transito esente da pedaggio** — il tratto è a pedaggio, tranne per i veicoli che scegli.
+- 🟢 **Transito consentito (solo ai veicoli autorizzati)** — tutto è vietato tranne i veicoli/regole che scegli.
+- 🔵 **Transito esente da pedaggio** — il tratto è a pedaggio, tranne per i veicoli/regole che scegli (con le stesse condizioni del percorso verde).
 
-### 3.3 Veicoli
+### 3.3 Veicoli (e regole)
 
-Le categorie selezionabili sono quattro: **Auto private**, **Veicoli elettrici**, **Motociclette**, **Taxi**.
+Le categorie selezionabili sono tutte e **cinque** quelle scrivibili dal WME: **Auto private**, **Veicoli elettrici**, **Motociclette**, **Trasporto pubblico**, **Taxi**. Le categorie legacy in sola lettura già presenti in WME (es. camion, camper, ibride) non vengono alterate e non sono selezionabili per nuove restrizioni.
 
 Il significato cambia con il tipo:
 
 - 🔴 **Vietato:**
   - **nessuna selezione = transito vietato a TUTTI i veicoli**;
   - con uno o più veicoli selezionati, il divieto vale **solo per quelli**: gli altri restano autorizzati.
-- 🟢 **Consentito:** scegli **almeno un** veicolo autorizzato; tutti gli altri restano vietati.
-- 🔵 **Esente da pedaggio:** scegli **almeno un** veicolo esente; gli altri pagano il pedaggio.
+- 🟢 **Consentito** (*Chi può transitare (regole)*): definisci **una o più regole** per i veicoli autorizzati (specifici oppure **Qualsiasi veicolo** con condizioni); tutti gli altri restano vietati.
+- 🔵 **Esente da pedaggio** (*Chi è esente dal pedaggio (regole)*): definisci **una o più regole** per i veicoli esenti (specifici oppure **Qualsiasi veicolo** con condizioni); gli altri pagano il pedaggio.
 
-### 3.4 Condizioni
+### 3.4 Regole e condizioni
 
-**🟢 Transito consentito — condizioni per ciascun veicolo.** Ogni veicolo scelto ha le sue condizioni, indipendenti dagli altri:
+**🟢 Transito consentito e 🔵 Transito esente da pedaggio — regole multi-riga (`OPPURE` / `E`).**
+Dalla versione `4.0.7`, veicoli e condizioni sono riuniti in un'unica schermata (Passo 4) che riproduce fedelmente le regole native del WME:
 
-- **Richiede un pass:**
-  - cerca il pass digitandone il nome (elenco alfabetico del Paese del segmento) e selezionane uno o più;
-  - il pass scelto per le *Auto private* **non** vale automaticamente per i *Veicoli elettrici*.
-- **Richiede un numero minimo di occupanti** — da 2 a 4.
-- **Richiede una regola sul numero di targa:**
-  - è disponibile solo nei Paesi abilitati da Waze: Brasile, Colombia, Costa Rica, Ecuador, Filippine, Indonesia, Messico, Perù;
-  - le regole possibili sono *cifra finale pari*, *dispari* o *termina con* una cifra.
-- **Nessuna condizione** — il veicolo è autorizzato direttamente.
+- **Più regole alternative (`OPPURE`):** clicca **➕ Aggiungi un’altra regola (OPPURE)** per aggiungere quante righe vuoi (anche più righe per lo stesso tipo di veicolo, per esempio una riga per *solo 2+ occupanti* e una seconda riga separata per *solo pass*). Per togliere una riga clicca **Rimuovi regola**.
+- **A chi si applica ogni riga:**
+  - **Tipi di veicolo specifici** — spunta uno o più tra i 5 tipi disponibili;
+  - **Qualsiasi veicolo (con condizioni)** — si applica a tutti i veicoli che soddisfano le condizioni della riga (non richiede di selezionare un singolo tipo, ma **richiede almeno una condizione attiva**).
+- **Condizioni della riga (`E` — tutte richieste insieme):**
+  - **Occupanti minimi:** scegli *Nessun minimo*, *Almeno 2 occupanti*, *Almeno 3 occupanti* o *Almeno 4 occupanti*.
+  - **Pass:** cerca il pass digitandone il nome (elenco alfabetico del Paese del segmento) e selezionane uno o più; il pass scelto per le *Auto private* **non** vale automaticamente per i *Veicoli elettrici*.
+  - **Regola sul numero di targa:** disponibile solo nei Paesi abilitati da Waze (Brasile, Colombia, Costa Rica, Ecuador, Filippine, Indonesia, Messico, Perù) con *cifra finale pari*, *dispari* o *termina con* una cifra.
+- Se scegli sia pass sia occupanti (e/o targa) sulla **stessa riga**, servono **tutti insieme** (`E`).
+- Se non imposti condizioni su una riga con veicoli specifici, quei veicoli sono autorizzati/esenti direttamente.
 
-Se scegli sia pass sia occupanti, servono **entrambi**.
+> Esempio tipico HOV: **Riga 1:** *Qualsiasi veicolo* + *Almeno 2 occupanti* **OPPURE** **Riga 2:** *Qualsiasi veicolo* + *pass* **OPPURE** **Riga 3:** *Motociclette* **OPPURE** **Riga 4:** *Taxi* **OPPURE** **Riga 5:** *Trasporto pubblico*. Oppure una sola riga con *Auto private* + *Almeno 2 occupanti* + *pass*.
 
-**🔴 Transito vietato con Motociclette — condizioni motore (facoltative).** Spunta *Limita il divieto in base al motore* per vietare solo alcune moto:
+**🔴 Transito vietato con Motociclette — condizioni motore (facoltative).** Resta un passaggio dedicato. Spunta *Limita il divieto in base al motore* per vietare solo alcune moto:
 
 - **Carburante** — cilindrata in **cc**: *Tutti*, *Inferiore a (<)* o *Minore o uguale a (≤)* una soglia;
 - **Completamente elettrico** — potenza in **kW**, con le stesse opzioni.
@@ -134,11 +137,13 @@ Senza condizioni motore, tutte le motociclette sono vietate.
 - **Data di inizio** e **Data di fine** (entrambe facoltative):
   - senza date la restrizione è *Sempre attiva (senza scadenza)*;
   - con una data di fine potrai ricevere un avviso prima della scadenza (capitolo 9).
+- **Ripeti ogni anno** — dalla versione `4.0.7`, disponibile quando sono impostate **sia** la data di inizio **sia** la data di fine (se svuoti una delle due date, l'opzione si disattiva e si azzera automaticamente). Viene considerata in modo prudente dal controllo conflitti.
 - **Giorni della settimana** — con le scorciatoie *Tutti*, *Lun–Ven*, *Weekend*.
 - **Fasce orarie:**
   - *Dalle* / *Alle*, oppure *Tutto il giorno*;
   - con **Aggiungi fascia oraria** puoi inserire più fasce (es. mattina e pomeriggio);
-  - sono ammesse le **fasce notturne** (es. 22:00–06:00): la fascia inizia nei giorni scelti e termina il giorno successivo.
+  - sono ammesse le **fasce notturne** (es. 22:00–06:00): la fascia inizia nei giorni scelti e termina il giorno successivo;
+  - eventuali orari legacy di WME a una cifra (es. `6:00` o `9:00`) vengono letti e normalizzati automaticamente in `06:00` / `09:00`.
 - **Imposta orari diversi per A→B e B→A** — se la restrizione vale in entrambe le direzioni, puoi dare a ciascun senso i propri orari. Il pulsante *Copia orari A→B in B→A* parte dagli stessi valori.
 - **Oppure usa un calendario salvato** — scegli un calendario avanzato (capitolo 7): le fasce vengono prese da lì. Il pulsante **➕ Crea calendario avanzato** lo crea al volo senza uscire dalla procedura.
 - **Informazioni aggiuntive (facoltativo)** — nota descrittiva, come il campo omonimo di WME; non cambia il routing.
@@ -172,19 +177,19 @@ Lo script applica la modifica e la **ricontrolla subito**:
 
 Se il segmento ha già restrizioni, lo script ti avvisa subito: *«Attenzione: restrizioni già presenti sul segmento»*.
 
-Sotto l'avviso l'elenco mostra ogni restrizione con direzione, corsia, regola, date, giorni e veicoli. Ogni restrizione ha questi pulsanti:
+Sotto l'avviso l'elenco mostra ogni restrizione con direzione, corsia, regola, date, giorni e veicoli (le regole native `FREE` con condizioni valide per tutti i veicoli compaiono come **Qualsiasi veicolo**). Ogni restrizione modificabile ha questi pulsanti:
 
 - **Modifica guidata:**
-  - apre la procedura con i valori già caricati;
-  - una riga di salto rapido (*Dove, Tipo corsia, Tipo, Veicoli, Condizioni, Date e orari, Riepilogo e applica*) ti porta direttamente alla parte da cambiare.
+  - apre la procedura con i valori già caricati (compresi *Ripeti ogni anno*, regole multi-riga `OPPURE`/`E` e orari legacy normalizzati a `HH:MM`);
+  - una riga di salto rapido (*Dove, Tipo corsia, Tipo, Regole* — oppure *Veicoli / Condizioni* per il Rosso — *Date e orari, Riepilogo e applica*) ti porta direttamente alla parte da cambiare.
 - **Elimina** — anteprima Prima/Dopo che rimuove **solo** quella restrizione, poi conferma e *Applica eliminazione in sospeso su WME*.
 - **Elimina e ricrea** — rimuove la restrizione e ti guida subito a crearne una nuova al suo posto, in un'unica operazione.
-- **💾 Salva come preset** — salva quella singola restrizione come preset riutilizzabile.
+- **💾 Salva come preset** — salva quella singola restrizione come preset riutilizzabile (dalla `4.0.7` è disponibile **anche** sulle restrizioni protette in sola lettura!).
 - **Modifica nel pannello WME** — apre il pannello nativo di WME.
 
 **Cosa non viene mai toccato:**
 
-- le restrizioni **protette da WME** (non modificabili): sono segnate come tali e conservate intatte;
+- le restrizioni **protette da WME** (non modificabili): sono segnate come tali e conservate intatte (resta attivo soltanto **💾 Salva come preset** per copiarle in sola lettura su altri segmenti dove hai i permessi);
 - le restrizioni con dati che lo script non sa interpretare: vengono conservate come sono e vanno modificate dal pannello nativo.
 
 **Conflitti.** Non è consentito aggiungere una nuova restrizione che si sovrappone o è in possibile conflitto con una esistente (stessa direzione, corsia e orari, o dati non verificabili). In quel caso la creazione è bloccata. Le soluzioni sono due:
@@ -212,19 +217,19 @@ Per modificare una **singola** restrizione esistente, seleziona solo il suo segm
 
 ## 6. Preset locali
 
-Un preset è una configurazione di restrizioni salvata nel browser, da riapplicare con un clic su 1–20 segmenti.
+Un preset è una configurazione di restrizioni salvata nel browser, da riapplicare **identica (1:1)** con un clic su 1–20 segmenti (incluse regole multi-riga `OPPURE`/`E`, *Qualsiasi veicolo*, tutti i 5 tipi di veicolo, esenzioni pedaggio con condizioni e *Ripeti ogni anno*).
 
 **Creare un preset:**
-- **Salva dal segmento** — seleziona un solo segmento che ha restrizioni, scrivi un nome e salva: vengono salvate tutte le sue restrizioni;
-- **💾 Salva come preset** — dall'elenco delle restrizioni esistenti, salva una singola restrizione;
+- **Salva dal segmento** — seleziona un solo segmento che ha restrizioni, scrivi un nome e salva: vengono salvate tutte le sue restrizioni (dalla `4.0.7` funziona anche su **segmenti in sola lettura** e normalizza automaticamente eventuali orari legacy come `6:00` → `06:00`);
+- **💾 Salva come preset** — dall'elenco delle restrizioni esistenti, salva una singola restrizione (disponibile anche su righe protette `editable: false`);
 - **Salva questa configurazione come preset locale** — nel riepilogo della procedura guidata, scrivi un nome e clicca *Salva preset*.
 
 **Usare un preset:**
-1. Seleziona uno o più segmenti.
+1. Seleziona uno o più segmenti su cui hai i permessi di modifica.
 2. Scegli il preset dall'elenco e clicca **Anteprima e applica** (lo stesso elenco compare anche al primo passaggio di *Crea restrizione guidata*, capitolo 3.1).
 3. Controlla l'anteprima, conferma e applica in sospeso, poi **Salva** in WME.
 
-Sui sensi unici la direzione viene **invertita automaticamente** (A→B ↔ B→A) quando serve, con un avviso. Se il preset è in conflitto con restrizioni già presenti, l'applicazione è bloccata.
+Sui sensi unici la direzione viene **invertita automaticamente** (A→B ↔ B→A) quando serve, con un avviso. Se il preset è in conflitto con restrizioni già presenti (anche in modo prudente per preset con **Ripeti ogni anno** o giorni alternati sulla stessa direzione e corsia), l'applicazione è bloccata. I preset salvati da segmenti in sola lettura richiedono comunque i permessi di modifica sul segmento di destinazione quando vengono applicati.
 
 **Gestione:** *Rinomina* ed *Elimina*. A un preset si può **collegare un calendario avanzato** (capitolo 7): applicando il preset, le date e gli orari vengono presi dal calendario.
 
@@ -454,6 +459,7 @@ Lo script preferisce **bloccare** piuttosto che rischiare di rovinare dati esist
 | *Tipo di strada non percorribile* | Le restrizioni veicolari non si applicano a quel tipo di strada. |
 | *Questa strada è già impostata «a pedaggio» per tutti i veicoli* | Le esenzioni 🔵 non si possono aggiungere finché è attiva l'opzione globale *Strada a pedaggio* nel pannello WME. |
 | *Le regole sul numero di targa non sono abilitate nel Paese di questo segmento* | Le targhe funzionano solo negli 8 Paesi abilitati da Waze. |
+| *Con «Qualsiasi veicolo» devi impostare almeno una condizione (occupanti, pass o targa).* | Sulla riga *Qualsiasi veicolo* scegli almeno una condizione (occupanti 2+/3+/4+, pass o targa), oppure passa a *Tipi di veicolo specifici*. |
 | *La selezione è cambiata. Chiudi e riapri la procedura.* | Hai cambiato segmento o le restrizioni sono cambiate: riapri la procedura. |
 | *Discrepanza o errore dopo l'applicazione: la modifica è stata annullata automaticamente* | Nessun danno: la modifica è stata ritirata. Riprova o usa il pannello nativo. |
 
@@ -473,7 +479,18 @@ Lo script preferisce **bloccare** piuttosto che rischiare di rovinare dati esist
 Premi **Ctrl+Z** in WME prima di salvare: una volta per segmento.
 
 **Il pulsante *Avanti* è grigio.**
-Sotto i pulsanti è scritto cosa manca. Ad esempio: nessun veicolo scelto nel verde, date invertite, fascia senza giorni, festività non caricate.
+Sotto i pulsanti è scritto cosa manca. Ad esempio: nessun veicolo scelto nel verde o nell'azzurro, *Qualsiasi veicolo* senza alcuna condizione attiva, date invertite, fascia senza giorni, festività non caricate.
+
+**Posso mettere occupanti minimi e pass come due regole separate (oppure insieme)?**
+Sì, in entrambi i modi:
+- **Insieme (servono entrambi, `E`):** seleziona sia *occupanti* sia *pass* sulla **stessa riga**.
+- **Separati (basta uno dei due, `OPPURE`):** clicca **➕ Aggiungi un’altra regola (OPPURE)** e metti *occupanti* nella Riga 1 e *pass* nella Riga 2 (anche con lo stesso tipo di veicolo o con *Qualsiasi veicolo*).
+
+**Posso salvare un preset da un segmento in sola lettura e applicarlo altrove?**
+Sì: dalla `4.0.7` sia **Salva dal segmento** sia **💾 Salva come preset** sulla singola riga restano disponibili anche su segmenti senza permessi o restrizioni protette (`editable: false`), e copiano esattamente tutte le regole. Quando poi lo applichi, ti serviranno comunque i permessi di modifica sul segmento di destinazione.
+
+**Cosa succede con le vecchie restrizioni WME che mostrano orari come `6:00` o `9:00`?**
+Dalla `4.0.7` lo script legge e normalizza automaticamente gli orari a una cifra in `06:00` / `09:00`, così puoi salvarle come preset, modificarle e verificarle senza falsi avvisi *«Validità da verificare nel pannello WME»* o blocchi *«Struttura da verificare»*.
 
 **I pulsanti guidati (Crea/Modifica/Elimina/Applica) sono disabilitati e attenuati.**
 Significa che non hai i permessi di modifica su uno o più segmenti selezionati (lo script mostra anche un avviso sopra i pulsanti). Puoi comunque consultare le restrizioni presenti ed esportare/salvare un preset dal segmento (*Salva come preset* / *Salva dal segmento*).
