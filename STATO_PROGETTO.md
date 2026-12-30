@@ -155,6 +155,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 ### Preferenze di lavoro e formato di consegna
 - Rispondere sempre in **italiano**, in modo chiaro e semplice (evitando tecnicismi superflui quando si spiegano i piani).
+- **Scrivere sempre le note di rilascio (`docs/RELEASE_NOTES_<version>.md` e GitHub Releases) in inglese.**
 - Usare `/plan` per approvare il piano prima di avviare ogni nuova sotto-fase.
 - Prima di consegnare ogni iterazione, eseguire sempre i controlli locali e verificare il verde di **GitHub Actions CI**:
   ```sh

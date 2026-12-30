@@ -38,6 +38,7 @@ Sto sviluppando **Restriction Manager** per **Waze Map Editor (WME)**. Voglio ch
 2. Usa `/plan` per proporre il piano in **italiano semplice e chiaro** prima di modificare codice.
 3. Esegui `node --check alpha/Restriction_Manager_Guided_Alpha.user.js`, `node --check dist/Restriction_Manager.user.js`, `node --check scripts/promote-alpha.cjs`, `node tests/validate.cjs`, `node tests/guided-alpha.cjs` e `node scripts/promote-alpha.cjs --check`, e verifica il verde di GitHub Actions dopo il push.
 4. Rispondi sempre in **italiano** includendo: (1) cosa è stato modificato e perché, (2) test superati (locali + CI), (3) cosa rimane da verificare, (4) link GitHub a file e commit, (5) URL raw per aggiornare l'Alpha, (6) collaudo manuale preciso in WME Standard e Beta.
+5. Scrivi sempre le **note di rilascio (`docs/RELEASE_NOTES_<version>.md` e GitHub Releases) in inglese**.
 
 ---
 
