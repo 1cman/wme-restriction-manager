@@ -3,7 +3,7 @@
 > **Ultimo aggiornamento:** 30 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
 > **Versione Stabile pubblicata su `main`:** **`4.0.8`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), promossa dall'Alpha **`4.0.17-alpha.1`** (confermata dal vivo in **WME Standard e Beta** il 30 dicembre 2026).
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.17-alpha.1`, allineata alla stabile `4.0.8` su `main`, suite completa `tests/guided-alpha.cjs`).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.18-alpha.1`, in attesa di collaudo live in WME Standard e Beta; stabile `4.0.8` su `main` invariata, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -42,7 +42,7 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 |---|---|
 | `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.8` su `main`). |
 | `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 7 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.17-alpha.1`) su `develop/v4-guided-restrictions`. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.18-alpha.1`, in attesa di collaudo live) su `develop/v4-guided-restrictions`. |
 | `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
 | `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
@@ -67,6 +67,9 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Calendari avanzati «Solo nei giorni festivi» (`4.0.1-alpha.4`):** dopo *Carica festività* un menu permette di escludere le festività (predefinito) oppure di creare le restrizioni solo nei giorni festivi (`holidayMode: "only"`); festività consecutive unite in una sola fascia, feste locali incluse, periodi personalizzati sempre esclusi, SAFE20 rigoroso. Collaudo live: **confermato** dall'editor; titolo sezione unico *📅 Festività e periodi esclusi*.
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
+
+### Alpha `4.0.18-alpha.1` in collaudo (30 dicembre 2026, solo su `develop/v4-guided-restrictions`)
+- Corregge due errori nella modifica delle restrizioni già esistenti (singolo segmento o selezione multi-segmento): la dicitura resta **«Modifica restrizione guidata (X segmenti)»** in pannello laterale, pannello nativo WME e titolo modale (`launchButtonLabelKeyForSegments`), e il pulsante apre direttamente la **Modifica guidata precompilata** (1 restrizione comune modificabile su 1–20 segmenti) oppure l'**Hub «Restrizioni già presenti»** (2+ restrizioni, differenze/parziali, duplicati o righe bloccate `editable: false`) con modifica/ricreazione/eliminazione mirata, `+ Aggiungi nuova restrizione`, invarianza di sicurezza invariata e **stabile `4.0.8` non modificata**. **Stato:** test Node/DOM simulati verdi; **collaudo live in WME Standard e Beta ancora da confermare**.
 
 ### Rilascio `4.0.8` (30 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.17-alpha.1`)
 - Integra **Copia / Incolla rapido di sessione** ed **Eliminazione rapida direzionale**, confermati live dall'editor su WME Standard e Beta il 30 dicembre 2026:

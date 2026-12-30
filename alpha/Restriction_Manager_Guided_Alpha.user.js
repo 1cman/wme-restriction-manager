@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.17-alpha.1
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.17-alpha.1: quick session Copy/Paste of restrictions (whole segment or single row, including read-only segments) with directional re-targeting (A->B / B->A), Exact replace, safe Append, WME-style tabular inspector, Save-as-preset, inline WME quick bar, keyboard shortcuts (Alt+Shift+C/V/B) and directional Quick Delete (1-20 segments), all gated by Before/After confirmation, conflict checks, motorcycle preservation and controlled write; 4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.18-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.18-alpha.1: keep "Edit guided restriction (N segments)" accurate on multi-segment selections with existing restrictions, open directly into preloaded Guided Edit when one common editable rule exists, or into an Edit Hub listing every common/partial/protected rule with multi-segment edit, delete-and-recreate, targeted single-rule delete, and explicit add-new flows; 4.0.17-alpha.1: quick session Copy/Paste of restrictions (whole segment or single row, including read-only segments) with directional re-targeting (A->B / B->A), Exact replace, safe Append, WME-style tabular inspector, Save-as-preset, inline WME quick bar, keyboard shortcuts (Alt+Shift+C/V/B) and directional Quick Delete (1-20 segments), all gated by Before/After confirmation, conflict checks, motorcycle preservation and controlled write; 4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.17-alpha.1";
+    const VERSION = "4.0.18-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -66,7 +66,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.17";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.18";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -464,7 +464,22 @@
         multi_no_common_direction:["Nessuna direzione comune tra i segmenti selezionati (es. sensi unici opposti): impossibile applicare la stessa restrizione al gruppo.","No common direction across the selected segments (e.g. opposite one-ways): the same restriction cannot be applied to the group.","Aucun sens commun entre les segments sélectionnés (ex. sens uniques opposés) : impossible d’appliquer la même restriction au groupe.","Ninguna dirección común entre los segmentos seleccionados (p. ej. sentidos únicos opuestos): no se puede aplicar la misma restricción al grupo.","Keine gemeinsame Richtung für die ausgewählten Segmente (z. B. entgegengesetzte Einbahnstraßen): gleiche Beschränkung nicht anwendbar.","Nenhuma direção comum entre os segmentos selecionados (ex. sentidos únicos opostos): impossível aplicar a mesma restrição ao grupo.","Nenhum sentido em comum entre os segmentos selecionados (ex.: sentidos únicos opostos): não é possível aplicar a mesma restrição ao grupo."],
         multi_country_mismatch:["I segmenti selezionati appartengono a Paesi diversi: elenco pass non disponibile per il gruppo.","Selected segments belong to different countries: permit list is unavailable for this group.","Les segments sélectionnés appartiennent à des pays différents : liste des permis indisponible pour le groupe.","Los segmentos seleccionados pertenecen a países distintos: lista de permisos no disponible para el grupo.","Die ausgewählten Segmente gehören zu verschiedenen Ländern: Berechtigungsliste für die Gruppe nicht verfügbar.","Os segmentos selecionados pertencem a países diferentes: lista de autorizações indisponível para o grupo.","Os segmentos selecionados pertencem a países diferentes: lista de autorizações indisponível para este grupo."],
         multi_existing_alert_title:["Attenzione: restrizioni già presenti su alcuni segmenti","Warning: existing restrictions on some segments","Attention : restrictions déjà présentes sur certains segments","Atención: ya existen restricciones en algunos segmentos","Achtung: vorhandene Beschränkungen auf einigen Segmenten","Atenção: já existem restrições em alguns segmentos","Atenção: já existem restrições em alguns segmentos"],
-        multi_existing_alert_body:["Per modificare o eliminare una singola restrizione esistente, seleziona solo quel segmento. Nel flusso multi-segmento l’aggiunta resta bloccata se anche un solo segmento presenta conflitti o sovrapposizioni.","To edit or delete a single existing restriction, select that segment alone. In multi-segment mode, adding stays blocked if even one segment has conflicts or overlaps.","Pour modifier ou supprimer une restriction existante, sélectionnez ce segment seul. En mode multi-segments, l’ajout reste bloqué si un seul segment présente un conflit ou chevauchement.","Para editar o eliminar una restricción existente, selecciona solo ese segmento. En modo multisegmento, añadir queda bloqueado si al menos un segmento tiene conflictos o solapamientos.","Um eine bestehende Beschränkung zu bearbeiten oder zu löschen, wähle dieses Segment einzeln aus. Im Mehrfachmodus bleibt das Hinzufügen bei jedem Konflikt oder jeder Überlappung blockiert.","Para editar ou eliminar uma restrição existente, seleciona apenas esse segmento. No modo multissegmento, adicionar fica bloqueado se pelo menos um segmento tiver conflitos ou sobreposições.","Para editar ou excluir uma restrição existente, selecione apenas esse segmento. No modo multissegmento, adicionar permanece bloqueado se pelo menos um segmento tiver conflitos ou sobreposições."],
+        multi_existing_alert_body:["Premi «Modifica restrizione guidata» per modificare o eliminare le restrizioni già presenti (anche su più segmenti insieme). L’aggiunta di una nuova restrizione resta bloccata se anche un solo segmento presenta conflitti o sovrapposizioni.","Click “Edit guided restriction” to edit or delete existing restrictions (even across multiple segments at once). Adding a new restriction stays blocked if even one segment has conflicts or overlaps.","Cliquez sur « Modifier une restriction guidée » pour modifier ou supprimer les restrictions existantes (même sur plusieurs segments ensemble). L’ajout reste bloqué si un seul segment présente un conflit ou chevauchement.","Pulsa «Editar restricción guiada» para editar o eliminar las restricciones existentes (también en varios segmentos a la vez). Añadir una nueva sigue bloqueado si al menos un segmento tiene conflictos o solapamientos.","Klicke auf „Beschränkung geführt bearbeiten“, um vorhandene Beschränkungen zu bearbeiten oder zu löschen (auch auf mehreren Segmenten gleichzeitig). Das Hinzufügen bleibt bei jedem Konflikt oder jeder Überlappung blockiert.","Clica em «Editar restrição guiada» para editar ou eliminar as restrições existentes (mesmo em vários segmentos ao mesmo tempo). Adicionar uma nova continua bloqueado se pelo menos um segmento tiver conflitos ou sobreposições.","Clique em “Editar restrição guiada” para editar ou excluir as restrições existentes (inclusive em vários segmentos juntos). Adicionar uma nova continua bloqueado se pelo menos um segmento tiver conflitos ou sobreposições."],
+        edit_hub_intro_single:["Su questo segmento sono già presenti le seguenti restrizioni. Scegline una da modificare o eliminare, oppure aggiungine una nuova.","This segment already has the following restrictions. Choose one to edit or delete, or add a new one.","Ce segment contient déjà les restrictions suivantes. Choisissez-en une à modifier ou supprimer, ou ajoutez-en une nouvelle.","Este segmento ya tiene las siguientes restricciones. Elige una para editarla o eliminarla, o añade una nueva.","Dieses Segment hat bereits folgende Beschränkungen. Wähle eine zum Bearbeiten oder Löschen aus oder füge eine neue hinzu.","Este segmento já tem as seguintes restrições. Escolhe uma para editar ou eliminar, ou adiciona uma nova.","Este segmento já possui as seguintes restrições. Escolha uma para editar ou excluir, ou adicione uma nova."],
+        edit_hub_intro_multi_common:["Sui segmenti selezionati sono presenti le stesse restrizioni. Scegline una da modificare o eliminare insieme, oppure aggiungine una nuova.","The selected segments share the same restrictions. Choose one to edit or delete together, or add a new one.","Les segments sélectionnés partagent les mêmes restrictions. Choisissez-en une à modifier ou supprimer ensemble, ou ajoutez-en une nouvelle.","Los segmentos seleccionados comparten las mismas restricciones. Elige una para editarla o eliminarla en conjunto, o añade una nueva.","Die ausgewählten Segmente teilen dieselben Beschränkungen. Wähle eine zum gemeinsamen Bearbeiten oder Löschen aus oder füge eine neue hinzu.","Os segmentos selecionados partilham as mesmas restrições. Escolhe uma para editar ou eliminar em conjunto, ou adiciona uma nova.","Os segmentos selecionados compartilham as mesmas restrições. Escolha uma para editar ou excluir em conjunto, ou adicione uma nova."],
+        edit_hub_intro_multi_mixed:["Le restrizioni presenti variano tra i segmenti selezionati: qui vedi quali sono comuni a tutti e quali riguardano solo alcuni segmenti.","Existing restrictions differ across the selected segments: below you can see which are common to all and which apply only to some segments.","Les restrictions existantes varient selon les segments sélectionnés : voyez celles qui sont communes à tous et celles propres à certains segments.","Las restricciones existentes varían entre los segmentos seleccionados: abajo ves cuáles son comunes a todos y cuáles afectan solo a algunos segmentos.","Die vorhandenen Beschränkungen unterscheiden sich zwischen den gewählten Segmenten: unten siehst du gemeinsame und teilgemeinsame Regeln.","As restrições existentes variam entre os segmentos selecionados: abaixo vês quais são comuns a todos e quais se aplicam apenas a alguns segmentos.","As restrições existentes variam entre os segmentos selecionados: abaixo você vê quais são comuns a todos e quais se aplicam apenas a alguns segmentos."],
+        edit_hub_all_segments:["Su tutti i {n} segmenti","On all {n} segments","Sur tous les {n} segments","En los {n} segmentos","Auf allen {n} Segmenten","Em todos os {n} segmentos","Em todos os {n} segmentos"],
+        edit_hub_some_segments:["Su {k} di {n} segmenti","On {k} of {n} segments","Sur {k} sur {n} segments","En {k} de {n} segmentos","Auf {k} von {n} Segmenten","Em {k} de {n} segmentos","Em {k} de {n} segmentos"],
+        edit_hub_add_new_btn:["+ Aggiungi nuova restrizione","+ Add new restriction","+ Ajouter une nouvelle restriction","+ Añadir nueva restricción","+ Neue Beschränkung hinzufügen","+ Adicionar nova restrição","+ Adicionar nova restrição"],
+        edit_hub_back_btn:["← Tutte le restrizioni presenti","← All existing restrictions","← Toutes les restrictions présentes","← Todas las restricciones existentes","← Alle vorhandenen Beschränkungen","← Todas as restrições existentes","← Todas as restrições existentes"],
+        edit_hub_edit_multi_btn:["Modifica su {n} segmenti","Edit on {n} segments","Modifier sur {n} segments","Editar en {n} segmentos","Auf {n} Segmenten bearbeiten","Editar em {n} segmentos","Editar em {n} segmentos"],
+        edit_hub_edit_single_seg_btn:["Modifica su #{id}","Edit on #{id}","Modifier sur #{id}","Editar en #{id}","Auf #{id} bearbeiten","Editar em #{id}","Editar em #{id}"],
+        edit_hub_delete_this_btn:["Elimina questa restrizione","Delete this restriction","Supprimer cette restriction","Eliminar esta restricción","Diese Beschränkung löschen","Eliminar esta restrição","Excluir esta restrição"],
+        edit_multi_mode_banner:["Modalità: Modifica guidata su {n} segmenti","Mode: Guided edit on {n} segments","Mode : Modification guidée sur {n} segments","Modo: Edición guiada en {n} segmentos","Modus: Geführte Bearbeitung auf {n} Segmenten","Modo: Edição guiada em {n} segmentos","Modo: Edição guiada em {n} segmentos"],
+        recreate_multi_mode_banner:["Modalità: Elimina e ricrea su {n} segmenti","Mode: Delete and recreate on {n} segments","Mode : Supprimer et recréer sur {n} segments","Modo: Eliminar y recrear en {n} segmentos","Modus: Löschen und neu erstellen auf {n} Segmenten","Modo: Eliminar e recriar em {n} segmentos","Modo: Excluir e recriar em {n} segmentos"],
+        edit_multi_duplicate_in_segment:["Più copie identiche sullo stesso segmento: seleziona il singolo segmento per modificarla.","Multiple identical copies on the same segment: select that segment alone to edit it.","Plusieurs copies identiques sur le même segment : sélectionnez ce segment seul pour la modifier.","Varias copias idénticas en el mismo segmento: selecciona solo ese segmento para editarla.","Mehrere identische Kopien auf demselben Segment: wähle dieses Segment einzeln zum Bearbeiten aus.","Várias cópias idênticas no mesmo segmento: seleciona apenas esse segmento para a editar.","Várias cópias idênticas no mesmo segmento: selecione apenas esse segmento para editá-la."],
+        delete_multi_single_title:["Elimina restrizione selezionata ({n} segmenti)","Delete selected restriction ({n} segments)","Supprimer la restriction sélectionnée ({n} segments)","Eliminar restricción seleccionada ({n} segmentos)","Ausgewählte Beschränkung löschen ({n} Segmente)","Eliminar restrição selecionada ({n} segmentos)","Excluir restrição selecionada ({n} segmentos)"],
+        delete_multi_single_intro:["Rimuove solo questa restrizione dai segmenti interessati, lasciando intatte tutte le altre.","Removes only this restriction from the affected segments, leaving every other restriction untouched.","Supprime uniquement cette restriction sur les segments concernés, en laissant toutes les autres intactes.","Elimina solo esta restricción de los segmentos afectados, dejando intactas todas las demás.","Entfernt nur diese Beschränkung von den betroffenen Segmenten und lässt alle anderen unverändert.","Remove apenas esta restrição dos segmentos afetados, deixando todas as outras intactas.","Remove apenas esta restrição dos segmentos afetados, deixando todas as outras intactas."],
         multi_segment_label:["Segmento","Segment","Segment","Segmento","Segment","Segmento","Segmento"],
         multi_launch_suffix:["segmenti","segments","segments","segmentos","Segmente","segmentos","segmentos"],
         multi_mode_banner:["Creazione guidata multi-segmento","Multi-segment guided creation","Création guidée multi-segments","Creación guiada multisegmento","Geführte Mehrfach-Erstellung","Criação guiada multissegmento","Criação guiada multissegmento"],
@@ -729,13 +744,13 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})","(da {prev})"],
         update_highlights:[
-            "Novità: Copia/Incolla rapido (segmento o singola riga, anche protetti) con reindirizzamento A→B / B→A, Sostituisci tutto, Aggiungi, tabella stile WME, scorciatoie, salva come preset ed eliminazione rapida anche per direzione.",
-            "What's new: quick Copy/Paste (segment or single rule, including protected ones) with A→B / B→A re-targeting, Exact replace, Append, WME-style table, shortcuts, save as preset, and directional quick delete.",
-            "Nouveautés : Copier/Coller rapide (segment ou règle, même protégés) avec ciblage A→B / B→A, Remplacer tout, Ajouter, tableau style WME, raccourcis, sauvegarde en préréglage et suppression rapide par direction.",
-            "Novedades: Copiar/Pegar rápido (segmento o regla, incluso protegidos) con destino A→B / B→A, Reemplazar todo, Añadir, tabla estilo WME, atajos, guardar como ajuste y borrado rápido por dirección.",
-            "Neu: schnelles Kopieren/Einfügen (Segment oder Regel, auch geschützt) mit Ziel A→B / B→A, Alles ersetzen, Anfügen, WME-Tabelle, Kürzel, als Vorlage speichern und richtungsbezogenes Schnelllöschen.",
-            "Novidades: Copiar/Colar rápido (segmento ou regra, mesmo protegidos) com destino A→B / B→A, Substituir tudo, Adicionar, tabela estilo WME, atalhos, guardar como predefinição e eliminação rápida por direção.",
-            "Novidades: Copiar/Colar rápido (segmento ou regra, mesmo protegidos) com destino A→B / B→A, Substituir tudo, Adicionar, tabela estilo WME, atalhos, salvar como preset e exclusão rápida por direção."
+            "Novità: il pulsante «Modifica restrizione guidata» resta corretto anche su più segmenti e apre subito la modifica precompilata (o l’elenco completo delle restrizioni presenti) invece di una finestra vuota da zero.",
+            "What's new: “Edit guided restriction” now stays accurate on multiple segments and opens directly in preloaded edit mode (or lists every existing restriction) instead of a blank creation wizard.",
+            "Nouveautés : « Modifier une restriction guidée » reste exact sur plusieurs segments et ouvre directement l’édition préremplie (ou la liste des restrictions présentes) au lieu d’un formulaire vide.",
+            "Novedades: «Editar restricción guiada» ahora se mantiene correcto en varios segmentos y abre directamente la edición precargada (o la lista de restricciones existentes) en lugar de un asistente vacío.",
+            "Neu: „Beschränkung geführt bearbeiten“ bleibt auch bei mehreren Segmenten korrekt und öffnet direkt die vorausgefüllte Bearbeitung (oder die Liste vorhandener Beschränkungen) statt eines leeren Assistenten.",
+            "Novidades: «Editar restrição guiada» mantém-se correto em vários segmentos e abre diretamente a edição pré-carregada (ou a lista das restrições existentes) em vez de um assistente vazio.",
+            "Novidades: “Editar restrição guiada” agora permanece correto em vários segmentos e abre diretamente a edição pré-carregada (ou a lista das restrições existentes) em vez de um assistente vazio."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar","Fechar"],
@@ -2615,6 +2630,10 @@
         if(!segment)return "launch";
         return inspectExistingRestrictionNotice(segment).present?"launch_existing":"launch";
     }
+    function launchButtonLabelKeyForSegments(segments) {
+        if(!Array.isArray(segments)||!segments.length)return "launch";
+        return inspectMultiExistingRestrictionNotice(segments).present?"launch_existing":"launch";
+    }
     // Never allow creating an additional restriction when conflict screening
     // finds a potential conflict, overlap, or cannot prove separation.
     function evaluateConflictGate(report) {
@@ -4028,17 +4047,24 @@
         return {...base,blockingSegmentIds};
     }
     // Phase 5A: verify road-level toll compatibility across every segment in the group.
-    function checkMultiTollRoadCompatibility(segmentEntries) {
+    function checkMultiTollRoadCompatibility(segmentEntries, options = {}) {
         if(!Array.isArray(segmentEntries)||!segmentEntries.length){
             return {compatible:false,blocker:"conversion_toll_state_unknown",
                 blockers:["conversion_toll_state_unknown"],incompatibleSegments:[]};
         }
+        const bySeg=options?.editingExistingTollBySegment??null;
+        const lookupEditingToll=segId=>{
+            if(options?.editingExistingToll===true)return true;
+            if(!bySeg||segId===undefined||segId===null)return false;
+            if(typeof bySeg.get==="function")return Boolean(bySeg.get(segId)??bySeg.get(String(segId)));
+            return Boolean(bySeg[segId]??bySeg[String(segId)]);
+        };
         const blockers=[];
         const incompatibleSegments=[];
         for(const entry of segmentEntries){
             const compat=checkTollRoadCompatibility(
                 entry?.segment,entry?.isTollSegment??null,entry?.roadTollFlags??null,
-                {editingExistingToll:false}
+                {editingExistingToll:lookupEditingToll(entry?.segment?.id)}
             );
             if(!compat.compatible){
                 const b=compat.blocker||"conversion_toll_state_unknown";
@@ -4109,6 +4135,317 @@
             usesInternalMotorPreservation:Boolean(complete&&segmentPlans.some(sp=>sp.plan.usesInternalMotorPreservation)),
             blockers:uniqueBlockers,
             saveAllowed:false,verified:false
+        };
+    }
+    // 4.0.18: canonically group existing restrictions across 1-20 selected segments
+    // so Edit launches directly into a preloaded EDIT wizard when there is exactly
+    // one editable common rule, or into an Edit Hub listing every group otherwise.
+    function groupExistingRestrictionsForEdit(segmentEntries, permits, options = {}) {
+        const entries = Array.isArray(segmentEntries) ? segmentEntries : [];
+        const lookupSegChecks = segId => {
+            const map = options?.engineChecksBySegment;
+            if (!map || segId === undefined || segId === null) return null;
+            if (typeof map.get === "function") return map.get(segId) ?? map.get(String(segId)) ?? null;
+            return map[segId] ?? map[String(segId)] ?? null;
+        };
+        const lookupRowCheck = (segChecks, index) => {
+            if (!segChecks) return null;
+            if (typeof segChecks.get === "function") return segChecks.get(index) ?? null;
+            return segChecks[index] ?? null;
+        };
+        const unreadableSegmentIds = [];
+        const groupMap = new Map();
+        const groups = [];
+        let totalRestrictions = 0;
+        let editableRestrictions = 0;
+        let orderSeq = 0;
+        for (const segmentEntry of entries) {
+            const seg = segmentEntry?.segment;
+            const segId = seg?.id ?? null;
+            if (!Array.isArray(seg?.restrictions)) {
+                unreadableSegmentIds.push(segId);
+                continue;
+            }
+            const listed = listExistingRestrictions(seg);
+            const segChecks = segmentEntry?.engineChecks ?? lookupSegChecks(segId);
+            for (let i = 0; i < seg.restrictions.length; i++) {
+                const index = i + 1;
+                const desc = Object.getOwnPropertyDescriptor(seg.restrictions, i);
+                const row = desc && "value" in desc ? desc.value : undefined;
+                const editable = canDeleteExistingRestrictionInWizard(row);
+                totalRestrictions++;
+                if (editable) editableRestrictions++;
+                const engineCheck = lookupRowCheck(segChecks, index);
+                let ser;
+                try {
+                    ser = serializeExistingRestrictionForSdk(row, {
+                        engineCheck,
+                        preserveMotorsWithInternal: true,
+                        allowReadOnlyTemplate: true
+                    });
+                } catch (_) {
+                    ser = { status: "BLOCKED", blockers: ["preservation_unknown"], candidateData: null, internalMotorSpec: null };
+                }
+                const target = { segmentId: segId, targetIndex: index, editable, segmentEntry, row, engineCheck };
+                const sampleEntry = listed.entries?.[i] ?? null;
+                const sampleDiagnostics = inspectNativeVehicleRules(row);
+                if (ser.status === "CANDIDATE_READY" && ser.candidateData) {
+                    const canonicalKey = entries.length === 1
+                        ? "single:" + String(segId) + ":" + index
+                        : canonicalClipboardDedupKey(
+                            ser.candidateData,
+                            ser.internalMotorSpec?.motorStamp || null
+                        );
+                    let group = groupMap.get(canonicalKey);
+                    if (!group) {
+                        group = {
+                            key: canonicalKey,
+                            order: orderSeq++,
+                            serializable: true,
+                            targets: [],
+                            segmentIds: [],
+                            duplicateSegmentIds: [],
+                            hasDuplicateInSegment: false,
+                            matchesAllSegments: false,
+                            allEditable: false,
+                            editableInWizard: false,
+                            preloadBlockers: [],
+                            preloaded: null,
+                            sampleEntry,
+                            sampleRow: row,
+                            sampleSegment: seg,
+                            sampleDiagnostics,
+                            sampleMotorInfo: engineCheck,
+                            candidateData: ser.candidateData
+                        };
+                        groupMap.set(canonicalKey, group);
+                        groups.push(group);
+                    }
+                    const idKey = String(segId);
+                    if (group.segmentIds.some(id => String(id) === idKey)) {
+                        group.hasDuplicateInSegment = true;
+                        if (!group.duplicateSegmentIds.some(id => String(id) === idKey)) {
+                            group.duplicateSegmentIds.push(segId);
+                        }
+                    } else {
+                        group.segmentIds.push(segId);
+                    }
+                    group.targets.push(target);
+                } else {
+                    groups.push({
+                        key: "unserializable:" + String(segId) + ":" + index,
+                        order: orderSeq++,
+                        serializable: false,
+                        targets: [target],
+                        segmentIds: [segId],
+                        duplicateSegmentIds: [],
+                        hasDuplicateInSegment: false,
+                        matchesAllSegments: false,
+                        allEditable: editable,
+                        editableInWizard: false,
+                        preloadBlockers: ser.blockers?.length ? [...new Set(ser.blockers)] : ["preservation_unknown"],
+                        preloaded: null,
+                        sampleEntry,
+                        sampleRow: row,
+                        sampleSegment: seg,
+                        sampleDiagnostics,
+                        sampleMotorInfo: engineCheck,
+                        candidateData: null
+                    });
+                }
+            }
+        }
+        const countryKeyOf = c => {
+            if (!c || typeof c !== "object") return null;
+            if (c.id !== undefined && c.id !== null) return "id:" + String(c.id);
+            if (typeof c.code === "string" && c.code.trim()) return "code:" + c.code.trim().toUpperCase();
+            if (typeof c.name === "string" && c.name.trim()) return "name:" + c.name.trim().toLowerCase();
+            return null;
+        };
+        for (const group of groups) {
+            group.allEditable = group.targets.length > 0 && group.targets.every(t => t.editable === true);
+            group.matchesAllSegments =
+                unreadableSegmentIds.length === 0 &&
+                !group.hasDuplicateInSegment &&
+                entries.length > 0 &&
+                group.segmentIds.length === entries.length;
+            if (!group.serializable) continue;
+            const blockers = [];
+            if (group.hasDuplicateInSegment) blockers.push("edit_multi_duplicate_in_segment");
+            if (!group.allEditable) blockers.push("edit_target_not_editable");
+            const uniqueTargetSegs = [];
+            const seenSegKeys = new Set();
+            const distinctCountries = new Set();
+            let hasMissingCountry = false;
+            let firstPreloaded = null;
+            for (const t of group.targets) {
+                const segKey = String(t.segmentId);
+                if (!seenSegKeys.has(segKey)) {
+                    seenSegKeys.add(segKey);
+                    uniqueTargetSegs.push(t.segmentEntry.segment);
+                    const cKey = countryKeyOf(t.segmentEntry?.country);
+                    if (cKey) distinctCountries.add(cKey);
+                    else hasMissingCountry = true;
+                }
+                let pre;
+                try {
+                    pre = preloadExistingRestrictionToWizard(
+                        t.row,
+                        t.segmentEntry.segment,
+                        permits,
+                        {
+                            engineCheck: t.engineCheck,
+                            preserveMotorsWithInternal: true,
+                            decodeMotorsForEdit: true,
+                            country: t.segmentEntry?.country ?? null,
+                            plateAllowed: isLicensePlateCountry(t.segmentEntry?.country)
+                        }
+                    );
+                } catch (_) {
+                    pre = { editableInWizard: false, blockers: ["preservation_unknown"], preloaded: null };
+                }
+                if (!pre.editableInWizard || !pre.preloaded) {
+                    blockers.push(...(pre.blockers?.length ? pre.blockers : ["preservation_unknown"]));
+                } else if (!firstPreloaded) {
+                    firstPreloaded = pre.preloaded;
+                }
+            }
+            const commonDirs = uniqueTargetSegs.length > 1
+                ? availableDirectionsForSegments(uniqueTargetSegs)
+                : (uniqueTargetSegs.length === 1 ? availableDirections(uniqueTargetSegs[0]) : []);
+            if (firstPreloaded && !commonDirs.includes(firstPreloaded.draft.direction)) {
+                blockers.push("edit_preload_direction");
+            }
+            const requiresPass = Boolean(
+                firstPreloaded &&
+                Array.isArray(firstPreloaded.ruleRows) &&
+                firstPreloaded.ruleRows.some(r => r.requiresPass)
+            );
+            if (uniqueTargetSegs.length > 1 && requiresPass &&
+                (distinctCountries.size > 1 || (hasMissingCountry && options?.multiCountryMismatch))) {
+                blockers.push("multi_country_mismatch");
+            }
+            group.preloadBlockers = [...new Set(blockers)];
+            group.editableInWizard = group.preloadBlockers.length === 0 && firstPreloaded !== null;
+            group.preloaded = group.editableInWizard ? firstPreloaded : null;
+        }
+        groups.sort((a, b) => {
+            if (a.matchesAllSegments !== b.matchesAllSegments) return a.matchesAllSegments ? -1 : 1;
+            if (a.segmentIds.length !== b.segmentIds.length) return b.segmentIds.length - a.segmentIds.length;
+            return a.order - b.order;
+        });
+        const directEditGroup =
+            unreadableSegmentIds.length === 0 &&
+            groups.length === 1 &&
+            groups[0].matchesAllSegments &&
+            groups[0].editableInWizard
+                ? groups[0]
+                : null;
+        return {
+            totalSegments: entries.length,
+            totalRestrictions,
+            editableRestrictions,
+            unreadableSegmentIds,
+            groups,
+            hasExisting: unreadableSegmentIds.length > 0 || totalRestrictions > 0,
+            directEditGroup,
+            verified: false
+        };
+    }
+    // 4.0.18: multi-segment DELETE / REPLACE planner delegating each targeted
+    // segment strictly to buildExistingActionPlan (zero new write paths).
+    function buildMultiSegmentExistingActionPlan(action, targetRefs, segmentEntries, draftState = null, options = {}) {
+        const mode = action === "DELETE"
+            ? "DELETE"
+            : (options?.mode === "DELETE_AND_RECREATE" ? "DELETE_AND_RECREATE" : "EDIT");
+        const emptyBlocked = blockers => ({
+            status: "BLOCKED", action, mode, segmentPlans: [], affectedEntries: [],
+            safe12: null, usesInternalMotorPreservation: false,
+            blockers: [...new Set(blockers)], saveAllowed: false, verified: false
+        });
+        if (action !== "DELETE" && action !== "REPLACE") return emptyBlocked(["preservation_unknown"]);
+        if (!Array.isArray(targetRefs) || !targetRefs.length || !Array.isArray(segmentEntries) || !segmentEntries.length) {
+            return emptyBlocked(["preservation_unknown"]);
+        }
+        if (targetRefs.length > MAX_DRAFT_TIME_FRAMES) {
+            return emptyBlocked(["conversion_overbudget"]);
+        }
+        if (action === "REPLACE" && (!draftState || typeof draftState !== "object")) {
+            return emptyBlocked(["preservation_unknown"]);
+        }
+        const entryById = new Map();
+        for (const entry of segmentEntries) {
+            const id = entry?.segment?.id;
+            if (id !== undefined && id !== null) entryById.set(String(id), entry);
+        }
+        const lookupChecks = segmentId => {
+            const map = options?.engineChecksBySegment;
+            if (!map || segmentId === undefined || segmentId === null) return null;
+            if (typeof map.get === "function") return map.get(segmentId) ?? map.get(String(segmentId)) ?? null;
+            return map[segmentId] ?? map[String(segmentId)] ?? null;
+        };
+        const seenIds = new Set();
+        const segmentPlans = [];
+        const affectedEntries = [];
+        const blockers = [];
+        for (const ref of targetRefs) {
+            const segId = ref?.segmentId;
+            const targetIndex = ref?.targetIndex;
+            const idKey = segId === undefined || segId === null ? null : String(segId);
+            if (!idKey || seenIds.has(idKey) || !entryById.has(idKey) || !Number.isSafeInteger(targetIndex) || targetIndex < 1) {
+                return emptyBlocked(["preservation_unknown"]);
+            }
+            seenIds.add(idKey);
+            const entry = entryById.get(idKey);
+            const seg = entry.segment;
+            const entryCountry = entry?.country ?? options?.country ?? null;
+            const entryPlateAllowed = entry?.country !== undefined
+                ? isLicensePlateCountry(entry.country)
+                : (options?.plateAllowed === true || isLicensePlateCountry(entryCountry));
+            const plan = buildExistingActionPlan(
+                action,
+                targetIndex,
+                seg,
+                draftState,
+                {
+                    ...options,
+                    country: entryCountry,
+                    plateAllowed: entryPlateAllowed,
+                    access: entry?.access ?? options?.access,
+                    isTollSegment: entry?.isTollSegment ?? null,
+                    roadTollFlags: entry?.roadTollFlags ?? null,
+                    engineChecks: entry?.engineChecks ?? lookupChecks(seg?.id)
+                }
+            );
+            affectedEntries.push(entry);
+            segmentPlans.push({ segmentId: seg?.id ?? null, segment: seg, targetIndex, plan });
+            if (Array.isArray(plan.blockers)) blockers.push(...plan.blockers);
+        }
+        const allCandidatesReady = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
+        let safe12 = null;
+        if (allCandidatesReady) {
+            safe12 = countSafe20PerSegment(segmentPlans.map(sp => sp.plan.candidateRestrictions));
+            if (!safe12 || safe12.overLimit) {
+                blockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+        }
+        const uniqueBlockers = [...new Set(blockers)];
+        const complete =
+            uniqueBlockers.length === 0 &&
+            allCandidatesReady &&
+            segmentPlans.every(sp => sp.plan.status === "CANDIDATE_COMPLETE") &&
+            Boolean(safe12 && !safe12.overLimit);
+        return {
+            status: complete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+            action,
+            mode,
+            segmentPlans,
+            affectedEntries,
+            safe12,
+            usesInternalMotorPreservation: Boolean(complete && segmentPlans.some(sp => sp.plan.usesInternalMotorPreservation)),
+            blockers: uniqueBlockers,
+            saveAllowed: false,
+            verified: false
         };
     }
     // Phase 5A: strict all-or-nothing gate across every segment + per-segment SAFE20 cap (4.0.9).
@@ -7681,7 +8018,7 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CLIPBOARD_MODES,QUICK_DELETE_SCOPES,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,buildClipboardFromSegment,buildClipboardFromSingleRestriction,retargetClipboardItems,buildClipboardPastePlan,buildClipboardInspectorGroups,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,normalizeScheduleTime,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CLIPBOARD_MODES,QUICK_DELETE_SCOPES,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,buildClipboardFromSegment,buildClipboardFromSingleRestriction,retargetClipboardItems,buildClipboardPastePlan,buildClipboardInspectorGroups,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,launchButtonLabelKeyForSegments,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,groupExistingRestrictionsForEdit,buildMultiSegmentExistingActionPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,normalizeScheduleTime,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
@@ -8467,9 +8804,12 @@
         const disabledReason = !perm.allowed ?
             formatSelectionPermissionMessage(perm, context.isMultiSegment) :
             (disabledAnchor ? tr("conversion_no_permission") : "");
+        const multiLabelKey = context.isMultiSegment ?
+            launchButtonLabelKeyForSegments(context.segments.map(e=>e.segment)) :
+            launchButtonLabelKey(context.segment);
         const labelText = context.isMultiSegment ?
-            tr("launch")+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")" :
-            tr(launchButtonLabelKey(context.segment));
+            tr(multiLabelKey)+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")" :
+            tr(multiLabelKey);
         if (nativeButton?.isConnected && nativeButton.previousElementSibling === effectiveAnchor) {
             if (nativeButton.textContent !== labelText) nativeButton.textContent=labelText;
             syncNativeButtonState(nativeButton, disabledReason);
@@ -8866,7 +9206,68 @@
         box.append(title,idsLine,node("p",tr("multi_existing_alert_body")));
         return box;
     }
-    function renderMultiExistingSummary(segments,expanded=false){
+    function appendExistingGroupCardDetails(container, group){
+        const entry=group?.sampleEntry;
+        const row=group?.sampleRow;
+        const diagnostics=group?.sampleDiagnostics||inspectNativeVehicleRules(row);
+        const motorInfo=group?.sampleMotorInfo??null;
+        const field=(labelKey,value)=>{
+            const p=node("p",tr(labelKey)+": "+(value===null||value===undefined||value===""?tr("unknown"):String(value)));
+            p.style.cssText="margin:3px 0;font-size:12.5px;overflow-wrap:anywhere;";
+            container.append(p);
+        };
+        if(entry){
+            field("existing_kind",formatDefaultRuleLabel(entry.defaultType));
+            field("existing_direction",formatDirectionLabel(entry.direction));
+            field("existing_scope",formatLaneScopeLabel(entry.laneScope));
+            if(entry.laneType)field("existing_lane",formatLaneTypeLabel(entry.laneType));
+            field("existing_editability",group.allEditable?tr("existing_yes"):
+                (group.targets.some(t=>t.editable)?tr("unknown"):tr("existing_no")));
+            if(entry.expired===true)field("existing_expired",tr("existing_yes"));
+            if(entry.description)field("existing_description",entry.description);
+        }
+        if(diagnostics?.rows?.length){
+            for(const rule of diagnostics.rows){
+                const names=rule.types.map(t=>vehicleLabels[t]?.[LANGS.indexOf(lang)]||t);
+                const parts=[formatVehicleRuleGroupLabel(rule.group)+": "+(names.join(", ")||(rule.anyVehicle?tr("any_vehicle"):tr("unknown")))];
+                if(rule.passCount!==null&&rule.passCount>0)parts.push(tr("native_passes")+": "+rule.passCount);
+                if(rule.occupancyStatus==="MINIMUM")parts.push(tr("native_occupants")+": "+rule.minPassengers);
+                if(rule.hasPlate)parts.push(tr("native_plate"));
+                if(rule.unknownFields.length)parts.push(tr("native_other_fields")+": "+rule.unknownFields.join(", "));
+                const p=node("p",parts.join(" · "));
+                p.style.cssText="margin:3px 0;overflow-wrap:anywhere;font-size:12px;color:var(--rmg-text-secondary,#334155);";
+                container.append(p);
+            }
+        }else if(entry?.ruleGroups?.length){
+            field("existing_rules",entry.ruleGroups.map(formatVehicleRuleGroupLabel).join(", "));
+        }
+        if(motorInfo?.status==="MATCH"&&motorInfo.count>0){
+            const mp=node("p",tr("native_engine_row_count")+": "+motorInfo.count+" · "+tr("motor_preserved_auto"));
+            mp.dataset.guidedMotorSummary="true";
+            mp.style.cssText="margin:4px 0;padding:4px 8px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:11.5px;font-weight:600;";
+            container.append(mp);
+        }else if(diagnostics?.rows?.some(r=>r.hasEngine)){
+            const mp=node("p",tr("native_engine"));
+            mp.style.cssText="margin:4px 0;font-size:11.5px;color:var(--rmg-warn-text,#92400e);";
+            container.append(mp);
+        }
+        if(entry){
+            if(!entry.framesKnown)field("existing_times",tr("unknown"));
+            else if(!entry.frames.length)field("existing_times",tr("inspection_none"));
+            else{
+                const subtitle=node("p",tr("existing_times")+": "+entry.frames.length);
+                subtitle.style.cssText="font-weight:600;margin:6px 0 3px;font-size:12px;";
+                container.append(subtitle);
+                for(const [i,frame] of entry.frames.entries()){
+                    const p=node("p",(i+1)+". "+formatExistingTimeFrame(frame));
+                    p.style.cssText="margin:2px 0 2px 8px;overflow-wrap:anywhere;font-size:11.5px;";
+                    container.append(p);
+                }
+            }
+        }
+    }
+    function renderMultiExistingSummary(segments,expanded=false,options={}){
+        const {allowGuidedActions=false,segmentEntries=null,permits=null,canEditSelection=true,permissionReason=null,multiCountryMismatch=false}=options||{};
         const wrap=node("details");
         wrap.open=expanded;
         wrap.dataset.guidedMultiExistingList="true";
@@ -8876,6 +9277,64 @@
             (notice.unknown?tr("unknown"):notice.totalCount));
         heading.style.cssText="font-weight:600;cursor:pointer;";
         wrap.append(heading);
+        if(allowGuidedActions&&Array.isArray(segmentEntries)&&segmentEntries.length){
+            const engineChecksBySegment=new Map();
+            for(const entry of segmentEntries){
+                const checks=autoEngineChecksForSegment(entry.segment);
+                if(checks)engineChecksBySegment.set(entry.segment.id,checks);
+            }
+            const grouped=groupExistingRestrictionsForEdit(segmentEntries,permits,{
+                engineChecksBySegment,
+                multiCountryMismatch:Boolean(multiCountryMismatch)
+            });
+            const disabledTip=canEditSelection?"":tr(permissionReason||"conversion_no_permission");
+            for(const group of grouped.groups){
+                const card=node("div");
+                card.dataset.guidedMultiGroup="true";
+                card.style.cssText="border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);padding:8px;margin:7px 0;background:var(--rmg-bg,#fff);";
+                const scopeLine=node("p",group.matchesAllSegments?
+                    tr("edit_hub_all_segments").replace("{n}",String(grouped.totalSegments)):
+                    tr("edit_hub_some_segments").replace("{k}",String(group.segmentIds.length)).replace("{n}",String(grouped.totalSegments))+
+                        " ("+group.segmentIds.map(id=>"#"+id).join(", ")+")");
+                scopeLine.style.cssText="margin:0 0 4px;font-size:11.5px;font-weight:700;color:var(--rmg-info-text,#1e3a8a);";
+                card.append(scopeLine);
+                appendExistingGroupCardDetails(card,group);
+                const refs=group.targets.map(t=>({segmentId:t.segmentId,targetIndex:t.targetIndex}));
+                const actBox=node("div");
+                actBox.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid var(--rmg-border,#e2e8f0);";
+                if(group.editableInWizard){
+                    const editLabel=refs.length>1?
+                        tr("edit_hub_edit_multi_btn").replace("{n}",String(refs.length)):
+                        tr("edit_hub_edit_single_seg_btn").replace("{id}",String(refs[0].segmentId));
+                    const editBtn=button(editLabel,()=>openWizard({mode:"EDIT",targetRefs:refs,fromHub:true}));
+                    editBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    if(!canEditSelection){editBtn.disabled=true;editBtn.title=disabledTip;}
+                    actBox.append(editBtn);
+                }
+                if(group.allEditable&&!group.hasDuplicateInSegment){
+                    const recBtn=button(tr("delete_recreate_btn"),()=>openWizard({mode:"DELETE_AND_RECREATE",targetRefs:refs,fromHub:true}));
+                    recBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    const delBtn=button(tr("delete_preview_btn"),()=>openTargetedDeletePreview(refs,{fromHub:true}));
+                    delBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    if(!canEditSelection){
+                        recBtn.disabled=true;recBtn.title=disabledTip;
+                        delBtn.disabled=true;delBtn.title=disabledTip;
+                    }
+                    actBox.append(recBtn,delBtn);
+                }
+                if(actBox.children.length)card.append(actBox);
+                if(!group.allEditable){
+                    const locked=node("p",tr("edit_locked_note"));
+                    locked.style.cssText="margin:4px 0 0;font-size:11.5px;color:var(--rmg-warn-text,#92400e);font-weight:600;";
+                    card.append(locked);
+                }else if(!group.editableInWizard&&group.preloadBlockers.length){
+                    const why=node("p",tr("edit_guided_unavailable")+": "+group.preloadBlockers.map(tr).join("; "));
+                    why.style.cssText="margin:4px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
+                    card.append(why);
+                }
+                wrap.append(card);
+            }
+        }
         for(const seg of segments){
             const count=Array.isArray(seg?.restrictions)?seg.restrictions.length:tr("unknown");
             const sub=node("details");
@@ -12451,7 +12910,8 @@
             if(permAlert)root.append(permAlert);
             const ctaRow=node("div");
             ctaRow.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;";
-            const launch=attachTooltip(button(tr("launch")+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")",openWizard,"primary"),"tip_launch");
+            const multiLaunchKey=launchButtonLabelKeyForSegments(segs);
+            const launch=attachTooltip(button(tr(multiLaunchKey)+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")",openWizard,"primary"),"tip_launch");
             launch.dataset.guidedMultiLaunch="true";
             launch.disabled=!commonDirs.length||!perm.allowed;
             if(!perm.allowed)launch.title=formatSelectionPermissionMessage(perm,true);
@@ -12466,7 +12926,14 @@
                 ctaRow.append(delAllBtn);
             }
             root.append(ctaRow);
-            root.append(renderMultiExistingSummary(segs,false));
+            root.append(renderMultiExistingSummary(segs,false,{
+                allowGuidedActions:true,
+                segmentEntries:context.segments,
+                permits:context.permits,
+                canEditSelection:perm.allowed,
+                permissionReason:perm.reason,
+                multiCountryMismatch:Boolean(context.multiCountryMismatch)
+            }));
             root.append(renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
             return;
         }
@@ -12728,7 +13195,7 @@
         if(!hasMoto)return null;
         try{return captureInternalMotorPreservation(page,segment);}catch(_){return null;}
     }
-    async function openDeletePreview(targetIndex) {
+    async function openDeletePreview(targetIndex, options = {}) {
         let current;
         try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current || current.overSafe12Selection) return;
@@ -12812,8 +13279,14 @@
             tr("delete_preview_remaining")+": "+otherIndices.map(i=>tr("existing_rule")+" "+i).join(", "):
             tr("delete_preview_none_left"));
         const footer=node("div");
+        footer.className="rmg-dialog-footer";
         footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
-        footer.append(button(tr("close"),()=>dialog.close()));
+        footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
+        if(options?.fromHub){
+            const backBtn=button(tr("edit_hub_back_btn"),()=>openWizard({forceHub:true}),"secondary");
+            backBtn.dataset.guidedBackToHub="true";
+            footer.append(backBtn);
+        }
         if(nativeEditActionAvailable()){
             footer.append(button(tr("edit_or_delete_native"),openNativeEditRestrictions));
         }else{
@@ -12822,8 +13295,11 @@
             footer.append(hint);
         }
         renderDeletePlan();
+        const delTitle=node("h2",tr("delete_preview_title"));
+        delTitle.id=ID+"-dialog-title";
+        dialog.setAttribute("aria-labelledby",delTitle.id);
         dialog.replaceChildren(
-            node("h2",tr("delete_preview_title")),
+            delTitle,
             node("p",tr("country")+": "+(current.country?.name||tr("unknown"))),
             node("p",tr("mode_readonly_note")),
             node("h4",tr("before_after_before")),
@@ -12831,6 +13307,119 @@
             node("h4",tr("before_after_after")),
             removing,remainingNote,planBox,applyBox,footer
         );
+        dialog.showModal();
+    }
+    async function openTargetedDeletePreview(targetRefs, options = {}) {
+        const refs=Array.isArray(targetRefs)?targetRefs:[];
+        if(!refs.length)return;
+        let current;
+        try { current=await readContext(sdk,page); } catch (_) {return;}
+        if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
+        if(!current.isMultiSegment&&refs.length===1){
+            return openDeletePreview(refs[0].targetIndex,options);
+        }
+        const entries=current.isMultiSegment?current.segments:[{
+            segment:current.segment,access:current.access,country:current.country,
+            isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags
+        }];
+        const entryById=new Map(entries.map(e=>[String(e.segment.id),e]));
+        const validRefs=refs
+            .filter(r=>r&&entryById.has(String(r.segmentId))&&Number.isSafeInteger(r.targetIndex)&&r.targetIndex>=1)
+            .map(r=>({segmentId:entryById.get(String(r.segmentId)).segment.id,targetIndex:r.targetIndex}));
+        if(!validRefs.length)return;
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog=node("dialog"); dialog.id=ID+"-dialog";
+        dialog.className="rmg-dialog";
+        dialog.dataset.guidedTargetedDeleteDialog="true";
+        dialog.style.cssText="width:min(520px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
+        syncGuidedTheme(dialog);
+        dialog.addEventListener("close",hideFloatingTooltip);
+        for(const eventType of ["keydown","keyup","keypress"]){
+            dialog.addEventListener(eventType,event=>event.stopPropagation());
+        }
+        document.body.append(dialog);
+        const expectedSelectedIds=current.isMultiSegment?current.selectedIds.map(String):[String(current.segment.id)];
+        const engineChecksBySegment=new Map();
+        for(const ref of validRefs){
+            const entry=entryById.get(String(ref.segmentId));
+            const checks=autoEngineChecksForSegment(entry.segment,ref.targetIndex);
+            if(checks)engineChecksBySegment.set(entry.segment.id,checks);
+        }
+        const batchPlan=buildMultiSegmentExistingActionPlan("DELETE",validRefs,entries,null,{
+            engineChecksBySegment,preserveMotorsWithInternal:true
+        });
+        const affectedEntries=batchPlan.affectedEntries;
+        const baselineById=new Map(entries.map(e=>[String(e.segment.id),restrictionSnapshot(e.segment,true)]));
+        const baselineSnapshots=affectedEntries.map(e=>baselineById.get(String(e.segment.id))??null);
+        const checkFresh=async()=>{
+            let fresh;
+            try{fresh=await readContext(sdk,page);}catch(_){}
+            if(!fresh||fresh.overSafe12Selection)return {reason:"inspection_changed"};
+            const freshIds=fresh.isMultiSegment?fresh.selectedIds.map(String):[String(fresh.segment?.id)];
+            if(JSON.stringify(freshIds)!==JSON.stringify(expectedSelectedIds))return {reason:"inspection_changed"};
+            const freshEntries=fresh.isMultiSegment?fresh.segments:[{
+                segment:fresh.segment,access:fresh.access,country:fresh.country,
+                isTollSegment:fresh.isTollSegment,roadTollFlags:fresh.roadTollFlags
+            }];
+            const freshById=new Map(freshEntries.map(e=>[String(e.segment.id),e]));
+            for(const orig of entries){
+                const f=freshById.get(String(orig.segment.id));
+                if(!f||JSON.stringify(f.access)!==JSON.stringify(orig.access)||
+                   restrictionSnapshot(f.segment,true)!==baselineById.get(String(orig.segment.id))){
+                    return {reason:"inspection_changed"};
+                }
+            }
+            return {fresh};
+        };
+        const titleEl=node("h2",tr("delete_multi_single_title").replace("{n}",String(validRefs.length)));
+        titleEl.id=ID+"-dialog-title";
+        dialog.setAttribute("aria-labelledby",titleEl.id);
+        const introEl=node("p",tr("delete_multi_single_intro"));
+        const list=node("ul");
+        list.style.cssText="margin:8px 0;padding-left:20px;font-size:13px;";
+        for(const sp of batchPlan.segmentPlans){
+            const keptCount=Array.isArray(sp.plan.retained)?sp.plan.retained.length:0;
+            const detail=sp.plan.blockers.length?
+                sp.plan.blockers.map(tr).join("; "):
+                tr("delete_preview_removing")+" "+tr("existing_rule")+" "+sp.targetIndex+
+                " · "+tr("multi_delete_summary_kept")+": "+keptCount;
+            list.append(node("li",tr("multi_segment_label")+" #"+sp.segmentId+" · "+detail));
+        }
+        const applyBox=node("section");
+        if(affectedEntries.length===1&&batchPlan.segmentPlans.length===1){
+            const sp=batchPlan.segmentPlans[0];
+            renderControlledApplyBox(applyBox,{
+                plan:sp.plan,
+                segment:affectedEntries[0].segment,
+                access:affectedEntries[0].access,
+                isTollSegment:affectedEntries[0].isTollSegment,
+                roadTollFlags:affectedEntries[0].roadTollFlags,
+                baselineSnapshot:baselineSnapshots[0],
+                buttonLabelKey:"write_apply_delete_btn",
+                checkFresh
+            });
+        }else{
+            renderControlledBatchApplyBox(applyBox,{
+                batchPlan,
+                segmentEntries:affectedEntries,
+                baselineSnapshots,
+                checkFresh,
+                buttonLabelKey:"multi_delete_apply_btn",
+                buttonVariant:"danger"
+            });
+        }
+        const footer=node("div");
+        footer.className="rmg-dialog-footer";
+        footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
+        footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
+        if(options?.fromHub){
+            const backBtn=button(tr("edit_hub_back_btn"),()=>openWizard({forceHub:true}),"secondary");
+            backBtn.dataset.guidedBackToHub="true";
+            footer.append(backBtn);
+        }
+        dialog.replaceChildren(titleEl,introEl,node("p",tr("mode_readonly_note")),list,applyBox,footer);
         dialog.showModal();
     }
     async function openQuickDeletePreview(initialScope = "ALL") {
@@ -13003,15 +13592,21 @@
         if (!current || current.overSafe12Selection) return;
         if (!guardSelectionEditable(current)) return;
         const isMulti=Boolean(current.isMultiSegment);
-        const currentSegments=()=>isMulti?current.segments.map(e=>e.segment):[current.segment];
-        const currentDirs=ctx=>{
-            const c=ctx||current;
-            return c.isMultiSegment?availableDirectionsForSegments(c.segments.map(e=>e.segment)):availableDirections(c.segment);
-        };
-        const initialDirs=currentDirs(current);
+        const allEntries=isMulti?
+            current.segments:
+            [{
+                segment:current.segment,
+                access:current.access,
+                country:current.country,
+                isTollSegment:current.isTollSegment,
+                roadTollFlags:current.roadTollFlags,
+                streetCity:current.segments?.[0]?.streetCity||""
+            }];
+        const activeDirsFor=entries=>entries.length>1?
+            availableDirectionsForSegments(entries.map(e=>e.segment)):
+            (entries.length===1?availableDirections(entries[0].segment):[]);
+        const initialDirs=activeDirsFor(allEntries);
         if (!initialDirs.length) return;
-        const actionMode=!isMulti&&(opts.mode==="EDIT"||opts.mode==="DELETE_AND_RECREATE")?opts.mode:"CREATE";
-        const targetIndex=actionMode!=="CREATE"&&Number.isSafeInteger(opts.targetIndex)?opts.targetIndex:null;
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
@@ -13025,12 +13620,175 @@
             dialog.addEventListener(eventType,event=>event.stopPropagation());
         }
         document.body.append(dialog);
+        const hasExplicitMode=opts.mode==="EDIT"||opts.mode==="DELETE_AND_RECREATE"||opts.mode==="CREATE";
+        let resolvedMode=hasExplicitMode?opts.mode:null;
+        let resolvedTargetRefs=[];
+        let effectiveFromHub=Boolean(opts.fromHub);
+        let openedFromExisting=Boolean(opts.fromExisting);
+        const entryBySegId=new Map(allEntries.map(e=>[String(e.segment.id),e]));
+        if(opts.mode==="EDIT"||opts.mode==="DELETE_AND_RECREATE"){
+            if(Array.isArray(opts.targetRefs)&&opts.targetRefs.length){
+                resolvedTargetRefs=opts.targetRefs
+                    .filter(r=>r&&entryBySegId.has(String(r.segmentId))&&Number.isSafeInteger(r.targetIndex)&&r.targetIndex>=1)
+                    .map(r=>({segmentId:entryBySegId.get(String(r.segmentId)).segment.id,targetIndex:r.targetIndex}));
+            }else if(!isMulti&&Number.isSafeInteger(opts.targetIndex)&&opts.targetIndex>=1){
+                resolvedTargetRefs=[{segmentId:current.segment.id,targetIndex:opts.targetIndex}];
+            }
+        }
+        if((!hasExplicitMode&&!opts.forceCreate)||opts.forceHub===true){
+            const hubEngineChecks=new Map();
+            for(const entry of allEntries){
+                const checks=autoEngineChecksForSegment(entry.segment);
+                if(checks)hubEngineChecks.set(entry.segment.id,checks);
+            }
+            const grouped=groupExistingRestrictionsForEdit(allEntries,current.permits,{
+                engineChecksBySegment:hubEngineChecks,
+                multiCountryMismatch:Boolean(current.multiCountryMismatch)
+            });
+            if(grouped.hasExisting){
+                if(!opts.forceHub&&grouped.directEditGroup){
+                    resolvedMode="EDIT";
+                    resolvedTargetRefs=grouped.directEditGroup.targets.map(t=>({
+                        segmentId:t.segmentId,
+                        targetIndex:t.targetIndex
+                    }));
+                    openedFromExisting=true;
+                }else{
+                    dialog.dataset.guidedEditHub="true";
+                    const hubTitle=node("h2",isMulti?
+                        tr("launch_existing")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":
+                        tr("launch_existing"));
+                    hubTitle.id=ID+"-dialog-title";
+                    dialog.setAttribute("aria-labelledby",hubTitle.id);
+                    const whereCtx=isMulti?current:{...current,isMultiSegment:false,segments:[allEntries[0]],country:allEntries[0].country??current.country};
+                    const whereText=!whereCtx?.isMultiSegment&&typeof whereCtx?.segments?.[0]?.streetCity==="string"?whereCtx.segments[0].streetCity:"";
+                    const ctxLine=node("p",(whereText?"📍 "+whereText+" · ":"")+tr("country")+": "+(whereCtx?.country?.name||tr("unknown")));
+                    ctxLine.className="rmg-context-line";
+                    const allCommon=isMulti&&grouped.unreadableSegmentIds.length===0&&
+                        grouped.groups.length>0&&grouped.groups.every(g=>g.matchesAllSegments);
+                    const introKey=!isMulti?"edit_hub_intro_single":
+                        (allCommon?"edit_hub_intro_multi_common":"edit_hub_intro_multi_mixed");
+                    const intro=node("p",tr(introKey));
+                    intro.style.cssText="margin:6px 0 10px;font-size:13px;color:var(--rmg-text-secondary,#334155);";
+                    dialog.append(hubTitle,ctxLine,intro);
+                    if(grouped.unreadableSegmentIds.length){
+                        const uBox=node("div");
+                        uBox.setAttribute("role","alert");
+                        uBox.style.cssText="margin:8px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:8px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12.5px;";
+                        uBox.append(node("strong",tr("existing_alert_unknown")));
+                        if(isMulti){
+                            const ids=grouped.unreadableSegmentIds.map(id=>"#"+id).join(", ");
+                            const idP=node("p",tr("multi_selected")+": "+ids);
+                            idP.style.cssText="margin:4px 0 0;font-weight:600;";
+                            uBox.append(idP);
+                        }
+                        dialog.append(uBox);
+                    }
+                    for(const group of grouped.groups){
+                        const dt=group.sampleEntry?.defaultType;
+                        const kindVar=dt==="TOLL"?"blue":(dt==="BLOCKED"&&group.sampleDiagnostics?.rows?.some(r=>r.group==="FREE")?"green":(dt==="BLOCKED"?"red":(dt==="FREE"?"red":"warn")));
+                        const borderToken=kindVar==="warn"?"var(--rmg-warn-border,#d97706)":"var(--rmg-kind-"+kindVar+"-border,#2563eb)";
+                        const card=node("div");
+                        card.dataset.guidedHubGroup="true";
+                        card.dataset.guidedHubCommon=String(group.matchesAllSegments);
+                        card.style.cssText="margin:8px 0;padding:10px 12px;border:1px solid var(--rmg-border,#cbd5e1);border-left:5px solid "+borderToken+";border-radius:9px;background:var(--rmg-surface,#f8fafc);";
+                        const scopeBadge=node("div");
+                        scopeBadge.style.cssText="display:inline-block;margin-bottom:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:"+(group.matchesAllSegments?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+(group.matchesAllSegments?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";border:1px solid "+(group.matchesAllSegments?"var(--rmg-info-border,#93c5fd)":"var(--rmg-warn-border,#fcd34d)")+";";
+                        if(!isMulti){
+                            scopeBadge.textContent=tr("existing_rule")+" "+group.targets[0].targetIndex;
+                        }else if(group.matchesAllSegments){
+                            scopeBadge.textContent=tr("edit_hub_all_segments").replace("{n}",String(grouped.totalSegments));
+                        }else{
+                            scopeBadge.textContent=tr("edit_hub_some_segments")
+                                .replace("{k}",String(group.segmentIds.length))
+                                .replace("{n}",String(grouped.totalSegments))+
+                                " ("+group.segmentIds.map(id=>"#"+id).join(", ")+")";
+                        }
+                        card.append(scopeBadge);
+                        appendExistingGroupCardDetails(card,group);
+                        const actionRow=node("div");
+                        actionRow.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--rmg-border,#e2e8f0);";
+                        const refs=group.targets.map(t=>({segmentId:t.segmentId,targetIndex:t.targetIndex}));
+                        if(group.editableInWizard){
+                            const editLabel=!isMulti?tr("edit_guided_btn"):
+                                (refs.length>1?tr("edit_hub_edit_multi_btn").replace("{n}",String(refs.length)):
+                                    tr("edit_hub_edit_single_seg_btn").replace("{id}",String(refs[0].segmentId)));
+                            const editBtn=button(editLabel,()=>openWizard({
+                                mode:"EDIT",targetRefs:refs,fromHub:true,
+                                zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone
+                            }),"primary");
+                            editBtn.dataset.guidedHubEdit="true";
+                            editBtn.style.cssText="padding:5px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);cursor:pointer;font-size:12px;font-weight:700;";
+                            actionRow.append(editBtn);
+                        }
+                        if(group.allEditable&&!group.hasDuplicateInSegment){
+                            const recBtn=button(tr("delete_recreate_btn"),()=>openWizard({
+                                mode:"DELETE_AND_RECREATE",targetRefs:refs,fromHub:true,
+                                zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone
+                            }));
+                            recBtn.dataset.guidedHubRecreate="true";
+                            recBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:12px;font-weight:600;";
+                            const delBtn=button(tr("delete_preview_btn"),()=>openTargetedDeletePreview(refs,{fromHub:true}));
+                            delBtn.dataset.guidedHubDelete="true";
+                            delBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:6px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
+                            actionRow.append(recBtn,delBtn);
+                        }
+                        if(!group.allEditable){
+                            const locked=node("p",tr("edit_locked_note"));
+                            locked.style.cssText="margin:4px 0 0;font-size:12px;color:var(--rmg-warn-text,#92400e);font-weight:600;";
+                            card.append(actionRow.children.length?actionRow:locked);
+                            if(actionRow.children.length)card.append(locked);
+                        }else{
+                            if(actionRow.children.length)card.append(actionRow);
+                            if(!group.editableInWizard&&group.preloadBlockers.length){
+                                const why=node("p",tr("edit_guided_unavailable")+": "+group.preloadBlockers.map(tr).join("; "));
+                                why.style.cssText="margin:5px 0 0;font-size:11.5px;color:var(--rmg-muted,#475569);";
+                                card.append(why);
+                            }
+                        }
+                        dialog.append(card);
+                    }
+                    const footer=node("div");
+                    footer.className="rmg-dialog-footer";
+                    footer.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;";
+                    footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
+                    const addNewBtn=button(tr("edit_hub_add_new_btn"),()=>openWizard({
+                        mode:"CREATE",forceCreate:true,fromHub:true,fromExisting:true,
+                        zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone
+                    }),"secondary");
+                    addNewBtn.dataset.guidedAddNewBtn="true";
+                    addNewBtn.style.cssText="padding:7px 11px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:6px;background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12.5px;font-weight:700;";
+                    footer.append(addNewBtn);
+                    if(grouped.editableRestrictions>0){
+                        const delAllBtn=button(tr("multi_delete_btn")+" ("+grouped.editableRestrictions+")",()=>openQuickDeletePreview("ALL"),"danger");
+                        delAllBtn.dataset.guidedHubDeleteAll="true";
+                        footer.append(delAllBtn);
+                    }
+                    if(!isMulti&&nativeEditActionAvailable()){
+                        footer.append(button(tr("edit_native"),openNativeEditRestrictions,"secondary"));
+                    }
+                    dialog.append(footer);
+                    dialog.showModal();
+                    return;
+                }
+            }
+        }
+        const actionMode=(resolvedMode==="EDIT"||resolvedMode==="DELETE_AND_RECREATE")&&resolvedTargetRefs.length?resolvedMode:"CREATE";
+        const targetRefs=actionMode!=="CREATE"?resolvedTargetRefs:[];
+        opts.fromHub=effectiveFromHub;
+        opts.fromExisting=openedFromExisting;
+        const targetIndexBySegId=new Map(targetRefs.map(t=>[String(t.segmentId),t.targetIndex]));
+        let activeEntries=actionMode!=="CREATE"?targetRefs.map(t=>entryBySegId.get(String(t.segmentId))):allEntries;
+        let primaryEntry=activeEntries[0];
+        const isMultiTarget=activeEntries.length>1;
+        const singleTargetIndex=!isMultiTarget&&targetRefs.length===1?targetRefs[0].targetIndex:null;
+        const activeSegments=()=>activeEntries.map(e=>e.segment);
+        const activeDirs=(entries=activeEntries)=>activeDirsFor(entries);
         let step=0;
-        const baselineSnapshot=restrictionSnapshot(current.segment,true);
-        const baselineSnapshots=isMulti?current.segments.map(e=>restrictionSnapshot(e.segment,true)):[baselineSnapshot];
-        const baselineMultiSnapshot=isMulti?multiRestrictionSnapshot(currentSegments(),true):baselineSnapshot;
-        const draft={direction:availableDirections(current.segment).at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};
-        if(isMulti)draft.direction=initialDirs.at(-1);
+        const baselineSnapshotById=new Map(allEntries.map(e=>[String(e.segment.id),restrictionSnapshot(e.segment,true)]));
+        const baselineSnapshot=baselineSnapshotById.get(String(primaryEntry.segment.id))??restrictionSnapshot(primaryEntry.segment,true);
+        const baselineMultiSnapshot=isMulti?multiRestrictionSnapshot(allEntries.map(e=>e.segment),true):baselineSnapshot;
+        const draft={direction:activeDirs().at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};
         const vehicleRules=Object.create(null);
         const emptyRuleRow=()=>({
             anyVehicle:false,vehicleTypes:[],
@@ -13085,61 +13843,79 @@
         };
         const activeDirectionalSchedules=()=>
             !selectedSavedCalendarId&&draft.direction==="BOTH"&&directionalSchedules.enabled?directionalSchedules:null;
-        const plateAllowed=isMulti?
-            isLicensePlateAllowedForEntries(current.segments):
-            isLicensePlateCountry(current.country);
+        const plateAllowed=isMultiTarget?
+            isLicensePlateAllowedForEntries(activeEntries):
+            isLicensePlateCountry(primaryEntry.country);
         let preservedMotorSpec=null;
         let preservedVehicleTypes=[];
-        if(targetIndex!==null){
-            const targetRow=current.segment?.restrictions?.[targetIndex-1];
-            if(!canDeleteExistingRestrictionInWizard(targetRow)){
-                dialog.replaceChildren(
-                    node("p",tr("edit_target_not_editable")),
-                    button(tr("close"),()=>dialog.close())
-                );
-                dialog.showModal();
-                return;
-            }
-            if(actionMode==="EDIT"){
-                const targetMotorChecks=autoEngineChecksForSegment(current.segment);
-                const pre=preloadExistingRestrictionToWizard(
-                    targetRow,current.segment,current.permits,
-                    {engineCheck:targetMotorChecks?.get(targetIndex)??null,
-                        preserveMotorsWithInternal:true,decodeMotorsForEdit:true,
-                        country:current.country??null,plateAllowed}
-                );
-                if(!pre.editableInWizard||!pre.preloaded){
+        if(actionMode!=="CREATE"&&targetRefs.length){
+            for(const ref of targetRefs){
+                const entry=entryBySegId.get(String(ref.segmentId));
+                const targetRow=entry?.segment?.restrictions?.[ref.targetIndex-1];
+                if(!canDeleteExistingRestrictionInWizard(targetRow)){
                     dialog.replaceChildren(
-                        node("p",tr("edit_guided_unavailable")+": "+pre.blockers.map(tr).join("; ")),
+                        node("p",tr("edit_target_not_editable")),
                         button(tr("close"),()=>dialog.close())
                     );
                     dialog.showModal();
                     return;
                 }
-                Object.assign(draft,pre.preloaded.draft);
-                for(const [k,v] of Object.entries(pre.preloaded.vehicleRules)){
+            }
+            if(actionMode==="EDIT"){
+                let firstPre=null;
+                const combinedBlockers=[];
+                for(const ref of targetRefs){
+                    const entry=entryBySegId.get(String(ref.segmentId));
+                    const targetRow=entry.segment.restrictions[ref.targetIndex-1];
+                    const targetMotorChecks=autoEngineChecksForSegment(entry.segment);
+                    const pre=preloadExistingRestrictionToWizard(
+                        targetRow,entry.segment,current.permits,
+                        {engineCheck:targetMotorChecks?.get(ref.targetIndex)??null,
+                            preserveMotorsWithInternal:true,decodeMotorsForEdit:true,
+                            country:entry.country??null,plateAllowed:isLicensePlateCountry(entry.country)}
+                    );
+                    if(!pre.editableInWizard||!pre.preloaded){
+                        combinedBlockers.push(...(pre.blockers?.length?pre.blockers:["preservation_unknown"]));
+                    }else if(!firstPre){
+                        firstPre=pre;
+                    }
+                }
+                if(firstPre&&!activeDirs().includes(firstPre.preloaded.draft.direction)){
+                    combinedBlockers.push("edit_preload_direction");
+                }
+                if(combinedBlockers.length||!firstPre){
+                    const uniq=[...new Set(combinedBlockers)];
+                    dialog.replaceChildren(
+                        node("p",tr("edit_guided_unavailable")+": "+uniq.map(tr).join("; ")),
+                        button(tr("close"),()=>dialog.close())
+                    );
+                    dialog.showModal();
+                    return;
+                }
+                Object.assign(draft,firstPre.preloaded.draft);
+                for(const [k,v] of Object.entries(firstPre.preloaded.vehicleRules)){
                     vehicleRules[k]={...v,permitIds:[...v.permitIds]};
                 }
                 if((draft.restrictionType==="ALLOWED"||draft.restrictionType==="TOLL")&&
-                   Array.isArray(pre.preloaded.ruleRows)&&pre.preloaded.ruleRows.length){
-                    ruleRows=pre.preloaded.ruleRows.map(cloneRuleRow);
+                   Array.isArray(firstPre.preloaded.ruleRows)&&firstPre.preloaded.ruleRows.length){
+                    ruleRows=firstPre.preloaded.ruleRows.map(cloneRuleRow);
                     syncDraftVehicleTypesFromRows();
                 }else{
                     ruleRows=[emptyRuleRow()];
                 }
-                motorDraft.enabled=pre.preloaded.motorDraft.enabled;
-                motorDraft.conditions=pre.preloaded.motorDraft.conditions.map(c=>({...c}));
-                redSchedule.startDate=pre.preloaded.redSchedule.startDate;
-                redSchedule.endDate=pre.preloaded.redSchedule.endDate;
-                redSchedule.weekdays=[...pre.preloaded.redSchedule.weekdays];
-                redSchedule.allDay=pre.preloaded.redSchedule.allDay;
-                redSchedule.repeatYearly=Boolean(pre.preloaded.redSchedule.repeatYearly);
-                redSchedule.slots=pre.preloaded.redSchedule.slots.map(s=>({...s}));
+                motorDraft.enabled=firstPre.preloaded.motorDraft.enabled;
+                motorDraft.conditions=firstPre.preloaded.motorDraft.conditions.map(c=>({...c}));
+                redSchedule.startDate=firstPre.preloaded.redSchedule.startDate;
+                redSchedule.endDate=firstPre.preloaded.redSchedule.endDate;
+                redSchedule.weekdays=[...firstPre.preloaded.redSchedule.weekdays];
+                redSchedule.allDay=firstPre.preloaded.redSchedule.allDay;
+                redSchedule.repeatYearly=Boolean(firstPre.preloaded.redSchedule.repeatYearly);
+                redSchedule.slots=firstPre.preloaded.redSchedule.slots.map(s=>({...s}));
                 directionalSchedules.fwd=cloneSchedule(redSchedule);
                 directionalSchedules.rev=cloneSchedule(redSchedule);
-                preservedMotorSpec=pre.preloaded.preservedMotorSpec||null;
-                preservedVehicleTypes=Array.isArray(pre.preloaded.preservedVehicleTypes)?
-                    [...pre.preloaded.preservedVehicleTypes]:[];
+                preservedMotorSpec=firstPre.preloaded.preservedMotorSpec||null;
+                preservedVehicleTypes=Array.isArray(firstPre.preloaded.preservedVehicleTypes)?
+                    [...firstPre.preloaded.preservedVehicleTypes]:[];
                 if(Number.isSafeInteger(opts.initialStep)&&[0,1,2,3,4,5,6,7].includes(opts.initialStep)){
                     step=opts.initialStep;
                 }
@@ -13173,8 +13949,9 @@
             return preservedMotorSpec;
         };
         const remainingSegmentFor=seg=>{
-            if(targetIndex===null||!Array.isArray(seg?.restrictions))return seg;
-            return {...seg,restrictions:seg.restrictions.filter((_,idx)=>idx!==targetIndex-1)};
+            const idx=seg?targetIndexBySegId.get(String(seg.id)):undefined;
+            if(!Number.isSafeInteger(idx)||!Array.isArray(seg?.restrictions))return seg;
+            return {...seg,restrictions:seg.restrictions.filter((_,pos)=>pos!==idx-1)};
         };
         const emptyRule=()=>({
             requiresPass:false,requiresOccupancy:false,requiresPlate:false,
@@ -13317,13 +14094,13 @@
         function renderBeforeAfterPreview(schedule,conversion){
             const split=activeDirectionalSchedules();
             const savedCalendarFrames=activeSavedCalendarFrames();
-            if(isMulti){
+            if(isMultiTarget){
                 const details=node("details");
                 details.open=false; // 4.0.6: collapsed by default, the summary card above already shows the essentials
                 details.dataset.guidedMultiBeforeAfter="true";
                 details.style.cssText="border:1px solid var(--rmg-border,#cbd5e1);border-radius:8px;padding:10px;"+
                     "margin-top:12px;background:var(--rmg-surface,#f8fafc);";
-                const heading=node("summary",tr("before_after_title")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
+                const heading=node("summary",tr("before_after_title")+" · "+activeEntries.length+" "+tr("multi_launch_suffix"));
                 heading.style.cssText="font-weight:600;cursor:pointer;";
                 details.append(heading);
                 const planBox=node("div");
@@ -13331,24 +14108,35 @@
                 planBox.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:6px;background:var(--rmg-bg,#fff);";
                 planBox.append(node("h5",tr("plan_title")));
                 const engineChecksBySegment=new Map();
-                for(const entry of current.segments){
-                    const checks=autoEngineChecksForSegment(entry.segment);
+                for(const entry of activeEntries){
+                    const excludeIdx=actionMode!=="CREATE"?(targetIndexBySegId.get(String(entry.segment.id))??null):null;
+                    const checks=autoEngineChecksForSegment(entry.segment,excludeIdx);
                     if(checks)engineChecksBySegment.set(entry.segment.id,checks);
                 }
+                const targetBaselines=activeEntries.map(e=>baselineSnapshotById.get(String(e.segment.id))??null);
                 let batchPlan=null;
                 try{
-                    batchPlan=buildMultiSegmentBeforeAfterPlan(
-                        draft,current.segments,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
-                        {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
-                            directionalSchedules:split,savedCalendarFrames,
-                            country:current.country??null,plateAllowed}
-                    );
+                    batchPlan=actionMode!=="CREATE"?
+                        buildMultiSegmentExistingActionPlan(
+                            "REPLACE",targetRefs,activeEntries,
+                            {draft,schedule:redSchedule,vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft},
+                            {mode:actionMode,engineChecksBySegment,preserveMotorsWithInternal:true,
+                                allowInternalMotorCreation:true,directionalSchedules:split,savedCalendarFrames,
+                                country:primaryEntry.country??current.country??null,plateAllowed,
+                                replacementMotorSpec:activeReplacementMotorSpec()}
+                        ):
+                        buildMultiSegmentBeforeAfterPlan(
+                            draft,activeEntries,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
+                            {engineChecksBySegment,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
+                                directionalSchedules:split,savedCalendarFrames,
+                                country:primaryEntry.country??current.country??null,plateAllowed}
+                        );
                 }catch(_){batchPlan=null;}
                 if(!batchPlan){
                     planBox.append(node("p",tr("plan_blocked")));
                     if(step6ApplyBox){
                         renderControlledBatchApplyBox(step6ApplyBox,{
-                            batchPlan:null,segmentEntries:current.segments,baselineSnapshots,checkFresh:checkDraftContext
+                            batchPlan:null,segmentEntries:activeEntries,baselineSnapshots:targetBaselines,checkFresh:checkDraftContext
                         });
                     }
                     details.append(planBox);
@@ -13369,8 +14157,12 @@
                     const ok=sp.plan.status==="CANDIDATE_COMPLETE";
                     const retainedCount=Array.isArray(sp.plan.retained)?sp.plan.retained.length:0;
                     const addedCount=Array.isArray(sp.plan.addition?.candidateRestrictions)?sp.plan.addition.candidateRestrictions.length:0;
+                    const removedPart=actionMode!=="CREATE"&&Number.isSafeInteger(sp.targetIndex)?
+                        tr("delete_preview_removing")+" "+tr("existing_rule")+" "+sp.targetIndex+", ":"";
                     const detail=ok?
-                        tr("multi_segment_ready")+" (+"+addedCount+", "+tr("before_after_retained")+": "+retainedCount+")":
+                        (actionMode!=="CREATE"?
+                            removedPart+"+"+addedCount+", "+tr("before_after_retained")+": "+retainedCount:
+                            tr("multi_segment_ready")+" (+"+addedCount+", "+tr("before_after_retained")+": "+retainedCount+")"):
                         tr("multi_segment_blocked")+": "+sp.plan.blockers.map(tr).join("; ");
                     const li=node("li",tr("multi_segment_label")+" #"+sp.segmentId+" · "+detail);
                     li.style.color=ok?"var(--rmg-ok-text,#166534)":"var(--rmg-err-text,#991b1b)";
@@ -13379,19 +14171,20 @@
                 planBox.append(segList);
                 if(step6ApplyBox){
                     renderControlledBatchApplyBox(step6ApplyBox,{
-                        batchPlan,segmentEntries:current.segments,baselineSnapshots,checkFresh:checkDraftContext,
+                        batchPlan,segmentEntries:activeEntries,baselineSnapshots:targetBaselines,checkFresh:checkDraftContext,
                         calendarName:activeSavedCalendarName(),...wizardNextZoneOpts
                     });
                     if(batchPlan.status==="CANDIDATE_COMPLETE"){
                         const addRows=batchPlan.segmentPlans[0]?.plan?.addition?.candidateRestrictions;
                         const addSpecs=addRows?addRows.map(()=>batchPlan.segmentPlans[0]?.plan?.addition?.internalMotorSpec??null):null;
-                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,current.segment);
+                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,primaryEntry.segment);
                     }
                 }
                 details.append(planBox);
                 return details;
             }
-            const preview=previewDraftBeforeAfter(current.segment,schedule);
+            const singleBaseline=baselineSnapshotById.get(String(primaryEntry.segment.id))??baselineSnapshot;
+            const preview=previewDraftBeforeAfter(primaryEntry.segment,schedule);
             const details=node("details");
             details.open=false; // 4.0.6: collapsed by default
             details.dataset.guidedBeforeAfter="true";
@@ -13407,38 +14200,38 @@
             planBox.dataset.guidedPlanStatus="true";
             planBox.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);"+
                 "border-radius:6px;background:var(--rmg-bg,#fff);";
-            const initialEngineChecks=autoEngineChecksForSegment(current.segment,targetIndex);
+            const initialEngineChecks=autoEngineChecksForSegment(primaryEntry.segment,singleTargetIndex);
             const renderPlanStatus=(engineChecks=initialEngineChecks)=>{
                 planBox.replaceChildren(node("h5",tr("plan_title")));
                 let plan=null;
                 try{
-                    plan=targetIndex!==null?
+                    plan=singleTargetIndex!==null?
                         buildExistingActionPlan(
-                            "REPLACE",targetIndex,current.segment,
+                            "REPLACE",singleTargetIndex,primaryEntry.segment,
                             {draft,schedule:redSchedule,vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft},
-                            {mode:actionMode,access:current.access,
-                                isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                            {mode:actionMode,access:primaryEntry.access,
+                                isTollSegment:primaryEntry.isTollSegment,roadTollFlags:primaryEntry.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,
                                 allowInternalMotorCreation:true,
                                 directionalSchedules:split,savedCalendarFrames,
-                                country:current.country??null,plateAllowed,
+                                country:primaryEntry.country??null,plateAllowed,
                                 replacementMotorSpec:activeReplacementMotorSpec()}
                         ):
                         buildStructuredBeforeAfterPlan(
-                            draft,current.segment,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
-                            {access:current.access,
-                                isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
+                            draft,primaryEntry.segment,redSchedule,activeCriteriaInput(),current.permits,motorDraft,
+                            {access:primaryEntry.access,
+                                isTollSegment:primaryEntry.isTollSegment,roadTollFlags:primaryEntry.roadTollFlags,
                                 engineChecks,preserveMotorsWithInternal:true,allowInternalMotorCreation:true,
                                 directionalSchedules:split,savedCalendarFrames,
-                                country:current.country??null,plateAllowed}
+                                country:primaryEntry.country??null,plateAllowed}
                         );
                 }catch(_){
                     planBox.append(node("p",tr("plan_blocked")));
                     if(step6ApplyBox){
                         renderControlledApplyBox(step6ApplyBox,{
-                            plan:null,segment:current.segment,access:current.access,
-                            isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
-                            baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
+                            plan:null,segment:primaryEntry.segment,access:primaryEntry.access,
+                            isTollSegment:primaryEntry.isTollSegment,roadTollFlags:primaryEntry.roadTollFlags,
+                            baselineSnapshot:singleBaseline,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext
                         });
                     }
                     return;
@@ -13447,8 +14240,8 @@
                 summaryLine.style.cssText="font-weight:600;color:"+
                     (plan.status==="CANDIDATE_COMPLETE"?"var(--rmg-ok-text,#17603c)":"var(--rmg-err-text,#991b1b)")+";";
                 planBox.append(summaryLine);
-                if(targetIndex!==null){
-                    const removedLine=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
+                if(singleTargetIndex!==null){
+                    const removedLine=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+singleTargetIndex);
                     removedLine.style.cssText="margin:5px 0;color:var(--rmg-err-text,#991b1b);font-weight:600;";
                     planBox.append(removedLine);
                 }
@@ -13480,31 +14273,31 @@
                 }
                 if(step6ApplyBox){
                     renderControlledApplyBox(step6ApplyBox,{
-                        plan,segment:current.segment,access:current.access,
-                        isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
-                        baselineSnapshot,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext,
+                        plan,segment:primaryEntry.segment,access:primaryEntry.access,
+                        isTollSegment:primaryEntry.isTollSegment,roadTollFlags:primaryEntry.roadTollFlags,
+                        baselineSnapshot:singleBaseline,buttonLabelKey:"write_apply_btn",checkFresh:checkDraftContext,
                         calendarName:activeSavedCalendarName(),...wizardNextZoneOpts
                     });
                     if(plan.status==="CANDIDATE_COMPLETE"&&Array.isArray(plan.addition?.candidateRestrictions)){
                         const addRows=plan.addition.candidateRestrictions;
                         const addSpecs=addRows.map(()=>plan.addition.internalMotorSpec??null);
-                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,current.segment);
+                        renderSaveDraftPresetBox(step6ApplyBox,addRows,addSpecs,primaryEntry.segment);
                     }
                 }
             };
             if(preview.before===null)details.append(node("p",tr("existing_unknown")));
-            else details.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));
+            else details.append(renderExistingRestrictionList(primaryEntry.segment,false,{allowGuidedActions:false}));
             details.append(node("h4",tr("before_after_after")));
             const retained=preview.after.retained;
-            if(targetIndex!==null){
-                const rm=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
+            if(singleTargetIndex!==null){
+                const rm=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+singleTargetIndex);
                 rm.style.cssText="color:var(--rmg-err-text,#991b1b);font-weight:600;";
                 details.append(rm);
             }
-            const keptList=Array.isArray(retained)&&targetIndex!==null?
-                retained.filter(index=>index!==targetIndex):retained;
+            const keptList=Array.isArray(retained)&&singleTargetIndex!==null?
+                retained.filter(index=>index!==singleTargetIndex):retained;
             if(keptList===null)details.append(node("p",tr("before_after_unknown")));
-            else if(!keptList.length)details.append(node("p",tr(targetIndex!==null?"delete_preview_none_left":"preservation_none")));
+            else if(!keptList.length)details.append(node("p",tr(singleTargetIndex!==null?"delete_preview_none_left":"preservation_none")));
             else{
                 const names=keptList.map(index=>tr("existing_rule")+" "+index);
                 details.append(node("p",tr("before_after_retained")+" · "+names.join(", ")),
@@ -13539,7 +14332,7 @@
             return details;
         }
         function isDraftReadyForSummary(){
-            if(!availableDirections(current.segment).includes(draft.direction))return false;
+            if(!activeDirs().includes(draft.direction))return false;
             if(!SCOPES.includes(draft.scope)||!LANES.includes(draft.lane)||!RESTRICTION_TYPES.includes(draft.restrictionType))return false;
             if((draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")&&!isStep4Valid())return false;
             if(draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE")&&!isAdvancedValid())return false;
@@ -13673,9 +14466,16 @@
                     JSON.stringify(fresh.selectedIds)!==JSON.stringify(current.selectedIds) ||
                     JSON.stringify(fresh.country)!==JSON.stringify(current.country) ||
                     fresh.multiCountryMismatch!==current.multiCountryMismatch ||
-                    JSON.stringify(fresh.permits)!==JSON.stringify(current.permits) ||
-                    !availableDirectionsForSegments(fresh.segments.map(e=>e.segment)).includes(draft.direction))
+                    JSON.stringify(fresh.permits)!==JSON.stringify(current.permits))
                     return {reason:"changed"};
+                const freshById=new Map(fresh.segments.map(e=>[String(e.segment.id),e]));
+                const freshActive=[];
+                for(const active of activeEntries){
+                    const f=freshById.get(String(active.segment.id));
+                    if(!f)return {reason:"changed"};
+                    freshActive.push(f);
+                }
+                if(!activeDirs(freshActive).includes(draft.direction))return {reason:"changed"};
                 for (let i=0;i<current.segments.length;i++) {
                     const f=fresh.segments[i], c=current.segments[i];
                     if (JSON.stringify(f.access)!==JSON.stringify(c.access) ||
@@ -13690,12 +14490,12 @@
                 }
                 return {fresh};
             }
-            if (fresh.isMultiSegment || fresh.segment.id!==current.segment.id ||
+            if (fresh.isMultiSegment || fresh.segment.id!==primaryEntry.segment.id ||
                 JSON.stringify(fresh.country)!==JSON.stringify(current.country) ||
                 JSON.stringify(fresh.permits)!==JSON.stringify(current.permits) ||
-                JSON.stringify(fresh.access)!==JSON.stringify(current.access) ||
-                fresh.isTollSegment!==current.isTollSegment ||
-                JSON.stringify(fresh.roadTollFlags??null)!==JSON.stringify(current.roadTollFlags??null) ||
+                JSON.stringify(fresh.access)!==JSON.stringify(primaryEntry.access) ||
+                fresh.isTollSegment!==primaryEntry.isTollSegment ||
+                JSON.stringify(fresh.roadTollFlags??null)!==JSON.stringify(primaryEntry.roadTollFlags??null) ||
                 !availableDirections(fresh.segment).includes(draft.direction))
                 return {reason:"changed"};
             // A comparable SDK projection can detect changes even when
@@ -13712,18 +14512,43 @@
             // There was no map action to undo.
             dialog.replaceChildren(node("p",tr(reason)),button(tr("close"),()=>dialog.close()));
         }
+        function freshActiveEntriesFor(freshCtx){
+            if(!freshCtx)return activeEntries;
+            if(!freshCtx.isMultiSegment){
+                return [{
+                    segment:freshCtx.segment,access:freshCtx.access,country:freshCtx.country,
+                    isTollSegment:freshCtx.isTollSegment,roadTollFlags:freshCtx.roadTollFlags,
+                    streetCity:freshCtx.segments?.[0]?.streetCity||""
+                }];
+            }
+            const byId=new Map(freshCtx.segments.map(e=>[String(e.segment.id),e]));
+            return activeEntries.map(e=>byId.get(String(e.segment.id))||e);
+        }
         function currentConflictGate(targetCtxOrSeg=null){
             try{
                 const split=activeDirectionalSchedules();
                 const savedCalendarFrames=activeSavedCalendarFrames();
-                if(isMulti){
-                    const segs=Array.isArray(targetCtxOrSeg)?targetCtxOrSeg:
-                        (Array.isArray(targetCtxOrSeg?.segments)?targetCtxOrSeg.segments.map(e=>e.segment):currentSegments());
+                if(isMultiTarget){
+                    let segs;
+                    if(Array.isArray(targetCtxOrSeg)){
+                        segs=targetCtxOrSeg.map(remainingSegmentFor);
+                    }else if(Array.isArray(targetCtxOrSeg?.segments)){
+                        const byId=new Map(targetCtxOrSeg.segments.map(e=>[String(e.segment.id),e.segment]));
+                        segs=activeEntries.map(e=>remainingSegmentFor(byId.get(String(e.segment.id))||e.segment));
+                    }else{
+                        segs=activeSegments().map(remainingSegmentFor);
+                    }
                     return evaluateMultiConflictGate(previewMultiSegmentConflicts(
                         draft,segs,redSchedule,{vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames}
                     ));
                 }
-                const targetSegment=targetCtxOrSeg&&"restrictions" in targetCtxOrSeg?targetCtxOrSeg:current.segment;
+                let targetSegment=primaryEntry.segment;
+                if(targetCtxOrSeg&&"restrictions" in targetCtxOrSeg){
+                    targetSegment=targetCtxOrSeg;
+                }else if(Array.isArray(targetCtxOrSeg?.segments)){
+                    const found=targetCtxOrSeg.segments.find(e=>String(e.segment.id)===String(primaryEntry.segment.id));
+                    if(found)targetSegment=found.segment;
+                }
                 return evaluateConflictGate(previewRestrictionConflicts(
                     draft,remainingSegmentFor(targetSegment),redSchedule,{vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames}
                 ));
@@ -13732,11 +14557,22 @@
             }
         }
         function currentTollRoadCompat(){
-            if(isMulti)return checkMultiTollRoadCompatibility(current.segments);
-            const editingExistingToll=targetIndex!==null&&
-                current.segment?.restrictions?.[targetIndex-1]?.defaultType==="TOLL";
+            if(isMultiTarget){
+                const editingExistingTollBySegment=new Map();
+                if(actionMode!=="CREATE"){
+                    for(const entry of activeEntries){
+                        const idx=targetIndexBySegId.get(String(entry.segment.id));
+                        if(Number.isSafeInteger(idx)&&entry.segment?.restrictions?.[idx-1]?.defaultType==="TOLL"){
+                            editingExistingTollBySegment.set(String(entry.segment.id),true);
+                        }
+                    }
+                }
+                return checkMultiTollRoadCompatibility(activeEntries,{editingExistingTollBySegment});
+            }
+            const editingExistingToll=singleTargetIndex!==null&&
+                primaryEntry.segment?.restrictions?.[singleTargetIndex-1]?.defaultType==="TOLL";
             return checkTollRoadCompatibility(
-                current.segment,current.isTollSegment,current.roadTollFlags,
+                primaryEntry.segment,primaryEntry.isTollSegment,primaryEntry.roadTollFlags,
                 {editingExistingToll}
             );
         }
@@ -13746,14 +14582,14 @@
             if (step === 3 && !RESTRICTION_TYPES.includes(draft.restrictionType)) return;
             if (step===4 && (draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")){
                 if(!isStep4Valid())return;
-                try{normalizeDraft(draft,current.segment,activeCriteriaInput());}catch(_){return;}
+                try{normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput());}catch(_){return;}
             }
             if(step===5){
                 try{
                     if(draft.restrictionType==="BLOCKED")
                         normalizeMotorDraft(motorDraft,draft.vehicleTypes.includes("MOTORCYCLE"));
                     else return;
-                    normalizeDraft(draft,current.segment,activeCriteriaInput());
+                    normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput());
                 }catch(_){return;}
             }
             if(step===7){
@@ -13764,10 +14600,21 @@
             const {fresh,reason}=await checkDraftContext();
             if(activeDialog!==dialog||!activeDialog.open||step!==activeStep||!activeControl?.isConnected)return;
             if(reason){showDraftContextProblem(reason);return;}
-            if(step===7&&currentConflictGate(isMulti?fresh:fresh.segment).blocked){current=fresh;render();return;}
+            const freshActive=freshActiveEntriesFor(fresh);
+            if(step===7&&currentConflictGate(isMultiTarget?fresh:freshActive[0].segment).blocked){
+                current=fresh;
+                activeEntries=freshActive;
+                primaryEntry=activeEntries[0];
+                render();
+                return;
+            }
             const destination=nextWizardStep(step,draft.restrictionType,draft.vehicleTypes);
             if(destination===null)return;
-            if(destination===6)current=fresh;
+            if(destination===6){
+                current=fresh;
+                activeEntries=freshActive;
+                primaryEntry=activeEntries[0];
+            }
             step=destination;
             render();
             dialog.scrollTop=0;
@@ -13781,10 +14628,12 @@
                 const {fresh,reason}=await checkDraftContext();
                 if(activeDialog!==dialog||!activeDialog.open)return;
                 if(reason){showDraftContextProblem(reason);return;}
-                if(currentConflictGate(isMulti?fresh:fresh.segment).blocked){
-                    current=fresh;step=7;render();dialog.scrollTop=0;return;
+                const freshActive=freshActiveEntriesFor(fresh);
+                if(currentConflictGate(isMultiTarget?fresh:freshActive[0].segment).blocked){
+                    current=fresh;activeEntries=freshActive;primaryEntry=activeEntries[0];
+                    step=7;render();dialog.scrollTop=0;return;
                 }
-                current=fresh;
+                current=fresh;activeEntries=freshActive;primaryEntry=activeEntries[0];
             }
             step=targetDest;
             render();
@@ -13795,32 +14644,34 @@
                     draft.direction=v;
                     if(v!=="BOTH")directionalSchedules.enabled=false;
                 };
-                if(actionMode==="CREATE"&&targetIndex===null){
-                    const presetBox=renderWizardPresetBox(()=>openWizard());
+                if(actionMode==="CREATE"){
+                    const presetBox=renderWizardPresetBox(()=>openWizard({mode:"CREATE",forceCreate:true,fromHub:Boolean(opts.fromHub),zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}));
                     if(presetBox)dialog.append(presetBox);
                 }
-                if(isMulti){
-                    const segs=currentSegments();
-                    const multiAlert=renderMultiExistingAlert(segs);
-                    if(multiAlert)dialog.append(multiAlert);
-                    dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
-                    const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
-                    dialog.append(dirHead,options(currentDirs(current),draft.direction,setDirection,"direction"));
-                    dialog.append(renderMultiExistingSummary(segs,false));
-                }else{
-                    if(targetIndex===null){
-                        const existingAlert=renderExistingAlert(current.segment);
-                        if(existingAlert)dialog.append(existingAlert);
-                        // 4.0.5: no empty "existing restrictions · 0" box in step 1 (unknown data is still shown).
-                        const existingData=listExistingRestrictions(current.segment);
-                        if(!existingData.available||existingData.entries.length)
-                            dialog.append(renderExistingRestrictionList(current.segment,true));
+                if(isMultiTarget){
+                    const segs=activeSegments();
+                    if(actionMode==="CREATE"){
+                        const multiAlert=renderMultiExistingAlert(segs);
+                        if(multiAlert)dialog.append(multiAlert);
                     }
                     dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
                     const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
-                    dialog.append(dirHead,options(availableDirections(current.segment),draft.direction,setDirection,"direction"));
-                    if(targetIndex!==null){
-                        dialog.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));
+                    dialog.append(dirHead,options(activeDirs(),draft.direction,setDirection,"direction"));
+                    dialog.append(renderMultiExistingSummary(segs,false,{allowGuidedActions:false}));
+                }else{
+                    if(actionMode==="CREATE"){
+                        const existingAlert=renderExistingAlert(primaryEntry.segment);
+                        if(existingAlert)dialog.append(existingAlert);
+                        // 4.0.5: no empty "existing restrictions · 0" box in step 1 (unknown data is still shown).
+                        const existingData=listExistingRestrictions(primaryEntry.segment);
+                        if(!existingData.available||existingData.entries.length)
+                            dialog.append(renderExistingRestrictionList(primaryEntry.segment,true,{allowGuidedActions:!isMulti}));
+                    }
+                    dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
+                    const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
+                    dialog.append(dirHead,options(activeDirs(),draft.direction,setDirection,"direction"));
+                    if(actionMode!=="CREATE"){
+                        dialog.append(renderExistingRestrictionList(primaryEntry.segment,false,{allowGuidedActions:false}));
                     }
                 }
                 // Scope (Whole segment / Left / Middle / Right lane) — Whole segment preselected
@@ -13862,7 +14713,7 @@
                 if(draft.restrictionType==="TOLL"){
                     const tollCompat=currentTollRoadCompat();
                     if(!tollCompat.compatible&&tollCompat.blocker){
-                        const msgText=isMulti&&Array.isArray(tollCompat.incompatibleSegments)&&tollCompat.incompatibleSegments.length?
+                        const msgText=isMultiTarget&&Array.isArray(tollCompat.incompatibleSegments)&&tollCompat.incompatibleSegments.length?
                             tr("multi_toll_incompatible")+" ("+tollCompat.incompatibleSegments.map(s=>"#"+s.segmentId).join(", ")+"): "+tr(tollCompat.blocker):
                             tr(tollCompat.blocker);
                         const warn=node("p",msgText);
@@ -13908,7 +14759,7 @@
                     dialog.append(tollNote);
                     const tollCompat=currentTollRoadCompat();
                     if(!tollCompat.compatible&&tollCompat.blocker){
-                        const msgText=isMulti&&Array.isArray(tollCompat.incompatibleSegments)&&tollCompat.incompatibleSegments.length?
+                        const msgText=isMultiTarget&&Array.isArray(tollCompat.incompatibleSegments)&&tollCompat.incompatibleSegments.length?
                             tr("multi_toll_incompatible")+" ("+tollCompat.incompatibleSegments.map(s=>"#"+s.segmentId).join(", ")+"): "+tr(tollCompat.blocker):
                             tr(tollCompat.blocker);
                         const warn=node("p",msgText);
@@ -14262,8 +15113,8 @@
                     if(hasOvernight)feedback.append(node("p",tr("schedule_overnight")));
                     if(isScheduleValid()){
                         const conflictProposal={vehicleRules:activeCriteriaInput(),permits:current.permits,motorDraft,directionalSchedules:split,savedCalendarFrames};
-                        if(isMulti){
-                            const segs=currentSegments();
+                        if(isMultiTarget){
+                            const segs=activeSegments().map(remainingSegmentFor);
                             feedback.append(renderMultiConflictPreflight(draft,segs,redSchedule,conflictProposal));
                             const gate=currentConflictGate();
                             if(gate.blocked){
@@ -14298,7 +15149,7 @@
                                 }
                             }catch(_){}
                         }else{
-                            feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal));
+                            feedback.append(renderConflictPreflight(draft,remainingSegmentFor(primaryEntry.segment),redSchedule,conflictProposal));
                             const gate=currentConflictGate();
                             if(gate.blocked){
                                 const blockBox=node("div");
@@ -14306,11 +15157,11 @@
                                 blockBox.style.cssText="margin-top:10px;padding:10px 12px;border:2px solid var(--rmg-err-border,#dc2626);"+
                                     "border-radius:8px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;";
                                 blockBox.append(node("p",tr(gate.reason)));
-                                if(nativeEditActionAvailable()){
+                                if(!isMulti&&nativeEditActionAvailable()){
                                     const edit=button(tr("edit_or_delete_native"),openNativeEditRestrictions);
                                     edit.style.marginTop="4px";
                                     blockBox.append(edit);
-                                }else{
+                                }else if(!isMulti){
                                     const hint=node("p",tr("edit_native_switch_tab"));
                                     hint.style.cssText="font-size:12px;font-weight:400;margin:6px 0 0;";
                                     blockBox.append(hint);
@@ -14321,7 +15172,7 @@
                                 try{
                                     const proposedFrames=savedCalendarFrames||
                                         normalizeDirectionalSchedules(draft,redSchedule,split).flatMap(e=>e.schedule.timeFrames);
-                                    const baseSeg=remainingSegmentFor(current.segment);
+                                    const baseSeg=remainingSegmentFor(primaryEntry.segment);
                                     const budget=estimateGuidedOperationBudget([{existingRestrictions:baseSeg?.restrictions,proposedTimeFrames:proposedFrames}]);
                                     const bLine=node("p",tr("budget_total")+": "+
                                         (budget.status==="UNKNOWN"?tr("unknown"):
@@ -14584,9 +15435,9 @@
                 const schedule=savedFrames?{timeFrames:savedFrames}:normalizeRedSchedule(redSchedule);
                 // Read-only design review. Never pass this object to updateSegment.
                 const conversion=reviewSdkConversion(
-                    draft,current.segment,redSchedule,activeCriteriaInput(),
-                    current.permits,motorDraft,current.country,
-                    {access:current.access,isTollSegment:current.isTollSegment}
+                    draft,primaryEntry.segment,redSchedule,activeCriteriaInput(),
+                    current.permits,motorDraft,primaryEntry.country??current.country,
+                    {access:primaryEntry.access,isTollSegment:primaryEntry.isTollSegment}
                 );
                 const accentKind={BLOCKED:"red",ALLOWED:"green",TOLL:"blue"}[draft.restrictionType];
                 const accent=accentKind?"var(--rmg-kind-"+accentKind+"-border,"+RESTRICTION_COLORS[draft.restrictionType].border+")":"var(--rmg-info-border,#2563eb)";
@@ -14649,7 +15500,7 @@
                 };
                 dialog.append(headingWithTip("h3",tr("summary"),"tip_step_summary"));
                 if(draft.restrictionType==="ALLOWED"){
-                    const checked=normalizeDraft(draft,current.segment,activeCriteriaInput());
+                    const checked=normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput());
                     const resolved=resolveCriteriaRulesInput("ALLOWED",draft,activeCriteriaInput(),current.permits);
                     addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
                     addField("summary_rule_label",tr("allowed_default"));
@@ -14660,7 +15511,7 @@
                     renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
                 }else if(draft.restrictionType==="BLOCKED"){
-                    const checked=normalizeDraft(draft,current.segment);
+                    const checked=normalizeDraft(draft,primaryEntry.segment);
                     const motor=normalizeMotorDraft(motorDraft,
                         checked.vehicleTypes.includes("MOTORCYCLE"));
                     addField("summary_where_label",formatWhereLine(checked.direction,checked.scope,checked.lane,tr));
@@ -14699,7 +15550,7 @@
                     renderScheduleSummary(schedule,summaryCard);
                     appendDescriptionSummary(checked);
                 }else if(draft.restrictionType==="TOLL"){
-                    const checked=normalizeDraft(draft,current.segment,activeCriteriaInput());
+                    const checked=normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput());
                     const resolved=resolveCriteriaRulesInput("TOLL",draft,activeCriteriaInput(),current.permits);
                     const tollNote=node("p",tr("toll_rule_native_note"));
                     tollNote.dataset.guidedTollNativeNote="true";
@@ -14720,12 +15571,15 @@
         function render(){
             hideFloatingTooltip();
             syncGuidedTheme(dialog);
-            const headingText=isMulti?
-                tr("launch")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":
-                tr(actionMode==="EDIT"?"launch_existing":launchButtonLabelKey(current.segment));
+            const headingText=actionMode==="CREATE"?
+                (isMulti?tr("launch")+" ("+current.selectedCount+" "+tr("multi_launch_suffix")+")":tr("launch")):
+                (isMultiTarget?tr("launch_existing")+" ("+activeEntries.length+" "+tr("multi_launch_suffix")+")":tr("launch_existing"));
+            const titleEl=node("h2",headingText);
+            titleEl.id=ID+"-dialog-title";
+            dialog.setAttribute("aria-labelledby",titleEl.id);
             dialog.replaceChildren(
-                node("h2",headingText),
-                wizardContextLine(current)
+                titleEl,
+                wizardContextLine(isMultiTarget?current:{...current,isMultiSegment:false,segments:[primaryEntry],country:primaryEntry.country??current.country})
             );
             // Visual progress bar (steps already visited are clickable to jump back directly)
             const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
@@ -14759,7 +15613,16 @@
                 progressBar.append(pill);
             }
             dialog.append(progressBar);
-            if(isMulti){
+            if(actionMode==="CREATE"&&(opts.fromHub||opts.fromExisting)){
+                const backWrap=node("div");
+                backWrap.style.cssText="margin:6px 0;";
+                const backHub=button(tr("edit_hub_back_btn"),()=>openWizard(opts.fromHub?{forceHub:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}:{zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
+                backHub.dataset.guidedBackToHub="true";
+                backHub.style.cssText="padding:4px 9px;font-size:12px;font-weight:600;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);cursor:pointer;";
+                backWrap.append(backHub);
+                dialog.append(backWrap);
+            }
+            if(actionMode==="CREATE"&&isMulti){
                 const multiBanner=node("div");
                 multiBanner.dataset.guidedMultiBanner="true";
                 multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-info-border,#2563eb);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:13px;";
@@ -14770,17 +15633,42 @@
                     multiBanner.append(node("span",tr("multi_country_mismatch")));
                 }
                 dialog.append(multiBanner);
-            }else if(targetIndex!==null){
+            }else if(actionMode!=="CREATE"&&targetRefs.length){
                 const banner=node("div");
                 banner.dataset.guidedActionBanner=actionMode;
+                if(isMultiTarget)banner.dataset.guidedMultiBanner="true";
                 banner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid "+
                     (actionMode==="EDIT"?"var(--rmg-info-border,#2563eb)":"var(--rmg-warn-border,#d97706)")+";border-radius:8px;background:"+
                     (actionMode==="EDIT"?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+
                     (actionMode==="EDIT"?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";font-size:13px;";
-                const label=node("strong",tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+
-                    " "+tr("existing_rule")+" "+targetIndex);
+                const bannerTitleText=isMultiTarget?
+                    tr(actionMode==="EDIT"?"edit_multi_mode_banner":"recreate_multi_mode_banner").replace("{n}",String(activeEntries.length)):
+                    (tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+" "+tr("existing_rule")+" "+singleTargetIndex+
+                        (isMulti?" · #"+primaryEntry.segment.id:""));
+                const label=node("strong",bannerTitleText);
                 label.style.display="block";
                 banner.append(label,node("span",tr("mode_readonly_note")));
+                if(isMultiTarget&&current.multiCountryMismatch){
+                    const mc=node("p",tr("multi_country_mismatch"));
+                    mc.style.cssText="margin:5px 0 0;font-size:12px;font-weight:600;";
+                    banner.append(mc);
+                }
+                const quickStrip=node("div");
+                quickStrip.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;";
+                if(opts.fromHub){
+                    const backBtn=button(tr("edit_hub_back_btn"),()=>openWizard({forceHub:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
+                    backBtn.dataset.guidedBackToHub="true";
+                    backBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+                    quickStrip.append(backBtn);
+                }
+                const delThisBtn=button(tr("edit_hub_delete_this_btn"),()=>openTargetedDeletePreview(targetRefs,{fromHub:Boolean(opts.fromHub)}),"danger");
+                delThisBtn.dataset.guidedEditDeleteBtn="true";
+                delThisBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:6px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
+                const addNewBtn=button(tr("edit_hub_add_new_btn"),()=>openWizard({mode:"CREATE",forceCreate:true,fromHub:Boolean(opts.fromHub),fromExisting:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
+                addNewBtn.dataset.guidedAddNewBtn="true";
+                addNewBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:6px;background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
+                quickStrip.append(delThisBtn,addNewBtn);
+                banner.append(quickStrip);
                 if(actionMode==="EDIT"){
                     const navHint=node("p",tr("edit_nav_hint"));
                     navHint.style.cssText="margin:8px 0 5px;font-weight:600;font-size:12px;";

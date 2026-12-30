@@ -66,7 +66,7 @@ assert.throws(()=>a.normalizeAdvanced({minPassengers:null,permitIds:['pass1']},n
 assert.throws(()=>a.normalizeAdvanced({minPassengers:null,permitIds:'pass1'},null),/Invalid permits/);
 assert.ok(src.includes('if(step===6) {'),'Advanced step must precede the summary');
 assert.ok(src.includes('if(!isStep4Valid())return;') &&
-          src.includes('normalizeDraft(draft,current.segment,activeCriteriaInput());'),
+          src.includes('normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput());'),
   'Next handler must validate unified rule rows before reaching summary');
 assert.ok(src.includes('JSON.stringify(fresh.permits)!==JSON.stringify(current.permits)'),
   'Changes to country permit choices must abort the wizard');
@@ -189,7 +189,7 @@ assert.ok(src.includes('if ((step === 0 || step === 1) && !SCOPES.includes(draft
   'Programmatic progression must enforce scope selection');
 assert.ok(src.includes('warning.setAttribute("role","alert")'),
   'Missing selection must display an accessible warning');
-assert.ok(src.includes('const draft={direction:availableDirections(current.segment).at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};'),
+assert.ok(src.includes('const draft={direction:activeDirs().at(-1),scope:"segment",lane:"lane_none",restrictionType:"BLOCKED",vehicleTypes:[],description:""};'),
   'Unified Step 0 preselects whole segment and regular lane defaults');
 assert.ok(src.includes('(draft.restrictionType==="TOLL"||draft.restrictionType==="ALLOWED")'),
   'Both ALLOWED and TOLL steps must require at least one selected vehicle');
@@ -197,7 +197,7 @@ assert.ok(src.includes('if (step===4 && (draft.restrictionType==="TOLL"||draft.r
   'Advance must enforce selection, not just disable the button');
 assert.ok(src.includes('(step===4&&!isStep4Valid())'),
   'Next button must be disabled when green whitelist or blue exemption rules are invalid');
-assert.ok(src.includes('normalizeDraft(draft,current.segment,activeCriteriaInput())') &&
+assert.ok(src.includes('normalizeDraft(draft,primaryEntry.segment,activeCriteriaInput())') &&
           src.includes('normalizeCriteriaRules(ruleRows,current.permits)'),
   'Unified Step 4 rule rows must be validated before proceeding and in the summary');
 assert.ok(src.includes('draft.restrictionType==="ALLOWED" && !hasAllowedCriteria(draft)'),
@@ -775,7 +775,8 @@ assert.equal(accessorEvaluated,false,'Snapshot must not evaluate native accessor
 const cyclic={id:20,isAtoB:true,restrictions:[{direction:'FWD'}]};
 cyclic.restrictions[0].timeFrames=cyclic.restrictions;
 assert.equal(a.restrictionSnapshot(cyclic),null,'Unserializable SDK state must be unknown, not guessed');
-assert.ok(src.includes('const baselineSnapshot=restrictionSnapshot(current.segment,true);'),
+assert.ok(src.includes('const baselineSnapshotById=new Map(allEntries.map(e=>[String(e.segment.id),restrictionSnapshot(e.segment,true)]));') &&
+ src.includes('const baselineSnapshot=baselineSnapshotById.get(String(primaryEntry.segment.id))??restrictionSnapshot(primaryEntry.segment,true);'),
  'The wizard must capture initial SDK restrictions');
 assert.ok(src.includes('if(baselineSnapshot!==latestSnapshot)'),
  'Next must abort if observed SDK restrictions or direction changed');
@@ -1493,12 +1494,12 @@ assert.equal(tollOverlap.saveAllowed,false);
 assert.ok(src.includes('function renderExistingRestrictionList(') &&
  src.includes('root.append(renderExistingRestrictionList(context.segment,true));'),
  'Existing restrictions must be visible immediately in the guided sidebar');
-assert.ok(src.includes('dialog.append(renderExistingRestrictionList(current.segment,true));'),
+assert.ok(src.includes('dialog.append(renderExistingRestrictionList(primaryEntry.segment,true,{allowGuidedActions:!isMulti}));'),
  'Existing restrictions must be visible before filling in a new draft');
-assert.ok(src.includes('else details.append(renderExistingRestrictionList(current.segment,false,{allowGuidedActions:false}));') &&
+assert.ok(src.includes('else details.append(renderExistingRestrictionList(primaryEntry.segment,false,{allowGuidedActions:false}));') &&
  src.includes('dialog.append(renderBeforeAfterPreview(schedule,conversion));'),
  'Existing restrictions remain accessible in the final review');
-assert.ok(src.includes('feedback.append(renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal));'),
+assert.ok(src.includes('feedback.append(renderConflictPreflight(draft,remainingSegmentFor(primaryEntry.segment),redSchedule,conflictProposal));'),
  'Conflict review must be visible on Step 7 before reaching the final summary');
 assert.ok(src.includes('nativeRestrictionAction(') &&
  src.includes('anchor.click();') &&
@@ -1950,8 +1951,8 @@ assert.ok(!src.includes('node("p",tr("inspection_permissions")+": "+tr(permissio
 assert.ok(src.includes('if(draft.restrictionType==="TOLL"){') &&
  src.includes('details.append(node("p",tr("inspection_toll_state")+": "+tr(tollStateLabel(conversion.tollState))));'),
  'Before/After preview must show baseline SDK toll state for blue toll drafts');
-assert.ok(src.includes('JSON.stringify(fresh.access)!==JSON.stringify(current.access)') &&
- src.includes('fresh.isTollSegment!==current.isTollSegment'),
+assert.ok(src.includes('JSON.stringify(fresh.access)!==JSON.stringify(primaryEntry.access)') &&
+ src.includes('fresh.isTollSegment!==primaryEntry.isTollSegment'),
  'Draft context check must detect permission, drivability and toll-state changes');
 for(const key of ['conversion_no_permission','conversion_non_drivable','conversion_toll_state_unknown',
  'eligibility_no_permission','eligibility_some_permission',
@@ -2030,10 +2031,10 @@ assert.equal(alpha41Unknown.conflictGate.blocked,true);
 assert.equal(alpha41Unknown.conflictGate.reason,'conflict_gate_unknown');
 assert.ok(alpha41Unknown.blockers.includes('conversion_conflict_blocked'));
 assert.ok(src.includes('const existingAlert=renderExistingAlert(context.segment);') &&
- src.includes('const existingAlert=renderExistingAlert(current.segment);'),
+ src.includes('const existingAlert=renderExistingAlert(primaryEntry.segment);'),
  'Existing restrictions must trigger an immediate warning in both sidebar and wizard step 0');
 assert.ok(src.includes('if(currentConflictGate().blocked)return;') &&
- src.includes('if(step===7&&currentConflictGate(isMulti?fresh:fresh.segment).blocked){current=fresh;render();return;}') &&
+ src.includes('if(step===7&&currentConflictGate(isMultiTarget?fresh:freshActive[0].segment).blocked){') &&
  src.includes('(step===7&&currentConflictGate().blocked)'),
  'Conflicting, overlapping or unverifiable additional restrictions must be blocked at step 7');
 assert.ok(src.includes('button(tr("edit_or_delete_native"),openNativeEditRestrictions)'),
@@ -2380,7 +2381,7 @@ assert.equal(f1UnknownSegPlan.status,'BLOCKED');
 assert.equal(f1UnknownSegPlan.existingStatus,'UNKNOWN');
 assert.ok(f1UnknownSegPlan.blockers.includes('preservation_unknown'));
 // UI integration & read-only invariants for Fase 1 + Fase 4A automatic motor checks.
-assert.ok(src.includes('const initialEngineChecks=autoEngineChecksForSegment(current.segment,targetIndex);') &&
+assert.ok(src.includes('const initialEngineChecks=autoEngineChecksForSegment(primaryEntry.segment,singleTargetIndex);') &&
  src.includes('const renderPlanStatus=(engineChecks=initialEngineChecks)=>{') &&
  src.includes('planBox.dataset.guidedPlanStatus="true";'),
  'Before/After preview must render plan status with automatic internal motor preservation checks');
@@ -2561,11 +2562,11 @@ assert.ok(a.buildExistingActionPlan('REPLACE',1,{
  schedule:{startDate:'',endDate:'',weekdays:['MONDAY'],allDay:false,slots:[{fromTime:'08:00',toTime:'10:00'},{fromTime:'12:00',toTime:'14:00'}]}
 }).blockers.includes('conversion_overbudget'));
 // UI wiring & read-only invariants for Fase 2.
-assert.ok(src.includes('async function openDeletePreview(targetIndex)') &&
+assert.ok(src.includes('async function openDeletePreview(targetIndex, options = {})') &&
  src.includes('actionsBox.dataset.guidedExistingActions="true";') &&
  src.includes('banner.dataset.guidedActionBanner=actionMode;') &&
  src.includes('const remainingSegmentFor=seg=>{') &&
- src.includes('renderConflictPreflight(draft,remainingSegmentFor(current.segment),redSchedule,conflictProposal)'),
+ src.includes('renderConflictPreflight(draft,remainingSegmentFor(primaryEntry.segment),redSchedule,conflictProposal)'),
  'Fase 2 UI must expose guided edit/delete/recreate preview controls and exclude only targetIndex from conflict screening');
 // Alpha 46: dynamic launch button label (Create vs Edit) + runtime DOM regression checks.
 assert.equal(a.launchButtonLabelKey(null),'launch');
@@ -4841,10 +4842,22 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.equal(vmUpdates[0].restrictions[0].direction,'REV');
   assert.equal(vmUpdates[1].restrictions[0].direction,'REV');
   dlg.close();
-  // 4.0.8: saved presets are offered in step 1 of the guided wizard (creation mode), multi-segment too.
-  rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true').click();
+  // 4.0.8 / 4.0.18: after applying Test_5C to [802, 803], multi launch button says "Modifica restrizione guidata (2 segmenti)"
+  // and opens directly in preloaded EDIT mode; "+ Aggiungi nuova restrizione" opens CREATE mode with saved presets.
+  const multiLaunch5C=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true');
+  assert.equal(multiLaunch5C.textContent,a.labels.launch_existing[0]+' (2 '+a.labels.multi_launch_suffix[0]+')');
+  multiLaunch5C.click();
   await new Promise(r=>setTimeout(r,30));
   let wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
+  assert.ok(wdlg&&wdlg.open&&wdlg.querySelectorAll('div').some(d=>d.dataset?.guidedActionBanner==='EDIT'),
+   'Clicking multi launch on 2 segments with 1 shared restriction must open preloaded EDIT mode');
+  assert.equal(wdlg.querySelectorAll('div').some(d=>d.dataset?.guidedWizardPreset==='true'),false,
+   'Preset box must stay hidden in EDIT mode');
+  const addNew5C=wdlg.querySelectorAll('button').find(b=>b.dataset?.guidedAddNewBtn==='true');
+  assert.ok(addNew5C,'EDIT banner must expose "+ Aggiungi nuova restrizione"');
+  addNew5C.click();
+  await new Promise(r=>setTimeout(r,30));
+  wdlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   const wBox=wdlg.querySelectorAll('div').find(d=>d.dataset?.guidedWizardPreset==='true');
   assert.ok(wBox,'Wizard step 1 must offer saved presets in creation mode');
   const wSel=wBox.querySelectorAll('select').find(x=>x.dataset?.guidedWizardPresetSelect==='true');
@@ -4874,8 +4887,10 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.deepEqual(a.listLocalPresets(vmStorage),['Test_5C_Renamed']);
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetDeleteBtn==='true').click();
   assert.deepEqual(a.listLocalPresets(vmStorage),[]);
-  // 4.0.8: no saved presets -> no empty preset box in wizard step 1.
+  // 4.0.8 / 4.0.18: no saved presets -> no empty preset box in wizard step 1 (CREATE mode).
   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true').click();
+  await new Promise(r=>setTimeout(r,30));
+  fakeDoc.getElementById('rm-guided-alpha-dialog').querySelectorAll('button').find(b=>b.dataset?.guidedAddNewBtn==='true').click();
   await new Promise(r=>setTimeout(r,30));
   const emptyDlg=fakeDoc.getElementById('rm-guided-alpha-dialog');
   assert.equal(emptyDlg.querySelectorAll('div').some(d=>d.dataset?.guidedWizardPreset==='true'),false,'No preset box without saved presets');
@@ -7844,7 +7859,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.17-alpha.1');
+  assert.equal(a.VERSION,'4.0.18-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -9099,6 +9114,9 @@ assert.equal(a.labels.launch_existing.length,7);
    const native4=fakeDoc.getElementById('rm-guided-alpha-native');
    const mLaunch4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiLaunch==='true');
    const mDel4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedMultiDeleteBtn==='true');
+   const expectedMultiLbl4=a.labels[a.launchButtonLabelKeyForSegments([segMultiOk,segMultiDenied])][0]+' (2 '+a.labels.multi_launch_suffix[0]+')';
+   assert.equal(native4.textContent,expectedMultiLbl4,'Native button in Scenario 4 must display Modifica restrizione guidata (2 segmenti)');
+   assert.equal(mLaunch4.textContent,expectedMultiLbl4,'Sidebar button in Scenario 4 must display Modifica restrizione guidata (2 segmenti)');
    const presetApply4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedPresetApplyBtn==='true');
    const calApply4=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCalendarApplyBtn==='true');
    for(const [lbl,btn] of [['native4',native4],['multiLaunch',mLaunch4],['multiDel',mDel4],['presetApply',presetApply4],['calApply',calApply4]]){
@@ -10392,6 +10410,435 @@ assert.equal(a.labels.launch_existing.length,7);
    revDlg.close();
    assert.equal(cpSaves,0,'Quick Copy/Paste and Quick Delete must NEVER call Editing.save');
    assert.equal(cpWarns.length,0,'Zero warnings allowed in 4.0.17-alpha.1 fake-DOM test: '+cpWarns.join(' | '));
+  })();
+ }
+ // 4.0.18-alpha.1: accurate multi-segment edit launch label, direct preloaded EDIT,
+ // Edit Hub for 2+/mixed/protected restrictions, and multi-segment targeted REPLACE/DELETE.
+ {
+  const newLabelKeys=[
+   'multi_existing_alert_body','edit_hub_intro_single','edit_hub_intro_multi_common',
+   'edit_hub_intro_multi_mixed','edit_hub_all_segments','edit_hub_some_segments',
+   'edit_hub_add_new_btn','edit_hub_back_btn','edit_hub_edit_multi_btn',
+   'edit_hub_edit_single_seg_btn','edit_hub_delete_this_btn','edit_multi_mode_banner',
+   'recreate_multi_mode_banner','edit_multi_duplicate_in_segment','delete_multi_single_title',
+   'delete_multi_single_intro'
+  ];
+  for(const k of newLabelKeys){
+   assert.ok(Array.isArray(a.labels[k])&&a.labels[k].length===7,`4.0.18 label ${k} must have 7 languages`);
+   for(const txt of a.labels[k]){
+    assert.ok(typeof txt==='string'&&txt.trim().length>0,`4.0.18 label ${k} must be non-empty`);
+    assert.ok(!/\b(SDK|API|localStorage|JSON|payload|enum|SAFE12|SAFE20)\b/i.test(txt),`4.0.18 label ${k} must not contain jargon: ${txt}`);
+   }
+  }
+  assert.ok(a.labels.update_highlights.every(s=>s.length<=260),'4.0.18 update_highlights <= 260 chars');
+
+  const mk18Frame=(o={})=>({
+   startDate:'2026-06-01',endDate:'2026-06-30',fromTime:'08:00',toTime:'12:00',
+   weekdays:['MONDAY','TUESDAY'],timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null,...o
+  });
+  const mk18Rule=(o={})=>({
+   defaultType:'BLOCKED',description:null,direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,
+   editable:true,isExpired:false,timeFrames:[mk18Frame()],vehicleRules:{},...o
+  });
+  const itCountry={id:1,name:'Italy',code:'IT'};
+  const frCountry={id:2,name:'France',code:'FR'};
+  const permits18=[{id:'p_ztl',name:'Pass ZTL'}];
+  const mk18Entry=(id,restrictions,extra={})=>({
+   segment:{id,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions},
+   access:{hasPermissions:true,isRoadTypeDrivable:true},
+   country:itCountry,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false},
+   streetCity:'Via Test '+id,...extra
+  });
+
+  // 1. launchButtonLabelKeyForSegments
+  assert.equal(a.launchButtonLabelKeyForSegments([]),'launch');
+  assert.equal(a.launchButtonLabelKeyForSegments([mk18Entry(1,[]).segment,mk18Entry(2,[]).segment,mk18Entry(3,[]).segment]),'launch');
+  assert.equal(a.launchButtonLabelKeyForSegments([mk18Entry(1,[]).segment,mk18Entry(2,[mk18Rule()]).segment,mk18Entry(3,[]).segment]),'launch_existing');
+  assert.equal(a.launchButtonLabelKeyForSegments([mk18Entry(1,[]).segment,{id:2,restrictions:null}]),'launch_existing');
+
+  // 2. groupExistingRestrictionsForEdit unit matrix
+  const ruleMorning=mk18Rule({direction:'FWD',timeFrames:[mk18Frame({fromTime:'08:00',toTime:'12:00'})],description:'Morning'});
+  const ruleEvening=mk18Rule({direction:'REV',timeFrames:[mk18Frame({fromTime:'16:00',toTime:'20:00'})],description:'Evening'});
+  const ruleLocked=mk18Rule({direction:'FWD',editable:false,timeFrames:[mk18Frame({fromTime:'22:00',toTime:'23:00'})],description:'Locked'});
+
+  // 1 seg x 1 rule -> directEditGroup
+  const g1x1=a.groupExistingRestrictionsForEdit([mk18Entry(101,[ruleMorning])],permits18);
+  assert.equal(g1x1.groups.length,1);
+  assert.ok(g1x1.directEditGroup&&g1x1.directEditGroup.editableInWizard);
+  // 1 seg x 2 identical rules -> individually keyed, both editable (Refinement 1)
+  const g1x2Dup=a.groupExistingRestrictionsForEdit([mk18Entry(102,[ruleMorning,{...ruleMorning}])],permits18);
+  assert.equal(g1x2Dup.directEditGroup,null);
+  assert.equal(g1x2Dup.groups.length,2);
+  assert.ok(g1x2Dup.groups.every(g=>g.editableInWizard&&!g.hasDuplicateInSegment));
+  // 3 segs x 1 identical rule -> directEditGroup
+  const g3x1=a.groupExistingRestrictionsForEdit([mk18Entry(201,[ruleMorning]),mk18Entry(202,[ruleMorning]),mk18Entry(203,[ruleMorning])],permits18);
+  assert.equal(g3x1.groups.length,1);
+  assert.ok(g3x1.directEditGroup&&g3x1.groups[0].matchesAllSegments);
+  // 3 segs x 2 identical rules (screenshot scenario) -> Edit Hub with 2 common groups
+  const g3x2=a.groupExistingRestrictionsForEdit([
+   mk18Entry(301,[ruleMorning,ruleEvening]),
+   mk18Entry(302,[ruleMorning,ruleEvening]),
+   mk18Entry(303,[ruleMorning,ruleEvening])
+  ],permits18);
+  assert.equal(g3x2.directEditGroup,null);
+  assert.equal(g3x2.groups.length,2);
+  assert.ok(g3x2.groups.every(g=>g.matchesAllSegments&&g.editableInWizard&&g.targets.length===3));
+  // Mixed/partial + read-only
+  const gMixed=a.groupExistingRestrictionsForEdit([
+   mk18Entry(401,[ruleMorning,ruleLocked]),
+   mk18Entry(402,[ruleMorning]),
+   mk18Entry(403,[ruleEvening])
+  ],permits18);
+  assert.equal(gMixed.directEditGroup,null);
+  const gmM=gMixed.groups.find(g=>g.sampleRow.description==='Morning');
+  const gmE=gMixed.groups.find(g=>g.sampleRow.description==='Evening');
+  const gmL=gMixed.groups.find(g=>g.sampleRow.description==='Locked');
+  assert.equal(gmM.matchesAllSegments,false);assert.deepEqual(gmM.segmentIds,[401,402]);assert.equal(gmM.editableInWizard,true);
+  assert.equal(gmE.matchesAllSegments,false);assert.deepEqual(gmE.segmentIds,[403]);assert.equal(gmE.editableInWizard,true);
+  assert.equal(gmL.allEditable,false);assert.equal(gmL.editableInWizard,false);
+  // Duplicate identical rows on same segment in multi-segment -> blocked with edit_multi_duplicate_in_segment
+  const gMultiDup=a.groupExistingRestrictionsForEdit([
+   mk18Entry(501,[ruleMorning,{...ruleMorning}]),
+   mk18Entry(502,[ruleMorning])
+  ],permits18);
+  assert.equal(gMultiDup.groups[0].hasDuplicateInSegment,true);
+  assert.equal(gMultiDup.groups[0].editableInWizard,false);
+  assert.ok(gMultiDup.groups[0].preloadBlockers.includes('edit_multi_duplicate_in_segment'));
+  // Multi-country mismatch with permits -> blocked
+  const passRule=mk18Rule({
+   defaultType:'BLOCKED',
+   vehicleRules:{FREE:[{vehicleTypes:['PRIVATE'],subscriptions:['p_ztl'],minPassengers:0,licensePlateRule:null}]}
+  });
+  const gMultiCountry=a.groupExistingRestrictionsForEdit([
+   mk18Entry(601,[passRule],{country:itCountry}),
+   mk18Entry(602,[passRule],{country:frCountry})
+  ],permits18,{multiCountryMismatch:true});
+  assert.equal(gMultiCountry.groups[0].editableInWizard,false);
+  assert.ok(gMultiCountry.groups[0].preloadBlockers.includes('multi_country_mismatch'));
+
+  // 3. checkMultiTollRoadCompatibility with editingExistingTollBySegment
+  const tollRule18=mk18Rule({
+   defaultType:'TOLL',
+   vehicleRules:{FREE:[{vehicleTypes:['EV'],subscriptions:[],minPassengers:0,licensePlateRule:null}]}
+  });
+  const tollEntries=[
+   mk18Entry(701,[tollRule18],{isTollSegment:true,roadTollFlags:null}),
+   mk18Entry(702,[tollRule18],{isTollSegment:true,roadTollFlags:null})
+  ];
+  assert.equal(a.checkMultiTollRoadCompatibility(tollEntries).compatible,false);
+  assert.equal(a.checkMultiTollRoadCompatibility(tollEntries,{editingExistingTollBySegment:new Map([['701',true],['702',true]])}).compatible,true);
+  const globalTollEntries=[
+   mk18Entry(703,[tollRule18],{isTollSegment:true,roadTollFlags:{fwdToll:true,revToll:true}})
+  ];
+  assert.equal(a.checkMultiTollRoadCompatibility(globalTollEntries,{editingExistingTollBySegment:new Map([['703',true]])}).compatible,false);
+
+  // 4. buildMultiSegmentExistingActionPlan (REPLACE + conflict vs sibling + TOLL + targeted DELETE + fail-closed)
+  const replEntries=[
+   mk18Entry(801,[ruleMorning,ruleEvening]),
+   mk18Entry(802,[ruleMorning,ruleEvening]),
+   mk18Entry(803,[ruleMorning,ruleEvening])
+  ];
+  const replRefs=[{segmentId:801,targetIndex:1},{segmentId:802,targetIndex:1},{segmentId:803,targetIndex:1}];
+  const replOk=a.buildMultiSegmentExistingActionPlan('REPLACE',replRefs,replEntries,{
+   draft:{direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[],description:'Morning updated'},
+   schedule:{startDate:'2026-06-01',endDate:'2026-06-30',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'09:00',toTime:'11:00'}]},
+   vehicleRules:{},permits:permits18,motorDraft:{enabled:false,conditions:[]}
+  },{preserveMotorsWithInternal:true,country:itCountry});
+  assert.equal(replOk.status,'CANDIDATE_COMPLETE');
+  assert.equal(replOk.segmentPlans.length,3);
+  assert.ok(replOk.segmentPlans.every(sp=>sp.plan.candidateRestrictions.length===2&&sp.plan.candidateRestrictions[0].description==='Morning updated'&&sp.plan.candidateRestrictions[1].description==='Evening'));
+  // Self-exclusion must still block when edited rule conflicts with sibling Rule 2 (REV 16:00-20:00)
+  const replConflict=a.buildMultiSegmentExistingActionPlan('REPLACE',replRefs,replEntries,{
+   draft:{direction:'REV',scope:'segment',lane:'lane_none',restrictionType:'BLOCKED',vehicleTypes:[],description:'Collide'},
+   schedule:{startDate:'2026-06-01',endDate:'2026-06-30',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'17:00',toTime:'19:00'}]},
+   vehicleRules:{},permits:permits18,motorDraft:{enabled:false,conditions:[]}
+  },{preserveMotorsWithInternal:true,country:itCountry});
+  assert.equal(replConflict.status,'BLOCKED');
+  assert.ok(replConflict.blockers.includes('conversion_conflict_blocked'));
+  // Multi-segment TOLL REPLACE succeeds when editing existing TOLL rules
+  const tollRepl=a.buildMultiSegmentExistingActionPlan('REPLACE',[{segmentId:701,targetIndex:1},{segmentId:702,targetIndex:1}],tollEntries,{
+   draft:{direction:'FWD',scope:'segment',lane:'lane_none',restrictionType:'TOLL',vehicleTypes:['EV'],description:'Toll edit'},
+   schedule:{startDate:'2026-06-01',endDate:'2026-06-30',weekdays:['MONDAY','TUESDAY'],allDay:false,slots:[{fromTime:'08:00',toTime:'12:00'}]},
+   vehicleRules:[{anyVehicle:false,vehicleTypes:['EV'],requiresPass:false,requiresOccupancy:false,requiresPlate:false,permitIds:[],minPassengers:null,licensePlateRule:null}],
+   permits:permits18,motorDraft:{enabled:false,conditions:[]}
+  },{preserveMotorsWithInternal:true,country:itCountry});
+  assert.equal(tollRepl.status,'CANDIDATE_COMPLETE');
+  // Targeted DELETE removes ONLY Rule 1 and retains editable sibling Rule 2 across both segments
+  const delEdEntries=[mk18Entry(810,[ruleMorning,ruleEvening]),mk18Entry(812,[ruleMorning,ruleEvening])];
+  const delEd=a.buildMultiSegmentExistingActionPlan('DELETE',[{segmentId:810,targetIndex:1},{segmentId:812,targetIndex:1}],delEdEntries,null,{preserveMotorsWithInternal:true});
+  assert.equal(delEd.status,'CANDIDATE_COMPLETE');
+  assert.ok(delEd.segmentPlans.every(sp=>sp.plan.candidateRestrictions.length===1&&sp.plan.candidateRestrictions[0].description==='Evening'));
+  // Fail-closed: sibling editable:false row blocks rewriting that segment (preservation_field_permission)
+  const delMixEntries=[mk18Entry(811,[ruleMorning,ruleLocked]),mk18Entry(812,[ruleMorning,ruleLocked])];
+  const delMix=a.buildMultiSegmentExistingActionPlan('DELETE',[{segmentId:811,targetIndex:1},{segmentId:812,targetIndex:1}],delMixEntries,null,{preserveMotorsWithInternal:true});
+  assert.equal(delMix.status,'BLOCKED');
+  assert.ok(delMix.blockers.includes('preservation_field_permission'));
+  // Fail-closed on no permission or editable:false target
+  const delDenied=a.buildMultiSegmentExistingActionPlan('DELETE',[{segmentId:811,targetIndex:1}],
+   [mk18Entry(811,[ruleMorning],{access:{hasPermissions:false,isRoadTypeDrivable:true}})],null,{});
+  assert.equal(delDenied.status,'BLOCKED');
+  assert.ok(delDenied.blockers.includes('conversion_no_permission'));
+  const delRo=a.buildMultiSegmentExistingActionPlan('DELETE',[{segmentId:811,targetIndex:2}],delMixEntries,null,{});
+  assert.equal(delRo.status,'BLOCKED');
+  assert.ok(delRo.blockers.includes('edit_target_not_editable'));
+
+  // 5. End-to-end Fake-DOM VM tests
+  await (async()=>{
+   const matchesSel=(el,sel)=>{
+    const s=sel.trim();if(!s)return false;
+    if(s.startsWith('#'))return el.id===s.slice(1);
+    const dm=/^([a-z0-9-]+)?\[data-([a-z0-9-]+)(?:="([^"]*)")?\]$/i.exec(s);
+    if(dm){
+     if(dm[1]&&el.tagName!==dm[1].toUpperCase())return false;
+     const ck=dm[2].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+     return dm[3]!==undefined?String(el.dataset?.[ck])===dm[3]:Object.hasOwn(el.dataset||{},ck);
+    }
+    return el.tagName===s.toUpperCase();
+   };
+   const mkEl=tag=>{
+    const el={
+     tagName:String(tag).toUpperCase(),id:'',className:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+     _text:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get textContent(){return this.children.length?this._text+this.children.map(c=>c.textContent).join(''):this._text;},
+     set textContent(v){this._text=String(v??'');this.children=[];},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+     get isConnected(){let p=this;while(p){if(p===fDoc.body||p===fDoc.head)return true;p=p.parentElement;}return false;},
+     append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     contains(other){let c=other;while(c){if(c===this)return true;c=c.parentElement;}return false;},
+     setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')this.id=String(v);},
+     getAttribute(k){return Object.hasOwn(this.attrs,k)?this.attrs[k]:null;},
+     removeAttribute(k){delete this.attrs[k];},
+     closest(sel){let c=this;while(c){if(sel.split(',').some(p=>matchesSel(c,p)))return c;c=c.parentElement;}return null;},
+     getClientRects(){return this.tagName==='WZ-BUTTON'?[{width:100,height:30}]:[];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     dispatch(e,ev={}){const payload={target:this,stopPropagation(){},preventDefault(){ev.defaultPrevented=true;},...ev};for(const fn of (this.listeners[e]||[]))fn(payload);return payload;},
+     click(){if(this.disabled)return;this.dispatch('click');},
+     showModal(){this.open=true;},close(){this.open=false;this.dispatch('close');},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){if(c.tagName==='TEXT')continue;if(sel.split(',').some(p=>matchesSel(c,p)))out.push(c);walk(c);}};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fDoc={
+    hidden:false,head:null,body:null,
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(){},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fDoc.head=mkEl('head');fDoc.body=mkEl('body');
+   const nativePanel=mkEl('div');
+   const wzAnchor=mkEl('wz-button');
+   wzAnchor.textContent='Modifica restrizioni';
+   nativePanel.append(wzAnchor);
+   const paneEl=mkEl('div');
+   fDoc.body.append(nativePanel,paneEl);
+
+   const greenAllowed=mk18Rule({
+    defaultType:'BLOCKED',direction:'FWD',description:'Green ZTL',
+    timeFrames:[mk18Frame({fromTime:'08:30',toTime:'17:30'})],
+    vehicleRules:{FREE:[{vehicleTypes:['PRIVATE'],subscriptions:['p_ztl'],minPassengers:2,licensePlateRule:null}]}
+   });
+   const db=new Map([
+    [901,{id:901,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(greenAllowed))]}],
+    [911,{id:911,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning))]}],
+    [912,{id:912,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning))]}],
+    [913,{id:913,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning))]}],
+    [921,{id:921,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning)),JSON.parse(JSON.stringify(ruleEvening))]}],
+    [922,{id:922,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning)),JSON.parse(JSON.stringify(ruleEvening))]}],
+    [923,{id:923,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning)),JSON.parse(JSON.stringify(ruleEvening))]}],
+    [931,{id:931,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning))]}],
+    [932,{id:932,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleMorning)),JSON.parse(JSON.stringify(ruleEvening))]}],
+    [933,{id:933,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(ruleLocked))]}]
+   ]);
+   let selIds=[901];
+   const updates=[];
+   let saves=0,refreshFn=null;
+   const warns=[];
+   const fakeSdk={
+    Sidebar:{registerScriptTab:async()=>({tabLabel:mkEl('span'),tabPane:paneEl})},
+    Settings:{getLocale:async()=>({localeCode:'it'})},
+    Editing:{getSelection:async()=>({objectType:'segment',ids:selIds}),save:()=>{saves++;},undo:async()=>{}},
+    DataModel:{
+     Segments:{
+      getById:async({segmentId})=>db.has(segmentId)?JSON.parse(JSON.stringify(db.get(segmentId))):null,
+      getAddress:async()=>({country:itCountry,street:{name:'Via Roma'}}),
+      hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+      updateSegment:async({segmentId,restrictions})=>{
+       updates.push({segmentId,restrictions:JSON.parse(JSON.stringify(restrictions))});
+       db.get(segmentId).restrictions=JSON.parse(JSON.stringify(restrictions)).map(r=>({...r,editable:true}));
+      }
+     },
+     Countries:{getById:async()=>({restrictionSubscriptions:permits18})}
+    }
+   };
+   const sb={
+    window:{},document:fDoc,
+    unsafeWindow:{getWmeSdk:()=>fakeSdk,W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}},
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshFn=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,35));
+   const rootEl=fDoc.getElementById('rm-guided-alpha-root');
+
+   // Case A: Single segment x 1 green ALLOWED restriction -> direct preloaded EDIT (sidebar & native)
+   const singleSideBtn=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch_existing[0]);
+   const singleNatBtn=fDoc.getElementById('rm-guided-alpha-native');
+   assert.ok(singleSideBtn&&singleNatBtn);
+   assert.equal(singleNatBtn.textContent,a.labels.launch_existing[0]);
+   singleNatBtn.click();
+   await new Promise(r=>setTimeout(r,30));
+   let dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.ok(dlg&&dlg.open&&dlg.querySelector('[data-guided-action-banner="EDIT"]'),'Native button must open direct preloaded EDIT');
+   assert.ok(dlg.getAttribute('aria-labelledby'),'Modal dialog must have aria-labelledby');
+   assert.equal(dlg.querySelectorAll('input').find(i=>i.value==='FWD').checked,true,'Direction FWD must be preselected');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='4').click();
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(dlg.querySelector('[data-guided-rule-vehicle="0:PRIVATE"]').checked,true,'PRIVATE must stay preselected on Step 4');
+   assert.equal(dlg.querySelector('[data-guided-rule-pass-toggle="0"]').checked,true,'Pass toggle must stay preselected');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+   await new Promise(r=>setTimeout(r,20));
+   const descEl=dlg.querySelectorAll('textarea')[0];
+   assert.equal(descEl.value,'Green ZTL','Description must be preloaded');
+   descEl.value='Green ZTL v2';descEl.dispatch('input');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+   await new Promise(r=>setTimeout(r,30));
+   const cbA=dlg.querySelector('[data-guided-write-confirm="true"]');
+   cbA.checked=true;cbA.dispatch('change');
+   dlg.querySelector('[data-guided-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,40));
+   assert.equal(updates.length,1);
+   assert.equal(updates[0].restrictions[0].description,'Green ZTL v2');
+   dlg.close();
+
+   // Case B: 3 segments x 1 identical restriction -> "Modifica restrizione guidata (3 segmenti)" & direct multi EDIT
+   updates.length=0;
+   selIds=[911,912,913];
+   await refreshFn();
+   const mBtnB=rootEl.querySelector('[data-guided-multi-launch="true"]');
+   const nBtnB=fDoc.getElementById('rm-guided-alpha-native');
+   assert.equal(mBtnB.textContent,a.labels.launch_existing[0]+' (3 '+a.labels.multi_launch_suffix[0]+')');
+   assert.equal(nBtnB.textContent,a.labels.launch_existing[0]+' (3 '+a.labels.multi_launch_suffix[0]+')');
+   mBtnB.click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.ok(dlg&&dlg.open&&dlg.querySelector('[data-guided-action-banner="EDIT"]'));
+   assert.equal(dlg.querySelectorAll('h2')[0].textContent,a.labels.launch_existing[0]+' (3 '+a.labels.multi_launch_suffix[0]+')');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+   await new Promise(r=>setTimeout(r,20));
+   const dB=dlg.querySelectorAll('textarea')[0];
+   assert.equal(dB.value,'Morning');
+   dB.value='Morning All3';dB.dispatch('input');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+   await new Promise(r=>setTimeout(r,30));
+   const cbB=dlg.querySelector('[data-guided-write-confirm="true"]');
+   cbB.checked=true;cbB.dispatch('change');
+   dlg.querySelector('[data-guided-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,45));
+   assert.equal(updates.length,3);
+   assert.ok(updates.every(u=>u.restrictions[0].description==='Morning All3'));
+   dlg.close();
+
+   // Case C: 3 segments x 2 identical restrictions (exact screenshot scenario!) -> Edit Hub
+   updates.length=0;
+   selIds=[921,922,923];
+   await refreshFn();
+   const mBtnC=rootEl.querySelector('[data-guided-multi-launch="true"]');
+   assert.equal(mBtnC.textContent,a.labels.launch_existing[0]+' (3 '+a.labels.multi_launch_suffix[0]+')');
+   mBtnC.click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.equal(dlg.dataset.guidedEditHub,'true','2+ restrictions must open Edit Hub');
+   const hubGroups=dlg.querySelectorAll('[data-guided-hub-group="true"]');
+   assert.equal(hubGroups.length,2,'Edit Hub must list both common restriction groups');
+   assert.ok(hubGroups.every(g=>g.textContent.includes('Su tutti i 3 segmenti')));
+   // Click Edit on Group 1 (Morning)
+   hubGroups[0].querySelector('[data-guided-hub-edit="true"]').click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.ok(dlg.querySelector('[data-guided-action-banner="EDIT"]'));
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+   await new Promise(r=>setTimeout(r,20));
+   const dC=dlg.querySelectorAll('textarea')[0];
+   assert.equal(dC.value,'Morning');
+   dC.value='Morning Edited';dC.dispatch('input');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+   await new Promise(r=>setTimeout(r,30));
+   const cbC=dlg.querySelector('[data-guided-write-confirm="true"]');
+   cbC.checked=true;cbC.dispatch('change');
+   dlg.querySelector('[data-guided-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,45));
+   assert.equal(updates.length,3);
+   assert.ok(updates.every(u=>u.restrictions.length===2&&u.restrictions[0].description==='Morning Edited'&&u.restrictions[1].description==='Evening'));
+   // Reopen Hub and targeted-delete Group 2 (Evening) across all 3 segments
+   updates.length=0;
+   await refreshFn();
+   rootEl.querySelector('[data-guided-multi-launch="true"]').click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   const grpEvening=dlg.querySelectorAll('[data-guided-hub-group="true"]').find(g=>g.textContent.includes('Evening'));
+   grpEvening.querySelector('[data-guided-hub-delete="true"]').click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.equal(dlg.dataset.guidedTargetedDeleteDialog,'true');
+   const cbDel=dlg.querySelector('[data-guided-write-confirm="true"]');
+   cbDel.checked=true;cbDel.dispatch('change');
+   dlg.querySelector('[data-guided-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,45));
+   assert.equal(updates.length,3);
+   assert.ok(updates.every(u=>u.restrictions.length===1&&u.restrictions[0].description==='Morning Edited'));
+   dlg.close();
+
+   // Case D: Mixed/partial + read-only (editable: false)
+   updates.length=0;
+   selIds=[931,932,933];
+   await refreshFn();
+   rootEl.querySelector('[data-guided-multi-launch="true"]').click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   const dGroups=dlg.querySelectorAll('[data-guided-hub-group="true"]');
+   assert.equal(dGroups.length,3);
+   const dMorning=dGroups.find(g=>g.textContent.includes('Morning'));
+   const dLocked=dGroups.find(g=>g.textContent.includes('Locked'));
+   assert.ok(dMorning.textContent.includes('Su 2 di 3 segmenti'));
+   assert.equal(dLocked.querySelector('[data-guided-hub-edit="true"]'),null,'Locked row must not show edit button');
+   assert.equal(dLocked.querySelector('[data-guided-hub-delete="true"]'),null,'Locked row must not show delete button');
+   dMorning.querySelector('[data-guided-hub-edit="true"]').click();
+   await new Promise(r=>setTimeout(r,30));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='7').click();
+   await new Promise(r=>setTimeout(r,20));
+   const dD=dlg.querySelectorAll('textarea')[0];
+   dD.value='Morning Partial';dD.dispatch('input');
+   dlg.querySelectorAll('button').find(b=>b.dataset?.guidedEditStep==='6').click();
+   await new Promise(r=>setTimeout(r,30));
+   const cbD=dlg.querySelector('[data-guided-write-confirm="true"]');
+   cbD.checked=true;cbD.dispatch('change');
+   dlg.querySelector('[data-guided-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,45));
+   assert.deepEqual(updates.map(u=>u.segmentId),[931,932],'Partial edit must touch only segments 931 and 932');
+   assert.equal(db.get(931).restrictions.length,1,'#931 must have 1 updated restriction');
+   assert.equal(db.get(931).restrictions[0].description,'Morning Partial','#931 restriction must be updated');
+   assert.equal(db.get(932).restrictions.length,2,'Sibling rule Evening on #932 must be retained');
+   assert.equal(db.get(932).restrictions[0].description,'Morning Partial','#932 Morning rule must be updated');
+   assert.equal(db.get(932).restrictions[1].description,'Evening','#932 Evening sibling must stay untouched');
+   assert.equal(db.get(933).restrictions.length,1,'#933 must keep 1 restriction');
+   assert.equal(db.get(933).restrictions[0].description,'Locked','Locked segment #933 must stay untouched');
+   assert.equal(saves,0,'4.0.18 flows must NEVER call Editing.save');
+   assert.equal(warns.length,0,'Zero warnings allowed in 4.0.18-alpha.1 fake-DOM tests: '+warns.join(' | '));
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).

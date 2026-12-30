@@ -2,6 +2,19 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.18-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Multi-segment edit button label consistency, direct preloaded Guided Edit (1–20 segments), and accessible Edit Hub for existing restrictions (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending live verification in WME Standard and Beta.**
+### Fixed & Added
+- **Consistent multi-segment edit button label (`launchButtonLabelKeyForSegments`):** sidebar, WME native panel (`placeNative`), and modal heading (`openWizard`) now keep *«Modifica restrizione guidata (X segmenti)»* whenever any selected segment has existing or unreadable restrictions, instead of switching to *«Crea restrizione guidata (X segmenti)»*.
+- **Direct preloaded Guided Edit (1–20 segments):** clicking *«Modifica restrizione guidata»* when all selected segments share a single common editable, preloadable restriction opens directly in preloaded `EDIT` mode with all active options preserved, quick-jump step buttons, *Elimina questa restrizione*, and *+ Aggiungi nuova restrizione*.
+- **Accessible «Restrizioni già presenti» Edit Hub (`groupExistingRestrictionsForEdit`):** when 2+ restrictions exist, rules differ or are only partial across segments, duplicates appear on the same segment, or non-preloadable/read-only (`editable: false`)/unreadable rows are present, opens an accessible `<dialog>` Hub (`data-guided-edit-hub="true"`, `aria-labelledby`) listing grouped restriction cards with active options, common vs partial badges, *Modifica guidata* / *Modifica su N segmenti* / *Modifica su #id*, *Elimina e ricrea*, targeted *Elimina*, *+ Aggiungi nuova restrizione*, *Elimina modificabili (X)*, and *Chiudi*. Duplicate identical rows on a single segment stay individually editable/deletable, while duplicate rows on the same segment in multi-segment mode fail closed (`edit_multi_duplicate_in_segment`).
+- **Multi-segment existing action plans & targeted delete (`buildMultiSegmentExistingActionPlan`, `openTargetedDeletePreview`):** delegates strictly to `buildExistingActionPlan` + `countSafe20PerSegment` per segment, excludes only the targeted row during Step 7 conflict/SAFE20 checks while blocking sibling conflicts, adds `editingExistingTollBySegment` handling in `checkMultiTollRoadCompatibility`, and supports targeted single-restriction deletion across multiple segments without touching siblings or `editable: false`.
+- **7-language updates (`it/en/fr/es/de/pt/pt-BR`):** updated `multi_existing_alert_body` and added 15 jargon-free labels for Hub, multi-edit/recreate banners, duplicate-in-segment guard, and targeted delete dialog; `UPDATE_HIGHLIGHTS_VERSION` set to `"4.0.18"` with all 7 `update_highlights` ≤ 260 chars.
+### Compatibility & Safety
+- All writes remain routed through the sole `Segments.updateSegment` call site (`executeControlledBatchWrite` → `executeControlledSegmentWrite`) with mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, and **manual WME Save only**.
+- `editable: false` rows, missing permissions, mixed-country permits, global `TOLL` road blocks, sibling conflicts, multi-segment duplicates, and SAFE20 overflows remain strictly blocked (*fail-closed*).
+- **Verification status:** automated Node unit and fake-DOM integration tests passing in `tests/guided-alpha.cjs`; **live WME Standard & Beta testing pending**.
+
 ## [4.0.8] — 2026-12-30
 Stable release promoted from Alpha `4.0.17-alpha.1` (identity, version and update highlights aside), confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
 ### Added
