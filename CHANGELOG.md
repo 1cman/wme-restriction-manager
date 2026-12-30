@@ -2,6 +2,33 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.8] — 2026-12-30
+Stable release promoted from Alpha `4.0.17-alpha.1` (identity, version and update highlights aside), confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
+### Added
+- **Quick session Copy/Paste (segment or single row, incl. read-only `editable: false`):** copy all restrictions or a single rule without creating a preset, with automatic `H:MM` → `HH:MM` normalization and motorcycle `engineCapacities` capture.
+- **4 controlled paste modes (1–20 segments):** *Replace A→B* (`REPLACE_FWD`), *Replace B→A* (`REPLACE_REV`), *Replace all (Exact)* (`REPLACE_EXACT`), and *Append (Merge)* (`APPEND`) inside a compact Before/After modal with live mode switching, SAFE20 budget, safe directional re-targeting (exact-clone dedup + self-overlap blocking), and mandatory confirmation checkbox.
+- **Inline WME quick bar, WME-style tabular inspector, Save-as-preset & shortcuts:** compact inline bar below the guided button (*Copy*, *Replace A→B*, *Replace B→A*, *Clear…*), new `Quick Copy / Paste` sidebar accordion with privacy-safe 7-language table (Light/Dark/Full Black/WME Studio WCAG AA, zero Raw JSON / pass IDs / plate codes / engine JSON), **Save clipboard as preset**, and guarded shortcuts `Alt+Shift+C` / `Alt+Shift+V` / `Alt+Shift+B`.
+- **Directional Quick Delete (1–20 segments):** single-segment and multi-segment deletion with *All directions* / *Only A→B* / *Only B→A* scope selector when mixed directions exist, retaining the opposite direction and motorcycle rules while protecting `editable: false`.
+### Compatibility & Safety
+- Preset, calendar and JSON backup formats unchanged. Sole `Segments.updateSegment` call site, fail-closed conflict/permission/TOLL/SAFE20 gates, post-write verification, `undo()` rollback, no `hasToll` mutation, and manual WME Save only.
+
+## Alpha history included in 4.0.8
+
+## [4.0.17-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Quick session Copy/Paste and directional Quick Delete integrated natively in the Alpha channel (inspired by `WME Segment Restrictions Copy/Paste`; `dist/Restriction_Manager.user.js` stable `4.0.7` untouched). **Confirmed live by the editor on 2026-12-30.**
+### Added
+- **Session Copy/Paste (`buildClipboardFromSegment`, `buildClipboardFromSingleRestriction`, `buildClipboardPastePlan`):** copy all restrictions from a segment or a single rule from the existing list (including read-only / `editable: false` source restrictions via `allowReadOnlyTemplate: true`), with automatic `H:MM` → `HH:MM` normalization and motorcycle `engineCapacities` capture.
+- **4 controlled paste modes (1–20 segments):** *Replace A→B* (`REPLACE_FWD`), *Replace B→A* (`REPLACE_REV`), *Replace all (Exact)* (`REPLACE_EXACT`), and *Append (Merge)* (`APPEND`) inside a compact Before/After modal with live mode switching, SAFE20 budget, and mandatory confirmation checkbox.
+- **Safe directional re-targeting (`retargetClipboardItems`):** updates `direction` (and `rawJson.direction` for motorcycle rows), automatically deduplicates identical symmetric `FWD`+`REV` clones, and blocks overlapping rules from mixed source directions (`cp_retarget_self_overlap`).
+- **WME-style tabular inspector (`buildClipboardInspectorGroups`):** semantic, scrollable table in the new `Copia / Incolla rapido` sidebar accordion (5th accordion) and outgoing preview inside the paste modal, supporting Light/Dark/Full Black/WME Studio (WCAG AA) and all **7 languages** (`it/en/fr/es/de/pt/pt-BR`). **Privacy-safe:** no `console.log` of payloads, no Raw JSON, no pass IDs, no raw license plate codes, and no raw engine JSON.
+- **Inline WME quick bar (`#rm-guided-alpha-native-cp`):** compact bar placed directly after `#rm-guided-alpha-native` with *Copy*, *Replace A→B*, *Replace B→A* (context-aware disabled states + tooltips), and *Clear…* (Quick Delete).
+- **Save clipboard as preset & keyboard shortcuts:** save session clipboard directly to `rtmgr:` local presets (with existing sheet sync integration), plus guarded shortcuts `Alt+Shift+C` (Copy), `Alt+Shift+V` (Replace A→B modal), and `Alt+Shift+B` (Replace B→A modal), ignored inside inputs and while dialogs are open.
+- **Directional Quick Delete (`ALL` / `FWD` / `REV`):** extended `buildMultiSegmentDeletePlan` with backwards-compatible `directionFilter`, added single-segment Quick Delete button in the sidebar, and unified `openQuickDeletePreview` (1–20 segments) with live scope selector when mixed directions exist.
+### Compatibility & Safety
+- All writes go exclusively through `executeControlledSegmentWrite` / `executeControlledBatchWrite` (sole `Segments.updateSegment` call site), with mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, and **manual WME Save only**.
+- `editable: false` rows, legacy unwritable categories (`TRUCK`/`HYBRID`/`RV`), conflicts on `APPEND` or retained `BOTH` rows, unavailable one-way directions, incompatible global `TOLL` roads, missing edit permissions, and SAFE20 overflows remain strictly blocked (*fail-closed*).
+- **Verification status:** automated Node unit and fake-DOM integration tests passing in `tests/guided-alpha.cjs`, `tests/validate.cjs`, and `promote-alpha.cjs --check`; CI green (`52748268184`), and **confirmed live on 2026-12-30** in WME Standard and Beta.
+
 ## [4.0.7] — 2026-12-29
 Stable release promoted from Alpha `4.0.16-alpha.3` (identity, version and update highlights aside). It bundles Alphas `4.0.16-alpha.1`, `4.0.16-alpha.2`, and `4.0.16-alpha.3`, confirmed live by the editor on 2026-12-29 in WME Standard and Beta (details below).
 ### Added

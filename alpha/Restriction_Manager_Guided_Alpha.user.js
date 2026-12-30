@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.16-alpha.3
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.17-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.17-alpha.1: quick session Copy/Paste of restrictions (whole segment or single row, including read-only segments) with directional re-targeting (A->B / B->A), Exact replace, safe Append, WME-style tabular inspector, Save-as-preset, inline WME quick bar, keyboard shortcuts (Alt+Shift+C/V/B) and directional Quick Delete (1-20 segments), all gated by Before/After confirmation, conflict checks, motorcycle preservation and controlled write; 4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,12 +31,14 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.16-alpha.3";
+    const VERSION = "4.0.17-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
     const PRESET_FORMAT_VERSION = 5;
     const PRESET_DIR = Object.freeze({ A_TO_B:"A_TO_B", B_TO_A:"B_TO_A", TWO_WAY:"TWO_WAY", UNKNOWN:"UNKNOWN" });
+    const CLIPBOARD_MODES = Object.freeze(["REPLACE_FWD", "REPLACE_REV", "REPLACE_EXACT", "APPEND"]);
+    const QUICK_DELETE_SCOPES = Object.freeze(["ALL", "FWD", "REV"]);
     const CAL_STORAGE_PREFIX = "rmcal:";
     const BACKUP_VERSION = 1;
     const BACKUP_FILENAME = "wme-restrictions-calendars.json";
@@ -64,7 +66,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.16";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.17";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -727,13 +729,13 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})","(da {prev})"],
         update_highlights:[
-            "Novità: tutti i 5 tipi di veicolo WME (incluso Trasporto pubblico), regole a più righe (OPPURE) con condizioni combinate (E) e «Qualsiasi veicolo» per Verde e Azzurro, «Ripeti ogni anno» e pieno supporto a preset e modifica guidata.",
-            "What's new: all 5 WME vehicle types (added Public transportation), multi-row OR rules with combined AND conditions and “Any vehicle” for Green and Blue, “Repeat every year”, plus full preset and guided edit parity.",
-            "Nouveautés : les 5 types de véhicules WME (ajout des transports en commun), règles multi-lignes (OU) avec conditions combinées (ET) et « Tout véhicule » (Vert/Bleu), répétition annuelle et pleine compatibilité préréglages/édition.",
-            "Novedades: los 5 tipos de vehículo WME (incluye transporte público), reglas de varias filas (O) con condiciones combinadas (Y) y «Cualquier vehículo» en Verde y Azul, «Repetir cada año» y soporte total de ajustes y edición guiada.",
-            "Neu: alle 5 WME-Fahrzeugtypen (inkl. öffentl. Verkehr), mehrzeilige ODER-Regeln mit kombinierten UND-Bedingungen und „Jedes Fahrzeug“ für Grün/Blau, „Jedes Jahr wiederholen“ sowie volle Vorlagen- und Bearbeitungsunterstützung.",
-            "Novidades: os 5 tipos de veículo WME (incluindo transportes públicos), regras em várias linhas (OU) com condições combinadas (E) e «Qualquer veículo» (Verde/Azul), repetir todos os anos e suporte total a predefinições e edição guiada.",
-            "Novidades: todos os 5 tipos de veículo WME (incluindo transporte público), regras em várias linhas (OU) com condições combinadas (E) e «Qualquer veículo» (Verde/Azul), repetir todos os anos e suporte total a presets e edição guiada."
+            "Novità: Copia/Incolla rapido (segmento o singola riga, anche protetti) con reindirizzamento A→B / B→A, Sostituisci tutto, Aggiungi, tabella stile WME, scorciatoie, salva come preset ed eliminazione rapida anche per direzione.",
+            "What's new: quick Copy/Paste (segment or single rule, including protected ones) with A→B / B→A re-targeting, Exact replace, Append, WME-style table, shortcuts, save as preset, and directional quick delete.",
+            "Nouveautés : Copier/Coller rapide (segment ou règle, même protégés) avec ciblage A→B / B→A, Remplacer tout, Ajouter, tableau style WME, raccourcis, sauvegarde en préréglage et suppression rapide par direction.",
+            "Novedades: Copiar/Pegar rápido (segmento o regla, incluso protegidos) con destino A→B / B→A, Reemplazar todo, Añadir, tabla estilo WME, atajos, guardar como ajuste y borrado rápido por dirección.",
+            "Neu: schnelles Kopieren/Einfügen (Segment oder Regel, auch geschützt) mit Ziel A→B / B→A, Alles ersetzen, Anfügen, WME-Tabelle, Kürzel, als Vorlage speichern und richtungsbezogenes Schnelllöschen.",
+            "Novidades: Copiar/Colar rápido (segmento ou regra, mesmo protegidos) com destino A→B / B→A, Substituir tudo, Adicionar, tabela estilo WME, atalhos, guardar como predefinição e eliminação rápida por direção.",
+            "Novidades: Copiar/Colar rápido (segmento ou regra, mesmo protegidos) com destino A→B / B→A, Substituir tudo, Adicionar, tabela estilo WME, atalhos, salvar como preset e exclusão rápida por direção."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar","Fechar"],
@@ -829,7 +831,61 @@
         occ_none:["Nessun minimo","No minimum","Aucun minimum","Sin mínimo","Kein Minimum","Sem mínimo","Sem mínimo"],
         occ_at_least:["Almeno {n} occupanti","At least {n} occupants","Au moins {n} occupants","Al menos {n} ocupantes","Mindestens {n} Insassen","Pelo menos {n} ocupantes","Pelo menos {n} ocupantes"],
         schedule_repeat_yearly:["Ripeti ogni anno","Repeat every year","Répéter chaque année","Repetir cada año","Jedes Jahr wiederholen","Repetir todos os anos","Repetir todos os anos"],
-        schedule_repeat_yearly_hint:["Disponibile quando sono impostate sia la data di inizio sia la data di fine.","Available when both start and end dates are set.","Disponible lorsque les dates de début et de fin sont définies.","Disponible cuando se indican la fecha de inicio y la de fin.","Verfügbar, wenn Start- und Enddatum angegeben sind.","Disponível quando as datas de início e fim estão definidas.","Disponível quando as datas de início e término estão definidas."]
+        schedule_repeat_yearly_hint:["Disponibile quando sono impostate sia la data di inizio sia la data di fine.","Available when both start and end dates are set.","Disponible lorsque les dates de début et de fin sont définies.","Disponible cuando se indican la fecha de inicio y la de fin.","Verfügbar, wenn Start- und Enddatum angegeben sind.","Disponível quando as datas de início e fim estão definidas.","Disponível quando as datas de início e término estão definidas."],
+        cp_section_title:["📋 Copia / Incolla rapido","📋 Quick Copy / Paste","📋 Copier / Coller rapide","📋 Copiar / Pegar rápido","📋 Schnelles Kopieren / Einfügen","📋 Copiar / Colar rápido","📋 Copiar / Colar rápido"],
+        tip_cp_section:["Copia le restrizioni in memoria per questa sessione (senza salvare un preset) e incollale rapidamente su A→B, B→A o su più segmenti con anteprima Prima/Dopo.","Copies restrictions in memory for this session (without saving a preset) and quickly pastes them to A→B, B→A, or multiple segments with a Before/After preview.","Copie les restrictions en mémoire pour cette session (sans enregistrer de préréglage) et les colle rapidement sur A→B, B→A ou plusieurs segments avec aperçu Avant/Après.","Copia las restricciones en memoria para esta sesión (sin guardar un ajuste) y las pega rápido en A→B, B→A o varios segmentos con vista previa Antes/Después.","Kopiert Beschränkungen für diese Sitzung in den Zwischenspeicher (ohne Vorlage zu speichern) und fügt sie mit Vorher/Nachher-Vorschau auf A→B, B→A oder mehreren Segmenten ein.","Copia as restrições em memória para esta sessão (sem guardar predefinição) e cola-as rapidamente em A→B, B→A ou vários segmentos com pré-visualização Antes/Depois.","Copia as restrições na memória para esta sessão (sem salvar preset) e cola rapidamente em A→B, B→A ou vários segmentos com prévia Antes/Depois."],
+        cp_empty:["Appunti vuoti. Seleziona un segmento con restrizioni (o una singola riga) e premi Copia.","Clipboard empty. Select a segment with restrictions (or a single rule) and click Copy.","Presse-papiers vide. Sélectionnez un segment avec des restrictions (ou une seule règle) et cliquez sur Copier.","Portapapeles vacío. Selecciona un segmento con restricciones (o una sola regla) y pulsa Copiar.","Zwischenablage leer. Wähle ein Segment mit Beschränkungen (oder eine einzelne Regel) und klicke auf Kopieren.","Área de transferência vazia. Seleciona um segmento com restrições (ou uma única regra) e clica em Copiar.","Área de transferência vazia. Selecione um segmento com restrições (ou uma única regra) e clique em Copiar."],
+        cp_summary_prefix:["Appunti","Clipboard","Presse-papiers","Portapapeles","Zwischenablage","Área de transferência","Área de transferência"],
+        cp_from_segment:["da segmento","from segment","du segment","del segmento","von Segment","do segmento","do segmento"],
+        cp_single_row_badge:["singola riga","single rule","règle unique","regla única","einzelne Regel","regra única","regra única"],
+        cp_copy_seg_btn:["📋 Copia dal segmento","📋 Copy from segment","📋 Copier depuis le segment","📋 Copiar del segmento","📋 Vom Segment kopieren","📋 Copiar do segmento","📋 Copiar do segmento"],
+        cp_copy_single_btn:["📋 Copia","📋 Copy","📋 Copier","📋 Copiar","📋 Kopieren","📋 Copiar","📋 Copiar"],
+        cp_inline_copy_btn:["📋 Copia","📋 Copy","📋 Copier","📋 Copiar","📋 Kopieren","📋 Copiar","📋 Copiar"],
+        cp_replace_fwd_btn:["📋 Sostituisci A→B","📋 Replace A→B","📋 Remplacer A→B","📋 Reemplazar A→B","📋 A→B ersetzen","📋 Substituir A→B","📋 Substituir A→B"],
+        cp_replace_rev_btn:["📋 Sostituisci B→A","📋 Replace B→A","📋 Remplacer B→A","📋 Reemplazar B→A","📋 B→A ersetzen","📋 Substituir B→A","📋 Substituir B→A"],
+        cp_replace_exact_btn:["Sostituisci tutto (Esatto)","Replace all (Exact)","Remplacer tout (Exact)","Reemplazar todo (Exacto)","Alles ersetzen (Exakt)","Substituir tudo (Exato)","Substituir tudo (Exato)"],
+        cp_append_btn:["Aggiungi (Unisci)","Append (Merge)","Ajouter (Fusionner)","Añadir (Combinar)","Anfügen (Zusammenführen)","Adicionar (Unir)","Adicionar (Mesclar)"],
+        cp_clear_btn:["Svuota appunti","Clear clipboard","Vider le presse-papiers","Vaciar portapapeles","Zwischenablage leeren","Limpar área de transferência","Limpar área de transferência"],
+        cp_save_preset_btn:["💾 Salva appunti come preset","💾 Save clipboard as preset","💾 Enregistrer en préréglage","💾 Guardar como ajuste","💾 Als Vorlage speichern","💾 Guardar como predefinição","💾 Salvar como preset"],
+        cp_saved_as_preset:["Appunti salvati come preset.","Clipboard saved as preset.","Presse-papiers enregistré en préréglage.","Portapapeles guardado como ajuste.","Zwischenablage als Vorlage gespeichert.","Área de transferência guardada como predefinição.","Área de transferência salva como preset."],
+        cp_copied_ok:["Copiate {n} restrizioni dal segmento #{id}.","Copied {n} restriction(s) from segment #{id}.","{n} restriction(s) copiée(s) depuis le segment #{id}.","Copiadas {n} restricción(es) del segmento #{id}.","{n} Beschränkung(en) von Segment #{id} kopiert.","Copiada(s) {n} restrição(ões) do segmento #{id}.","Copiada(s) {n} restrição(ões) do segmento #{id}."],
+        cp_copied_single_ok:["Copiata restrizione #{idx} dal segmento #{id}.","Copied restriction #{idx} from segment #{id}.","Restriction #{idx} copiée depuis le segment #{id}.","Copiada restricción #{idx} del segmento #{id}.","Beschränkung #{idx} von Segment #{id} kopiert.","Copiada restrição #{idx} do segmento #{id}.","Copiada restrição #{idx} do segmento #{id}."],
+        cp_cleared_ok:["Appunti svuotati.","Clipboard cleared.","Presse-papiers vidé.","Portapapeles vaciado.","Zwischenablage geleert.","Área de transferência limpa.","Área de transferência limpa."],
+        cp_copy_need_single:["Seleziona esattamente un segmento con restrizioni per copiare.","Select exactly one segment with restrictions to copy.","Sélectionnez exactement un segment avec des restrictions pour copier.","Selecciona exactamente un segmento con restricciones para copiar.","Wähle genau ein Segment mit Beschränkungen zum Kopieren.","Seleciona exatamente um segmento com restrições para copiar.","Selecione exatamente um segmento com restrições para copiar."],
+        cp_inspector_title:["Contenuto copiato","Copied restrictions","Restrictions copiées","Restricciones copiadas","Kopierte Beschränkungen","Restrições copiadas","Restrições copiadas"],
+        cp_col_lane:["Corsia","Lane","Voie","Carril","Spur","Via","Faixa"],
+        cp_col_days:["Giorni","Days","Jours","Días","Tage","Dias","Dias"],
+        cp_col_time:["Orario","Time","Horaire","Horario","Zeit","Horário","Horário"],
+        cp_col_dates:["Date","Dates","Dates","Fechas","Daten","Datas","Datas"],
+        cp_col_details:["Dettagli","Details","Détails","Detalles","Details","Detalhes","Detalhes"],
+        cp_dir_fwd_title:["Da A verso B (A→B)","A to B (FWD)","De A vers B (A→B)","De A hacia B (A→B)","Von A nach B (A→B)","De A para B (A→B)","De A para B (A→B)"],
+        cp_dir_rev_title:["Da B verso A (B→A)","B to A (REV)","De B vers A (B→A)","De B hacia A (B→A)","Von B nach A (B→A)","De B para A (B→A)","De B para A (B→A)"],
+        cp_dir_both_title:["Doppio senso","Two-way","Double sens","Doble sentido","Beide Richtungen","Dois sentidos","Mão dupla"],
+        cp_badge_blocked:["VIETATO","BLOCKED","INTERDIT","PROHIBIDO","GESPERRT","PROIBIDO","PROIBIDO"],
+        cp_badge_allowed:["CONSENTITO","ALLOWED","AUTORISÉ","PERMITIDO","ERLAUBT","PERMITIDO","PERMITIDO"],
+        cp_badge_toll:["NO PEDAGGIO","TOLL-FREE","SANS PÉAGE","SIN PEAJE","MAUTFREI","ISENTO","ISENTO"],
+        cp_all_vehicles:["Tutti i veicoli","All vehicles","Tous les véhicules","Todos los vehículos","Alle Fahrzeuge","Todos os veículos","Todos os veículos"],
+        cp_motor_cond_count:["🏍 Motori: {n}","🏍 Engines: {n}","🏍 Moteurs : {n}","🏍 Motores: {n}","🏍 Motoren: {n}","🏍 Motores: {n}","🏍 Motores: {n}"],
+        cp_paste_title:["Anteprima Incolla rapido","Quick Paste preview","Aperçu du collage rapide","Vista previa de pegado rápido","Vorschau Schnelleinfügen","Pré-visualização de colagem rápida","Prévia de colagem rápida"],
+        cp_mode_label:["Modalità di incolla","Paste mode","Mode de collage","Modo de pegado","Einfügemodus","Modo de colagem","Modo de colagem"],
+        cp_dedup_note:["Rimossi {n} duplicati identici risultanti dal reindirizzamento.","Removed {n} identical duplicate(s) created by re-targeting.","{n} doublon(s) identique(s) supprimé(s) suite au recadrage.","Eliminado(s) {n} duplicado(s) idéntico(s) por el cambio de dirección.","{n} identisches Duplikat durch Umleitung entfernt.","Removido(s) {n} duplicado(s) idêntico(s) ao redirecionar.","Removido(s) {n} duplicado(s) idêntico(s) ao redirecionar."],
+        cp_mixed_dir_note:["Gli appunti provengono da più direzioni e verranno indirizzati alla direzione scelta.","The clipboard holds rules from multiple directions and will be re-targeted to the chosen direction.","Le presse-papiers contient plusieurs directions qui seront redirigées vers la direction choisie.","El portapapeles incluye varias direcciones que se redirigirán a la dirección elegida.","Die Zwischenablage enthält Regeln aus mehreren Richtungen und wird auf die gewählte Richtung umgeleitet.","A área de transferência tem várias direções que serão redirecionadas para a direção escolhida.","A área de transferência tem várias direções que serão redirecionadas para a direção escolhida."],
+        cp_retarget_self_overlap:["Le regole copiate da direzioni diverse si sovrappongono se spostate sulla stessa direzione. Copia una singola restrizione.","Copied rules from different directions overlap when moved to the same direction. Copy a single restriction instead.","Les règles copiées de directions différentes se chevauchent sur une même direction. Copiez une seule restriction.","Las reglas copiadas de distintas direcciones se solapan en la misma dirección. Copia una sola restricción.","Kopierte Regeln aus verschiedenen Richtungen überlappen sich in derselben Richtung. Kopiere eine einzelne Regel.","As regras copiadas de direções diferentes sobrepõem-se na mesma direção. Copia uma única restrição.","As regras copiadas de direções diferentes se sobrepõem na mesma direção. Copie uma única restrição."],
+        cp_seg_replaced:["Sostituite","Replaced","Remplacées","Reemplazadas","Ersetzt","Substituídas","Substituídas"],
+        cp_seg_added:["Aggiunte","Added","Ajoutées","Añadidas","Hinzugefügt","Adicionadas","Adicionadas"],
+        cp_paste_apply_btn:["Applica incolla (in sospeso)","Apply paste (pending)","Appliquer le collage (en attente)","Aplicar pegado (pendiente)","Einfügen anwenden (ausstehend)","Aplicar colagem (pendente)","Aplicar colagem (pendente)"],
+        cp_preview_outgoing:["Anteprima regole in uscita","Preview outgoing rules","Aperçu des règles appliquées","Vista previa de reglas resultantes","Vorschau der Zielregeln","Pré-visualização das regras aplicadas","Prévia das regras aplicadas"],
+        cp_shortcuts_hint:["Scorciatoie: Alt+Shift+C Copia · Alt+Shift+V Incolla A→B · Alt+Shift+B Incolla B→A","Shortcuts: Alt+Shift+C Copy · Alt+Shift+V Paste A→B · Alt+Shift+B Paste B→A","Raccourcis : Alt+Shift+C Copier · Alt+Shift+V Coller A→B · Alt+Shift+B Coller B→A","Atajos: Alt+Shift+C Copiar · Alt+Shift+V Pegar A→B · Alt+Shift+B Pegar B→A","Kürzel: Alt+Shift+C Kopieren · Alt+Shift+V A→B einfügen · Alt+Shift+B B→A einfügen","Atalhos: Alt+Shift+C Copiar · Alt+Shift+V Colar A→B · Alt+Shift+B Colar B→A","Atalhos: Alt+Shift+C Copiar · Alt+Shift+V Colar A→B · Alt+Shift+B Colar B→A"],
+        cp_need_clipboard:["Copia prima le restrizioni da un segmento.","Copy restrictions from a segment first.","Copiez d’abord les restrictions d’un segment.","Copia primero las restricciones de un segmento.","Kopiere zuerst Beschränkungen von einem Segment.","Copia primeiro as restrições de um segmento.","Copie primeiro as restrições de um segmento."],
+        cp_dir_unavailable_tip:["Direzione non disponibile sul segmento selezionato.","Direction not available on the selected segment.","Direction non disponible sur le segment sélectionné.","Dirección no disponible en el segmento seleccionado.","Richtung auf dem gewählten Segment nicht verfügbar.","Direção não disponível no segmento selecionado.","Direção não disponível no segmento selecionado."],
+        quick_delete_inline_btn:["🗑 Svuota…","🗑 Clear…","🗑 Vider…","🗑 Vaciar…","🗑 Leeren…","🗑 Limpar…","🗑 Limpar…"],
+        quick_delete_title:["Elimina rapidamente le restrizioni","Quick delete restrictions","Supprimer rapidement les restrictions","Eliminar rápidamente las restricciones","Beschränkungen schnell löschen","Eliminar rapidamente as restrições","Excluir rapidamente as restrições"],
+        quick_delete_intro_single:["Verranno rimosse solo le restrizioni modificabili nell’ambito scelto. Le altre restrizioni resteranno intatte.","Only editable restrictions in the chosen scope will be removed. All other restrictions remain untouched.","Seules les restrictions modifiables dans la portée choisie seront supprimées. Les autres restent intactes.","Solo se eliminarán las restricciones editables del ámbito elegido. Las demás permanecerán intactas.","Nur bearbeitbare Beschränkungen im gewählten Bereich werden entfernt. Alle anderen bleiben unverändert.","Apenas as restrições editáveis no âmbito escolhido serão removidas. As restantes permanecem intactas.","Apenas as restrições editáveis no escopo escolhido serão removidas. As demais permanecem intactas."],
+        quick_delete_scope_label:["Quali direzioni eliminare","Directions to clear","Directions à supprimer","Direcciones a eliminar","Zu löschende Richtungen","Direções a eliminar","Direções a excluir"],
+        quick_delete_scope_all:["Tutte le direzioni","All directions","Toutes les directions","Todas las direcciones","Alle Richtungen","Todas as direções","Todas as direções"],
+        quick_delete_scope_fwd:["Solo A→B","Only A→B","Seulement A→B","Solo A→B","Nur A→B","Apenas A→B","Apenas A→B"],
+        quick_delete_scope_rev:["Solo B→A","Only B→A","Seulement B→A","Solo B→A","Nur B→A","Apenas B→A","Apenas B→A"],
+        quick_delete_none_in_scope:["Nessuna restrizione modificabile trovata nella direzione scelta.","No editable restrictions found in the chosen direction.","Aucune restriction modifiable trouvée dans la direction choisie.","No se encontraron restricciones editables en la dirección elegida.","Keine bearbeitbaren Beschränkungen in der gewählten Richtung gefunden.","Nenhuma restrição editável encontrada na direção escolhida.","Nenhuma restrição editável encontrada na direção escolhida."]
     };
     // Labels for the five writable WME vehicle options, in UI order.
     const vehicleLabels = {
@@ -5007,6 +5063,415 @@
             verified: false
         };
     }
+    // 4.0.17-alpha.1: Quick session Copy/Paste helpers (pure, zero localStorage writes, zero raw logging).
+    // Copies reuse buildPresetFromSegment / buildPresetFromSingleRestriction (allowReadOnlyTemplate: true,
+    // H:MM normalization, motorcycle engine capture, SAFE20). All target writes stay strictly fail-closed.
+    function buildClipboardFromSegment(segment, pageWindow = null, options = {}) {
+        const preset = buildPresetFromSegment(segment, pageWindow, options);
+        return {
+            sourceSegmentId: segment?.id ?? null,
+            sourceStreetCity: typeof options?.streetCity === "string" ? options.streetCity.trim() : "",
+            sourceIndex: null,
+            copiedAt: new Date().toISOString(),
+            preset
+        };
+    }
+    function buildClipboardFromSingleRestriction(segment, restrictionIndex, pageWindow = null, options = {}) {
+        const preset = buildPresetFromSingleRestriction(segment, restrictionIndex, pageWindow, options);
+        return {
+            sourceSegmentId: segment?.id ?? null,
+            sourceStreetCity: typeof options?.streetCity === "string" ? options.streetCity.trim() : "",
+            sourceIndex: restrictionIndex,
+            copiedAt: new Date().toISOString(),
+            preset
+        };
+    }
+    function clipboardFramesOverlap(a, b) {
+        if (!a || !b) return true;
+        if (a.repeatYearly === true || b.repeatYearly === true ||
+            a.dayAlternation != null || b.dayAlternation != null ||
+            crossesMidnight(a) || crossesMidnight(b)) return true;
+        if ((a.endDate && b.startDate && a.endDate < b.startDate) ||
+            (b.endDate && a.startDate && b.endDate < a.startDate)) return false;
+        const aDays = Array.isArray(a.weekdays) ? a.weekdays : null;
+        const bDays = Array.isArray(b.weekdays) ? b.weekdays : null;
+        if (!aDays || !bDays) return true;
+        if (!aDays.some(d => bDays.includes(d))) return false;
+        if (a.fromTime === null || b.fromTime === null) return true;
+        if (a.fromTime === b.toTime || b.fromTime === a.toTime) return true;
+        return a.fromTime < b.toTime && b.fromTime < a.toTime;
+    }
+    function clipboardRowsSelfOverlap(rows) {
+        for (let i = 0; i < rows.length; i++) {
+            const r1 = rows[i];
+            for (let j = i + 1; j < rows.length; j++) {
+                const r2 = rows[j];
+                if (r1.laneScope !== "WHOLE_SEGMENT" && r2.laneScope !== "WHOLE_SEGMENT" &&
+                    r1.laneScope !== r2.laneScope) continue;
+                const f1List = Array.isArray(r1.timeFrames) ? r1.timeFrames : [];
+                const f2List = Array.isArray(r2.timeFrames) ? r2.timeFrames : [];
+                for (const f1 of f1List) {
+                    for (const f2 of f2List) {
+                        if (clipboardFramesOverlap(f1, f2)) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    function canonicalClipboardDedupKey(row, motorStamp) {
+        const canonFrames = (Array.isArray(row.timeFrames) ? row.timeFrames : []).map(f => ({
+            dayAlternation: f.dayAlternation ?? null,
+            endDate: f.endDate ?? null,
+            fromTime: f.fromTime ?? null,
+            repeatYearly: f.repeatYearly ?? null,
+            startDate: f.startDate ?? null,
+            timeZone: f.timeZone ?? null,
+            toTime: f.toTime ?? null,
+            weekdays: Array.isArray(f.weekdays) ? [...new Set(f.weekdays)].sort() : null
+        })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        const canonRules = {};
+        for (const group of Object.keys(row.vehicleRules || {}).sort()) {
+            const list = row.vehicleRules[group];
+            if (!Array.isArray(list) || !list.length) continue;
+            canonRules[group] = list.map(rule => ({
+                licensePlateRule: rule.licensePlateRule ?? null,
+                minPassengers: rule.minPassengers ?? 0,
+                subscriptions: [...new Set(Array.isArray(rule.subscriptions) ? rule.subscriptions : [])].sort(),
+                vehicleTypes: [...new Set(Array.isArray(rule.vehicleTypes) ? rule.vehicleTypes : [])].sort()
+            })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        }
+        return JSON.stringify({
+            defaultType: row.defaultType,
+            description: row.description ?? null,
+            direction: row.direction,
+            laneScope: row.laneScope,
+            laneType: row.laneType ?? null,
+            timeFrames: canonFrames,
+            vehicleRules: canonRules,
+            motorStamp: motorStamp || null
+        });
+    }
+    function retargetClipboardItems(preset, targetDirection = null) {
+        const retargetDir = (targetDirection === "FWD" || targetDirection === "REV") ? targetDirection : null;
+        const srcDirs = new Set((preset?.restrictions || []).map(r => r.direction));
+        const mixedSourceDirections = Boolean(
+            retargetDir && srcDirs.size > 1 && (srcDirs.has("FWD") || srcDirs.has("REV"))
+        );
+        const rawItems = (preset?.restrictions || []).map((r, idx) => {
+            const clone = JSON.parse(JSON.stringify(r));
+            if (retargetDir) clone.direction = retargetDir;
+            const conds = preset.motorcycleConditions?.[idx] || [];
+            const rawJson = preset.rawRestrictions?.[idx] ? JSON.parse(JSON.stringify(preset.rawRestrictions[idx])) : null;
+            if (rawJson && retargetDir) rawJson.direction = retargetDir;
+            let motorSpec = null;
+            if (conds.length) {
+                const capacities = conds.map(c => {
+                    const out = {
+                        vehicleType: c.vehicleType || "MOTORCYCLE",
+                        engineType: c.engineType,
+                        operator: c.operator
+                    };
+                    if (c.operator !== "ANY" && c.capacityThreshold !== null) {
+                        out.capacityThreshold = c.capacityThreshold;
+                    }
+                    return out;
+                });
+                const stamp = motorStampFromCapacities(capacities);
+                motorSpec = rawJson ? { rawJson, motorStamp: stamp, count: conds.length } :
+                    { engineCapacities: capacities, motorStamp: stamp, count: conds.length };
+            }
+            return { row: clone, motorSpec };
+        });
+        let items = rawItems;
+        let deduplicatedCount = 0;
+        if (retargetDir) {
+            const seen = new Set();
+            items = [];
+            for (const item of rawItems) {
+                const key = canonicalClipboardDedupKey(item.row, item.motorSpec?.motorStamp || null);
+                if (seen.has(key)) {
+                    deduplicatedCount++;
+                    continue;
+                }
+                seen.add(key);
+                items.push(item);
+            }
+        }
+        const selfOverlap = Boolean(
+            mixedSourceDirections && items.length > 1 && clipboardRowsSelfOverlap(items.map(i => i.row))
+        );
+        return { items, deduplicatedCount, mixedSourceDirections, selfOverlap };
+    }
+    function buildClipboardPastePlan(clipboard, segmentEntries, mode = "REPLACE_FWD", options = {}) {
+        const emptyBlocked = blockers => ({
+            status: "BLOCKED", mode, preset: null, segmentPlans: [], safe12: null,
+            totalReplaced: 0, totalRetained: 0, totalAdded: 0,
+            deduplicatedCount: 0, mixedSourceDirections: false,
+            usesInternalMotorPreservation: false, blockers,
+            saveAllowed: false, verified: false
+        });
+        if (!CLIPBOARD_MODES.includes(mode)) return emptyBlocked(["preservation_unknown"]);
+        if (!Array.isArray(segmentEntries) || !segmentEntries.length) return emptyBlocked(["preservation_unknown"]);
+        if (segmentEntries.length > MAX_DRAFT_TIME_FRAMES) return emptyBlocked(["conversion_overbudget"]);
+        let preset;
+        try {
+            preset = normalizeStoredPreset(clipboard?.preset);
+        } catch (err) {
+            return emptyBlocked([err?.message || "preset_corrupt_error"]);
+        }
+        const globalBlockers = [];
+        const hasPresetMotoConds = preset.motorcycleConditions.some(list => Array.isArray(list) && list.length > 0);
+        if (preset.hasMotorcycle && !preset.motorcycleDataCaptured && !hasPresetMotoConds) {
+            globalBlockers.push("preset_moto_missing_data");
+        }
+        const targetDir = mode === "REPLACE_FWD" ? "FWD" : mode === "REPLACE_REV" ? "REV" : null;
+        const retargeted = retargetClipboardItems(preset, targetDir);
+        if (retargeted.selfOverlap) globalBlockers.push("cp_retarget_self_overlap");
+        const proposedRows = retargeted.items.map(i => i.row);
+        const proposedMotorSpecs = retargeted.items.map(i => i.motorSpec);
+        const lookupChecks = segmentId => {
+            const map = options?.engineChecksBySegment;
+            if (!map || segmentId === undefined || segmentId === null) return null;
+            if (typeof map.get === "function") return map.get(segmentId) ?? map.get(String(segmentId)) ?? null;
+            return map[segmentId] ?? map[String(segmentId)] ?? null;
+        };
+        const isTargetForReplace = native => {
+            if (mode === "APPEND") return false;
+            if (!canDeleteExistingRestrictionInWizard(native)) return false;
+            if (mode === "REPLACE_EXACT") return true;
+            if (mode === "REPLACE_FWD") return native?.direction === "FWD";
+            if (mode === "REPLACE_REV") return native?.direction === "REV";
+            return false;
+        };
+        const segmentPlans = [];
+        let totalReplaced = 0;
+        let totalRetained = 0;
+        let totalAdded = 0;
+        for (const entry of segmentEntries) {
+            const seg = entry?.segment;
+            const segBlockers = [...globalBlockers];
+            const eligibility = inspectSegmentEligibility(seg, entry?.access);
+            if (eligibility.hasAnyPermission === false) segBlockers.push("conversion_no_permission");
+            else if (eligibility.hasAnyPermission !== true) segBlockers.push("write_permission_unverified");
+            if (eligibility.drivable === false) segBlockers.push("conversion_non_drivable");
+            else if (eligibility.drivable !== true) segBlockers.push("write_drivable_unverified");
+            const allowedDirs = availableDirections(seg);
+            if (proposedRows.some(r => !allowedDirs.includes(r.direction))) {
+                segBlockers.push("preset_direction_unavailable");
+            }
+            const rows = seg?.restrictions;
+            let retained = null;
+            const retainedNativeRows = [];
+            let replacedCount = 0;
+            let replacedAnyToll = false;
+            if (!Array.isArray(rows)) {
+                segBlockers.push("preservation_unknown");
+            } else {
+                const segEngineChecks = entry?.engineChecks ?? lookupChecks(seg?.id);
+                retained = [];
+                for (let idx = 0; idx < rows.length; idx++) {
+                    const desc = Object.getOwnPropertyDescriptor(rows, idx);
+                    const native = desc && "value" in desc ? desc.value : undefined;
+                    if (isTargetForReplace(native)) {
+                        replacedCount++;
+                        if (native?.defaultType === "TOLL") replacedAnyToll = true;
+                        continue;
+                    }
+                    retainedNativeRows.push(native);
+                    const check = segEngineChecks?.get ? segEngineChecks.get(idx + 1) : (segEngineChecks?.[idx + 1] ?? null);
+                    const rt = serializeExistingRestrictionForSdk(native, {
+                        engineCheck: check,
+                        preserveMotorsWithInternal: true
+                    });
+                    retained.push({ index: idx + 1, action: "RETAIN", ...rt });
+                    if (rt.status !== "CANDIDATE_READY") segBlockers.push(...rt.blockers);
+                }
+            }
+            let conflict = { blocked: false, reason: null };
+            if (retainedNativeRows.length > 0 && !retargeted.selfOverlap) {
+                conflict = presetRowsConflictWithExisting({ ...seg, restrictions: retainedNativeRows }, proposedRows);
+                if (conflict.blocked) segBlockers.push(conflict.reason || "preset_conflict_blocked");
+            }
+            if (proposedRows.some(r => r.defaultType === "TOLL")) {
+                const tollCompat = checkTollRoadCompatibility(
+                    seg, entry?.isTollSegment ?? null, entry?.roadTollFlags ?? null,
+                    { editingExistingToll: replacedAnyToll }
+                );
+                if (!tollCompat.compatible && tollCompat.blocker) segBlockers.push(tollCompat.blocker);
+            }
+            const allRetainedReady = Array.isArray(retained) && retained.every(r => r.status === "CANDIDATE_READY");
+            const combined = allRetainedReady && !retargeted.selfOverlap ?
+                [...retained.map(r => r.candidateData), ...proposedRows] : null;
+            const internalMotorSpecs = combined ? [
+                ...retained.map(r => r.internalMotorSpec ?? null),
+                ...proposedMotorSpecs
+            ] : null;
+            const segSafe12 = combined ? countSafe12Operation([combined]) : null;
+            if (combined && (!segSafe12 || segSafe12.overLimit)) {
+                segBlockers.push(segSafe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+            const uniqSegBlockers = [...new Set(segBlockers)];
+            const segComplete = uniqSegBlockers.length === 0 && combined !== null;
+            totalReplaced += replacedCount;
+            totalRetained += Array.isArray(retained) ? retained.length : 0;
+            totalAdded += proposedRows.length;
+            segmentPlans.push({
+                segmentId: seg?.id ?? null,
+                segment: seg,
+                replacedCount,
+                retainedCount: Array.isArray(retained) ? retained.length : 0,
+                addedCount: proposedRows.length,
+                plan: {
+                    action: mode === "APPEND" ? "ADD" : "EDIT",
+                    targetWasToll: replacedAnyToll,
+                    status: segComplete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+                    retained,
+                    addition: {
+                        status: "CANDIDATE_READY",
+                        candidateRestrictions: proposedRows,
+                        summary: {
+                            restrictionCount: proposedRows.length,
+                            defaultType: proposedRows.some(r => r.defaultType === "TOLL") ? "TOLL" : proposedRows[0]?.defaultType
+                        },
+                        blockers: [],
+                        warnings: []
+                    },
+                    conflictGate: { blocked: conflict.blocked, reason: conflict.reason },
+                    eligibility,
+                    safe12: segSafe12,
+                    candidateRestrictions: segComplete ? combined : null,
+                    internalMotorSpecs: segComplete ? internalMotorSpecs : null,
+                    usesInternalMotorPreservation: Boolean(segComplete && internalMotorSpecs?.some(Boolean)),
+                    blockers: uniqSegBlockers,
+                    saveAllowed: false,
+                    verified: false
+                }
+            });
+        }
+        const allBlockers = segmentPlans.flatMap(sp => sp.plan.blockers);
+        const allCandidates = segmentPlans.every(sp => Array.isArray(sp.plan.candidateRestrictions));
+        let safe12 = null;
+        if (allCandidates) {
+            safe12 = countSafe20PerSegment(segmentPlans.map(sp => sp.plan.candidateRestrictions));
+            if (!safe12 || safe12.overLimit) {
+                allBlockers.push(safe12?.overLimit ? "conversion_overbudget" : "budget_unknown");
+            }
+        }
+        const uniqueBlockers = [...new Set(allBlockers)];
+        const complete = uniqueBlockers.length === 0 && allCandidates &&
+            segmentPlans.every(sp => sp.plan.status === "CANDIDATE_COMPLETE") &&
+            Boolean(safe12 && !safe12.overLimit);
+        return {
+            status: complete ? "CANDIDATE_COMPLETE" : "BLOCKED",
+            mode,
+            preset,
+            segmentPlans,
+            safe12,
+            totalReplaced,
+            totalRetained,
+            totalAdded,
+            deduplicatedCount: retargeted.deduplicatedCount,
+            mixedSourceDirections: retargeted.mixedSourceDirections,
+            usesInternalMotorPreservation: Boolean(complete && segmentPlans.some(sp => sp.plan.usesInternalMotorPreservation)),
+            blockers: uniqueBlockers,
+            saveAllowed: false,
+            verified: false
+        };
+    }
+    // Pure privacy-safe builder for the WME-style tabular clipboard inspector.
+    // Never exposes subscription/pass IDs, license plate rule codes, or raw engine JSON.
+    function buildClipboardInspectorGroups(preset, trFn = null, langCode = "en") {
+        let normalized;
+        try {
+            normalized = normalizeStoredPreset(preset);
+        } catch (_) {
+            return [];
+        }
+        const resolvedIdx = LANGS.indexOf(langCode);
+        const langIdx = resolvedIdx >= 0 ? resolvedIdx : 1;
+        const fmt = typeof trFn === "function" ? trFn : (k => labels[k]?.[langIdx] || labels[k]?.[1] || k);
+        const scopeKey = code => code === "WHOLE_SEGMENT" ? "segment" :
+            code === "LEFT_LANE" ? "left" :
+            code === "MIDDLE_LANE" ? "center" :
+            code === "RIGHT_LANE" ? "right" : null;
+        const groups = {
+            FWD: { direction: "FWD", title: fmt("cp_dir_fwd_title"), rows: [] },
+            REV: { direction: "REV", title: fmt("cp_dir_rev_title"), rows: [] },
+            BOTH: { direction: "BOTH", title: fmt("cp_dir_both_title"), rows: [] }
+        };
+        for (let idx = 0; idx < normalized.restrictions.length; idx++) {
+            const r = normalized.restrictions[idx];
+            const bucket = groups[r.direction];
+            if (!bucket) continue;
+            const sk = scopeKey(r.laneScope);
+            let lane = sk ? fmt(sk) : fmt("unknown");
+            if (r.laneType) {
+                const ltKey = LANE_TYPE_FROM_SDK[r.laneType];
+                lane += " · " + (ltKey ? fmt(ltKey) : r.laneType);
+            }
+            const frames = Array.isArray(r.timeFrames) ? r.timeFrames : [];
+            const daysList = [];
+            const timeList = [];
+            const datesList = [];
+            for (const f of frames) {
+                const wd = formatReadableWeekdays(Array.isArray(f.weekdays) ? f.weekdays : WEEKDAYS, fmt) || fmt("days_every_day");
+                daysList.push(wd);
+                timeList.push(f.fromTime === null || f.toTime === null ?
+                    fmt("schedule_all_day") : (f.fromTime + "–" + f.toTime));
+                let ds = formatReadableDateSpan(f.startDate || "", f.endDate || "", fmt);
+                if (f.repeatYearly === true) ds += " ↻";
+                if (f.dayAlternation) ds += " · " + fmt("existing_day_alternation");
+                datesList.push(ds);
+            }
+            const vr = r.vehicleRules || {};
+            const hasFree = Array.isArray(vr.FREE) && vr.FREE.length > 0;
+            const badgeKind = r.defaultType === "TOLL" ? "TOLL" :
+                (r.defaultType === "BLOCKED" && hasFree ? "ALLOWED" : "BLOCKED");
+            const badgeText = badgeKind === "TOLL" ? fmt("cp_badge_toll") :
+                badgeKind === "ALLOWED" ? fmt("cp_badge_allowed") : fmt("cp_badge_blocked");
+            const details = [];
+            for (const groupName of ["FREE", "BLOCKED"]) {
+                const list = Array.isArray(vr[groupName]) ? vr[groupName] : [];
+                for (const rule of list) {
+                    const names = (Array.isArray(rule.vehicleTypes) ? rule.vehicleTypes : [])
+                        .map(t => vehicleLabels[t]?.[langIdx] || t);
+                    const targetText = names.length ? names.join(", ") : fmt("any_vehicle");
+                    const conds = [];
+                    if (typeof rule.minPassengers === "number" && rule.minPassengers >= 2) {
+                        conds.push(rule.minPassengers + "+");
+                    }
+                    if (Array.isArray(rule.subscriptions) && rule.subscriptions.length > 0) {
+                        conds.push(fmt("native_passes") + ": " + rule.subscriptions.length);
+                    }
+                    if (rule.licensePlateRule != null && rule.licensePlateRule !== "") {
+                        conds.push(fmt("native_plate"));
+                    }
+                    details.push(conds.length ? targetText + " (" + conds.join(" · ") + ")" : targetText);
+                }
+            }
+            if (!details.length) {
+                details.push(fmt("cp_all_vehicles"));
+            }
+            const motorCount = Array.isArray(normalized.motorcycleConditions?.[idx]) ?
+                normalized.motorcycleConditions[idx].length : 0;
+            if (motorCount > 0) {
+                details.push(fmt("cp_motor_cond_count").replace("{n}", String(motorCount)));
+            }
+            bucket.rows.push({
+                lane,
+                days: [...new Set(daysList)].join("; "),
+                time: [...new Set(timeList)].join("; "),
+                dates: [...new Set(datesList)].join("; "),
+                badgeKind,
+                badgeText,
+                details,
+                description: typeof r.description === "string" ? r.description.trim() : "",
+                motorCount
+            });
+        }
+        return ["FWD", "REV", "BOTH"].map(k => groups[k]).filter(g => g.rows.length > 0);
+    }
     // Phase 5D: Advanced calendars (rmcal:) 100% compatible with stable v3.2.0,
     // including Nager.Holidays public/regional holidays, custom exclusions, local
     // annual holidays, monthly/yearly/Easter recurrences, and assisted renewal.
@@ -6976,6 +7441,21 @@
     }
     // Phase 6G: Pure multi-segment bulk delete plan (removes ONLY editable:true rows; preserves editable:false lossless).
     function buildMultiSegmentDeletePlan(segmentEntries, options = {}) {
+        const rawFilter = options?.directionFilter ?? "ALL";
+        if (!QUICK_DELETE_SCOPES.includes(rawFilter)) {
+            return {
+                status: "BLOCKED",
+                blockers: ["preservation_unknown"],
+                directionFilter: rawFilter,
+                totalRemoved: 0,
+                totalKept: 0,
+                allSegmentPlans: [],
+                segmentPlans: [],
+                affectedEntries: [],
+                saveAllowed: false,
+                verified: false
+            };
+        }
         const entries = Array.isArray(segmentEntries) ? segmentEntries : [];
         const pageWindow = options?.pageWindow ?? null;
         const segmentPlans = [];
@@ -7005,7 +7485,8 @@
                     const idx1 = i + 1;
                     const desc = Object.getOwnPropertyDescriptor(rows, i);
                     const native = desc && "value" in desc ? desc.value : undefined;
-                    if (canDeleteExistingRestrictionInWizard(native)) {
+                    const matchesFilter = rawFilter === "ALL" || native?.direction === rawFilter;
+                    if (canDeleteExistingRestrictionInWizard(native) && matchesFilter) {
                         removedIndices.push(idx1);
                     } else {
                         keptIndices.push(idx1);
@@ -7051,13 +7532,16 @@
                 plan
             });
         }
-        if (totalRemoved === 0) globalBlockers.push("multi_delete_none_editable");
+        if (totalRemoved === 0) {
+            globalBlockers.push(rawFilter === "ALL" ? "multi_delete_none_editable" : "quick_delete_none_in_scope");
+        }
         const affectedPlans = segmentPlans.filter(sp => sp.removedCount > 0);
         const affectedEntries = affectedPlans.map(sp => sp.entry);
         const uniqueGlobal = [...new Set(globalBlockers)];
         return {
             status: uniqueGlobal.length === 0 && affectedPlans.length > 0 ? "CANDIDATE_COMPLETE" : "BLOCKED",
             blockers: uniqueGlobal,
+            directionFilter: rawFilter,
             totalRemoved,
             totalKept,
             allSegmentPlans: segmentPlans,
@@ -7197,12 +7681,17 @@
     }
     // Expose pure functions only in Node, not in the WME page.
     if (typeof module === "object" && module.exports && typeof document === "undefined") {
-        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,normalizeScheduleTime,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
+        module.exports = {VERSION,STUDIO_ICON_URL,LANGS,resolveSupportedLang,labels,vehicleLabels,safeStorageSet,MAX_DRAFT_TIME_FRAMES,LICENSE_PLATE_RULES,LICENSE_PLATE_COUNTRIES,isLicensePlateCountry,isLicensePlateAllowedForEntries,EXPIRY_STORAGE_KEY,EXPIRY_CONFIG_KEY,EXPIRY_STATUSES,EXPIRY_SHEET_COLUMNS,WAS_MAX_NOTIFICATIONS,WAS_UPDATE_ACTION,isValidExpirySheetUrl,isValidWmePermalink,generateExpiryToken,normalizeExpiryConfig,normalizeExpiryEntry,extractExpirationDateFromRestrictions,buildSegmentPermalink,buildSafeRestrictionSummary,readExpiryConfig,writeExpiryConfig,readExpiryEntries,writeExpiryEntries,upsertExpiryEntry,deleteExpiryEntry,markExpiryEntryDone,promotePendingExpiryEntries,mergeRemoteExpiryEntries,collectRestrictionExpiryAlerts,generateAppsScriptTemplate,parsePermalinkCoords,haversineMeters,computeSegmentsViewport,clusterEntriesByProximity,buildNotificationItems,findMatchingRestrictionIndexForExpiry,resolveSupersededExpiryEntries,ISO_COUNTRIES,ISO_SUBDIVISIONS,holidayCountryOptions,holidayRegionOptions,sanitizeHolidayRegionForCountry,buildBellNotificationPayload,syncBellNotifications,callExpirySheetApi,PRESET_SYNC_META_KEY,PRESET_SHEET_CELL_LIMIT,presetContentHash,normalizePresetSyncMeta,readPresetSyncMeta,writePresetSyncMeta,localPresetsFingerprint,collectPresetSyncRows,applyRemotePresetRows,callPresetSheetApi,CALENDAR_SYNC_META_KEY,SHEET_SYNC_KINDS,normalizeSheetSyncMeta,readSheetSyncMeta,writeSheetSyncMeta,localSyncFingerprint,collectSheetSyncRows,applyRemoteSheetRows,collectCalendarSyncRows,applyRemoteCalendarRows,callCalendarSheetApi,WAS_RELEASE_ACTION,RELEASE_NOTICE_ID_PREFIX,UPDATE_HIGHLIGHTS_VERSION,LAST_SEEN_VERSION_KEY,parseVersionParts,compareVersions,evaluateUpdateNotice,hasExistingRmData,releaseNotesUrl,buildUpdateNoticePayload,PRESET_STORAGE_PREFIX,PRESET_FORMAT_VERSION,PRESET_DIR,CLIPBOARD_MODES,QUICK_DELETE_SCOPES,CAL_STORAGE_PREFIX,BACKUP_VERSION,BACKUP_FILENAME,HOLIDAY_API,segmentSourceDirection,invertRestrictionDirection,shouldInvertPresetDirection,normalizeStoredPreset,isValidPresetName,listLocalPresets,readLocalPreset,writeLocalPreset,deleteLocalPreset,renameLocalPreset,buildPresetFromSegment,buildPresetFromSingleRestriction,buildPresetFromCandidateRestrictions,presetRowsConflictWithExisting,buildPresetApplyPlan,buildClipboardFromSegment,buildClipboardFromSingleRestriction,retargetClipboardItems,buildClipboardPastePlan,buildClipboardInspectorGroups,calYmdUTC,calWeekdayAt,calNthWeekdayDate,calShiftMonth,calMonthlyRuleDate,calGregorianEaster,calSpecialDate,calDaysBetween,calItalianHolidays,normalizeStoredCalendar,CAL_WIZARD_TYPES,calendarWizardSteps,deriveCalendarWizardType,calendarWizardStepError,calendarHolidayDateSet,calendarExclusionSet,expandCalendarFrames,activeMonthlyOccurrenceDates,latestMonthlyOccurrence,calendarExpirationDate,collectCalendarExpiryAlerts,buildRenewedMonthlyCalendar,newCalendarId,listLocalCalendars,readLocalCalendar,writeLocalCalendar,deleteLocalCalendar,fetchPublicHolidays,buildHolidaySnapshotFromApi,buildCalendarOnlyApplyPlan,buildBackupPayload,parseBackupPayload,inspectBackupConflicts,applyParsedBackup,availableDirections,availableDirectionsForSegments,countryIdentity,inspectRestrictionCapabilities,restrictionSnapshot,multiRestrictionSnapshot,countSafe12Operation,countSafe20PerSegment,estimateSafe12Budget,estimateGuidedOperationBudget,previewDraftBeforeAfter,inspectLaneDraft,inspectSegmentTollState,readNativeSegmentTollFlags,checkTollRoadCompatibility,checkMultiTollRoadCompatibility,inspectSegmentEligibility,inspectSelectionPermissions,inspectExistingRestrictionNotice,inspectMultiExistingRestrictionNotice,launchButtonLabelKey,evaluateConflictGate,evaluateMultiConflictGate,reviewSdkConversion,serializeExistingRestrictionForSdk,serializeDraftForSdk,buildStructuredBeforeAfterPlan,buildMultiSegmentBeforeAfterPlan,buildMultiSegmentDeletePlan,detectWmeStudioState,parseCssRgbLuminance,resolveWmeThemeMode,detectWmeDarkMode,computeNotifierTop,formatReadableDateSpan,formatReadableWeekdays,formatWhereLine,canDeleteExistingRestrictionInWizard,preloadExistingRestrictionToWizard,buildExistingActionPlan,evaluateControlledWriteGate,evaluateControlledBatchWriteGate,verifyAppliedSegmentRestrictions,executeControlledSegmentWrite,executeControlledBatchWrite,extractNormalizedMotorStamp,serializeMotorDraftForInternal,decodeInternalEngineCapacitiesToMotorDraft,captureInternalMotorPreservation,auditRestrictionPreservation,listExistingRestrictions,previewRestrictionConflicts,previewMultiSegmentConflicts,reviewVehicleConflictEffects,inspectNativeVehicleCondition,inspectNativeVehicleRules,compareLegacyVehicleRules,LANE_SCOPE_CANDIDATES,LANE_TYPE_TO_SDK,LANE_TYPE_FROM_SDK,SDK_LANE_TYPES,normalizeTollActivationDraft,normalizeDraft,normalizeAdvanced,readPermits,normalizeLabel,nativeRestrictionAction,readContext,selectedVehicleTypes,hasActiveSdkRuleConditions,hasAllowedCriteria,normalizeVehicleRules,normalizeCriteriaRules,resolveCriteriaRulesInput,wizardStepSequence,nextWizardStep,previousWizardStep,normalizeMotorDraft,normalizeRedSchedule,normalizeDirectionalSchedules,normalizeScheduleTime,observedMotorTypes,countInternalEngineConditions,inspectInternalEnginePreservation,trackInternalEnginePreservation,findEnginePreservationGaps,inspectInternalCalendarPreservation,WEEKDAYS,sortPermits,normalizePermitSearch,filterPermits,SCOPES,LANES,RESTRICTION_TYPES,DEFAULT_TYPES,VEHICLE_TYPES,OVERRIDE_TYPES,RESTRICTION_COLORS};
         return;
     }
     const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
     if (document.getElementById(ID+"-root")) return;
-    let sdk, pane, tabLabelNode, context, nativeButton, dialog, lang = "en", refreshing = false;
+    let sdk, pane, tabLabelNode, context, nativeButton, nativeCpBar, dialog, lang = "en", refreshing = false;
+    let sessionClipboard = null;
+    let clipboardRevision = 0;
+    let clipboardStatusMessage = "";
+    let clipboardStatusIsError = false;
+    let shortcutsBound = false;
     const tr = key => labels[key]?.[LANGS.indexOf(lang)] || labels[key]?.[1] || key;
     const node = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     function button(text, handler, variant = "secondary") {
@@ -7261,6 +7750,7 @@
             typeof document?.getElementById === "function" ? document.getElementById(ID + "-cal-dialog") : null,
             typeof notifierEl !== "undefined" ? notifierEl : null,
             nativeButton,
+            nativeCpBar,
             floatTipEl
         ];
         // Resolve the theme once per sync (one getComputedStyle pass), then stamp every target.
@@ -7294,7 +7784,7 @@
         }
         return bar;
     }
-    const panelSectionOpen = { presets: false, calendars: false, backup: false, expiry: false };
+    const panelSectionOpen = { clipboard: false, presets: false, calendars: false, backup: false, expiry: false };
     let floatTipEl = null;
     let floatTipBound = false;
     let themeObserverBound = false;
@@ -7419,7 +7909,7 @@
                 `--rmg-border-strong:var(--wme-studio-border-strong,#434c5e);}`+
                 `#${ID}-root{color:var(--rmg-text,#1e293b);font-family:var(--rmg-font,inherit);}`+
                 `.rmg-dialog{background:var(--rmg-bg,#fff)!important;color:var(--rmg-text,#202938)!important;border-color:var(--rmg-border,#9ca3af)!important;border-radius:var(--rmg-panel-radius,14px)!important;font-family:var(--rmg-font,system-ui,sans-serif);box-shadow:0 16px 40px rgba(15,23,42,.38);}`+
-                `.rmg-dialog::backdrop{background:rgba(15,23,42,.52);}`+
+                `.rmg-dialog::backdrop{background:rgba(15,23,42,.52);overflow:hidden;overscroll-behavior:contain;}`+
                 // 4.0.5: modern look (shadow, scroll containment, sticky actions, pill choices, focus rings).
                 `.rmg-dialog{box-shadow:0 24px 48px -12px rgba(15,23,42,.38);overscroll-behavior:contain;accent-color:var(--rmg-accent,#1d4ed8);}`+
                 `.rmg-dialog h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em;}`+
@@ -7489,6 +7979,27 @@
                 `.rmg-notifier-row{padding:8px 9px;border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
                 `.rmg-notifier-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid var(--rmg-warn-border,#d97706);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.24);}`+
                 `.rmg-notifier-pill[data-urgent="true"]{border-color:var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);}`+
+                `.rmg-native-cp-bar{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px;color:var(--rmg-text,#1e293b);font-family:var(--rmg-font,system-ui,sans-serif);}`+
+                `.rmg-native-cp-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}`+
+                `.rmg-cp-mini-btn{min-block-size:24px;padding:4px 9px;border:1px solid var(--rmg-border-strong,#94a3b8);border-radius:999px;background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);font:600 11.5px/1.2 var(--rmg-font,system-ui,sans-serif);cursor:pointer;}`+
+                `.rmg-cp-mini-btn:hover:not(:disabled){border-color:var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-cp-mini-btn:focus-visible{outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-cp-mini-btn:disabled{opacity:.48;cursor:not-allowed;}`+
+                `.rmg-cp-mini-btn[data-variant="copy"]{border-color:var(--rmg-info-border,#60a5fa);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);}`+
+                `.rmg-cp-mini-btn[data-variant="paste"]{border-color:var(--rmg-ok-border,#22c55e);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);}`+
+                `.rmg-cp-mini-btn[data-variant="danger"]{border-color:var(--rmg-err-border,#ef4444);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);}`+
+                `.rmg-cp-table-wrap{overflow:auto;max-inline-size:100%;max-block-size:280px;margin-top:6px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);container-type:inline-size;}`+
+                `.rmg-cp-table-wrap:focus-visible{outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-cp-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;line-height:1.3;color:var(--rmg-text,#1e293b);}`+
+                `.rmg-cp-table thead th{position:sticky;top:0;z-index:1;padding:5px 6px;text-align:left;background:var(--rmg-surface-alt,#f1f5f9);color:var(--rmg-text,#1e293b);border-bottom:1px solid var(--rmg-border,#cbd5e1);font-weight:700;white-space:nowrap;}`+
+                `.rmg-cp-table td{padding:5px 6px;vertical-align:top;border-bottom:1px solid var(--rmg-border,#cbd5e1);overflow-wrap:anywhere;}`+
+                `.rmg-cp-table tbody tr:last-child td{border-bottom:none;}`+
+                `.rmg-cp-group-head{display:flex;align-items:center;gap:6px;padding:6px 6px 4px;background:var(--rmg-surface,#f8fafc);border-bottom:1px solid var(--rmg-border,#cbd5e1);font-size:11.5px;font-weight:700;color:var(--rmg-text,#1e293b);}`+
+                `.rmg-cp-dir-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;border:1px solid var(--rmg-border-strong,#94a3b8);background:var(--rmg-bg,#fff);color:var(--rmg-text,#1e293b);font-size:10px;font-weight:700;white-space:nowrap;}`+
+                `.rmg-cp-badge{display:inline-block;padding:1px 5px;margin-right:4px;border-radius:999px;font-size:9.5px;font-weight:700;letter-spacing:.02em;border:1px solid transparent;}`+
+                `.rmg-cp-badge[data-kind="BLOCKED"]{background:var(--rmg-kind-red-bg,#FDE8E7);border-color:var(--rmg-kind-red-border,#D93933);color:var(--rmg-kind-red-text,#450a0a);}`+
+                `.rmg-cp-badge[data-kind="ALLOWED"]{background:var(--rmg-kind-green-bg,#E5F4E8);border-color:var(--rmg-kind-green-border,#258B4C);color:var(--rmg-kind-green-text,#052e16);}`+
+                `.rmg-cp-badge[data-kind="TOLL"]{background:var(--rmg-kind-blue-bg,#E5F2FF);border-color:var(--rmg-kind-blue-border,#1E7ACD);color:var(--rmg-kind-blue-text,#0c4a6e);}`+
                 `html[data-wme-studio-motion="reduced"] .rmg-float-tip,html[data-wme-studio-motion="reduced"] .rmg-dialog,html[data-wme-studio-motion="reduced"] .rmg-btn,[data-rmg-motion="reduced"],[data-rmg-motion="reduced"] *{transition:none!important;animation:none!important;}`;
             (document.head || document.body)?.append(st);
         }
@@ -7702,12 +8213,203 @@
             if(typeof btn.removeAttribute==="function")btn.removeAttribute("aria-disabled");
         }
     }
-    function removeNative() { nativeButton?.remove(); nativeButton = null; }
+    function removeNative() {
+        nativeCpBar?.remove();
+        nativeCpBar = null;
+        nativeButton?.remove();
+        nativeButton = null;
+    }
+    function setClipboardStatus(msg, isError = false) {
+        clipboardStatusMessage = msg || "";
+        clipboardStatusIsError = Boolean(isError);
+    }
+    function handleClipboardCopySegment() {
+        if (!context || context.overSafe12Selection || context.isMultiSegment || !context.segment ||
+            !Array.isArray(context.segment.restrictions) || !context.segment.restrictions.length) {
+            setClipboardStatus(tr("cp_copy_need_single"), true);
+            panelSectionOpen.clipboard = true;
+            placeNative();
+            renderPanel();
+            return false;
+        }
+        try {
+            const streetCity = typeof context.segments?.[0]?.streetCity === "string" ? context.segments[0].streetCity : "";
+            sessionClipboard = buildClipboardFromSegment(context.segment, page, { streetCity });
+            clipboardRevision++;
+            setClipboardStatus(
+                tr("cp_copied_ok")
+                    .replace("{n}", String(sessionClipboard.preset.restrictions.length))
+                    .replace("{id}", String(sessionClipboard.sourceSegmentId ?? "")),
+                false
+            );
+            placeNative();
+            renderPanel();
+            return true;
+        } catch (err) {
+            setClipboardStatus(tr(err?.message || "preset_corrupt_error"), true);
+            panelSectionOpen.clipboard = true;
+            placeNative();
+            renderPanel();
+            return false;
+        }
+    }
+    function handleClipboardCopySingle(segment, index) {
+        try {
+            const streetCity = context && !context.isMultiSegment && typeof context.segments?.[0]?.streetCity === "string" ?
+                context.segments[0].streetCity : "";
+            sessionClipboard = buildClipboardFromSingleRestriction(segment, index, page, { streetCity });
+            clipboardRevision++;
+            panelSectionOpen.clipboard = true;
+            setClipboardStatus(
+                tr("cp_copied_single_ok")
+                    .replace("{idx}", String(index))
+                    .replace("{id}", String(segment?.id ?? "")),
+                false
+            );
+            placeNative();
+            renderPanel();
+            return true;
+        } catch (err) {
+            setClipboardStatus(tr(err?.message || "preset_corrupt_error"), true);
+            panelSectionOpen.clipboard = true;
+            placeNative();
+            renderPanel();
+            return false;
+        }
+    }
+    function handleClipboardClear() {
+        sessionClipboard = null;
+        clipboardRevision++;
+        setClipboardStatus(tr("cp_cleared_ok"), false);
+        placeNative();
+        renderPanel();
+    }
+    function isEditableEventTarget(target) {
+        if (!target) return false;
+        if (target.isContentEditable) return true;
+        const tag = String(target.tagName || "").toLowerCase();
+        return tag === "input" || tag === "textarea" || tag === "select" || tag.startsWith("wz-");
+    }
+    function bindClipboardShortcuts() {
+        if (shortcutsBound || typeof document?.addEventListener !== "function") return;
+        shortcutsBound = true;
+        document.addEventListener("keydown", e => {
+            if (!e?.altKey || !e?.shiftKey || e?.ctrlKey || e?.metaKey) return;
+            if (dialog?.open) return;
+            if (typeof document.querySelector === "function" && document.querySelector("dialog[open]")) return;
+            if (isEditableEventTarget(e.target)) return;
+            if (e.code === "KeyC") {
+                if (typeof e.preventDefault === "function") e.preventDefault();
+                handleClipboardCopySegment();
+            } else if (e.code === "KeyV") {
+                if (!sessionClipboard) return;
+                if (typeof e.preventDefault === "function") e.preventDefault();
+                openClipboardPastePreview("REPLACE_FWD");
+            } else if (e.code === "KeyB") {
+                if (!sessionClipboard) return;
+                if (typeof e.preventDefault === "function") e.preventDefault();
+                openClipboardPastePreview("REPLACE_REV");
+            }
+        });
+    }
+    function makeInlineCpButton(text, variant, disabled, tooltip, onClick) {
+        const b = node("button", text);
+        b.type = "button";
+        b.className = "rmg-cp-mini-btn";
+        b.dataset.variant = variant;
+        b.disabled = Boolean(disabled);
+        if (disabled) {
+            if (tooltip) b.title = tooltip;
+            b.setAttribute("aria-disabled", "true");
+        } else {
+            b.title = tooltip || "";
+            if (typeof b.removeAttribute === "function") b.removeAttribute("aria-disabled");
+        }
+        b.addEventListener("pointerdown", ev => ev.stopPropagation());
+        b.addEventListener("mousedown", ev => ev.stopPropagation());
+        b.addEventListener("click", ev => {
+            ev.stopPropagation();
+            if (typeof ev.preventDefault === "function") ev.preventDefault();
+            if (b.disabled) return;
+            onClick();
+        });
+        return b;
+    }
+    function syncNativeClipboardBar(disabledReason, dirs) {
+        if (!nativeButton?.parentElement || !context || context.overSafe12Selection) {
+            nativeCpBar?.remove();
+            nativeCpBar = null;
+            return;
+        }
+        const segs = context.isMultiSegment ? context.segments.map(e => e.segment) : [context.segment];
+        const canCopy = Boolean(!context.isMultiSegment && Array.isArray(context.segment?.restrictions) && context.segment.restrictions.length > 0);
+        const hasClipboard = Boolean(sessionClipboard?.preset?.restrictions?.length);
+        const editableCount = segs.reduce((sum, s) => sum + (Array.isArray(s?.restrictions) ? s.restrictions.filter(canDeleteExistingRestrictionInWizard).length : 0), 0);
+        if (!nativeCpBar) {
+            nativeCpBar = node("div");
+            nativeCpBar.id = ID + "-native-cp";
+            nativeCpBar.className = "rmg-native-cp-bar";
+            nativeCpBar.addEventListener("pointerdown", ev => ev.stopPropagation());
+            nativeCpBar.addEventListener("mousedown", ev => ev.stopPropagation());
+            nativeCpBar.addEventListener("click", ev => ev.stopPropagation());
+        }
+        const row = node("div");
+        row.className = "rmg-native-cp-row";
+        const copyBtn = makeInlineCpButton(
+            tr("cp_inline_copy_btn"), "copy", !canCopy,
+            canCopy ? "Alt+Shift+C" : tr("cp_copy_need_single"),
+            handleClipboardCopySegment
+        );
+        copyBtn.dataset.guidedInlineCopy = "true";
+        row.append(copyBtn);
+        if (hasClipboard) {
+            const fwdDisabled = Boolean(disabledReason) || !dirs.includes("FWD");
+            const fwdTip = disabledReason || (!dirs.includes("FWD") ? tr("cp_dir_unavailable_tip") : "Alt+Shift+V");
+            const fwdBtn = makeInlineCpButton(
+                tr("cp_replace_fwd_btn"), "paste", fwdDisabled, fwdTip,
+                () => openClipboardPastePreview("REPLACE_FWD")
+            );
+            fwdBtn.dataset.guidedInlinePasteFwd = "true";
+            const revDisabled = Boolean(disabledReason) || !dirs.includes("REV");
+            const revTip = disabledReason || (!dirs.includes("REV") ? tr("cp_dir_unavailable_tip") : "Alt+Shift+B");
+            const revBtn = makeInlineCpButton(
+                tr("cp_replace_rev_btn"), "paste", revDisabled, revTip,
+                () => openClipboardPastePreview("REPLACE_REV")
+            );
+            revBtn.dataset.guidedInlinePasteRev = "true";
+            row.append(fwdBtn, revBtn);
+        }
+        if (editableCount > 0) {
+            const delBtn = makeInlineCpButton(
+                tr("quick_delete_inline_btn"), "danger", Boolean(disabledReason),
+                disabledReason || "",
+                () => openQuickDeletePreview("ALL")
+            );
+            delBtn.dataset.guidedInlineDelete = "true";
+            row.append(delBtn);
+        }
+        const children = [row];
+        if (clipboardStatusMessage) {
+            const statusEl = node("div", clipboardStatusMessage);
+            statusEl.setAttribute("role", "status");
+            statusEl.dataset.guidedInlineCpStatus = "true";
+            statusEl.style.cssText = "font-size:11px;font-weight:600;color:" +
+                (clipboardStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
+            children.push(statusEl);
+        }
+        nativeCpBar.replaceChildren(...children);
+        syncGuidedTheme(nativeCpBar);
+        if (!nativeCpBar.isConnected || nativeCpBar.previousElementSibling !== nativeButton) {
+            nativeCpBar.remove();
+            nativeButton.insertAdjacentElement("afterend", nativeCpBar);
+        }
+    }
     function findNativeAnchor(allowHidden=false) {
         // The native panel uses "Add restrictions" when empty, "Edit restrictions"
         // when the segment has existing rules. Never invoke the native action.
         // Match exact localized labels only, and fail closed on ambiguous matches.
-        const eligible=(el,requireVisible)=>!el.closest("#"+ID+"-root,#"+ID+"-dialog") &&
+        const eligible=(el,requireVisible)=>!el.closest("#"+ID+"-root,#"+ID+"-dialog,#"+ID+"-native-cp") &&
+            !(nativeCpBar&&(el===nativeCpBar||nativeCpBar.contains?.(el))) &&
             el.id!==ID+"-native"&&!el.closest('[role="dialog"],dialog') &&
             (!requireVisible||el.getClientRects().length>0) &&
             !isNativeElementDisabled(el);
@@ -7731,7 +8433,8 @@
         return search(true)||(allowHidden?search(false):null);
     }
     function findDisabledNativeAnchor() {
-        const eligible=el=>!el.closest("#"+ID+"-root,#"+ID+"-dialog") &&
+        const eligible=el=>!el.closest("#"+ID+"-root,#"+ID+"-dialog,#"+ID+"-native-cp") &&
+            !(nativeCpBar&&(el===nativeCpBar||nativeCpBar.contains?.(el))) &&
             el.id!==ID+"-native"&&!el.closest('[role="dialog"],dialog') &&
             el.getClientRects().length>0 &&
             isNativeElementDisabled(el);
@@ -7771,6 +8474,7 @@
             if (nativeButton.textContent !== labelText) nativeButton.textContent=labelText;
             syncNativeButtonState(nativeButton, disabledReason);
             syncGuidedTheme(nativeButton);
+            syncNativeClipboardBar(disabledReason, dirs);
             return true;
         }
         removeNative();
@@ -7789,6 +8493,7 @@
         syncNativeButtonState(nativeButton, disabledReason);
         syncGuidedTheme(nativeButton);
         effectiveAnchor.insertAdjacentElement("afterend",nativeButton);
+        syncNativeClipboardBar(disabledReason, dirs);
         return true;
     }
     function nativeEditActionAvailable(){
@@ -7959,10 +8664,17 @@
                     }
                 }
                 const pStorage=getPresetStorage();
+                const auxWrap=node("div");
+                auxWrap.style.cssText="margin-top:6px;";
+                const auxRow=node("div");
+                auxRow.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
+                const copySingleBtn=button(tr("cp_copy_single_btn"),()=>handleClipboardCopySingle(segment,entry.index));
+                copySingleBtn.dataset.guidedCopySingleRestriction=String(entry.index);
+                copySingleBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);cursor:pointer;font-size:11.5px;font-weight:600;";
+                auxRow.append(copySingleBtn);
+                let spForm=null;
                 if(pStorage){
-                    const spWrap=node("div");
-                    spWrap.style.cssText="margin-top:6px;";
-                    const spForm=node("div");
+                    spForm=node("div");
                     spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
                     const spToggle=button(tr("save_single_preset_btn"),()=>{
                         spForm.style.display=spForm.style.display==="none"?"block":"none";
@@ -8002,9 +8714,11 @@
                     spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
                     spSave.style.cssText="padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
                     spForm.append(spInp,spSave,spMsg);
-                    spWrap.append(spToggle,spForm);
-                    actionsBox.append(spWrap);
+                    auxRow.append(spToggle);
                 }
+                auxWrap.append(auxRow);
+                if(spForm)auxWrap.append(spForm);
+                actionsBox.append(auxWrap);
                 item.append(actionsBox);
             }
             wrap.append(item);
@@ -8587,6 +9301,404 @@
         row.append(select, applyBtn);
         box.append(title, hint, row);
         return box;
+    }
+    function renderClipboardInspectorTable(preset) {
+        const groups = buildClipboardInspectorGroups(preset, tr, lang);
+        const wrap = node("div");
+        wrap.className = "rmg-cp-table-wrap";
+        wrap.setAttribute("tabindex", "0");
+        wrap.setAttribute("role", "region");
+        wrap.setAttribute("aria-label", tr("cp_inspector_title"));
+        wrap.dataset.guidedCpInspector = "true";
+        if (!groups.length) {
+            const emptyP = node("p", tr("cp_empty"));
+            emptyP.style.cssText = "margin:0;padding:8px;font-size:11.5px;color:var(--rmg-muted,#475569);";
+            wrap.append(emptyP);
+            return wrap;
+        }
+        const dirShort = dir => dir === "FWD" ? "A › B" : dir === "REV" ? "B › A" : "2 WAY";
+        for (const group of groups) {
+            const gHead = node("div");
+            gHead.className = "rmg-cp-group-head";
+            const pill = node("span", dirShort(group.direction));
+            pill.className = "rmg-cp-dir-pill";
+            const titleEl = node("span", group.title);
+            const countEl = node("span", "(" + group.rows.length + ")");
+            countEl.style.color = "var(--rmg-muted,#475569)";
+            gHead.append(pill, titleEl, countEl);
+            wrap.append(gHead);
+            const table = node("table");
+            table.className = "rmg-cp-table";
+            const thead = node("thead");
+            const hRow = node("tr");
+            for (const colKey of ["cp_col_lane", "cp_col_days", "cp_col_time", "cp_col_dates", "cp_col_details"]) {
+                const th = node("th", tr(colKey));
+                th.setAttribute("scope", "col");
+                hRow.append(th);
+            }
+            thead.append(hRow);
+            const tbody = node("tbody");
+            for (const r of group.rows) {
+                const trEl = node("tr");
+                trEl.append(
+                    node("td", r.lane),
+                    node("td", r.days),
+                    node("td", r.time),
+                    node("td", r.dates)
+                );
+                const detTd = node("td");
+                const badge = node("span", r.badgeText);
+                badge.className = "rmg-cp-badge";
+                badge.dataset.kind = r.badgeKind;
+                detTd.append(badge, document.createTextNode(r.details.join(" · ")));
+                if (r.description) {
+                    const descEl = node("div", r.description);
+                    descEl.style.cssText = "margin-top:2px;font-style:italic;color:var(--rmg-muted,#475569);";
+                    detTd.append(descEl);
+                }
+                trEl.append(detTd);
+                tbody.append(trEl);
+            }
+            table.append(thead, tbody);
+            wrap.append(table);
+        }
+        return wrap;
+    }
+    async function openClipboardPastePreview(initialMode = "REPLACE_FWD") {
+        if (!sessionClipboard?.preset) {
+            setClipboardStatus(tr("cp_need_clipboard"), true);
+            panelSectionOpen.clipboard = true;
+            placeNative();
+            renderPanel();
+            return;
+        }
+        let current;
+        try { current = await readContext(sdk, page); } catch (_) { return; }
+        if (!current || current.overSafe12Selection) return;
+        if (!guardSelectionEditable(current)) return;
+        const segmentEntries = current.isMultiSegment ? current.segments : [{
+            segment: current.segment, access: current.access,
+            isTollSegment: current.isTollSegment, roadTollFlags: current.roadTollFlags
+        }];
+        const engineChecksBySegment = new Map();
+        for (const entry of segmentEntries) {
+            const checks = autoEngineChecksForSegment(entry.segment);
+            if (checks) engineChecksBySegment.set(entry.segment.id, checks);
+        }
+        const baselineSnapshots = segmentEntries.map(e => restrictionSnapshot(e.segment, true));
+        const baselineMultiSnap = multiRestrictionSnapshot(segmentEntries.map(e => e.segment), true);
+        const checkPasteFresh = async () => {
+            let fresh;
+            try { fresh = await readContext(sdk, page); } catch (_) {}
+            if (!fresh || fresh.overSafe12Selection) return { reason: "changed" };
+            if (JSON.stringify(fresh.selectedIds) !== JSON.stringify(current.selectedIds)) return { reason: "changed" };
+            const freshSegs = fresh.isMultiSegment ? fresh.segments.map(e => e.segment) : [fresh.segment];
+            if (multiRestrictionSnapshot(freshSegs, true) !== baselineMultiSnap) return { reason: "inspection_changed" };
+            return { fresh };
+        };
+        if (dialog?.open) dialog.close();
+        dialog?.remove();
+        dialog = node("dialog");
+        dialog.id = ID + "-dialog";
+        dialog.className = "rmg-dialog";
+        dialog.dataset.guidedClipboardPasteDialog = "true";
+        dialog.setAttribute("aria-labelledby", ID + "-cp-paste-title");
+        dialog.style.cssText = "width:min(580px,92vw);max-height:86vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
+        syncGuidedTheme(dialog);
+        dialog.addEventListener("close", hideFloatingTooltip);
+        for (const eventType of ["keydown", "keyup", "keypress"]) {
+            dialog.addEventListener(eventType, event => event.stopPropagation());
+        }
+        document.body.append(dialog);
+        const titleEl = node("h2", tr("cp_paste_title"));
+        titleEl.id = ID + "-cp-paste-title";
+        const srcText = tr("cp_summary_prefix") + ": " + sessionClipboard.preset.restrictions.length +
+            (sessionClipboard.sourceSegmentId !== null ? " · " + tr("cp_from_segment") + " #" + sessionClipboard.sourceSegmentId : "") +
+            (sessionClipboard.sourceIndex ? " (#" + sessionClipboard.sourceIndex + " · " + tr("cp_single_row_badge") + ")" : "");
+        const srcLine = node("p", srcText + " · " + tr("multi_selected") + ": " + segmentEntries.length);
+        srcLine.className = "rmg-context-line";
+        let activeMode = CLIPBOARD_MODES.includes(initialMode) ? initialMode : "REPLACE_FWD";
+        const modeField = node("div");
+        modeField.style.margin = "8px 0";
+        const modeLabel = node("p", tr("cp_mode_label"));
+        modeLabel.style.cssText = "margin:0 0 4px;font-weight:700;font-size:12.5px;";
+        const modeGroup = node("div");
+        modeGroup.className = "rmg-choice-group";
+        const modeDefs = [
+            ["REPLACE_FWD", "cp_replace_fwd_btn"],
+            ["REPLACE_REV", "cp_replace_rev_btn"],
+            ["REPLACE_EXACT", "cp_replace_exact_btn"],
+            ["APPEND", "cp_append_btn"]
+        ];
+        const planHost = node("div");
+        const applyBox = node("section");
+        const renderPastePlan = () => {
+            const plan = buildClipboardPastePlan(sessionClipboard, segmentEntries, activeMode, { engineChecksBySegment });
+            planHost.replaceChildren();
+            if (plan.deduplicatedCount > 0) {
+                const dupNote = node("p", tr("cp_dedup_note").replace("{n}", String(plan.deduplicatedCount)));
+                dupNote.dataset.guidedCpDedupNote = "true";
+                dupNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
+                planHost.append(dupNote);
+            }
+            if (plan.mixedSourceDirections) {
+                const mixNote = node("p", tr("cp_mixed_dir_note"));
+                mixNote.style.cssText = "margin:6px 0;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;";
+                planHost.append(mixNote);
+            }
+            const planBox = node("div");
+            planBox.dataset.guidedPlanStatus = "true";
+            planBox.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            planBox.append(node("h5", tr("plan_title")));
+            const summaryLine = node("p", tr(plan.status === "CANDIDATE_COMPLETE" ? "plan_complete" : "plan_blocked"));
+            summaryLine.style.cssText = "font-weight:600;color:" + (plan.status === "CANDIDATE_COMPLETE" ? "var(--rmg-ok-text,#17603c)" : "var(--rmg-err-text,#991b1b)") + ";";
+            planBox.append(summaryLine);
+            if (plan.safe12) {
+                const budgetLine = node("p", safe20BudgetText(plan.safe12));
+                budgetLine.style.cssText = "font-weight:700;color:" + (plan.safe12.overLimit ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
+                planBox.append(budgetLine);
+            }
+            const segList = node("ul");
+            segList.style.cssText = "padding-left:18px;margin:6px 0;font-size:12px;";
+            for (const sp of plan.segmentPlans) {
+                const ok = sp.plan.status === "CANDIDATE_COMPLETE";
+                const detail = ok ?
+                    tr("multi_segment_ready") + " (" +
+                        tr("cp_seg_replaced") + ": " + sp.replacedCount + ", " +
+                        tr("before_after_retained") + ": " + sp.retainedCount + ", " +
+                        tr("cp_seg_added") + ": " + sp.addedCount + ")" :
+                    tr("multi_segment_blocked") + ": " + sp.plan.blockers.map(tr).join("; ");
+                const li = node("li", tr("multi_segment_label") + " #" + sp.segmentId + " · " + detail);
+                li.style.color = ok ? "var(--rmg-ok-text,#166534)" : "var(--rmg-err-text,#991b1b)";
+                segList.append(li);
+            }
+            planBox.append(segList);
+            planHost.append(planBox);
+            const outRows = plan.segmentPlans[0]?.plan?.addition?.candidateRestrictions || [];
+            const outSpecs = plan.segmentPlans[0]?.plan?.addition?.candidateRestrictions ?
+                (retargetClipboardItems(sessionClipboard.preset, activeMode === "REPLACE_FWD" ? "FWD" : activeMode === "REPLACE_REV" ? "REV" : null).items) : [];
+            if (outRows.length) {
+                const det = node("details");
+                det.style.cssText = "margin-top:8px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
+                const sum = node("summary", tr("cp_preview_outgoing") + " (" + outRows.length + ")");
+                sum.style.cssText = "font-weight:600;font-size:12.5px;";
+                const previewPreset = {
+                    ...sessionClipboard.preset,
+                    restrictions: outRows,
+                    rawRestrictions: null,
+                    motorcycleDataCaptured: false,
+                    motorcycleConditions: outSpecs.map(i => i?.motorSpec ?
+                        Array.from({ length: i.motorSpec.count }, () => ({
+                            vehicleType: "MOTORCYCLE", engineType: null, operator: null, capacityThreshold: null
+                        })) : [])
+                };
+                det.append(sum, renderClipboardInspectorTable(previewPreset));
+                planHost.append(det);
+            }
+            if (segmentEntries.length === 1) {
+                const sp = plan.segmentPlans[0];
+                renderControlledApplyBox(applyBox, {
+                    plan: sp?.plan ?? null,
+                    segment: segmentEntries[0].segment,
+                    access: segmentEntries[0].access,
+                    isTollSegment: segmentEntries[0].isTollSegment,
+                    roadTollFlags: segmentEntries[0].roadTollFlags,
+                    baselineSnapshot: baselineSnapshots[0],
+                    buttonLabelKey: "cp_paste_apply_btn",
+                    checkFresh: checkPasteFresh
+                });
+            } else {
+                renderControlledBatchApplyBox(applyBox, {
+                    batchPlan: plan,
+                    segmentEntries,
+                    baselineSnapshots,
+                    checkFresh: checkPasteFresh,
+                    buttonLabelKey: "cp_paste_apply_btn"
+                });
+            }
+        };
+        for (const [modeId, labelKey] of modeDefs) {
+            const lbl = node("label");
+            lbl.className = "rmg-choice";
+            const inp = node("input");
+            inp.type = "radio";
+            inp.name = ID + "-cp-mode";
+            inp.value = modeId;
+            inp.checked = activeMode === modeId;
+            inp.dataset.guidedCpModeRadio = modeId;
+            inp.addEventListener("change", () => {
+                if (!inp.checked) return;
+                activeMode = modeId;
+                renderPastePlan();
+            });
+            lbl.append(inp, document.createTextNode(tr(labelKey)));
+            modeGroup.append(lbl);
+        }
+        modeField.append(modeLabel, modeGroup);
+        renderPastePlan();
+        const footer = node("div");
+        footer.className = "rmg-dialog-footer";
+        footer.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;";
+        footer.append(button(tr("close"), () => dialog.close(), "secondary"));
+        dialog.replaceChildren(titleEl, srcLine, modeField, planHost, applyBox, footer);
+        dialog.showModal();
+    }
+    function renderClipboardSection() {
+        const hasClipboard = Boolean(sessionClipboard?.preset?.restrictions?.length);
+        const clipCount = hasClipboard ? sessionClipboard.preset.restrictions.length : 0;
+        const wrap = node("details");
+        wrap.className = "rmg-accordion";
+        wrap.dataset.guidedClipboardSection = "true";
+        wrap.open = Boolean(panelSectionOpen.clipboard || hasClipboard || clipboardStatusMessage);
+        wrap.addEventListener("toggle", () => { panelSectionOpen.clipboard = wrap.open; });
+        const summary = node("summary");
+        const sumLeft = node("span", tr("cp_section_title") + " (" + clipCount + ")");
+        sumLeft.append(infoTipBadge("tip_cp_section"));
+        summary.append(sumLeft, node("span", "▾"));
+        const body = node("div");
+        body.className = "rmg-accordion-body";
+        wrap.append(summary, body);
+        const sumBox = node("p");
+        sumBox.dataset.guidedCpSummary = "true";
+        sumBox.style.cssText = "margin:0 0 8px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);font-size:12px;line-height:1.4;";
+        if (!hasClipboard) {
+            sumBox.textContent = tr("cp_empty");
+        } else {
+            const parts = [tr("cp_summary_prefix") + ": " + clipCount];
+            if (sessionClipboard.sourceSegmentId !== null) {
+                parts.push(tr("cp_from_segment") + " #" + sessionClipboard.sourceSegmentId);
+            }
+            if (sessionClipboard.sourceStreetCity) {
+                parts.push(sessionClipboard.sourceStreetCity);
+            }
+            if (sessionClipboard.sourceIndex) {
+                parts.push("#" + sessionClipboard.sourceIndex + " · " + tr("cp_single_row_badge"));
+            }
+            if (sessionClipboard.preset.motorcycleConditions?.some(r => r.length)) {
+                parts.push("🏍");
+            }
+            sumBox.textContent = parts.join(" · ");
+        }
+        body.append(sumBox);
+        const selValid = Boolean(context && !context.overSafe12Selection);
+        const segs = selValid ? (context.isMultiSegment ? context.segments.map(e => e.segment) : [context.segment]) : [];
+        const dirs = selValid ? (context.isMultiSegment ? availableDirectionsForSegments(segs) : availableDirections(context.segment)) : [];
+        const perm = selValid ? inspectSelectionPermissions(selectionEntriesOf(context)) : null;
+        const canCopy = Boolean(selValid && !context.isMultiSegment &&
+            Array.isArray(context.segment?.restrictions) && context.segment.restrictions.length > 0);
+        const permTip = selValid && perm && !perm.allowed ?
+            formatSelectionPermissionMessage(perm, Boolean(context?.isMultiSegment)) : "";
+        const canPasteBase = Boolean(hasClipboard && selValid && perm?.allowed);
+        const btnGrid = node("div");
+        btnGrid.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;";
+        const mkActionBtn = (text, variant, disabled, tip, handler, attrKey) => {
+            const b = button(text, handler, variant);
+            b.disabled = Boolean(disabled);
+            if (disabled && tip) b.title = tip;
+            b.style.cssText = "padding:5px 8px;border-radius:var(--rmg-btn-radius,6px);font-size:11.5px;font-weight:600;cursor:pointer;" +
+                (variant === "primary" ? "border:1px solid var(--rmg-accent,#1d4ed8);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);" :
+                    variant === "success" ? "border:1px solid #166534;background:#15803d;color:#fff;" :
+                        "border:1px solid var(--rmg-border-strong,#64748b);background:var(--rmg-btn-bg,#f1f5f9);color:var(--rmg-text,#1e293b);");
+            if (attrKey) b.dataset[attrKey] = "true";
+            return b;
+        };
+        btnGrid.append(
+            mkActionBtn(
+                tr("cp_copy_seg_btn"), "primary", !canCopy, tr("cp_copy_need_single"),
+                handleClipboardCopySegment, "guidedCpCopyBtn"
+            ),
+            mkActionBtn(
+                tr("cp_replace_fwd_btn"), "success", !canPasteBase || !dirs.includes("FWD"),
+                !hasClipboard ? tr("cp_need_clipboard") : (permTip || tr("cp_dir_unavailable_tip")),
+                () => openClipboardPastePreview("REPLACE_FWD"), "guidedCpPasteFwdBtn"
+            ),
+            mkActionBtn(
+                tr("cp_replace_rev_btn"), "success", !canPasteBase || !dirs.includes("REV"),
+                !hasClipboard ? tr("cp_need_clipboard") : (permTip || tr("cp_dir_unavailable_tip")),
+                () => openClipboardPastePreview("REPLACE_REV"), "guidedCpPasteRevBtn"
+            ),
+            mkActionBtn(
+                tr("cp_replace_exact_btn"), "secondary", !canPasteBase,
+                !hasClipboard ? tr("cp_need_clipboard") : permTip,
+                () => openClipboardPastePreview("REPLACE_EXACT"), "guidedCpPasteExactBtn"
+            ),
+            mkActionBtn(
+                tr("cp_append_btn"), "secondary", !canPasteBase,
+                !hasClipboard ? tr("cp_need_clipboard") : permTip,
+                () => openClipboardPastePreview("APPEND"), "guidedCpAppendBtn"
+            ),
+            mkActionBtn(
+                tr("cp_clear_btn"), "secondary", !hasClipboard, "",
+                handleClipboardClear, "guidedCpClearBtn"
+            )
+        );
+        body.append(btnGrid);
+        const hintP = node("p", tr("cp_shortcuts_hint"));
+        hintP.style.cssText = "margin:6px 0 0;font-size:11px;color:var(--rmg-muted,#475569);";
+        body.append(hintP);
+        const storage = getPresetStorage();
+        if (hasClipboard && storage) {
+            const spWrap = node("div");
+            spWrap.style.cssText = "margin-top:8px;";
+            const spForm = node("div");
+            spForm.style.cssText = "display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            const spToggle = button(tr("cp_save_preset_btn"), () => {
+                spForm.style.display = spForm.style.display === "none" ? "block" : "none";
+            });
+            spToggle.dataset.guidedCpSavePresetToggle = "true";
+            spToggle.style.cssText = "padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
+            const spInp = node("input");
+            spInp.type = "text";
+            spInp.maxLength = 80;
+            spInp.placeholder = tr("preset_name_placeholder");
+            spInp.value = sessionClipboard.sourceStreetCity ? sessionClipboard.sourceStreetCity.slice(0, 60) : "";
+            spInp.dataset.guidedCpPresetName = "true";
+            spInp.style.cssText = "width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
+            const spMsg = node("p");
+            spMsg.style.cssText = "margin:4px 0 0;font-size:11.5px;font-weight:600;";
+            const spConfirm = button(tr("preset_save_draft_btn"), () => {
+                const pname = spInp.value.trim();
+                if (!isValidPresetName(pname)) {
+                    spMsg.style.color = "var(--rmg-err-text,#b91c1c)";
+                    spMsg.textContent = tr("preset_invalid_name");
+                    return;
+                }
+                const existing = readLocalPreset(storage, pname);
+                if (existing !== null) {
+                    const ask = page?.confirm ?? (typeof confirm === "function" ? confirm : null);
+                    if (typeof ask === "function" && !ask(tr("preset_confirm_overwrite"))) return;
+                }
+                try {
+                    const payload = JSON.parse(JSON.stringify(sessionClipboard.preset));
+                    writeLocalPreset(storage, pname, payload);
+                    selectedPresetName = pname;
+                    presetStatusMessage = tr("cp_saved_as_preset") + " (" + pname + ")";
+                    presetStatusIsError = false;
+                    setClipboardStatus(tr("cp_saved_as_preset") + " (" + pname + ")", false);
+                    renderPanel();
+                } catch (err) {
+                    spMsg.style.color = "var(--rmg-err-text,#b91c1c)";
+                    spMsg.textContent = tr(err?.message || "preset_corrupt_error");
+                }
+            }, "success");
+            spConfirm.dataset.guidedCpPresetConfirm = "true";
+            spConfirm.style.cssText = "padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+            spForm.append(spInp, spConfirm, spMsg);
+            spWrap.append(spToggle, spForm);
+            body.append(spWrap);
+        }
+        if (clipboardStatusMessage) {
+            const msg = node("p", clipboardStatusMessage);
+            msg.setAttribute("role", "status");
+            msg.dataset.guidedCpStatus = "true";
+            msg.style.cssText = "margin:6px 0 0;font-size:12px;font-weight:600;color:" +
+                (clipboardStatusIsError ? "var(--rmg-err-text,#991b1b)" : "var(--rmg-ok-text,#166534)") + ";";
+            body.append(msg);
+        }
+        if (hasClipboard) {
+            body.append(renderClipboardInspectorTable(sessionClipboard.preset));
+        }
+        return wrap;
     }
     function renderPresetSection() {
         const storage = getPresetStorage();
@@ -11299,7 +12411,7 @@
         root.replaceChildren(header);
         const updateBanner = renderUpdateNoticeBanner();
         if (updateBanner) root.append(updateBanner);
-        if (!context) { root.append(node("p",tr("select")),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
+        if (!context) { root.append(node("p",tr("select")),renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
@@ -11309,7 +12421,7 @@
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
             );
-            root.append(box,renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
+            root.append(box,renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
             return;
         }
         if (context.isMultiSegment) {
@@ -11346,7 +12458,7 @@
             ctaRow.append(launch);
             const editableCount=segs.reduce((sum,s)=>sum+(Array.isArray(s?.restrictions)?s.restrictions.filter(canDeleteExistingRestrictionInWizard).length:0),0);
             if(editableCount>0){
-                const delAllBtn=button(tr("multi_delete_btn")+" ("+editableCount+")",openMultiDeletePreview,"danger");
+                const delAllBtn=button(tr("multi_delete_btn")+" ("+editableCount+")",()=>openQuickDeletePreview("ALL"),"danger");
                 delAllBtn.dataset.guidedMultiDeleteBtn="true";
                 delAllBtn.disabled=!perm.allowed;
                 if(!perm.allowed)delAllBtn.title=formatSelectionPermissionMessage(perm,true);
@@ -11355,7 +12467,7 @@
             }
             root.append(ctaRow);
             root.append(renderMultiExistingSummary(segs,false));
-            root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
+            root.append(renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
             return;
         }
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
@@ -11372,8 +12484,19 @@
         launch.disabled=!availableDirections(context.segment).length||!perm.allowed;
         if(!perm.allowed)launch.title=formatSelectionPermissionMessage(perm,false);
         root.append(launch);
+        const singleEditableCount=Array.isArray(context.segment?.restrictions)?
+            context.segment.restrictions.filter(canDeleteExistingRestrictionInWizard).length:0;
+        if(singleEditableCount>0){
+            const delSingleBtn=button(tr("multi_delete_btn")+" ("+singleEditableCount+")",()=>openQuickDeletePreview("ALL"),"danger");
+            delSingleBtn.dataset.guidedSingleDeleteBtn="true";
+            delSingleBtn.disabled=!perm.allowed;
+            if(!perm.allowed)delSingleBtn.title=formatSelectionPermissionMessage(perm,false);
+            delSingleBtn.style.margin="6px 0 0 6px";
+            delSingleBtn.style.fontSize="12.5px";
+            root.append(delSingleBtn);
+        }
         root.append(renderExistingRestrictionList(context.segment,true));
-        root.append(renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
+        root.append(renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection());
     }
     let lastKey="";
     async function refresh() {
@@ -11386,15 +12509,15 @@
             const injected=placeNative();
             const canEditNative=nativeEditActionAvailable();
             const key=context?.overSafe12Selection?
-                JSON.stringify([lang,"OVER_SAFE12",context.selectedIds,injected]):
+                JSON.stringify([lang,"OVER_SAFE12",context.selectedIds,injected,clipboardRevision]):
                 context?.isMultiSegment?
                     JSON.stringify([lang,"MULTI",context.selectedIds,context.country,context.multiCountryMismatch,
                         context.segments.map(e=>[e.segment.id,e.access,e.isTollSegment,e.roadTollFlags??null]),
                         availableDirectionsForSegments(context.segments.map(e=>e.segment)),
-                        multiRestrictionSnapshot(context.segments.map(e=>e.segment),true),injected,canEditNative]):
+                        multiRestrictionSnapshot(context.segments.map(e=>e.segment),true),injected,canEditNative,clipboardRevision]):
                     JSON.stringify([lang,context?.segment?.id,context?.country,context?.access,
                         context?.isTollSegment,context?.roadTollFlags??null,availableDirections(context?.segment),
-                        restrictionSnapshot(context?.segment,true),injected,canEditNative]);
+                        restrictionSnapshot(context?.segment,true),injected,canEditNative,clipboardRevision]);
             if (key!==lastKey) { lastKey=key; renderPanel(); }
         } catch (err) {
             console.warn("[Restriction Manager] Refresh error:", err?.message || "Unavailable");
@@ -11710,16 +12833,23 @@
         );
         dialog.showModal();
     }
-    async function openMultiDeletePreview() {
+    async function openQuickDeletePreview(initialScope = "ALL") {
         let current;
         try { current=await readContext(sdk,page); } catch (_) {return;}
-        if (!current || !current.isMultiSegment || current.overSafe12Selection) return;
+        if (!current || current.overSafe12Selection) return;
         if (!guardSelectionEditable(current)) return;
+        const isMulti=Boolean(current.isMultiSegment);
+        const segmentEntries=isMulti?current.segments:[{
+            segment:current.segment,access:current.access,
+            isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags
+        }];
         if (dialog?.open) dialog.close();
         dialog?.remove();
         dialog=node("dialog"); dialog.id=ID+"-dialog";
         dialog.className="rmg-dialog";
         dialog.dataset.guidedMultiDeleteDialog="true";
+        dialog.dataset.guidedQuickDeleteDialog="true";
+        dialog.setAttribute("aria-labelledby",ID+"-quick-del-title");
         dialog.style.cssText="width:min(520px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
         syncGuidedTheme(dialog);
         dialog.addEventListener("close",hideFloatingTooltip);
@@ -11727,68 +12857,144 @@
             dialog.addEventListener(eventType,event=>event.stopPropagation());
         }
         document.body.append(dialog);
-        const batchPlan=buildMultiSegmentDeletePlan(current.segments,{pageWindow:page});
-        const affectedEntries=batchPlan.affectedEntries;
-        const baselineSnapshots=affectedEntries.map(e=>restrictionSnapshot(e.segment,true));
-        const expectedIds=current.segments.map(e=>String(e.segment.id));
-        const allBaselines=current.segments.map(e=>restrictionSnapshot(e.segment,true));
+        const expectedIds=segmentEntries.map(e=>String(e.segment.id));
+        const allBaselines=segmentEntries.map(e=>restrictionSnapshot(e.segment,true));
         const checkFresh=async()=>{
             let fresh;
             try{fresh=await readContext(sdk,page);}catch(_){}
-            if(!fresh||!fresh.isMultiSegment||fresh.segments.length!==expectedIds.length)return {reason:"inspection_changed"};
-            for(let i=0;i<expectedIds.length;i++){
-                if(String(fresh.segments[i].segment.id)!==expectedIds[i]||
-                   JSON.stringify(fresh.segments[i].access)!==JSON.stringify(current.segments[i].access)||
-                   restrictionSnapshot(fresh.segments[i].segment,true)!==allBaselines[i]){
+            if(!fresh||fresh.overSafe12Selection)return {reason:"inspection_changed"};
+            if(isMulti){
+                if(!fresh.isMultiSegment||fresh.segments.length!==expectedIds.length)return {reason:"inspection_changed"};
+                for(let i=0;i<expectedIds.length;i++){
+                    if(String(fresh.segments[i].segment.id)!==expectedIds[i]||
+                       JSON.stringify(fresh.segments[i].access)!==JSON.stringify(segmentEntries[i].access)||
+                       restrictionSnapshot(fresh.segments[i].segment,true)!==allBaselines[i]){
+                        return {reason:"inspection_changed"};
+                    }
+                }
+            }else{
+                if(fresh.isMultiSegment||String(fresh.segment?.id)!==expectedIds[0]||
+                   JSON.stringify(fresh.access)!==JSON.stringify(segmentEntries[0].access)||
+                   restrictionSnapshot(fresh.segment,true)!==allBaselines[0]){
                     return {reason:"inspection_changed"};
                 }
             }
             return {fresh};
         };
+        const allEditableRows=segmentEntries.flatMap(e=>
+            Array.isArray(e.segment?.restrictions)?e.segment.restrictions:[]);
+        const hasEditableFwd=allEditableRows.some(r=>canDeleteExistingRestrictionInWizard(r)&&r?.direction==="FWD");
+        const hasEditableRev=allEditableRows.some(r=>canDeleteExistingRestrictionInWizard(r)&&r?.direction==="REV");
+        const hasOtherRow=allEditableRows.some(r=>r?.direction!=="FWD"&&r?.direction!=="REV");
+        const showScopeSelector=Boolean(
+            (hasEditableFwd&&hasEditableRev)||
+            (hasEditableFwd&&hasOtherRow)||
+            (hasEditableRev&&hasOtherRow)
+        );
+        let activeScope=QUICK_DELETE_SCOPES.includes(initialScope)?initialScope:"ALL";
+        const titleEl=node("h2",tr(isMulti?"multi_delete_title":"quick_delete_title"));
+        titleEl.id=ID+"-quick-del-title";
+        const introEl=node("p",tr(isMulti?"multi_delete_intro":"quick_delete_intro_single"));
+        const scopeField=node("div");
         const summaryBox=node("div");
         summaryBox.dataset.guidedMultiDeleteSummary="true";
         summaryBox.style.cssText="margin:10px 0;padding:10px 12px;border:1px solid var(--rmg-err-border,#fca5a5);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);";
-        summaryBox.append(
-            node("p",tr("multi_delete_summary_removed")+": "+batchPlan.totalRemoved),
-            node("p",tr("multi_delete_summary_kept")+": "+batchPlan.totalKept)
-        );
         const list=node("ul");
         list.style.cssText="margin:8px 0;padding-left:20px;font-size:13px;";
-        for(const sp of batchPlan.allSegmentPlans){
-            const statusText=sp.plan.blockers.length?
-                " · "+sp.plan.blockers.map(tr).join("; "):
-                " · "+tr("multi_delete_seg_line")+": "+sp.removedCount+
-                (sp.keptCount?" · "+tr("multi_delete_summary_kept")+": "+sp.keptCount:"");
-            list.append(node("li","#"+sp.segmentId+statusText));
-        }
         const applyBox=node("section");
-        if(affectedEntries.length>0){
-            renderControlledBatchApplyBox(applyBox,{
-                batchPlan,
-                segmentEntries:affectedEntries,
-                baselineSnapshots,
-                checkFresh,
-                buttonLabelKey:"multi_delete_apply_btn",
-                buttonVariant:"danger"
-            });
-        }else{
-            const emptyP=node("p",tr("multi_delete_none_editable"));
-            emptyP.setAttribute("role","alert");
-            emptyP.style.cssText="color:var(--rmg-warn-text,#92400e);font-weight:600;";
-            applyBox.append(emptyP);
+        const renderDeleteState=()=>{
+            const batchPlan=buildMultiSegmentDeletePlan(segmentEntries,{pageWindow:page,directionFilter:activeScope});
+            const affectedEntries=batchPlan.affectedEntries;
+            const baselineSnapshots=affectedEntries.map(e=>restrictionSnapshot(e.segment,true));
+            summaryBox.replaceChildren(
+                node("p",tr("multi_delete_summary_removed")+": "+batchPlan.totalRemoved),
+                node("p",tr("multi_delete_summary_kept")+": "+batchPlan.totalKept)
+            );
+            list.replaceChildren();
+            for(const sp of batchPlan.allSegmentPlans){
+                const statusText=sp.plan.blockers.length?
+                    " · "+sp.plan.blockers.map(tr).join("; "):
+                    " · "+tr("multi_delete_seg_line")+": "+sp.removedCount+
+                    (sp.keptCount?" · "+tr("multi_delete_summary_kept")+": "+sp.keptCount:"");
+                list.append(node("li","#"+sp.segmentId+statusText));
+            }
+            applyBox.replaceChildren();
+            if(affectedEntries.length>0){
+                if(affectedEntries.length===1&&!isMulti){
+                    const sp=batchPlan.segmentPlans[0];
+                    renderControlledApplyBox(applyBox,{
+                        plan:sp.plan,
+                        segment:affectedEntries[0].segment,
+                        access:affectedEntries[0].access,
+                        isTollSegment:affectedEntries[0].isTollSegment,
+                        roadTollFlags:affectedEntries[0].roadTollFlags,
+                        baselineSnapshot:baselineSnapshots[0],
+                        buttonLabelKey:"write_apply_delete_btn",
+                        checkFresh
+                    });
+                }else{
+                    renderControlledBatchApplyBox(applyBox,{
+                        batchPlan,
+                        segmentEntries:affectedEntries,
+                        baselineSnapshots,
+                        checkFresh,
+                        buttonLabelKey:"multi_delete_apply_btn",
+                        buttonVariant:"danger"
+                    });
+                }
+            }else{
+                const emptyKey=activeScope==="ALL"?"multi_delete_none_editable":"quick_delete_none_in_scope";
+                const emptyP=node("p",tr(emptyKey));
+                emptyP.setAttribute("role","alert");
+                emptyP.style.cssText="color:var(--rmg-warn-text,#92400e);font-weight:600;";
+                applyBox.append(emptyP);
+            }
+        };
+        if(showScopeSelector){
+            scopeField.style.margin="8px 0";
+            const scopeLbl=node("p",tr("quick_delete_scope_label"));
+            scopeLbl.style.cssText="margin:0 0 4px;font-weight:700;font-size:12.5px;";
+            const scopeGroup=node("div");
+            scopeGroup.className="rmg-choice-group";
+            for(const [sc,lk] of [
+                ["ALL","quick_delete_scope_all"],
+                ["FWD","quick_delete_scope_fwd"],
+                ["REV","quick_delete_scope_rev"]
+            ]){
+                const lbl=node("label");
+                lbl.className="rmg-choice";
+                const inp=node("input");
+                inp.type="radio";
+                inp.name=ID+"-quick-del-scope";
+                inp.value=sc;
+                inp.checked=activeScope===sc;
+                inp.dataset.guidedQuickDeleteScope=sc;
+                inp.addEventListener("change",()=>{
+                    if(!inp.checked)return;
+                    activeScope=sc;
+                    renderDeleteState();
+                });
+                lbl.append(inp,document.createTextNode(tr(lk)));
+                scopeGroup.append(lbl);
+            }
+            scopeField.append(scopeLbl,scopeGroup);
         }
+        renderDeleteState();
         const footer=node("div");
-        footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;";
+        footer.className="rmg-dialog-footer";
+        footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;";
         footer.append(button(tr("close"),()=>dialog.close()));
-        dialog.replaceChildren(
-            node("h2",tr("multi_delete_title")),
-            node("p",tr("multi_delete_intro")),
-            summaryBox,
-            list,
-            applyBox,
-            footer
-        );
+        if(!isMulti&&nativeEditActionAvailable()){
+            footer.append(button(tr("edit_or_delete_native"),openNativeEditRestrictions));
+        }
+        const children=[titleEl,introEl];
+        if(showScopeSelector)children.push(scopeField);
+        children.push(summaryBox,list,applyBox,footer);
+        dialog.replaceChildren(...children);
         dialog.showModal();
+    }
+    function openMultiDeletePreview() {
+        return openQuickDeletePreview("ALL");
     }
     async function openWizard(wizardOptions=null) {
         const opts=wizardOptions&&typeof wizardOptions==="object"&&!("isTrusted" in wizardOptions)?wizardOptions:{};
@@ -13669,6 +14875,7 @@
             typeof page?.WmeAlertSystem?.ready==="function";
         if(hasWas)wasPending=true;
         updateTabBadge();
+        bindClipboardShortcuts();
         await refresh();
         if(hasWas){
             initWmeAlertSystem().finally(()=>{

@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.7** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.8** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -241,6 +241,16 @@ Select up to **20 segments** and click **Create guided restriction (N segments)*
 - the deletion is applied as a pending edit.
 
 To edit a **single** existing restriction, select only its segment.
+
+### 5.1 Quick Copy/Paste and directional Quick Delete
+
+From version `4.0.8`, you can copy restrictions into session memory (without creating a preset first) and quickly apply or clear them on 1–20 segments:
+
+- **Copying:** click **📋 Copy** in the compact inline bar below *Create/Edit guided restriction*, in the **📋 Quick Copy / Paste** sidebar section, on any individual rule row, or press **`Alt+Shift+C`**. Copying also works from **read-only segments and protected (`editable: false`) restrictions**, automatically normalizes legacy times (`6:00` → `06:00`), and preserves motorcycle engine conditions (cc/kW).
+- **4 controlled paste modes (with Before/After preview):** *Replace A→B*, *Replace B→A*, *Replace all (Exact)*, and *Append (Merge)*. You can switch mode right inside the preview dialog, review the SAFE20 budget, and confirm with the mandatory checkbox. Symmetric `A→B` + `B→A` clones are deduplicated automatically; overlapping mixed-direction rules, `BOTH` conflicts, `APPEND` overlaps, unavailable one-way directions, `TOLL` on global toll roads, and `editable: false` target rows stay safely blocked.
+- **WME-style tabular inspector & Save as preset:** the **📋 Quick Copy / Paste** section shows copied rules in a scrollable table (`VIETATO`/`BLOCKED`, `CONSENTITO`/`ALLOWED`, `NO PEDAGGIO`/`TOLL-FREE`) respecting Light/Dark/Full Black/WME Studio themes in all 7 languages. For privacy, it never shows pass IDs, raw plate codes, raw engine JSON, or console logs. Click **Save clipboard as preset** to keep the clipboard permanently under local presets.
+- **Keyboard shortcuts:** **`Alt+Shift+C`** (Copy), **`Alt+Shift+V`** (Replace A→B preview), **`Alt+Shift+B`** (Replace B→A preview). Shortcuts are ignored while typing in text fields or when a dialog is open.
+- **Directional Quick Delete:** click **🗑 Clear…** in the inline bar or **🗑 Delete editable restrictions** in the sidebar (works on **1 segment** as well as 2–20 segments). When mixed directions exist, choose *All directions*, *Only A→B*, or *Only B→A* inside the preview modal; protected restrictions and the opposite direction stay intact.
 
 ---
 
