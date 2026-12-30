@@ -74,7 +74,7 @@ node tests/guided-alpha.cjs
 node scripts/promote-alpha.cjs --check
 ```
 
-Verificare i risultati GitHub Actions dopo il push; test automatici ≠ collaudo live. Mantenere `@version` allineato a `VERSION`. **Non toccare `main` né la stabile per modifiche Alpha.** Per ogni consegna rispondere in **italiano**, con: (1) cosa è stato modificato e perché, (2) test superati (locali + CI), (3) cosa rimane da verificare (distinguendo fatti SDK, evidenze live e ipotesi), (4) link GitHub ai file e commit, (5) URL di aggiornamento Alpha, (6) collaudo preciso in WME Standard e Beta:
+Verificare i risultati GitHub Actions dopo il push; test automatici ≠ collaudo live. Mantenere `@version` allineato a `VERSION`. **Scrivere sempre tutte le note di rilascio (`docs/RELEASE_NOTES_<version>.md` e GitHub Releases) in inglese** (le risposte in chat restano in italiano). **Non toccare `main` né la stabile per modifiche Alpha.** Per ogni consegna rispondere in **italiano**, con: (1) cosa è stato modificato e perché, (2) test superati (locali + CI), (3) cosa rimane da verificare (distinguendo fatti SDK, evidenze live e ipotesi), (4) link GitHub ai file e commit, (5) URL di aggiornamento Alpha, (6) collaudo preciso in WME Standard e Beta:
 
 https://raw.githubusercontent.com/1cman/wme-restriction-manager/develop/v4-guided-restrictions/alpha/Restriction_Manager_Guided_Alpha.user.js
 

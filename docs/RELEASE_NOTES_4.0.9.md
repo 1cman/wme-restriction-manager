@@ -1,32 +1,32 @@
-# Restriction Manager 4.0.9 — Note di rilascio
+# Restriction Manager 4.0.9 — Release Notes
 
-> **Versione:** **`4.0.9`** (stabile, `dist/Restriction_Manager.user.js`, promossa dall'Alpha `4.0.19-alpha.1` che include `4.0.18-alpha.1`, `4.0.18-alpha.2` e `4.0.19-alpha.1`, collaudata dal vivo su **WME Standard e Beta** il 30 dicembre 2026).
-> **Compatibilità:** aggiornamento automatico da `4.0.8`, `4.0.7`, `4.0.6`, `4.0.5`, `4.0.4`, `4.0.3`, `4.0.2`, `4.0.1`, `4.0.0` e `3.2.0` in Tampermonkey; preset (`rtmgr:`), calendari (`rmcal:`), scadenze (`rmexp:*`), salvataggio sul Foglio Google e backup JSON (`rmBackupVersion: 1`) conservati integralmente.
-> **Licenza:** `GPL-3.0-or-later`.
-
----
-
-## Novità
-
-### 1. Modifica guidata precompilata e Hub «Restrizioni già presenti» (1–20 segmenti)
-- **Etichetta coerente su più segmenti (`launchButtonLabelKeyForSegments`):** nella barra laterale, nel pannello nativo WME e nell'intestazione del dialogo compare sempre **«Modifica restrizione guidata (X segmenti)»** quando almeno un segmento selezionato contiene restrizioni esistenti o non leggibili.
-- **Modifica guidata precompilata diretta:** quando tutti i segmenti selezionati condividono una sola restrizione modificabile e caricabile, il pulsante apre direttamente la procedura `EDIT` con tutte le opzioni già attive, navigazione rapida tra i passaggi, **Elimina questa restrizione** e **+ Aggiungi nuova restrizione**.
-- **Hub accessibile «Restrizioni già presenti» (`groupExistingRestrictionsForEdit`):** in presenza di 2+ restrizioni, differenze tra segmenti, duplicati sullo stesso segmento o righe protette (`editable: false`) / non leggibili, si apre un dialogo Hub accessibile con schede raggruppate, badge comune/parziale e azioni mirate (*Modifica guidata*, *Modifica su N segmenti*, *Modifica su #id*, *Elimina e ricrea*, *Elimina* mirata, *+ Aggiungi nuova restrizione*, *Elimina modificabili (X)*).
-- **Azioni mirate sicure (`buildMultiSegmentExistingActionPlan`):** la modifica o l'eliminazione di una singola restrizione su più segmenti lascia intatte le restrizioni sorelle e quelle protette (`editable: false`); i duplicati identici sullo stesso segmento in modalità multi-segmento restano bloccati in sicurezza (*fail-closed*).
-
-### 2. Fix grafico pulsanti su due righe nel pannello WME
-- **Nessuna sovrapposizione né testo tagliato (`#restriction-manager-sdk-native.rmg-btn`, `#restriction-manager-sdk-root .rmg-btn`, `#restriction-manager-sdk-native-cp .rmg-cp-mini-btn`):** applicato dimensionamento intrinseco difensivo (`height: auto`, `block-size: auto`, `max-height: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, `text-wrap: balance`, `flex: 0 0 auto`) così etichette multi-segmento su due righe nel pannello nativo WME non invadono mai la barra *Copia / Svuota…* sottostante.
-
-### 3. Interfaccia rinnovata, `DESIGN.md`, accessibilità e tastiera
-- **Specifica `DESIGN.md`:** codificati 109 token colore (`primary`, `light`, `dark`, `black`, `action`), tipografia, raggi, spaziature, regole di movimento e 10 componenti (lintati con `@google/design.md`, `errors: 0`), senza build o dipendenze npm nello userscript.
-- **Barra di navigazione unica in `EDIT`:** rimossa la doppia barra di salto passo; la barra `.rmg-progress` funge ora direttamente da navigazione rapida (`data-guided-edit-nav="true"`) con etichette pulite e suggerimento contestuale.
-- **Schede compatte semantiche e Step 4 migliorato:** le restrizioni esistenti mostrano una banda laterale colorata (`red` / `green` / `blue` / `warn`) e chip compatti di metadati (`.rmg-meta-row` / `.rmg-meta-chip`) con evidenza su sola lettura e scadute; i selettori veicolo di Step 4 usano card a tutta riga (`.rmg-check-card`) e il percorso Rosso include una pillola di stato live (`role="status"`).
-- **Eliminazioni coerenti e navigazione modali:** i pulsanti di conferma per le eliminazioni su singolo segmento usano ora il **rosso pericolo** (`rmg-btn-danger`); tutte le modali usano footer fisso (`.rmg-dialog-footer` con *Avanti* allineato a destra), `scrollbar-gutter: stable` e *Indietro* riporta lo scroll in cima.
-- **Sidebar più pulita:** intestazione con badge versione, barra contesto (`.rmg-context-bar`), avvisi unificati (`.rmg-alert`), badge contatore sulle sezioni accordion (`.rmg-count-badge[data-warn]`) e animazione progressiva `::details-content` rispettosa di `prefers-reduced-motion` e del flag WME Studio.
-- **Accessibilità e tastiera:** `createGuidedDialog` e `setDialogTitle` collegano `aria-labelledby` e isolamento tastiera su tutte le modali; aggiunti `aria-label` su select, input nome preset e pulsanti con sola icona (`🗑️`, `—`, `✕`); badge `?` cliccabile e attivabile da tastiera (`Enter`/`Spazio`) senza aprire/chiudere il `<summary>`; `aria-expanded`, focus automatico e invio con `Invio` sicuro rispetto a IME (`!ev.isComposing`) nei mini-form *Salva come preset*.
+> **Version:** **`4.0.9`** (stable, `dist/Restriction_Manager.user.js`, promoted from Alpha `4.0.19-alpha.1` which bundles `4.0.18-alpha.1`, `4.0.18-alpha.2`, and `4.0.19-alpha.1`, live-tested on **WME Standard and Beta** on December 30, 2026).
+> **Compatibility:** automatic update from `4.0.8`, `4.0.7`, `4.0.6`, `4.0.5`, `4.0.4`, `4.0.3`, `4.0.2`, `4.0.1`, `4.0.0`, and `3.2.0` in Tampermonkey; saved presets (`rtmgr:`), calendars (`rmcal:`), expirations (`rmexp:*`), Google Sheet sync, and JSON backups (`rmBackupVersion: 1`) are fully preserved.
+> **License:** `GPL-3.0-or-later`.
 
 ---
 
-## Compatibilità e sicurezza
-- Formato di preset (`rtmgr:` `FORMAT = 5`), calendari (`rmcal:`), scadenze (`rmexp:*`) e backup JSON (`rmBackupVersion: 1`) invariato e retrocompatibile.
-- Tutti gli invarianti di sicurezza confermati: unico punto di scrittura `Segments.updateSegment` (`executeControlledBatchWrite` → `executeControlledSegmentWrite`), conferma Prima/Dopo obbligatoria, rilettura freschezza pre-scrittura, verifica canonica post-scrittura, rollback automatico (`undo()`) su discrepanza, protezione *fail-closed* su `editable: false`, conflitti, permessi mancanti, `TOLL` su strada a pedaggio globale, duplicati multi-segmento e SAFE20, nessuna modifica a `hasToll` e **salvataggio WME sempre manuale**.
+## What's New
+
+### 1. Preloaded Guided Edit & “Existing restrictions” Hub (1–20 segments)
+- **Consistent multi-segment label (`launchButtonLabelKeyForSegments`):** the sidebar, native WME segment panel, and modal header consistently display **“Edit guided restriction (X segments)”** whenever at least one selected segment has existing or unreadable restrictions.
+- **Direct preloaded Guided Edit:** when all selected segments share a single editable, preloadable restriction, the button opens directly into `EDIT` mode with all active options preloaded, quick-jump step navigation, **Delete this restriction**, and **+ Add new restriction**.
+- **Accessible “Existing restrictions” Hub (`groupExistingRestrictionsForEdit`):** when 2+ restrictions exist, rules differ or are partial across segments, duplicates appear on the same segment, or protected (`editable: false`) / unreadable rows are present, an accessible Hub dialog opens with grouped cards, common vs. partial badges, and targeted actions (*Guided edit*, *Edit on N segments*, *Edit on #id*, *Delete and recreate*, targeted *Delete*, *+ Add new restriction*, and *Delete editable (X)*).
+- **Safe targeted multi-segment actions (`buildMultiSegmentExistingActionPlan`):** editing or deleting a single restriction across multiple segments keeps sibling and protected (`editable: false`) rows untouched; identical duplicate rows on the same segment in multi-segment mode remain safely blocked (*fail-closed*).
+
+### 2. Multi-Line Button Overflow/Overlap Fix in WME Native Panel
+- **No clipping or overlap (`#restriction-manager-sdk-native.rmg-btn`, `#restriction-manager-sdk-root .rmg-btn`, `#restriction-manager-sdk-native-cp .rmg-cp-mini-btn`):** defensive intrinsic sizing (`height: auto`, `block-size: auto`, `max-height: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, `text-wrap: balance`, `flex: 0 0 auto`) ensures two-line multi-segment labels inside WME's native panel never clip or overlap the inline *Copy / Clear…* pills below.
+
+### 3. Refreshed UI, `DESIGN.md`, Accessibility & Keyboard Polish
+- **`DESIGN.md` specification:** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography scales, radii, spacing, motion rules, and 10 components (linted with `@google/design.md`, `errors: 0`), with zero build steps or npm dependencies added to the userscript.
+- **Unified single `EDIT` navigation bar:** removed the duplicate step-jump bar; `.rmg-progress` now serves directly as the quick-jump bar (`data-guided-edit-nav="true"`) with clean labels and a contextual hint.
+- **Compact semantic cards & improved Step 4:** existing restriction cards show a color-coded side stripe (`red` / `green` / `blue` / `warn`) and compact metadata chips (`.rmg-meta-row` / `.rmg-meta-chip`) highlighting read-only and expired states; Step 4 vehicle selectors use full-row check cards (`.rmg-check-card`) and the Red path includes a live status pill (`role="status"`).
+- **Consistent delete confirmation & modal navigation:** confirmation buttons for single-segment deletions now use **danger red** (`rmg-btn-danger`); all modals share a sticky footer (`.rmg-dialog-footer` with *Next* right-aligned), `scrollbar-gutter: stable`, and *Back* resets scroll to the top.
+- **Cleaner sidebar:** header with version badge, context bar (`.rmg-context-bar`), unified alert boxes (`.rmg-alert`), accordion count badges (`.rmg-count-badge[data-warn]`), and progressive `::details-content` transitions respecting `prefers-reduced-motion` and the WME Studio reduced-motion flag.
+- **Accessibility & keyboard UX:** `createGuidedDialog` and `setDialogTitle` wire matching `aria-labelledby` headings and keyboard isolation across all modals; added `aria-label` on selects, preset name inputs, and icon-only buttons (`🗑️`, `—`, `✕`); `?` tooltip badges are clickable and keyboard-activatable (`Enter`/`Space`) without toggling the parent `<summary>`; inline *Save as preset* forms add `aria-expanded`, auto-focus, and IME-safe `Enter` submission (`!ev.isComposing`).
+
+---
+
+## Compatibility & Safety
+- Preset (`rtmgr:` `FORMAT = 5`), calendar (`rmcal:`), expiration (`rmexp:*`), and JSON backup (`rmBackupVersion: 1`) formats remain unchanged and backwards-compatible.
+- All safety invariants remain enforced: sole `Segments.updateSegment` call site (`executeControlledBatchWrite` → `executeControlledSegmentWrite`), mandatory Before/After confirmation checkbox, pre-write freshness recheck, canonical post-write verification, automatic `undo()` rollback on mismatch, *fail-closed* guards for `editable: false`, conflicts, missing permissions, `TOLL` on global toll roads, multi-segment duplicates, and SAFE20, no `hasToll` mutation, and **manual WME Save only**.
