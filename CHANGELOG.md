@@ -2,6 +2,58 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.9] — 2026-12-30
+Stable release promoted from Alpha `4.0.19-alpha.1` (identity, version and update highlights aside). It bundles Alphas `4.0.18-alpha.1`, `4.0.18-alpha.2`, and `4.0.19-alpha.1` plus `DESIGN.md`, confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
+### Added & Fixed
+- **Consistent multi-segment edit label, preloaded Guided Edit & accessible Edit Hub (1–20 segments):** keeps *«Modifica restrizione guidata (X segmenti)»* whenever any selected segment has existing or unreadable restrictions, opens directly in preloaded `EDIT` mode for 1 common editable rule, and opens an accessible Edit Hub for 2+/partial/locked/duplicate rules with targeted multi-segment edit, delete & recreate, and delete keeping sibling and `editable: false` rows intact.
+- **Native panel & sidebar multi-line button fix:** defensive intrinsic-sizing CSS prevents two-line multi-segment button labels inside `#edit-panel` from clipping or overlapping the inline *Copy / Clear…* pills below.
+- **`DESIGN.md` & general UI/UX/accessibility polish:** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography, radii, spacing, motion rules, and 10 components (linted via `@google/design.md`, `errors: 0`); unified single `EDIT` progress/quick-jump bar; compact semantic `.rmg-card` + `.rmg-meta-chip` existing-restriction cards; Step 4 `.rmg-check-card` selectors + live Red status pill; danger red confirmation buttons on single-segment Delete; sticky `.rmg-dialog-footer` across all modals + `Back` scroll-to-top; clean sidebar header/context bar/count badges + smooth `::details-content` motion respecting reduced motion; `aria-labelledby` across all modals, `aria-label` on icon buttons/selects/inputs, clickable `?` tooltip badges without toggling `<summary>`, and IME-safe `Enter` submit + `aria-expanded`/focus on inline Save-as-preset forms.
+### Compatibility & Safety
+- Preset (`rtmgr:`), calendar (`rmcal:`), expiry (`rmexp:*`), Google Sheet sync, and JSON backup (`rmBackupVersion: 1`) formats unchanged. Sole `Segments.updateSegment` call site, fail-closed conflict/permission/TOLL/duplicate/SAFE20 gates, post-write verification, `undo()` rollback, no `hasToll` mutation, and manual WME Save only.
+
+## Alpha history included in 4.0.9
+
+## [4.0.19-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Design system codification (`DESIGN.md`) and general UI/UX, accessibility, and keyboard polish across sidebar, wizard, existing restriction cards, and all modals (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Confirmed live by the editor on 2026-12-30 in WME Standard and Beta.**
+### Added & Improved
+- **Adopted `DESIGN.md` (`google-labs-code/design.md`):** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography scales, radii, spacing, motion rules, and 10 components at repo root; linted cleanly with `npx -y @google/design.md lint DESIGN.md` (`errors: 0`). Zero build or npm overhead added to the userscript.
+- **UI/UX polish & visual hierarchy:**
+  - Unified single progress + quick-jump navigation bar in `EDIT` mode (`data-guided-edit-nav="true"` reusing `.rmg-progress` + `.rmg-progress-hint`, removing the duplicate step bar inside the banner).
+  - Compact semantic existing-restriction cards (`.rmg-card[data-rmg-kind="red|green|blue|warn"]` with left color stripe) and pill metadata rows (`.rmg-meta-row` / `<p class="rmg-meta-chip">`, warning/danger tones for read-only and expired rows) preserving all localized `existing_*` fields.
+  - Step 4 vehicle selectors upgraded to `.rmg-check-card` full-row cards on both Red and Green/Blue paths, with a live Red status pill (`data-guided-red-live-status="true"`, `role="status"`).
+  - Reordered collapsed read-only existing-restrictions reference box below Lane Type in Step 0 (`EDIT`/`DELETE_AND_RECREATE` single-segment modes).
+  - Clean sidebar header (`.rmg-panel-head`, `.rmg-panel-title`, `.rmg-ver-badge`), structured context bar (`.rmg-context-bar`), unified alert boxes (`.rmg-alert[data-tone="warn|danger|ok"]`), tinted compact action buttons (`.rmg-btn-sm` + `.rmg-btn-tint-*`), accordion count badges (`.rmg-count-badge[data-warn]`), and progressive `details.rmg-accordion::details-content` smooth slide respecting `prefers-reduced-motion` and WME Studio reduced-motion flags.
+  - Consistent sticky `.rmg-dialog-footer` across all dialogs (with right-aligned primary *Next* button via `margin-inline-start: auto`), `scrollbar-gutter: stable`, `Back` button resets `dialog.scrollTop = 0`, and danger red confirmation buttons (`rmg-btn-danger`) on single-segment `openDeletePreview` / `openQuickDeletePreview` / `openTargetedDeletePreview`.
+- **Accessibility & keyboard UX:**
+  - Shared `createGuidedDialog` and `setDialogTitle` helpers wire matching `aria-labelledby` headings, theme sync, tooltip cleanup, and keyboard isolation across `openWizard`, `openDeletePreview`, `openQuickDeletePreview`, `openTargetedDeletePreview`, `openPresetApplyPreview`, `openClipboardPastePreview`, `openCalendarOnlyApplyPreview`, `openCalendarEditor`, and `openExpirySheetSetupDialog`.
+  - Added `aria-label` on selects, preset name inputs, and icon-only buttons (`🗑️` in Expiry, `—` and `✕` in Notification Center).
+  - Made `?` tooltip badges (`infoTipBadge`) clickable and keyboard-activatable (`Enter`/`Space`) calling `preventDefault()` + `stopPropagation()` so clicking `?` inside `<summary>` shows the tooltip without toggling the accordion.
+  - Added `aria-expanded`, focus-on-open, and IME-safe `Enter` submit (`!ev.isComposing`) on inline Save-as-preset forms (single restriction row, clipboard, wizard draft, and local presets section).
+### Compatibility & Safety
+- All write-safety invariants unchanged: sole `Segments.updateSegment` call site, mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, `editable: false` untouched, no `hasToll` mutation, **manual WME Save only**, 7 languages preserved, and privacy-safe inspector unchanged.
+- **Verification status:** `DESIGN.md` lint (`errors: 0`), syntax, `validate.cjs`, `promote-alpha.cjs --check`, and expanded `tests/guided-alpha.cjs` (incl. `4.0.19-alpha.1` fake-DOM checks) green; CI green (`52773199196`); **confirmed live by the editor on 2026-12-30** in WME Standard & Beta.
+
+## [4.0.18-alpha.2] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Native segment panel and sidebar button text overflow/overlap fix for multi-line labels (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Confirmed live by the editor on 2026-12-30 in WME Standard and Beta (bundled in `4.0.9`).**
+### Fixed
+- **Prevent multi-line button text overflow and overlap (`#rm-guided-alpha-native.rmg-btn`, `#rm-guided-alpha-root .rmg-btn`, `#rm-guided-alpha-native-cp .rmg-cp-mini-btn`):** enforced intrinsic `height: auto` / `block-size: auto`, `max-height: none` / `max-block-size: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, balanced wrapping (`text-wrap: balance`), and `flex: 0 0 auto` (plus `margin: 6px 0 8px` on `.rmg-native-cp-bar`) so WME's fixed-height `<button>` styles inside `#edit-panel` cannot clip or spill two-line multi-segment labels onto the inline *Copy / Clear…* pills below. Theme colors, borders, radii, hover, and disabled states remain untouched.
+### Compatibility & Safety
+- Pure CSS layout fix; no behavior, write-gate, storage, or preset/calendar format changes.
+- **Verification status:** automated Node/CSS regression and fake-DOM tests passing in `tests/guided-alpha.cjs`; CI green (`52768873280`); **confirmed live by the editor on 2026-12-30** in WME Standard & Beta.
+
+## [4.0.18-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Multi-segment edit button label consistency, direct preloaded Guided Edit (1–20 segments), and accessible Edit Hub for existing restrictions (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Functional behavior confirmed live by the editor on 2026-12-30** (native panel button overflow reported in screenshot and fixed in `4.0.18-alpha.2`).
+### Fixed & Added
+- **Consistent multi-segment edit button label (`launchButtonLabelKeyForSegments`):** sidebar, WME native panel (`placeNative`), and modal heading (`openWizard`) now keep *«Modifica restrizione guidata (X segmenti)»* whenever any selected segment has existing or unreadable restrictions, instead of switching to *«Crea restrizione guidata (X segmenti)»*.
+- **Direct preloaded Guided Edit (1–20 segments):** clicking *«Modifica restrizione guidata»* when all selected segments share a single common editable, preloadable restriction opens directly in preloaded `EDIT` mode with all active options preserved, quick-jump step buttons, *Elimina questa restrizione*, and *+ Aggiungi nuova restrizione*.
+- **Accessible «Restrizioni già presenti» Edit Hub (`groupExistingRestrictionsForEdit`):** when 2+ restrictions exist, rules differ or are only partial across segments, duplicates appear on the same segment, or non-preloadable/read-only (`editable: false`)/unreadable rows are present, opens an accessible `<dialog>` Hub (`data-guided-edit-hub="true"`, `aria-labelledby`) listing grouped restriction cards with active options, common vs partial badges, *Modifica guidata* / *Modifica su N segmenti* / *Modifica su #id*, *Elimina e ricrea*, targeted *Elimina*, *+ Aggiungi nuova restrizione*, *Elimina modificabili (X)*, and *Chiudi*. Duplicate identical rows on a single segment stay individually editable/deletable, while duplicate rows on the same segment in multi-segment mode fail closed (`edit_multi_duplicate_in_segment`).
+- **Multi-segment existing action plans & targeted delete (`buildMultiSegmentExistingActionPlan`, `openTargetedDeletePreview`):** delegates strictly to `buildExistingActionPlan` + `countSafe20PerSegment` per segment, excludes only the targeted row during Step 7 conflict/SAFE20 checks while blocking sibling conflicts, adds `editingExistingTollBySegment` handling in `checkMultiTollRoadCompatibility`, and supports targeted single-restriction deletion across multiple segments without touching siblings or `editable: false`.
+- **7-language updates (`it/en/fr/es/de/pt/pt-BR`):** updated `multi_existing_alert_body` and added 15 jargon-free labels for Hub, multi-edit/recreate banners, duplicate-in-segment guard, and targeted delete dialog; `UPDATE_HIGHLIGHTS_VERSION` set to `"4.0.18"` with all 7 `update_highlights` ≤ 260 chars.
+### Compatibility & Safety
+- All writes remain routed through the sole `Segments.updateSegment` call site (`executeControlledBatchWrite` → `executeControlledSegmentWrite`) with mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, and **manual WME Save only**.
+- `editable: false` rows, missing permissions, mixed-country permits, global `TOLL` road blocks, sibling conflicts, multi-segment duplicates, and SAFE20 overflows remain strictly blocked (*fail-closed*).
+- **Verification status:** automated Node unit and fake-DOM integration tests passing in `tests/guided-alpha.cjs`; CI green (`52766453717`); **functional behavior confirmed live by the editor on 2026-12-30** (visual button overflow screenshot fixed in `4.0.18-alpha.2`).
+
 ## [4.0.8] — 2026-12-30
 Stable release promoted from Alpha `4.0.17-alpha.1` (identity, version and update highlights aside), confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
 ### Added

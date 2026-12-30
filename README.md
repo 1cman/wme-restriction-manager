@@ -1,8 +1,8 @@
 # Restriction Manager for Waze Map Editor
 
-**Restriction Manager (SDK) v4.0.8** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with quick session Copy/Paste, directional Quick Delete, reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
+**Restriction Manager (SDK) v4.0.9** is an independent Tampermonkey userscript for **Waze Map Editor (WME Standard and Beta)**. It combines a guided step-by-step restriction wizard with preloaded multi-segment editing and an Existing Restrictions Hub, quick session Copy/Paste, directional Quick Delete, reusable local presets, step-by-step advanced calendars with holidays and monthly recurrences, multi-segment support (SAFE20), automatic Dark Mode, expiration tracking, optional Google Sheet backup of presets and calendars, and native WME bell notifications.
 
-**Restriction Manager (SDK) v4.0.8** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a Copia/Incolla rapido, eliminazione rapida direzionale, preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
+**Restriction Manager (SDK) v4.0.9** è uno userscript indipendente per Tampermonkey e **Waze Map Editor (WME Standard e Beta)** che unisce una procedura guidata passo-passo a modifica guidata precompilata e Hub «Restrizioni già presenti» su 1–20 segmenti, Copia/Incolla rapido, eliminazione rapida direzionale, preset locali, calendari avanzati guidati passo passo con festività e ricorrenze mensili, gestione multi-segmento (SAFE20), Tema Scuro automatico, monitoraggio scadenze, backup facoltativo di preset e calendari sul Foglio Google e notifiche nella campanella nativa WME.
 
 **Interface languages / Lingue:** 🇮🇹 Italiano · 🇬🇧 English · 🇫🇷 Français · 🇪🇸 Español · 🇩🇪 Deutsch · 🇵🇹 Português (PT) · 🇧🇷 Português (Brasil)
 
@@ -13,13 +13,27 @@
 
 ## ⬇ Install / Installazione
 
-### [Install the latest stable userscript (v4.0.8) / Installa l'ultima versione stabile (v4.0.8)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
+### [Install the latest stable userscript (v4.0.9) / Installa l'ultima versione stabile (v4.0.9)](https://github.com/1cman/wme-restriction-manager/releases/latest/download/Restriction_Manager.user.js)
 
-[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.8](docs/RELEASE_NOTES_4.0.8.md) · [4.0.7](docs/RELEASE_NOTES_4.0.7.md) · [4.0.6](docs/RELEASE_NOTES_4.0.6.md) · [4.0.5](docs/RELEASE_NOTES_4.0.5.md) · [4.0.4](docs/RELEASE_NOTES_4.0.4.md) · [4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
+[Latest stable release / Ultima release](https://github.com/1cman/wme-restriction-manager/releases/latest) · [📖 User Guide (EN)](docs/USER_GUIDE.md) · [Guida all'uso (IT)](docs/GUIDA_UTENTE.md) · [Release Notes 4.0.9](docs/RELEASE_NOTES_4.0.9.md) · [4.0.8](docs/RELEASE_NOTES_4.0.8.md) · [4.0.7](docs/RELEASE_NOTES_4.0.7.md) · [4.0.6](docs/RELEASE_NOTES_4.0.6.md) · [4.0.5](docs/RELEASE_NOTES_4.0.5.md) · [4.0.4](docs/RELEASE_NOTES_4.0.4.md) · [4.0.3](docs/RELEASE_NOTES_4.0.3.md) · [4.0.2](docs/RELEASE_NOTES_4.0.2.md) · [4.0.1](docs/RELEASE_NOTES_4.0.1.md) · [4.0.0](docs/RELEASE_NOTES_4.0.0.md) · [Changelog / Novità](CHANGELOG.md) · [Report a bug / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)
 
 1. Install **Tampermonkey** in your browser. / Installa **Tampermonkey** nel browser.
 2. Open the installation link above and install the userscript (users already on `3.2.0` or any `4.0.x` update automatically while keeping all saved presets, calendars and JSON backup compatibility). / Apri il link qui sopra e installa lo script (chi usa già la `3.2.0` o una `4.0.x` si aggiorna automaticamente mantenendo preset, calendari e compatibilità dei backup JSON).
 3. Open [WME Standard](https://www.waze.com/editor) or [WME Beta](https://beta.waze.com/editor), then open the **Restriction Manager** tab in the left sidebar or click **Create/Edit guided restriction** in the segment panel. / Apri WME Standard o Beta e apri la scheda **Restriction Manager** nella barra laterale oppure clicca **Crea/Modifica restrizione guidata** nel pannello del segmento.
+
+## 🆕 What's new in v4.0.9 / Novità della v4.0.9
+
+**🇮🇹 Italiano**
+
+- **Modifica guidata precompilata e Hub «Restrizioni già presenti» (1–20 segmenti):** etichetta coerente *«Modifica restrizione guidata (X segmenti)»* su barra laterale, pannello WME e dialogo; apertura diretta in `EDIT` precompilato con 1 regola comune modificabile, oppure Hub accessibile con schede raggruppate e modifica/elimina mirata per 2+ regole, differenze tra segmenti o righe `editable: false` (duplicati multi-segmento protetti).
+- **Fix pulsanti su due righe nel pannello WME:** i pulsanti multi-segmento si adattano all'altezza del testo senza tagli né sovrapposizioni sulla barra *Copia / Svuota…*.
+- **Interfaccia rinnovata, `DESIGN.md`, accessibilità e tastiera:** barra unica di navigazione `EDIT`, schede restrizioni esistenti compatte con banda colorata e chip metadati, card veicolo Step 4 con stato live Rosso, pulsanti conferma eliminazione rossi su singolo segmento, footer fissi su tutte le modali, *Indietro* che torna in cima, intestazione sidebar con badge versione e contatori accordion, transizioni rispettose di `prefers-reduced-motion`, `aria-labelledby` e `aria-label` completi, `?` cliccabile senza chiudere/aprire `<summary>` e invio `Invio` IME-safe nei form *Salva come preset*.
+
+**🇬🇧 English**
+
+- **Preloaded Guided Edit & “Existing restrictions” Hub (1–20 segments):** consistent *“Edit guided restriction (X segments)”* label across sidebar, WME panel, and dialog; opens directly in preloaded `EDIT` mode for 1 common editable rule, or into an accessible Edit Hub with grouped cards and targeted edit/delete for 2+, partial, or `editable: false` rules (multi-segment duplicates fail closed).
+- **WME multi-line button overflow fix:** multi-segment buttons grow cleanly to fit two-line labels with no clipping or overlap over the inline *Copy / Clear…* pills.
+- **Refreshed UI, `DESIGN.md`, accessibility & keyboard polish:** unified single `EDIT` navigation bar, compact color-coded existing-restriction cards with metadata chips, full-row Step 4 vehicle cards with live Red status pill, red danger confirmation buttons on single-segment Delete, sticky modal footers, `Back` scroll-to-top, clean sidebar header with version badge & accordion counters, reduced-motion-safe transitions, complete `aria-labelledby` / `aria-label` coverage, clickable `?` tooltip badges without toggling `<summary>`, and IME-safe `Enter` submit in inline Save-as-preset forms.
 
 ## 🆕 What's new in v4.0.8 / Novità della v4.0.8
 
@@ -176,11 +190,11 @@ The full interface, wizard steps, tooltips, calendars, presets and notifications
 
 **[Open a bug report / Segnala un bug](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Suggest a feature / Proponi una funzione](https://github.com/1cman/wme-restriction-manager/issues/new/choose)** · **[Browse all issues / Tutte le segnalazioni](https://github.com/1cman/wme-restriction-manager/issues)**
 
-Include script version (e.g. `4.0.8`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
+Include script version (e.g. `4.0.9`), WME environment (Standard / Beta), browser + Tampermonkey version, steps to reproduce, and expected vs actual result. Never share tokens, passwords, Google Sheet URLs, license plate values or permit IDs.
 
 ## Compatibility and limits / Compatibilità e limiti
 
-- **v4.0.8** has been live-tested via Alpha `4.0.17-alpha.1` (Quick Copy/Paste with 4 controlled modes, WME-style tabular inspector, keyboard shortcuts, Save clipboard as preset, and directional Quick Delete on 1–20 segments) on top of **v4.0.7** (`4.0.16-alpha.1`–`4.0.16-alpha.3`) by editors on **WME Standard and Beta** (license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy).
+- **v4.0.9** has been live-tested via Alphas `4.0.18-alpha.1`, `4.0.18-alpha.2`, and `4.0.19-alpha.1` (consistent multi-segment edit label, preloaded Guided Edit & Existing Restrictions Hub, WME multi-line button fix, `DESIGN.md`, refreshed UI/UX, accessibility & keyboard polish) on top of **v4.0.8** (`4.0.17-alpha.1`) and **v4.0.7** (`4.0.16-alpha.1`–`4.0.16-alpha.3`) by editors on **WME Standard and Beta** (license plate rules in the 8 Waze-enabled countries are guarded by country detection and verified in Italy).
 - Motorcycle engine conditions rely partly on WME's internal model (`ActionManager` + `restriction.with()`) and may need adaptation if WME changes internal structures.
 - Multi-segment updates apply sequentially with automatic rollback (`undo()`) on verification mismatch; always review pending edits before manual Save.
 - Expiration notifications and calendar renewal helpers **never save WME automatically**.
@@ -192,7 +206,7 @@ Include script version (e.g. `4.0.8`), WME environment (Standard / Beta), browse
 ```sh
 node --check dist/Restriction_Manager.user.js
 node tests/validate.cjs
-node scripts/check-release.cjs 4.0.8
+node scripts/check-release.cjs 4.0.9
 ```
 
 **Maintainer release workflow / Pubblicazione nuove versioni:**

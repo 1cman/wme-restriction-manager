@@ -1,6 +1,6 @@
 # User Guide — Restriction Manager for Waze Map Editor
 
-> Reference version: **4.0.8** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
+> Reference version: **4.0.9** (stable). Works on **WME Standard** and **WME Beta**, in 7 languages (Italian, English, French, Spanish, German, European Portuguese, Brazilian Portuguese). Button and message names below are the English ones; with WME in another language the script shows them in that language.
 > Community project, not an official Waze product. · 🇮🇹 [Versione italiana](GUIDA_UTENTE.md)
 
 Restriction Manager helps editors in four ways:
@@ -199,18 +199,18 @@ The script applies the change and **checks it again right away**:
 
 ## 4. Existing restrictions: edit, delete, delete and recreate
 
-If the segment already has restrictions, the script warns you immediately: *"Warning: existing restrictions on this segment"*. The list shows each restriction's direction, lane, rule, dates, days and vehicles (native conditional `FREE` rules applying to all vehicles are shown as **Any vehicle**).
+If the segment already has restrictions, the script warns you immediately: *"Warning: existing restrictions on this segment"*. Each restriction is displayed in a **compact color-coded card** (Red, Green, or Blue accent border) with pill metadata chips for direction, lane, rule, protection/expiry status, dates, days, and vehicles (native conditional `FREE` rules applying to all vehicles are shown as **Any vehicle**).
 
 Each editable restriction has these buttons:
 
 - **Guided edit:**
   - opens the wizard with the values already loaded (including *Repeat every year*, multi-row `OR`/`AND` rules and legacy times normalized to `HH:MM`);
-  - a quick-jump row (*Where, Lane type, Type, Rules* — or *Vehicles / Conditions* for Red — *Dates & times, Summary & apply*) takes you straight to the part you want to change.
+  - the **single top navigation bar** (*Where, Type, Rules* — or *Vehicles / Conditions* for Red — *Dates & times, Summary & apply*) jumps straight to the section you want to change, and *Back* resets scroll to the top.
 - **Delete:**
-  - shows a Before/After preview that removes **only** that restriction;
+  - shows a Before/After preview with a **red danger confirmation button** that removes **only** that restriction;
   - then you confirm and click *Apply pending deletion in WME*.
 - **Delete and recreate** — removes the restriction and guides you to create a new one in its place, in a single operation.
-- **💾 Save as preset** — saves that single restriction as a reusable preset (from `4.0.7` this is **also** available on protected read-only restrictions!).
+- **💾 Save as preset** — saves that single restriction as a reusable preset (from `4.0.7` this is **also** available on protected read-only restrictions; press **Enter** in the name field to save quickly).
 - **Edit in native WME panel** — opens WME's native panel.
 
 **What is never touched:**
@@ -225,7 +225,9 @@ Each editable restriction has these buttons:
 
 ## 5. Several segments at once (up to 20)
 
-Select up to **20 segments** and click **Create guided restriction (N segments)**.
+Select up to **20 segments**:
+- if **none** have restrictions, the button reads **Create guided restriction (N segments)**;
+- if **at least one** segment already has restrictions (or unreadable data), from `4.0.9` the button consistently reads **Edit guided restriction (N segments)** in the sidebar, the native WME panel, and the dialog header.
 
 - The wizard is the same as for one segment, with two differences:
   - only directions common to all segments are offered;
@@ -236,11 +238,13 @@ Select up to **20 segments** and click **Create guided restriction (N segments)*
   - if one fails, **all** edits of the group are undone automatically;
   - to undo by hand after a success, press Ctrl+Z once per segment.
 
+**Multi-segment Guided Edit & “Existing restrictions” Hub (from `4.0.9`):**
+- If all selected segments share **a single** editable, preloadable restriction, the wizard opens directly in preloaded **Guided edit** mode with all active options (plus quick *Delete this restriction* and *+ Add new restriction* actions).
+- If there are **2 or more restrictions**, partial/differing rules across segments, duplicates on the same segment, or protected (`editable: false`) rows, the **“Existing restrictions” Hub** opens showing grouped cards (common vs partial badges), *Edit on N segments* / *Edit on #id*, *Delete and recreate*, targeted *Delete* (leaving sibling and protected rules untouched), *+ Add new restriction*, and *Delete editable (X)*. Identical duplicate rows on the same segment in multi-segment mode remain safely blocked.
+
 **Bulk delete.** With several segments selected, **🗑 Delete editable restrictions** removes the editable restrictions on all of them:
 - it first shows a summary of what will be removed and which protected restrictions remain;
 - the deletion is applied as a pending edit.
-
-To edit a **single** existing restriction, select only its segment.
 
 ### 5.1 Quick Copy/Paste and directional Quick Delete
 

@@ -1,6 +1,6 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.8** (stabile). Funziona su **WME Standard** e **WME Beta**, in 7 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese europeo, portoghese brasiliano).
+> Versione di riferimento: **4.0.9** (stabile). Funziona su **WME Standard** e **WME Beta**, in 7 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese europeo, portoghese brasiliano).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
 Restriction Manager aiuta gli editor a creare, modificare, copiare/incollare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
@@ -177,14 +177,14 @@ Lo script applica la modifica e la **ricontrolla subito**:
 
 Se il segmento ha già restrizioni, lo script ti avvisa subito: *«Attenzione: restrizioni già presenti sul segmento»*.
 
-Sotto l'avviso l'elenco mostra ogni restrizione con direzione, corsia, regola, date, giorni e veicoli (le regole native `FREE` con condizioni valide per tutti i veicoli compaiono come **Qualsiasi veicolo**). Ogni restrizione modificabile ha questi pulsanti:
+Sotto l'avviso l'elenco mostra ogni restrizione in una **scheda compatta con banda colorata** (Rosso, Verde o Azzurro) e chip di metadati (direzione, corsia, regola, stato protetto/scaduto, date, giorni e veicoli; le regole native `FREE` con condizioni valide per tutti i veicoli compaiono come **Qualsiasi veicolo**). Ogni restrizione modificabile ha questi pulsanti:
 
 - **Modifica guidata:**
   - apre la procedura con i valori già caricati (compresi *Ripeti ogni anno*, regole multi-riga `OPPURE`/`E` e orari legacy normalizzati a `HH:MM`);
-  - una riga di salto rapido (*Dove, Tipo corsia, Tipo, Regole* — oppure *Veicoli / Condizioni* per il Rosso — *Date e orari, Riepilogo e applica*) ti porta direttamente alla parte da cambiare.
-- **Elimina** — anteprima Prima/Dopo che rimuove **solo** quella restrizione, poi conferma e *Applica eliminazione in sospeso su WME*.
+  - la **barra unica in alto** (*Dove, Tipo, Regole* — oppure *Veicoli / Condizioni* per il Rosso — *Date e orari, Riepilogo e applica*) ti porta direttamente alla parte da cambiare e il pulsante *Indietro* riporta lo scorrimento in cima.
+- **Elimina** — anteprima Prima/Dopo con pulsante di conferma **rosso** che rimuove **solo** quella restrizione, poi conferma e *Applica eliminazione in sospeso su WME*.
 - **Elimina e ricrea** — rimuove la restrizione e ti guida subito a crearne una nuova al suo posto, in un'unica operazione.
-- **💾 Salva come preset** — salva quella singola restrizione come preset riutilizzabile (dalla `4.0.7` è disponibile **anche** sulle restrizioni protette in sola lettura!).
+- **💾 Salva come preset** — salva quella singola restrizione come preset riutilizzabile (dalla `4.0.7` è disponibile **anche** sulle restrizioni protette in sola lettura; premi **Invio** nel campo nome per salvare rapidamente).
 - **Modifica nel pannello WME** — apre il pannello nativo di WME.
 
 **Cosa non viene mai toccato:**
@@ -201,7 +201,10 @@ Sotto l'avviso l'elenco mostra ogni restrizione con direzione, corsia, regola, d
 
 ## 5. Più segmenti insieme (fino a 20)
 
-Seleziona fino a **20 segmenti** e clicca **Crea restrizione guidata (N segmenti)**.
+Seleziona fino a **20 segmenti**:
+
+- se **nessun** segmento ha restrizioni, il pulsante mostra **Crea restrizione guidata (N segmenti)**;
+- se **almeno un** segmento ha già restrizioni (o dati non leggibili), dalla `4.0.9` il pulsante mostra sempre **Modifica restrizione guidata (N segmenti)** nella barra laterale, nel pannello nativo WME e nell'intestazione del dialogo.
 
 - La procedura è la stessa del singolo segmento. Sono proposte solo le direzioni comuni a tutti i segmenti, e l'elenco pass è disponibile solo se i segmenti sono nello stesso Paese.
 - Il controllo conflitti vale per **ogni** segmento: basta un solo segmento in conflitto per bloccare l'aggiunta.
@@ -209,9 +212,12 @@ Seleziona fino a **20 segmenti** e clicca **Crea restrizione guidata (N segmenti
 - **Applica in sospeso su WME (tutti i segmenti)** applica e verifica segmento per segmento. Se uno fallisce, **tutte** le modifiche del gruppo vengono annullate automaticamente.
 - Per annullare a mano dopo il successo serve un Ctrl+Z per segmento.
 
-**Eliminazione in blocco.** Con più segmenti selezionati, il pulsante **🗑 Elimina restrizioni modificabili** rimuove le restrizioni modificabili su tutti i segmenti. Mostra prima un riepilogo con le restrizioni da rimuovere e quelle protette che restano; l'eliminazione avviene in sospeso.
+**Modifica guidata multi-segmento e Hub «Restrizioni già presenti» (dalla `4.0.9`):**
 
-Per modificare una **singola** restrizione esistente, seleziona solo il suo segmento.
+- Se tutti i segmenti selezionati condividono **una sola** restrizione modificabile e caricabile, si apre subito la procedura **Modifica guidata** con tutte le opzioni già attive (più i pulsanti rapidi *Elimina questa restrizione* e *+ Aggiungi nuova restrizione*).
+- Se ci sono **2 o più restrizioni**, differenze tra segmenti, duplicati sullo stesso segmento o righe protette (`editable: false`), si apre l'**Hub «Restrizioni già presenti»** con schede raggruppate (badge comune/parziale), *Modifica su N segmenti* / *Modifica su #id*, *Elimina e ricrea*, *Elimina* mirata (che lascia intatte le altre restrizioni e le righe protette), *+ Aggiungi nuova restrizione* ed *Elimina modificabili (X)*. I duplicati identici sullo stesso segmento in modalità multi-segmento restano bloccati per sicurezza.
+
+**Eliminazione in blocco.** Con più segmenti selezionati, il pulsante **🗑 Elimina restrizioni modificabili** rimuove le restrizioni modificabili su tutti i segmenti. Mostra prima un riepilogo con le restrizioni da rimuovere e quelle protette che restano; l'eliminazione avviene in sospeso.
 
 ### 5.1 Copia / Incolla rapido ed eliminazione rapida
 
