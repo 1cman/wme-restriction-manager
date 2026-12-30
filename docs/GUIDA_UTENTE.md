@@ -1,9 +1,9 @@
 # Guida all'uso — Restriction Manager per Waze Map Editor
 
-> Versione di riferimento: **4.0.7** (stabile). Funziona su **WME Standard** e **WME Beta**, in 7 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese europeo, portoghese brasiliano).
+> Versione di riferimento: **4.0.8** (stabile). Funziona su **WME Standard** e **WME Beta**, in 7 lingue (italiano, inglese, francese, spagnolo, tedesco, portoghese europeo, portoghese brasiliano).
 > Progetto della community, non è un prodotto ufficiale Waze. · 🇬🇧 [English version](USER_GUIDE.md)
 
-Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
+Restriction Manager aiuta gli editor a creare, modificare, copiare/incollare ed eliminare le **restrizioni di segmento e di corsia** con una procedura guidata passo passo, a riutilizzarle con **preset** e **calendari avanzati**, e a tenere sotto controllo le **scadenze**.
 
 **Regola d'oro:** lo script non salva mai nulla su Waze da solo. Ogni modifica viene applicata **in sospeso** in WME: la controlli, la annulli con **Ctrl+Z** oppure la salvi tu con il pulsante **Salva** di WME.
 
@@ -16,7 +16,7 @@ Restriction Manager aiuta gli editor a creare, modificare ed eliminare le **rest
 3. [Creare una restrizione guidata](#3-creare-una-restrizione-guidata)
 4. [Restrizioni già presenti: modifica, elimina, elimina e ricrea](#4-restrizioni-già-presenti-modifica-elimina-elimina-e-ricrea)
 5. [Più segmenti insieme (fino a 20)](#5-più-segmenti-insieme-fino-a-20)
-6. [Preset locali](#6-preset-locali)
+6. [Preset locali](#6-preset-locali) (e [Copia / Incolla rapido](#51-copia--incolla-rapido-ed-eliminazione-rapida))
 7. [Calendari avanzati](#7-calendari-avanzati)
 8. [Backup JSON](#8-backup-json)
 9. [Scadenze, notifiche e Foglio Google](#9-scadenze-notifiche-e-foglio-google)
@@ -212,6 +212,16 @@ Seleziona fino a **20 segmenti** e clicca **Crea restrizione guidata (N segmenti
 **Eliminazione in blocco.** Con più segmenti selezionati, il pulsante **🗑 Elimina restrizioni modificabili** rimuove le restrizioni modificabili su tutti i segmenti. Mostra prima un riepilogo con le restrizioni da rimuovere e quelle protette che restano; l'eliminazione avviene in sospeso.
 
 Per modificare una **singola** restrizione esistente, seleziona solo il suo segmento.
+
+### 5.1 Copia / Incolla rapido ed eliminazione rapida
+
+Dalla versione `4.0.8`, puoi copiare le restrizioni in memoria di sessione (senza dover prima creare un preset) e applicarle o eliminarle velocemente su 1–20 segmenti:
+
+- **Copia:** clicca **📋 Copia** nella barra compatta sotto *Crea/Modifica restrizione guidata*, nella sezione laterale **📋 Copia / Incolla rapido**, sulla singola riga di una restrizione esistente, oppure premi **`Alt+Shift+C`**. La copia funziona anche da **segmenti in sola lettura e restrizioni protette (`editable: false`)**, normalizza automaticamente eventuali orari legacy (`6:00` → `06:00`) e conserva le condizioni motore delle moto (cc/kW).
+- **4 modalità di incolla controllate (con anteprima Prima/Dopo):** *Sostituisci A→B*, *Sostituisci B→A*, *Sostituisci tutto (Esatto)* e *Aggiungi (Unisci)*. Puoi cambiare modalità direttamente dentro il dialogo di anteprima, controllare il limite SAFE20 e confermare con la casella obbligatoria. I cloni simmetrici `A→B` + `B→A` vengono deduplicati automaticamente; regole sovrapposte miste, conflitti `BOTH`, sovrapposizioni in *Aggiungi*, direzioni non disponibili sui sensi unici, regole `TOLL` su strade a pedaggio globale e righe di destinazione `editable: false` restano bloccate per sicurezza.
+- **Ispettore tabellare stile WME e Salva come preset:** la sezione **📋 Copia / Incolla rapido** mostra le regole copiate in una tabella scorrevole (`VIETATO`, `CONSENTITO`, `NO PEDAGGIO`) coerente con i temi Chiaro/Scuro/Nero assoluto/WME Studio in tutte le 7 lingue. Per privacy non mostra mai ID pass, codici targa, JSON motore grezzi o log in console. Clicca **Salva appunti come preset** per conservare gli appunti in modo permanente tra i preset locali.
+- **Scorciatoie da tastiera:** **`Alt+Shift+C`** (Copia), **`Alt+Shift+V`** (anteprima *Sostituisci A→B*), **`Alt+Shift+B`** (anteprima *Sostituisci B→A*). Le scorciatoie vengono ignorate mentre scrivi in un campo di testo o quando un dialogo è aperto.
+- **Eliminazione rapida direzionale:** clicca **🗑 Svuota…** nella barra compatta o **🗑 Elimina restrizioni modificabili** nel pannello laterale (disponibile sia su **1 segmento** sia su 2–20 segmenti). Quando sono presenti direzioni miste, nell'anteprima puoi scegliere *Tutte le direzioni*, *Solo A→B* o *Solo B→A*; le restrizioni protette e la direzione opposta restano intatte.
 
 ---
 

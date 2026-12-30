@@ -1,9 +1,9 @@
 # STATO_PROGETTO.md — Restriction Manager (WME) 4.0
 
-> **Ultimo aggiornamento:** 29 dicembre 2026
+> **Ultimo aggiornamento:** 30 dicembre 2026
 > **Repository:** https://github.com/1cman/wme-restriction-manager
-> **Versione Stabile pubblicata su `main`:** **`4.0.7`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), promossa dall'Alpha **`4.0.16-alpha.3`** (riunisce `4.0.16-alpha.1`, `4.0.16-alpha.2` e `4.0.16-alpha.3`, tutte confermate dal vivo in **WME Standard e Beta** il 29 dicembre 2026).
-> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.16-alpha.3`, allineata alla stabile `4.0.7` su `main`, suite completa `tests/guided-alpha.cjs`).
+> **Versione Stabile pubblicata su `main`:** **`4.0.8`** (`dist/Restriction_Manager.user.js`, licenza **`GPL-3.0-or-later`**), promossa dall'Alpha **`4.0.17-alpha.1`** (confermata dal vivo in **WME Standard e Beta** il 30 dicembre 2026).
+> **Canale di sviluppo/test separato:** `alpha/Restriction_Manager_Guided_Alpha.user.js` su `develop/v4-guided-restrictions` (`4.0.17-alpha.1`, allineata alla stabile `4.0.8` su `main`, suite completa `tests/guided-alpha.cjs`).
 
 Questo documento riassume lo stato attuale del progetto per consentire di riprendere il lavoro in una nuova conversazione esattamente dal punto raggiunto, senza perdere decisioni, collaudi o regole di sicurezza.
 
@@ -13,8 +13,8 @@ Questo documento riassume lo stato attuale del progetto per consentire di ripren
 
 Lo userscript Tampermonkey **Restriction Manager** per **Waze Map Editor (WME Standard e Beta)** è stato promosso dalla versione `3.2.0` alla **`4.0.0`** stabile (sotto licenza **`GPL-3.0-or-later`**), mantenendo `@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `ID = "restriction-manager-sdk"` e tutte le chiavi `localStorage` (`rtmgr:`, `rmcal:`, `rmexp:*`) per aggiornare automaticamente gli utenti `3.2.0` senza perdita di dati.
 
-Funzionalità incluse nella `4.0.0` stabile (ed estese nelle `4.0.1–4.0.7`):
-- **Guided Creator** completo: Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti, 3 tipologie colorate (Rosso con motori moto cc/kW, Verde e Azzurro `TOLL` con costruttore multi-riga `OR`/`AND`, «Qualsiasi veicolo», occupanti, pass e targhe), tutti i **5 tipi di veicolo scrivibili dal WME** (`PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, `TAXI`), 5 tipi di corsia speciali (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), fasce notturne, `repeatYearly`, campo *Informazioni aggiuntive*, blocco conflitti, modifica/eliminazione guidata e eliminazione in blocco multi-segmento, verifica post-scrittura e `undo()` automatico;
+Funzionalità incluse nella `4.0.0` stabile (ed estese nelle `4.0.1–4.0.8`):
+- **Guided Creator** completo: Step 0 unificato *«Dove si applica»*, barra di avanzamento cliccabile, scheda Riepilogo chiara in linguaggio naturale, Tema Scuro automatico WME, fumetti flottanti, 3 tipologie colorate (Rosso con motori moto cc/kW, Verde e Azzurro `TOLL` con costruttore multi-riga `OR`/`AND`, «Qualsiasi veicolo», occupanti, pass e targhe), tutti i **5 tipi di veicolo scrivibili dal WME** (`PRIVATE`, `EV`, `MOTORCYCLE`, `PUBLIC_TRANSPORTATION`, `TAXI`), 5 tipi di corsia speciali (`HOV`, `HOT`, `EXPRESS`, `BUS`, `FAST`), fasce notturne, `repeatYearly`, campo *Informazioni aggiuntive*, blocco conflitti, modifica/eliminazione guidata, **Copia/Incolla rapido di sessione** con ispettore stile WME, barra inline e scorciatoie `Alt+Shift+C`/`V`/`B`, **eliminazione rapida direzionale** (`ALL`/`FWD`/`REV`, 1–20 segmenti), verifica post-scrittura e `undo()` automatico;
 - **Multi-segmento SAFE20** (max **20** restrizioni e **20** fasce temporali per operazione) e **orari separati `A→B` / `B→A`** (Issue #3);
 - **Preset locali (`rtmgr:`)** (salvabili anche da segmenti/righe in sola lettura `editable: false`) e **Calendari avanzati (`rmcal:`)** con 249 Paesi/Regioni ISO (Nager.Holidays), periodi esclusi, festività locali, ricorrenze mensili/Pasqua, rinnovo assistito, creazione rapida da Step 7 e backup JSON 100% retrocompatibile con la `3.2.0`;
 - **Gestione scadenze + Foglio Google personale facoltativo + Notifiche nella campanella nativa WME e snackbar** tramite *WME Alert System* (GPL-3.0) con aggiornamento guidato in 1 clic e raggruppamento per zone;
@@ -40,15 +40,15 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 | File | Ruolo |
 |---|---|
-| `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.7` su `main`). |
+| `dist/Restriction_Manager.user.js` | **Versione stabile** (`@name Restriction Manager (SDK)`, `@namespace https://github.com/community-userscripts`, `GPL-3.0-or-later`, distribuita via GitHub Releases; `4.0.8` su `main`). |
 | `tests/validate.cjs` | **Suite di validazione della stabile** (metadati Tampermonkey, licenza GPL-3.0, 7 lingue, SAFE20, serializzatore SDK, retrocompatibilità backup `3.2.0`). |
-| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.16-alpha.3`) su `develop/v4-guided-restrictions`. |
+| `alpha/Restriction_Manager_Guided_Alpha.user.js` | **Canale separato dev/test** (`rm-guided-alpha`, attualmente `4.0.17-alpha.1`) su `develop/v4-guided-restrictions`. |
 | `tests/guided-alpha.cjs` | **Suite estesa di test unitari + DOM simulato + mock Apps Script**. |
 | `scripts/promote-alpha.cjs` | **Script di controllo parità header e promozione riproducibile Alpha → Stabile** (`--check`, dry-run o `--write`). |
 | `LICENSE` | **GNU General Public License v3.0 (`GPL-3.0-or-later`)**. |
-| `docs/RELEASE_NOTES_4.0.7.md` | **Note ufficiali della release stabile `4.0.7`** (precedenti `4.0.0–4.0.6` nella cartella `docs/`). |
+| `docs/RELEASE_NOTES_4.0.8.md` | **Note ufficiali della release stabile `4.0.8`** (precedenti `4.0.0–4.0.7` nella cartella `docs/`). |
 | `STATO_PROGETTO.md` | **Questo documento**. |
-| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.7`**. |
+| `docs/GUIDED_CREATOR_ROADMAP.md` | **Storia integrale Alpha, Beta, RC e rilasci stabili `4.0.0–4.0.8`**. |
 
 ---
 
@@ -67,6 +67,11 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 - **Calendari avanzati «Solo nei giorni festivi» (`4.0.1-alpha.4`):** dopo *Carica festività* un menu permette di escludere le festività (predefinito) oppure di creare le restrizioni solo nei giorni festivi (`holidayMode: "only"`); festività consecutive unite in una sola fascia, feste locali incluse, periodi personalizzati sempre esclusi, SAFE20 rigoroso. Collaudo live: **confermato** dall'editor; titolo sezione unico *📅 Festività e periodi esclusi*.
 - Test condivisi in `tests/lib/theme-checks.cjs`, `tests/lib/update-notice-checks.cjs` e `tests/lib/holiday-mode-checks.cjs`, eseguiti sia da `tests/validate.cjs` (stabile) sia da `tests/guided-alpha.cjs` (Alpha). Accettazione live: **confermata** (tema/Studio su `alpha.2`, avviso aggiornamento su `alpha.3`).
 
+
+### Rilascio `4.0.8` (30 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.17-alpha.1`)
+- Integra **Copia / Incolla rapido di sessione** ed **Eliminazione rapida direzionale**, confermati live dall'editor su WME Standard e Beta il 30 dicembre 2026:
+  - **`4.0.17-alpha.1`**: copia intero segmento o singola riga (anche da `editable: false`), 4 modalità controllate su 1–20 segmenti (`REPLACE_FWD`/`REPLACE_REV`/`REPLACE_EXACT`/`APPEND`) con deduplica automatica e blocco auto-sovrapposizione, preservazione motori moto cc/kW, barra inline `#rm-guided-alpha-native-cp`, ispettore tabellare stile WME privacy-safe in 7 lingue, Salva appunti come preset, scorciatoie `Alt+Shift+C`/`V`/`B` ed eliminazione rapida `ALL`/`FWD`/`REV` su 1–20 segmenti.
+- Note di rilascio: `docs/RELEASE_NOTES_4.0.8.md`. Generata tramite `node scripts/promote-alpha.cjs 4.0.8 --write`.
 
 ### Rilascio `4.0.7` (29 dicembre 2026, da `develop/v4-guided-restrictions`, stesso codice della Alpha `4.0.16-alpha.3`)
 - Riunisce le Alpha `4.0.16-alpha.1`, `4.0.16-alpha.2` e `4.0.16-alpha.3`, confermate live dall'editor su WME Standard e Beta il 29 dicembre 2026:
@@ -123,8 +128,8 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 
 ## 5. Regole e preferenze importanti da ricordare
 
-### Alpha incluse nella stabile `4.0.7` (pubblicata su `main`)
-- **`4.0.16-alpha.1`**, **`4.0.16-alpha.2`** e **`4.0.16-alpha.3`** *(confermate live 29 dicembre 2026)* sono incluse in `dist/Restriction_Manager.user.js` (`4.0.7`) su `main`.
+### Alpha incluse nella stabile `4.0.8` (in rilascio su `main`)
+- **`4.0.17-alpha.1`** *(confermata live 30 dicembre 2026)* — Copia/Incolla rapido, ispettore tabellare stile WME, scorciatoie da tastiera, salva appunti come preset ed eliminazione rapida direzionale — è inclusa in `dist/Restriction_Manager.user.js` (`4.0.8`) insieme alle precedenti **`4.0.16-alpha.1`–`4.0.16-alpha.3`** (`4.0.7`).
 
 ### Branch e protezione della stabile
 - Lavorare **sempre e solo** su `develop/v4-guided-restrictions`.
@@ -166,6 +171,6 @@ Tutte le **Fasi 0–4 (`4.0.0-alpha.43–53`)**, **Fasi 5A–5E (`4.0.0-beta.1�
 ```text
 /plan Riprendiamo lo sviluppo di Restriction Manager (WME) sul branch develop/v4-guided-restrictions.
 Prima di proporre modifiche, leggi STATO_PROGETTO.md e AGENTS.md nella root del repository (e verifica il codice corrente di alpha/Restriction_Manager_Guided_Alpha.user.js e dist/Restriction_Manager.user.js).
-La stabile su main è 4.0.7 (pubblicata come v4.0.7); l'Alpha corrente su develop/v4-guided-restrictions è 4.0.16-alpha.3 (allineata alla stabile 4.0.7).
+La stabile su main è 4.0.8 (pubblicata come v4.0.8); l'Alpha corrente su develop/v4-guided-restrictions è 4.0.17-alpha.1 (allineata alla stabile 4.0.8).
 Spiegami il piano in italiano chiaro e semplice prima di modificare codice, rispettando tutte le regole di sicurezza in AGENTS.md.
 ```
