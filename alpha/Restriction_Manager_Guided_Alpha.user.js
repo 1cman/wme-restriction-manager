@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Restriction Manager 4.0 RC
 // @namespace    https://github.com/1cman/wme-restriction-manager/alpha
-// @version      4.0.18-alpha.2
-// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.18-alpha.2: fix native segment panel and sidebar button text overflow/overlap when multi-segment labels wrap onto two lines by enforcing intrinsic auto block-size, balanced wrapping, and defensive line-height overrides on injected buttons and inline Copy/Paste pills; 4.0.18-alpha.1: keep "Edit guided restriction (N segments)" accurate on multi-segment selections with existing restrictions, open directly into preloaded Guided Edit when one common editable rule exists, or into an Edit Hub listing every common/partial/protected rule with multi-segment edit, delete-and-recreate, targeted single-rule delete, and explicit add-new flows; 4.0.17-alpha.1: quick session Copy/Paste of restrictions (whole segment or single row, including read-only segments) with directional re-targeting (A->B / B->A), Exact replace, safe Append, WME-style tabular inspector, Save-as-preset, inline WME quick bar, keyboard shortcuts (Alt+Shift+C/V/B) and directional Quick Delete (1-20 segments), all gated by Before/After confirmation, conflict checks, motorcycle preservation and controlled write; 4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
+// @version      4.0.19-alpha.1
+// @description  Guided segment and lane restrictions for Waze Map Editor (4.0.19-alpha.1: DESIGN.md system polish — unified single step/edit progress bar, compact color-coded restriction cards with metadata chips, sleek Step 4 vehicle chip cards with live Red status hint, danger variant on all single/multi delete confirmations, shared accessible dialog factory with aria-labelledby, click-safe accordion ? help icons, IME-safe Enter submit on inline Save-as-preset forms, aria-label on icon-only controls/selects, progressive accordion slide & reduced-motion polish; 4.0.18-alpha.2: fix native segment panel and sidebar button text overflow/overlap when multi-segment labels wrap onto two lines by enforcing intrinsic auto block-size, balanced wrapping, and defensive line-height overrides on injected buttons and inline Copy/Paste pills; 4.0.18-alpha.1: keep "Edit guided restriction (N segments)" accurate on multi-segment selections with existing restrictions, open directly into preloaded Guided Edit when one common editable rule exists, or into an Edit Hub listing every common/partial/protected rule with multi-segment edit, delete-and-recreate, targeted single-rule delete, and explicit add-new flows; 4.0.17-alpha.1: quick session Copy/Paste of restrictions (whole segment or single row, including read-only segments) with directional re-targeting (A->B / B->A), Exact replace, safe Append, WME-style tabular inspector, Save-as-preset, inline WME quick bar, keyboard shortcuts (Alt+Shift+C/V/B) and directional Quick Delete (1-20 segments), all gated by Before/After confirmation, conflict checks, motorcycle preservation and controlled write; 4.0.16-alpha.3: accept and normalize legacy WME single-digit hour times like "6:00"/"9:00" to canonical "06:00"/"09:00" when reading, auditing, saving presets, preloading Guided Edit, and verifying writes; 4.0.16-alpha.2: save presets from read-only/editable:false segments (applied only where editor has permissions) and conservative repeatYearly conflict check on preset apply; 4.0.16-alpha.1: full WME native restriction parity — all 5 writable vehicle types including PUBLIC_TRANSPORTATION on Red/Green/Blue, unified multi-row OR / intra-row AND rule builder with "Any vehicle" conditional rules for Green and Blue, optional repeatYearly with start/end dates, weekdays:null preload, and preset/guided-edit fixes for FREE motorcycles and empty sibling groups; 4.0.15-alpha.1: added Brazilian Portuguese (pt-BR) as a 7th full interface language with automatic locale detection; 4.0.14-alpha.1: disable guided restriction create/edit/delete/apply buttons in both sidebar and WME segment panel when the editor lacks permissions on selected segments; 4.0.13-alpha.1: clear live status feedback with seconds timestamp on Save to Sheet now and Sync now buttons; modular step helpers in restriction and calendar wizards, deduplicated special-rules editor; WCAG AA green action buttons, clear localStorage quota error handling and dead-label cleanup; safer Google Sheet sync with plain-text expirations, clean formula escaping and LockService; SAFE20 limit counted per segment, so a 20-frame preset fits 20 selected segments; saved presets can be applied straight from step 1 of the guided wizard; visible chevron on every expandable box; tidier summary and data-loss notes only where needed; modernised wizard layout with pill choices, sticky action buttons and progress track; optional automatic backup of presets and advanced calendars on the personal Google Sheet, step-by-step Advanced Calendar wizard, "holidays only" calendars, one-time "updated" notice in the WME bell, official WME Studio integration, Light/Dark/Full Black theme fix, unified "Where it applies" wizard + progress bar, clean human-readable summary, multi-segment SAFE20 + bulk delete, separate A->B/B->A schedules, local presets & single-restriction save, advanced calendars with ISO country/region autocomplete & monthly recurrences, JSON backup compatible with 3.2.0, license plates in the 8 Waze-enabled countries, expiration tracker + optional Google Sheets sync, native WME bell notifications & snackbar via WME Alert System, manual Save). Separate from stable until promoted.
 // @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -31,7 +31,7 @@
 
 (function () {
     "use strict";
-    const VERSION = "4.0.18-alpha.2";
+    const VERSION = "4.0.19-alpha.1";
     const ID = "rm-guided-alpha";
     const STUDIO_ICON_URL = "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20width%3D%2764%27%20height%3D%2764%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%231e293b%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2720%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23dc2626%27%20stroke-width%3D%276%27/%3E%3Crect%20x%3D%2720%27%20y%3D%2728%27%20width%3D%2724%27%20height%3D%278%27%20rx%3D%274%27%20fill%3D%27%23dc2626%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%278%27%20fill%3D%27%2316a34a%27%20stroke%3D%27%231e293b%27%20stroke-width%3D%272%27/%3E%3C/svg%3E";
     const PRESET_STORAGE_PREFIX = "rtmgr:";
@@ -66,7 +66,7 @@
     const WAS_RELEASE_ACTION = "rm-release-notes";
     const RELEASE_NOTICE_ID_PREFIX = "rm-release-";
     // Must equal the X.Y.Z of VERSION: the update_highlights text describes this release (enforced by tests).
-    const UPDATE_HIGHLIGHTS_VERSION = "4.0.18";
+    const UPDATE_HIGHLIGHTS_VERSION = "4.0.19";
     const LAST_SEEN_VERSION_KEY = "rmver:lastSeen";
     const REPO_URL = "https://github.com/1cman/wme-restriction-manager";
     // Design vocabulary only: these are NOT SDK enum values or country permissions.
@@ -744,13 +744,13 @@
         update_title:["Restriction Manager aggiornato alla versione {v}","Restriction Manager updated to version {v}","Restriction Manager mis à jour en version {v}","Restriction Manager actualizado a la versión {v}","Restriction Manager auf Version {v} aktualisiert","Restriction Manager atualizado para a versão {v}","Restriction Manager atualizado para a versão {v}"],
         update_from:["(da {prev})","(from {prev})","(depuis {prev})","(desde {prev})","(von {prev})","(de {prev})","(da {prev})"],
         update_highlights:[
-            "Novità: il pulsante «Modifica restrizione guidata» resta corretto anche su più segmenti e apre subito la modifica precompilata (o l’elenco completo delle restrizioni presenti) invece di una finestra vuota da zero.",
-            "What's new: “Edit guided restriction” now stays accurate on multiple segments and opens directly in preloaded edit mode (or lists every existing restriction) instead of a blank creation wizard.",
-            "Nouveautés : « Modifier une restriction guidée » reste exact sur plusieurs segments et ouvre directement l’édition préremplie (ou la liste des restrictions présentes) au lieu d’un formulaire vide.",
-            "Novedades: «Editar restricción guiada» ahora se mantiene correcto en varios segmentos y abre directamente la edición precargada (o la lista de restricciones existentes) en lugar de un asistente vacío.",
-            "Neu: „Beschränkung geführt bearbeiten“ bleibt auch bei mehreren Segmenten korrekt und öffnet direkt die vorausgefüllte Bearbeitung (oder die Liste vorhandener Beschränkungen) statt eines leeren Assistenten.",
-            "Novidades: «Editar restrição guiada» mantém-se correto em vários segmentos e abre diretamente a edição pré-carregada (ou a lista das restrições existentes) em vez de um assistente vazio.",
-            "Novidades: “Editar restrição guiada” agora permanece correto em vários segmentos e abre diretamente a edição pré-carregada (ou a lista das restrições existentes) em vez de um assistente vazio."
+            "Novità: interfaccia più pulita e ordinata — barra passi unica in modifica, schede compatte a colori con etichette sintetiche, schede veicolo cliccabili, conferme di eliminazione in rosso e migliore accessibilità da tastiera.",
+            "What's new: cleaner, more polished UI — single unified step bar in edit mode, compact color-coded cards with metadata chips, clickable vehicle chip cards, red delete confirmations, and better keyboard accessibility.",
+            "Nouveautés : interface plus claire — barre d’étapes unique en modification, cartes compactes en couleur avec badges, cartes véhicules cliquables, confirmations de suppression en rouge et meilleure accessibilité clavier.",
+            "Novedades: interfaz más limpia — barra de pasos única al editar, tarjetas compactas en color con etiquetas, tarjetas de vehículo seleccionables, confirmaciones de borrado en rojo y mejor acceso por teclado.",
+            "Neu: aufgeräumtere Oberfläche — eine gemeinsame Schritt-Leiste im Bearbeitungsmodus, kompakte Farbkarten mit Tags, anklickbare Fahrzeugkarten, rote Löschbestätigungen und bessere Tastaturbedienung.",
+            "Novidades: interface mais limpa — barra de passos única ao editar, cartões compactos a cores com etiquetas, cartões de veículo clicáveis, confirmações de eliminação a vermelho e melhor acesso por teclado.",
+            "Novidades: interface mais limpa — barra de etapas única ao editar, cartões compactos coloridos com etiquetas, cartões de veículo clicáveis, confirmações de exclusão em vermelho e melhor acesso por teclado."
         ],
         update_notes_btn:["Novità","What's new","Nouveautés","Novedades","Neuigkeiten","Novidades","Novidades"],
         update_dismiss_btn:["Chiudi","Close","Fermer","Cerrar","Schließen","Fechar","Fechar"],
@@ -8248,22 +8248,54 @@
                 `.rmg-dialog{background:var(--rmg-bg,#fff)!important;color:var(--rmg-text,#202938)!important;border-color:var(--rmg-border,#9ca3af)!important;border-radius:var(--rmg-panel-radius,14px)!important;font-family:var(--rmg-font,system-ui,sans-serif);box-shadow:0 16px 40px rgba(15,23,42,.38);}`+
                 `.rmg-dialog::backdrop{background:rgba(15,23,42,.52);overflow:hidden;overscroll-behavior:contain;}`+
                 // 4.0.5: modern look (shadow, scroll containment, sticky actions, pill choices, focus rings).
-                `.rmg-dialog{box-shadow:0 24px 48px -12px rgba(15,23,42,.38);overscroll-behavior:contain;accent-color:var(--rmg-accent,#1d4ed8);}`+
-                `.rmg-dialog h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em;}`+
+                `.rmg-dialog{box-sizing:border-box;scrollbar-gutter:stable;box-shadow:0 24px 48px -12px rgba(15,23,42,.38);overscroll-behavior:contain;accent-color:var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-dialog h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em;text-wrap:balance;}`+
                 `.rmg-context-line{margin:0 0 8px;color:var(--rmg-muted,#475569);font-size:12.5px;}`+
-                `.rmg-dialog-footer{position:sticky;bottom:-20px;z-index:2;margin:16px -20px -20px!important;padding:12px 20px;`+
+                `.rmg-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rmg-border,#cbd5e1);}`+
+                `.rmg-panel-title{margin:0;font-size:14px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:var(--rmg-text,#1e293b);display:flex;align-items:center;flex-wrap:wrap;gap:6px;}`+
+                `.rmg-ver-badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;border:1px solid var(--rmg-border,#cbd5e1);background:var(--rmg-surface-alt,#f1f5f9);color:var(--rmg-muted,#475569);font-size:10.5px;font-weight:700;letter-spacing:.01em;}`+
+                `.rmg-context-bar{margin:0 0 8px;padding:6px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);color:var(--rmg-text-secondary,#334155);font-size:12px;line-height:1.4;overflow-wrap:anywhere;}`+
+                `.rmg-cta-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:stretch;}`+
+                `.rmg-dialog-footer{position:sticky;bottom:-20px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px -20px -20px!important;padding:12px 20px;`+
                 `background:var(--rmg-bg,#fff);border-top:1px solid var(--rmg-border,#cbd5e1);}`+
                 `.rmg-dialog-footer[data-rmg-pad="18"]{bottom:-18px;margin:12px -18px -18px!important;padding:12px 18px;}`+
+                `.rmg-dialog-footer [data-guided-next="true"],.rmg-dialog-footer [data-guided-cal-next="true"]{margin-inline-start:auto;}`+
                 `.rmg-choice-group{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;}`+
                 `.rmg-choice{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--rmg-border,#cbd5e1);`+
                 `border-radius:999px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#1e293b);font-weight:600;font-size:12.5px;cursor:pointer;`+
                 `transition:border-color .12s ease,background-color .12s ease;}`+
                 `.rmg-choice:hover{border-color:var(--rmg-accent,#1d4ed8);}`+
                 `.rmg-choice:has(input:checked){border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);box-shadow:inset 0 0 0 1px var(--rmg-accent,#1d4ed8);}`+
-                `.rmg-choice:has(input:focus-visible),.rmg-kind-card:has(input:focus-visible){outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-choice:has(input:focus-visible),.rmg-kind-card:has(input:focus-visible),.rmg-check-card:has(input:focus-visible){outline:2px solid var(--rmg-accent,#1d4ed8);outline-offset:2px;}`+
+                `.rmg-check-card{display:flex;align-items:center;gap:8px;min-block-size:34px;padding:6px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);color:var(--rmg-text,#1e293b);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .12s ease,background-color .12s ease,box-shadow .12s ease;}`+
+                `.rmg-check-card:hover{border-color:var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-check-card:has(input:checked){border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);box-shadow:inset 0 0 0 1px var(--rmg-accent,#1d4ed8);}`+
+                `.rmg-check-card input{margin:0;flex-shrink:0;}`+
+                `.rmg-card{border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);padding:9px 11px;margin:7px 0;background:var(--rmg-bg,#fff);}`+
+                `.rmg-card[data-rmg-kind="red"]{border-left:4px solid var(--rmg-kind-red-border,#D93933);}`+
+                `.rmg-card[data-rmg-kind="green"]{border-left:4px solid var(--rmg-kind-green-border,#258B4C);}`+
+                `.rmg-card[data-rmg-kind="blue"]{border-left:4px solid var(--rmg-kind-blue-border,#1E7ACD);}`+
+                `.rmg-card[data-rmg-kind="warn"]{border-left:4px solid var(--rmg-warn-border,#d97706);}`+
+                `.rmg-meta-row{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;}`+
+                `.rmg-meta-chip{display:inline-flex;align-items:center;margin:0!important;padding:2px 7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:999px;background:var(--rmg-surface,#f8fafc);color:var(--rmg-text-secondary,#334155);font-size:11px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;}`+
+                `.rmg-meta-chip[data-tone="warn"]{border-color:var(--rmg-warn-border,#d97706);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);}`+
+                `.rmg-meta-chip[data-tone="danger"]{border-color:var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);}`+
+                `.rmg-alert{margin:8px 0;padding:9px 11px;border:1px solid var(--rmg-border,#cbd5e1);border-left:4px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12.5px;line-height:1.45;}`+
+                `.rmg-alert[data-tone="warn"]{border-color:var(--rmg-warn-border,#d97706);border-left-color:var(--rmg-warn-border,#d97706);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);}`+
+                `.rmg-alert[data-tone="danger"]{border-color:var(--rmg-err-border,#dc2626);border-left-color:var(--rmg-err-border,#dc2626);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);}`+
+                `.rmg-alert[data-tone="ok"]{border-color:var(--rmg-ok-border,#15803d);border-left-color:var(--rmg-ok-border,#15803d);background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#14532d);}`+
+                `.rmg-alert p{margin:4px 0 0;}`+
                 `.rmg-kind-text{display:flex;flex-direction:column;gap:2px;}`+
                 `.rmg-kind-desc{font-weight:400;font-size:12px;opacity:.85;}`+
                 `.rmg-btn{box-sizing:border-box;height:auto;block-size:auto;max-height:none;max-block-size:none;line-height:1.3;white-space:normal;overflow-wrap:break-word;text-align:center;text-wrap:balance;transition:filter .12s ease,border-color .12s ease,box-shadow .12s ease;}`+
+                `.rmg-btn-sm{padding:5px 9px!important;font-size:12px!important;font-weight:600!important;}`+
+                `.rmg-btn-tint-info{border-color:var(--rmg-info-border,#2563eb)!important;background:var(--rmg-info-bg,#eff6ff)!important;color:var(--rmg-info-text,#1e3a8a)!important;}`+
+                `.rmg-btn-tint-ok{border-color:var(--rmg-ok-border,#15803d)!important;background:var(--rmg-ok-bg,#f0fdf4)!important;color:var(--rmg-ok-text,#166534)!important;}`+
+                `.rmg-btn-tint-warn{border-color:var(--rmg-warn-border,#d97706)!important;background:var(--rmg-warn-bg,#fffbeb)!important;color:var(--rmg-warn-text,#78350f)!important;}`+
+                `.rmg-btn-tint-danger{border-color:var(--rmg-err-border,#dc2626)!important;background:var(--rmg-err-bg,#fef2f2)!important;color:var(--rmg-err-text,#991b1b)!important;}`+
+                `.rmg-btn-tint-teal{border-color:var(--rmg-teal-border,#0f766e)!important;background:var(--rmg-teal-bg,#f0fdfa)!important;color:var(--rmg-teal-text,#115e59)!important;}`+
+                `.rmg-btn-tint-purple{border-color:var(--rmg-purple-border,#7c3aed)!important;background:var(--rmg-purple-bg,#f5f3ff)!important;color:var(--rmg-purple-text,#5b21b6)!important;}`+
+                `.rmg-btn-tint-info:hover:not(:disabled),.rmg-btn-tint-ok:hover:not(:disabled),.rmg-btn-tint-warn:hover:not(:disabled),.rmg-btn-tint-danger:hover:not(:disabled),.rmg-btn-tint-teal:hover:not(:disabled),.rmg-btn-tint-purple:hover:not(:disabled){filter:brightness(0.95);}`+
                 `#${ID}-root .rmg-btn{box-sizing:border-box!important;max-inline-size:100%;height:auto!important;block-size:auto!important;max-height:none!important;max-block-size:none!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:break-word!important;text-wrap:balance;}`+
                 `#${ID}-native.rmg-btn{display:block!important;box-sizing:border-box!important;inline-size:100%;max-inline-size:100%;height:auto!important;block-size:auto!important;min-height:32px!important;min-block-size:32px!important;max-height:none!important;max-block-size:none!important;flex:0 0 auto;align-self:stretch;margin:6px 0!important;padding:7px 12px!important;font-size:13px!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:break-word!important;text-align:center!important;text-wrap:balance;}`+
                 `.rmg-btn-secondary:hover:not(:disabled){border-color:var(--rmg-accent,#1d4ed8)!important;}`+
@@ -8287,13 +8319,16 @@
                 `.rmg-btn-success:hover:not(:disabled){background:#15803d!important;}`+
                 `.rmg-btn-danger:hover:not(:disabled){background:#b91c1c!important;}`+
                 `.rmg-day-quick:hover{border-color:var(--rmg-accent,#2563eb)!important;color:var(--rmg-link,#1d4ed8)!important;}`+
-                `.rmg-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 12px;padding:7px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
+                `.rmg-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 12px;padding:8px 10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
                 `.rmg-progress-label{flex-basis:100%;font-size:11.5px;font-weight:700;color:var(--rmg-muted,#475569);margin:0 0 4px;padding-bottom:6px;`+
                 `background:linear-gradient(var(--rmg-accent,#1d4ed8),var(--rmg-accent,#1d4ed8)) left bottom/var(--rm-step-fill,0%) 3px no-repeat,`+
                 `linear-gradient(var(--rmg-border,#cbd5e1),var(--rmg-border,#cbd5e1)) left bottom/100% 3px no-repeat;}`+
-                `.rmg-step-pill{padding:3px 8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:999px;font-size:11.5px;font-weight:600;background:var(--rmg-bg,#fff);color:var(--rmg-muted,#475569);cursor:default;}`+
+                `.rmg-progress-hint{display:block;flex-basis:100%;font-size:11.5px;font-weight:500;color:var(--rmg-muted,#475569);margin:1px 0 2px;}`+
+                `.rmg-step-pill{padding:3px 9px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:999px;font-size:11.5px;font-weight:600;background:var(--rmg-bg,#fff);color:var(--rmg-muted,#475569);cursor:default;transition:border-color .12s ease,background-color .12s ease;}`+
                 `.rmg-step-pill[data-state="active"]{border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-accent,#1d4ed8);color:var(--rmg-on-accent,#fff);}`+
                 `.rmg-step-pill[data-state="done"]{border-color:var(--rmg-info-border,#93c5fd);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;}`+
+                `.rmg-step-pill[data-state="done"]:hover{border-color:var(--rmg-accent,#1d4ed8);background:var(--rmg-hover,#e2e8f0);}`+
+                `.rmg-step-pill:disabled{opacity:.5;cursor:not-allowed;}`+
                 `.rmg-float-tip{position:fixed;z-index:2147483647;min-width:150px;max-width:260px;padding:8px 10px;border-radius:var(--rmg-panel-radius,8px);`+
                 `background:#1e293b;color:#f8fafc;font:500 12px/1.4 var(--rmg-font,system-ui,sans-serif);white-space:normal;text-align:left;`+
                 `box-shadow:0 8px 20px rgba(15,23,42,.34);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .1s ease;}`+
@@ -8305,10 +8340,17 @@
                 `.rmg-help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;`+
                 `border-radius:50%;background:var(--rmg-hover,#e2e8f0);color:var(--rmg-text-secondary,#334155);font:700 11px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;}`+
                 `.rmg-help:hover,.rmg-help:focus-visible{background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);outline:none;}`+
-                `.rmg-accordion{margin-top:10px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);}`+
-                `.rmg-accordion>summary{padding:8px 10px;font-weight:700;font-size:13px;color:var(--rmg-text,#1e293b);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;}`+
+                `.rmg-accordion{margin-top:8px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-surface,#f8fafc);transition:border-color .12s ease;}`+
+                `.rmg-accordion:hover{border-color:var(--rmg-border-strong,#94a3b8);}`+
+                `.rmg-accordion>summary{padding:9px 11px;font-weight:700;font-size:13px;color:var(--rmg-text,#1e293b);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:var(--rmg-panel-radius,8px);}`+
+                `.rmg-accordion>summary:hover{background:var(--rmg-hover,#e2e8f0);}`+
                 `.rmg-accordion>summary::-webkit-details-marker{display:none;}`+
-                `.rmg-accordion-body{padding:0 10px 10px;}`+
+                `.rmg-accordion-body{padding:2px 10px 10px;}`+
+                `.rmg-count-badge{display:inline-flex;align-items:center;justify-content:center;min-inline-size:20px;padding:1px 6px;margin-inline-start:6px;border-radius:999px;background:var(--rmg-surface-alt,#e2e8f0);color:var(--rmg-text-secondary,#334155);font-size:11px;font-weight:700;line-height:1.2;}`+
+                `.rmg-count-badge[data-warn="true"]{background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);border:1px solid var(--rmg-warn-border,#d97706);}`+
+                `.rmg-accordion::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout;}`+
+                `.rmg-accordion:not([open])::details-content{block-size:0;}`+
+                `@media (prefers-reduced-motion:no-preference){.rmg-accordion::details-content{transition:block-size .18s ease-in-out,content-visibility .18s ease-in-out allow-discrete;}}`+
                 `.rmg-notifier{position:fixed;top:64px;right:18px;z-index:999990;font:13px/1.4 var(--rmg-font,system-ui,sans-serif);color:var(--rmg-text,#1e293b);max-width:min(360px,92vw);}`+
                 `.rmg-notifier-card{background:var(--rmg-bg,#fff);border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-panel-radius,12px);box-shadow:0 10px 28px rgba(15,23,42,.28);overflow:hidden;}`+
                 `.rmg-notifier-card[data-urgent="true"]{border-color:var(--rmg-err-border,#dc2626);}`+
@@ -8339,7 +8381,8 @@
                 `.rmg-cp-badge[data-kind="BLOCKED"]{background:var(--rmg-kind-red-bg,#FDE8E7);border-color:var(--rmg-kind-red-border,#D93933);color:var(--rmg-kind-red-text,#450a0a);}`+
                 `.rmg-cp-badge[data-kind="ALLOWED"]{background:var(--rmg-kind-green-bg,#E5F4E8);border-color:var(--rmg-kind-green-border,#258B4C);color:var(--rmg-kind-green-text,#052e16);}`+
                 `.rmg-cp-badge[data-kind="TOLL"]{background:var(--rmg-kind-blue-bg,#E5F2FF);border-color:var(--rmg-kind-blue-border,#1E7ACD);color:var(--rmg-kind-blue-text,#0c4a6e);}`+
-                `html[data-wme-studio-motion="reduced"] .rmg-float-tip,html[data-wme-studio-motion="reduced"] .rmg-dialog,html[data-wme-studio-motion="reduced"] .rmg-btn,[data-rmg-motion="reduced"],[data-rmg-motion="reduced"] *{transition:none!important;animation:none!important;}`;
+                `@media (prefers-reduced-motion:reduce){.rmg-float-tip,.rmg-dialog,.rmg-btn,.rmg-choice,.rmg-check-card,.rmg-step-pill,.rmg-accordion,.rmg-accordion::details-content{transition:none!important;animation:none!important;}}`+
+                `html[data-wme-studio-motion="reduced"] .rmg-float-tip,html[data-wme-studio-motion="reduced"] .rmg-dialog,html[data-wme-studio-motion="reduced"] .rmg-btn,html[data-wme-studio-motion="reduced"] .rmg-accordion::details-content,[data-rmg-motion="reduced"],[data-rmg-motion="reduced"] *{transition:none!important;animation:none!important;}`;
             (document.head || document.body)?.append(st);
         }
         if (!floatTipBound && typeof document.addEventListener === "function") {
@@ -8390,7 +8433,9 @@
             el.addEventListener("focusin", () => showFloatingTooltip(el));
             el.addEventListener("mouseleave", hideFloatingTooltip);
             el.addEventListener("focusout", hideFloatingTooltip);
-            el.addEventListener("click", hideFloatingTooltip);
+            if (!String(el.className || "").includes("rmg-help")) {
+                el.addEventListener("click", hideFloatingTooltip);
+            }
         }
         return el;
     }
@@ -8400,12 +8445,98 @@
         badge.setAttribute("role", "note");
         badge.setAttribute("aria-label", tr(tipKey));
         badge.className = "rmg-help";
-        return attachTooltip(badge, tipKey);
+        attachTooltip(badge, tipKey);
+        if (typeof badge.addEventListener === "function") {
+            badge.addEventListener("click", ev => {
+                ev?.preventDefault?.();
+                ev?.stopPropagation?.();
+                showFloatingTooltip(badge);
+            });
+            badge.addEventListener("keydown", ev => {
+                if (ev?.key === "Enter" || ev?.key === " ") {
+                    ev?.preventDefault?.();
+                    ev?.stopPropagation?.();
+                    showFloatingTooltip(badge);
+                }
+            });
+        }
+        return badge;
     }
     function headingWithTip(tag, titleText, tipKey) {
         const h = node(tag, titleText);
         if (tipKey) h.append(infoTipBadge(tipKey));
         return h;
+    }
+    function setDialogTitle(dlg, tag, text, titleId) {
+        const el = node(tag, text);
+        if (titleId) {
+            el.id = titleId;
+            dlg?.setAttribute?.("aria-labelledby", titleId);
+        }
+        return el;
+    }
+    function createGuidedDialog(options = {}) {
+        const stacked = Boolean(options.stacked);
+        const dlgId = options.id || (stacked ? ID + "-cal-dialog" : ID + "-dialog");
+        if (stacked) {
+            const prev = document.getElementById(dlgId);
+            if (prev?.open) prev.close();
+            prev?.remove();
+        } else {
+            if (dialog?.open) dialog.close();
+            dialog?.remove();
+        }
+        const dlg = node("dialog");
+        dlg.id = dlgId;
+        dlg.className = "rmg-dialog";
+        const width = options.width || "min(540px,92vw)";
+        const maxHeight = options.maxHeight || "85vh";
+        const padding = options.padding || "20px";
+        const font = options.font || "14px/1.5 system-ui";
+        dlg.style.cssText =
+            `width:${width};max-height:${maxHeight};overflow-y:auto;overflow-x:hidden;`+
+            `border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:${padding};`+
+            `background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:${font};`;
+        syncGuidedTheme(dlg);
+        dlg.addEventListener("close", hideFloatingTooltip);
+        document.body.append(dlg);
+        if (!stacked) {
+            dialog = dlg;
+            for(const eventType of ["keydown","keyup","keypress"]){
+                dialog.addEventListener(eventType,event=>event.stopPropagation());
+            }
+        } else {
+            for(const eventType of ["keydown","keyup","keypress"]){
+                dlg.addEventListener(eventType,event=>event.stopPropagation());
+            }
+        }
+        return dlg;
+    }
+    function buildAccordionSummary(titleText, tipKey, count = null, warn = false) {
+        const summary = node("summary");
+        const sumLeft = node("span");
+        sumLeft.style.cssText = "display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;";
+        sumLeft.append(document.createTextNode(titleText));
+        if (count !== null && count !== undefined) {
+            const badge = node("span", String(count) + (warn ? " ⚠" : ""));
+            badge.className = "rmg-count-badge";
+            if (warn) badge.dataset.warn = "true";
+            sumLeft.append(badge);
+        }
+        if (tipKey) sumLeft.append(infoTipBadge(tipKey));
+        const chevron = node("span", "▾");
+        chevron.setAttribute("aria-hidden", "true");
+        summary.append(sumLeft, chevron);
+        return summary;
+    }
+    function existingCardSemanticKind(entry, diagnostics) {
+        if (entry?.defaultType === "TOLL") return "blue";
+        if (entry?.defaultType === "BLOCKED") {
+            const hasFree = diagnostics?.rows?.some(r => r.group === "FREE") || entry?.ruleGroups?.includes("FREE");
+            return hasFree ? "green" : "red";
+        }
+        if (entry?.defaultType === "FREE") return "red";
+        return "warn";
     }
     function formatDefaultRuleLabel(code) {
         if (code === "BLOCKED") return tr("rule_default_blocked");
@@ -8508,11 +8639,11 @@
         const isDenied=perm.status==="NO_PERMISSION";
         const box=node("p",formatSelectionPermissionMessage(perm,isMulti));
         box.setAttribute("role","alert");
+        box.className="rmg-alert";
+        box.dataset.tone=isDenied?"danger":"warn";
         box.dataset.guidedNoPermission="true";
         box.dataset.guidedPermissionStatus=perm.status||"UNKNOWN";
-        box.style.cssText=isDenied?
-            "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;font-size:12px;":
-            "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;font-size:12px;";
+        box.style.fontWeight="600";
         return box;
     }
     function guardSelectionEditable(freshContext) {
@@ -8879,10 +9010,12 @@
         }
         const motorChecks=autoEngineChecksForSegment(segment);
         for(const entry of data.entries){
+            const diagnostics=inspectNativeVehicleRules(
+                segment.restrictions[entry.index-1]);
             const item=node("details");
             item.open=data.entries.length===1;
-            item.style.cssText="border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);"+
-                "padding:8px;margin:7px 0;background:var(--rmg-bg,#fff);";
+            item.className="rmg-card";
+            item.dataset.rmgKind=existingCardSemanticKind(entry,diagnostics);
             const title=node("summary",
                 tr("existing_rule")+" "+entry.index+" · "+
                 formatDefaultRuleLabel(entry.defaultType)+" · "+
@@ -8896,20 +9029,30 @@
                 p.style.cssText="margin:5px 0;overflow-wrap:anywhere;";
                 item.append(p);
             };
-            field("existing_kind",formatDefaultRuleLabel(entry.defaultType));
-            field("existing_direction",formatDirectionLabel(entry.direction));
-            field("existing_scope",formatLaneScopeLabel(entry.laneScope));
+            const metaRow=node("div");
+            metaRow.className="rmg-meta-row";
+            const chip=(label,value,tone="")=>{
+                const p=node("p",tr(label)+": "+
+                    (value===null||value===undefined||value===""?
+                        tr("unknown"):String(value)));
+                p.className="rmg-meta-chip";
+                if(tone)p.dataset.tone=tone;
+                metaRow.append(p);
+            };
+            chip("existing_kind",formatDefaultRuleLabel(entry.defaultType));
+            chip("existing_direction",formatDirectionLabel(entry.direction));
+            chip("existing_scope",formatLaneScopeLabel(entry.laneScope));
             if(entry.laneType){
-                field("existing_lane",formatLaneTypeLabel(entry.laneType));
+                chip("existing_lane",formatLaneTypeLabel(entry.laneType));
             }
-            field("existing_editability",entry.editable===null?null:
-                tr(entry.editable?"existing_yes":"existing_no"));
+            chip("existing_editability",entry.editable===null?null:
+                tr(entry.editable?"existing_yes":"existing_no"),
+                entry.editable===false?"warn":"");
             if(entry.expired===true)
-                field("existing_expired",tr("existing_yes"));
+                chip("existing_expired",tr("existing_yes"),"danger");
+            item.append(metaRow);
             if(entry.description)
                 field("existing_description",entry.description);
-            const diagnostics=inspectNativeVehicleRules(
-                segment.restrictions[entry.index-1]);
             const motorInfo=motorChecks?.get(entry.index)??null;
             if(diagnostics.rows.length){
                 for(const rule of diagnostics.rows){
@@ -8980,7 +9123,7 @@
                     const disabledTip=effectiveCanEdit?"":tr(effectiveReason);
                     if(preload.editableInWizard){
                         const editBtn=attachTooltip(button(tr("edit_guided_btn"),()=>openWizard({mode:"EDIT",targetIndex:entry.index})),"tip_edit_guided");
-                        editBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+                        editBtn.className+=" rmg-btn-sm rmg-btn-tint-info";
                         if(!effectiveCanEdit){
                             editBtn.disabled=true;
                             editBtn.title=disabledTip;
@@ -8988,9 +9131,9 @@
                         rowBtns.append(editBtn);
                     }
                     const recreateBtn=attachTooltip(button(tr("delete_recreate_btn"),()=>openWizard({mode:"DELETE_AND_RECREATE",targetIndex:entry.index})),"tip_delete_recreate");
-                    recreateBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:12px;font-weight:600;";
+                    recreateBtn.className+=" rmg-btn-sm rmg-btn-tint-warn";
                     const delBtn=attachTooltip(button(tr("delete_preview_btn"),()=>openDeletePreview(entry.index)),"tip_delete_rule");
-                    delBtn.style.cssText="padding:5px 9px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
+                    delBtn.className+=" rmg-btn-sm rmg-btn-tint-danger";
                     if(!effectiveCanEdit){
                         recreateBtn.disabled=true;
                         recreateBtn.title=disabledTip;
@@ -9012,21 +9155,27 @@
                 auxRow.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
                 const copySingleBtn=button(tr("cp_copy_single_btn"),()=>handleClipboardCopySingle(segment,entry.index));
                 copySingleBtn.dataset.guidedCopySingleRestriction=String(entry.index);
-                copySingleBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#60a5fa);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);cursor:pointer;font-size:11.5px;font-weight:600;";
+                copySingleBtn.className+=" rmg-btn-sm rmg-btn-tint-info";
                 auxRow.append(copySingleBtn);
                 let spForm=null;
                 if(pStorage){
                     spForm=node("div");
                     spForm.style.cssText="display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-surface,#f8fafc);";
+                    spForm.style.display="none";
                     const spToggle=button(tr("save_single_preset_btn"),()=>{
-                        spForm.style.display=spForm.style.display==="none"?"block":"none";
+                        const open=spForm.style.display==="none";
+                        spForm.style.display=open?"block":"none";
+                        spToggle.setAttribute("aria-expanded",String(open));
+                        if(open)spInp.focus?.();
                     });
+                    spToggle.setAttribute("aria-expanded","false");
                     spToggle.dataset.guidedSaveSinglePreset=String(entry.index);
-                    spToggle.style.cssText="padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    spToggle.className+=" rmg-btn-sm rmg-btn-tint-teal";
                     const spInp=node("input");
                     spInp.type="text";
                     spInp.maxLength=80;
                     spInp.placeholder=tr("preset_name_placeholder");
+                    spInp.setAttribute("aria-label",tr("preset_name_placeholder"));
                     spInp.value=typeof nativeRow?.description==="string"?nativeRow.description.trim().slice(0,60):"";
                     spInp.dataset.guidedSinglePresetName=String(entry.index);
                     spInp.style.cssText="width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
@@ -9055,6 +9204,12 @@
                     },"success");
                     spSave.dataset.guidedSinglePresetConfirm=String(entry.index);
                     spSave.style.cssText="padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+                    spInp.addEventListener("keydown",ev=>{
+                        if(ev.key==="Enter"&&!ev.isComposing){
+                            ev.preventDefault?.();
+                            spSave.click();
+                        }
+                    });
                     spForm.append(spInp,spSave,spMsg);
                     auxRow.append(spToggle);
                 }
@@ -9171,8 +9326,8 @@
         if(!notice.present)return null;
         const box=node("div");
         box.setAttribute("role","alert");
-        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);"+
-            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
+        box.className="rmg-alert";
+        box.dataset.tone="warn";
         const title=node("strong",tr("existing_alert_title")+
             (notice.unknown?"":" · "+notice.count));
         title.style.display="block";
@@ -9195,9 +9350,9 @@
         if(!notice.present)return null;
         const box=node("div");
         box.setAttribute("role","alert");
+        box.className="rmg-alert";
+        box.dataset.tone="warn";
         box.dataset.guidedMultiExistingAlert="true";
-        box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);"+
-            "border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);";
         const title=node("strong",tr("multi_existing_alert_title")+
             (notice.unknown?"":" · "+notice.totalCount));
         title.style.display="block";
@@ -9219,13 +9374,23 @@
             container.append(p);
         };
         if(entry){
-            field("existing_kind",formatDefaultRuleLabel(entry.defaultType));
-            field("existing_direction",formatDirectionLabel(entry.direction));
-            field("existing_scope",formatLaneScopeLabel(entry.laneScope));
-            if(entry.laneType)field("existing_lane",formatLaneTypeLabel(entry.laneType));
-            field("existing_editability",group.allEditable?tr("existing_yes"):
-                (group.targets.some(t=>t.editable)?tr("unknown"):tr("existing_no")));
-            if(entry.expired===true)field("existing_expired",tr("existing_yes"));
+            const metaRow=node("div");
+            metaRow.className="rmg-meta-row";
+            const chip=(labelKey,value,tone="")=>{
+                const p=node("p",tr(labelKey)+": "+(value===null||value===undefined||value===""?tr("unknown"):String(value)));
+                p.className="rmg-meta-chip";
+                if(tone)p.dataset.tone=tone;
+                metaRow.append(p);
+            };
+            chip("existing_kind",formatDefaultRuleLabel(entry.defaultType));
+            chip("existing_direction",formatDirectionLabel(entry.direction));
+            chip("existing_scope",formatLaneScopeLabel(entry.laneScope));
+            if(entry.laneType)chip("existing_lane",formatLaneTypeLabel(entry.laneType));
+            chip("existing_editability",group.allEditable?tr("existing_yes"):
+                (group.targets.some(t=>t.editable)?tr("unknown"):tr("existing_no")),
+                group.allEditable?"":"warn");
+            if(entry.expired===true)chip("existing_expired",tr("existing_yes"),"danger");
+            container.append(metaRow);
             if(entry.description)field("existing_description",entry.description);
         }
         if(diagnostics?.rows?.length){
@@ -9292,8 +9457,9 @@
             const disabledTip=canEditSelection?"":tr(permissionReason||"conversion_no_permission");
             for(const group of grouped.groups){
                 const card=node("div");
+                card.className="rmg-card";
+                card.dataset.rmgKind=existingCardSemanticKind(group.sampleEntry,group.sampleDiagnostics);
                 card.dataset.guidedMultiGroup="true";
-                card.style.cssText="border:1px solid var(--rmg-border,#e2e8f0);border-radius:var(--rmg-sm-radius,6px);padding:8px;margin:7px 0;background:var(--rmg-bg,#fff);";
                 const scopeLine=node("p",group.matchesAllSegments?
                     tr("edit_hub_all_segments").replace("{n}",String(grouped.totalSegments)):
                     tr("edit_hub_some_segments").replace("{k}",String(group.segmentIds.length)).replace("{n}",String(grouped.totalSegments))+
@@ -9309,15 +9475,15 @@
                         tr("edit_hub_edit_multi_btn").replace("{n}",String(refs.length)):
                         tr("edit_hub_edit_single_seg_btn").replace("{id}",String(refs[0].segmentId));
                     const editBtn=button(editLabel,()=>openWizard({mode:"EDIT",targetRefs:refs,fromHub:true}));
-                    editBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    editBtn.className+=" rmg-btn-sm rmg-btn-tint-info";
                     if(!canEditSelection){editBtn.disabled=true;editBtn.title=disabledTip;}
                     actBox.append(editBtn);
                 }
                 if(group.allEditable&&!group.hasDuplicateInSegment){
                     const recBtn=button(tr("delete_recreate_btn"),()=>openWizard({mode:"DELETE_AND_RECREATE",targetRefs:refs,fromHub:true}));
-                    recBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#92400e);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    recBtn.className+=" rmg-btn-sm rmg-btn-tint-warn";
                     const delBtn=button(tr("delete_preview_btn"),()=>openTargetedDeletePreview(refs,{fromHub:true}));
-                    delBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:11.5px;font-weight:600;";
+                    delBtn.className+=" rmg-btn-sm rmg-btn-tint-danger";
                     if(!canEditSelection){
                         recBtn.disabled=true;recBtn.title=disabledTip;
                         delBtn.disabled=true;delBtn.title=disabledTip;
@@ -9523,6 +9689,7 @@
         const nameInput = node("input");
         nameInput.type = "text";
         nameInput.placeholder = tr("preset_name_placeholder");
+        nameInput.setAttribute("aria-label", tr("preset_name_placeholder"));
         nameInput.dataset.guidedDraftPresetName = "true";
         nameInput.style.cssText = "flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);";
         const status = node("p");
@@ -9563,6 +9730,12 @@
         });
         saveBtn.dataset.guidedDraftPresetSave = "true";
         saveBtn.style.cssText = "padding:6px 10px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+        nameInput.addEventListener("keydown", ev => {
+            if (ev.key === "Enter" && !ev.isComposing) {
+                ev.preventDefault?.();
+                saveBtn.click();
+            }
+        });
         row.append(nameInput, saveBtn);
         details.append(row, status);
         container.append(details);
@@ -9602,17 +9775,8 @@
         }
         const plan = missingLinkedCalendar ? null :
             buildPresetApplyPlan(rawPreset, segmentEntries, { engineChecksBySegment, calendar: linkedCalendar });
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog = node("dialog"); dialog.id = ID + "-dialog";
-        dialog.className = "rmg-dialog";
+        dialog = createGuidedDialog({ width: "min(480px,90vw)", maxHeight: "85vh" });
         dialog.dataset.guidedPresetPreview = "true";
-        dialog.style.cssText = "width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        for (const eventType of ["keydown", "keyup", "keypress"]) {
-            dialog.addEventListener(eventType, event => event.stopPropagation());
-        }
-        document.body.append(dialog);
         const baselineSnapshots = segmentEntries.map(e => restrictionSnapshot(e.segment, true));
         const baselineMultiSnap = multiRestrictionSnapshot(segmentEntries.map(e => e.segment), true);
         const checkPresetFresh = async () => {
@@ -9625,17 +9789,20 @@
             return { fresh };
         };
         dialog.append(
-            node("h2", tr("preset_preview_title") + ": " + presetName),
+            setDialogTitle(dialog, "h2", tr("preset_preview_title") + ": " + presetName, ID + "-preset-preview-title"),
             node("p", tr("multi_selected") + ": " + segmentEntries.length)
         );
         if (missingLinkedCalendar) {
             const missNote = node("p", tr("cal_linked_missing_error"));
             missNote.setAttribute("role", "alert");
+            missNote.className = "rmg-alert";
+            missNote.dataset.tone = "danger";
             missNote.dataset.guidedPresetCalendarMissing = "true";
-            missNote.style.cssText = "margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-size:12px;font-weight:600;";
+            missNote.style.fontWeight = "600";
             dialog.append(missNote);
             const footer = node("div");
-            footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+            footer.className = "rmg-dialog-footer";
+            footer.style.cssText = "display:flex;gap:10px;";
             appendBackButton(footer);
             footer.append(button(tr("close"), () => dialog.close()));
             dialog.append(footer);
@@ -9706,7 +9873,8 @@
         }
         dialog.append(applyBox);
         const footer = node("div");
-        footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+        footer.className = "rmg-dialog-footer";
+        footer.style.cssText = "display:flex;gap:10px;";
         appendBackButton(footer);
         footer.append(button(tr("close"), () => dialog.close()));
         dialog.append(footer);
@@ -9741,6 +9909,7 @@
         const row = node("div");
         row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
         const select = node("select");
+        select.setAttribute("aria-label", tr("preset_select_placeholder"));
         select.dataset.guidedWizardPresetSelect = "true";
         select.style.cssText = "flex:1 1 220px;min-width:0;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);";
         const placeholder = node("option", tr("preset_select_placeholder"));
@@ -9857,22 +10026,9 @@
             if (multiRestrictionSnapshot(freshSegs, true) !== baselineMultiSnap) return { reason: "inspection_changed" };
             return { fresh };
         };
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog = node("dialog");
-        dialog.id = ID + "-dialog";
-        dialog.className = "rmg-dialog";
+        dialog = createGuidedDialog({ width: "min(580px,92vw)", maxHeight: "86vh" });
         dialog.dataset.guidedClipboardPasteDialog = "true";
-        dialog.setAttribute("aria-labelledby", ID + "-cp-paste-title");
-        dialog.style.cssText = "width:min(580px,92vw);max-height:86vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close", hideFloatingTooltip);
-        for (const eventType of ["keydown", "keyup", "keypress"]) {
-            dialog.addEventListener(eventType, event => event.stopPropagation());
-        }
-        document.body.append(dialog);
-        const titleEl = node("h2", tr("cp_paste_title"));
-        titleEl.id = ID + "-cp-paste-title";
+        const titleEl = setDialogTitle(dialog, "h2", tr("cp_paste_title"), ID + "-cp-paste-title");
         const srcText = tr("cp_summary_prefix") + ": " + sessionClipboard.preset.restrictions.length +
             (sessionClipboard.sourceSegmentId !== null ? " · " + tr("cp_from_segment") + " #" + sessionClipboard.sourceSegmentId : "") +
             (sessionClipboard.sourceIndex ? " (#" + sessionClipboard.sourceIndex + " · " + tr("cp_single_row_badge") + ")" : "");
@@ -10012,10 +10168,7 @@
         wrap.dataset.guidedClipboardSection = "true";
         wrap.open = Boolean(panelSectionOpen.clipboard || hasClipboard || clipboardStatusMessage);
         wrap.addEventListener("toggle", () => { panelSectionOpen.clipboard = wrap.open; });
-        const summary = node("summary");
-        const sumLeft = node("span", tr("cp_section_title") + " (" + clipCount + ")");
-        sumLeft.append(infoTipBadge("tip_cp_section"));
-        summary.append(sumLeft, node("span", "▾"));
+        const summary = buildAccordionSummary(tr("cp_section_title"), "tip_cp_section", clipCount);
         const body = node("div");
         body.className = "rmg-accordion-body";
         wrap.append(summary, body);
@@ -10103,15 +10256,21 @@
             spWrap.style.cssText = "margin-top:8px;";
             const spForm = node("div");
             spForm.style.cssText = "display:none;margin-top:6px;padding:7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-bg,#fff);";
+            spForm.style.display = "none";
             const spToggle = button(tr("cp_save_preset_btn"), () => {
-                spForm.style.display = spForm.style.display === "none" ? "block" : "none";
+                const open = spForm.style.display === "none";
+                spForm.style.display = open ? "block" : "none";
+                spToggle.setAttribute("aria-expanded", String(open));
+                if (open) spInp.focus?.();
             });
+            spToggle.setAttribute("aria-expanded", "false");
             spToggle.dataset.guidedCpSavePresetToggle = "true";
             spToggle.style.cssText = "padding:4px 8px;border:1px solid var(--rmg-teal-border,#0f766e);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-teal-bg,#f0fdfa);color:var(--rmg-teal-text,#115e59);cursor:pointer;font-size:11.5px;font-weight:600;";
             const spInp = node("input");
             spInp.type = "text";
             spInp.maxLength = 80;
             spInp.placeholder = tr("preset_name_placeholder");
+            spInp.setAttribute("aria-label", tr("preset_name_placeholder"));
             spInp.value = sessionClipboard.sourceStreetCity ? sessionClipboard.sourceStreetCity.slice(0, 60) : "";
             spInp.dataset.guidedCpPresetName = "true";
             spInp.style.cssText = "width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,5px);font-size:12px;margin-bottom:5px;";
@@ -10144,6 +10303,12 @@
             }, "success");
             spConfirm.dataset.guidedCpPresetConfirm = "true";
             spConfirm.style.cssText = "padding:4px 10px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,5px);background:#15803d;color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;";
+            spInp.addEventListener("keydown", ev => {
+                if (ev.key === "Enter" && !ev.isComposing) {
+                    ev.preventDefault?.();
+                    spConfirm.click();
+                }
+            });
             spForm.append(spInp, spConfirm, spMsg);
             spWrap.append(spToggle, spForm);
             body.append(spWrap);
@@ -10169,10 +10334,7 @@
         wrap.dataset.guidedPresetSection = "true";
         wrap.open = Boolean(panelSectionOpen.presets || presetStatusMessage);
         wrap.addEventListener("toggle", () => { panelSectionOpen.presets = wrap.open; });
-        const summary = node("summary");
-        const sumLeft = node("span", tr("preset_section_title") + " (" + names.length + ")");
-        sumLeft.append(infoTipBadge("tip_preset_section"));
-        summary.append(sumLeft, node("span", "▾"));
+        const summary = buildAccordionSummary(tr("preset_section_title"), "tip_preset_section", names.length);
         const body = node("div");
         body.className = "rmg-accordion-body";
         wrap.append(summary, body);
@@ -10182,6 +10344,7 @@
         }
         if (selectedPresetName && !names.includes(selectedPresetName)) selectedPresetName = "";
         const select = node("select");
+        select.setAttribute("aria-label", tr("preset_select_placeholder"));
         select.dataset.guidedPresetSelect = "true";
         select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:6px;";
         const placeholder = node("option", names.length ? tr("preset_select_placeholder") : tr("preset_none_saved"));
@@ -10197,6 +10360,7 @@
         nameInput.type = "text";
         nameInput.value = selectedPresetName;
         nameInput.placeholder = tr("preset_name_placeholder");
+        nameInput.setAttribute("aria-label", tr("preset_name_placeholder"));
         nameInput.dataset.guidedPresetNameInput = "true";
         nameInput.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:8px;";
         select.addEventListener("change", () => {
@@ -10257,6 +10421,12 @@
         saveBtn.dataset.guidedPresetSaveBtn = "true";
         saveBtn.disabled = !canSaveFromSegment;
         saveBtn.style.cssText = "padding:6px 9px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:var(--rmg-btn-radius,6px);background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+        nameInput.addEventListener("keydown", ev => {
+            if (ev.key === "Enter" && !ev.isComposing && !saveBtn.disabled) {
+                ev.preventDefault?.();
+                saveBtn.click();
+            }
+        });
 
         const renameBtn = button(tr("preset_rename_btn"), () => {
             if (!selectedPresetName) return;
@@ -10347,18 +10517,8 @@
             if (checks) engineChecksBySegment.set(entry.segment.id, checks);
         }
         const plan = buildCalendarOnlyApplyPlan(cal, segmentEntries, { engineChecksBySegment });
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog = node("dialog"); dialog.id = ID + "-dialog";
-        dialog.className = "rmg-dialog";
+        dialog = createGuidedDialog({ width: "min(500px,92vw)", maxHeight: "85vh" });
         dialog.dataset.guidedCalendarApplyPreview = "true";
-        dialog.style.cssText = "width:min(500px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close", hideFloatingTooltip);
-        for (const eventType of ["keydown", "keyup", "keypress"]) {
-            dialog.addEventListener(eventType, event => event.stopPropagation());
-        }
-        document.body.append(dialog);
         const baselineSnapshots = segmentEntries.map(e => restrictionSnapshot(e.segment, true));
         const baselineMultiSnap = multiRestrictionSnapshot(segmentEntries.map(e => e.segment), true);
         const checkCalFresh = async () => {
@@ -10371,7 +10531,7 @@
             return { fresh };
         };
         dialog.append(
-            node("h2", tr("cal_apply_only_title") + ": " + cal.name),
+            setDialogTitle(dialog, "h2", tr("cal_apply_only_title") + ": " + cal.name, ID + "-cal-apply-title"),
             node("p", tr("multi_selected") + ": " + segmentEntries.length +
                 (previewOptions?.zoneLabel ? " · " + previewOptions.zoneLabel : ""))
         );
@@ -10460,7 +10620,8 @@
         }
         dialog.append(applyBox);
         const footer = node("div");
-        footer.style.cssText = "display:flex;gap:10px;margin-top:14px;";
+        footer.className = "rmg-dialog-footer";
+        footer.style.cssText = "display:flex;gap:10px;";
         footer.append(button(tr("close"), () => dialog.close()));
         dialog.append(footer);
         dialog.showModal();
@@ -10551,29 +10712,15 @@
             monthlyWindowMonths: Number(draftCal.monthlyWindowMonths)
         });
         const isStacked = Boolean(editorOptions?.stacked);
-        let editorDlg;
-        if (isStacked) {
-            const prevCal = document.getElementById(ID + "-cal-dialog");
-            if (prevCal?.open) prevCal.close();
-            prevCal?.remove();
-            editorDlg = node("dialog");
-            editorDlg.id = ID + "-cal-dialog";
-        } else {
-            if (dialog?.open) dialog.close();
-            dialog?.remove();
-            dialog = node("dialog");
-            dialog.id = ID + "-dialog";
-            editorDlg = dialog;
-        }
-        editorDlg.className = "rmg-dialog";
+        const editorDlg = createGuidedDialog({
+            width: "min(600px,95vw)",
+            maxHeight: "88vh",
+            padding: "18px",
+            font: "13px/1.45 system-ui",
+            stacked: isStacked,
+            id: isStacked ? ID + "-cal-dialog" : ID + "-dialog"
+        });
         editorDlg.dataset.guidedCalendarEditor = "true";
-        editorDlg.style.cssText = "width:min(600px,95vw);max-height:88vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:18px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:13px/1.45 system-ui;";
-        syncGuidedTheme(editorDlg);
-        editorDlg.addEventListener("close", hideFloatingTooltip);
-        for (const eventType of ["keydown", "keyup", "keypress"]) {
-            editorDlg.addEventListener(eventType, event => event.stopPropagation());
-        }
-        document.body.append(editorDlg);
         let previewBox = null;
         let saveBtn = null;
         const closeEditorDlg = () => {
@@ -11295,7 +11442,8 @@
             const stepIdx = steps.indexOf(calStep);
             if (isEditCal) calMaxVisited = steps.length - 1;
             editorDlg.dataset.guidedCalStep = calStep;
-            editorDlg.replaceChildren(node("h2", tr("cal_editor_title")));
+            const calTitle = setDialogTitle(editorDlg, "h2", tr("cal_editor_title"), isStacked ? ID + "-cal-title" : ID + "-dialog-title");
+            editorDlg.replaceChildren(calTitle);
             // Clickable progress bar (same look as the restriction wizard).
             const progressBar = node("div");
             progressBar.className = "rmg-progress";
@@ -11419,10 +11567,7 @@
         wrap.dataset.guidedCalendarSection = "true";
         wrap.open = Boolean(panelSectionOpen.calendars || calendarStatusMessage || alerts.length > 0);
         wrap.addEventListener("toggle", () => { panelSectionOpen.calendars = wrap.open; });
-        const summary = node("summary");
-        const sumLeft = node("span", tr("cal_section_title") + " (" + calendars.length + ")" + (alerts.length ? " ⚠" : ""));
-        sumLeft.append(infoTipBadge("tip_cal_section"));
-        summary.append(sumLeft, node("span", "▾"));
+        const summary = buildAccordionSummary(tr("cal_section_title"), "tip_cal_section", calendars.length, alerts.length > 0);
         const body = node("div");
         body.className = "rmg-accordion-body";
         wrap.append(summary, body);
@@ -11457,6 +11602,7 @@
             body.append(alertBox);
         }
         const select = node("select");
+        select.setAttribute("aria-label", tr("cal_select_placeholder"));
         select.dataset.guidedCalendarSelect = "true";
         select.style.cssText = "display:block;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--rmg-border-strong,#9ca3af);border-radius:var(--rmg-sm-radius,6px);margin-bottom:8px;";
         const ph = node("option", calendars.length ? tr("cal_select_placeholder") : tr("cal_none_saved"));
@@ -11574,10 +11720,7 @@
         wrap.dataset.guidedBackupSection = "true";
         wrap.open = Boolean(panelSectionOpen.backup || backupStatusMessage);
         wrap.addEventListener("toggle", () => { panelSectionOpen.backup = wrap.open; });
-        const summary = node("summary");
-        const sumLeft = node("span", tr("backup_section_title"));
-        sumLeft.append(infoTipBadge("tip_backup_section"));
-        summary.append(sumLeft, node("span", "▾"));
+        const summary = buildAccordionSummary(tr("backup_section_title"), "tip_backup_section");
         const body = node("div");
         body.className = "rmg-accordion-body";
         wrap.append(summary, body);
@@ -12301,6 +12444,7 @@
             renderNotificationCenter();
         });
         minBtn.title = tr("notif_minimize_btn");
+        minBtn.setAttribute("aria-label", tr("notif_minimize_btn"));
         minBtn.dataset.guidedNotifMin = "true";
         minBtn.style.cssText = "padding:2px 7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);font-size:12px;font-weight:700;cursor:pointer;";
         const closeBtn = button("✕", () => {
@@ -12308,6 +12452,7 @@
             renderNotificationCenter();
         });
         closeBtn.title = tr("notif_dismiss_btn");
+        closeBtn.setAttribute("aria-label", tr("notif_dismiss_btn"));
         closeBtn.dataset.guidedNotifDismiss = "true";
         closeBtn.style.cssText = "padding:2px 7px;border:1px solid var(--rmg-border,#cbd5e1);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-btn-bg,#fff);color:var(--rmg-text,#334155);font-size:12px;font-weight:700;cursor:pointer;";
         headBtns.append(minBtn, closeBtn);
@@ -12417,25 +12562,13 @@
             renderPanel();
             return;
         }
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog = node("dialog");
-        dialog.id = ID + "-dialog";
-        dialog.className = "rmg-dialog";
+        dialog = createGuidedDialog({ width: "min(540px,92vw)", maxHeight: "85vh" });
         dialog.dataset.guidedExpirySetup = "true";
-        dialog.style.cssText = "width:min(540px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:18px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:13px/1.45 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close", hideFloatingTooltip);
-        for (const ev of ["keydown","keyup","keypress"]) {
-            dialog.addEventListener(ev, e => e.stopPropagation());
-        }
-        document.body.append(dialog);
 
         const cfg = readExpiryConfig(storage);
         const currentToken = cfg.syncToken || generateExpiryToken();
 
-        const title = node("h3", tr("exp_setup_title"));
-        title.style.cssText = "margin:0 0 8px;";
+        const title = setDialogTitle(dialog, "h2", tr("exp_setup_title"), ID + "-exp-setup-title");
         const intro = node("p", tr("exp_setup_intro"));
         intro.style.cssText = "margin:0 0 8px;color:var(--rmg-text-secondary,#334155);";
 
@@ -12523,7 +12656,8 @@
         modalStatus.style.cssText = "margin:8px 0 0;font-size:12px;font-weight:600;";
 
         const footer = node("div");
-        footer.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;";
+        footer.className = "rmg-dialog-footer";
+        footer.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
 
         const testSaveBtn = button(tr("exp_test_save_btn"), async () => {
             const url = urlIn.value.trim();
@@ -12638,16 +12772,7 @@
         wrap.open = Boolean(panelSectionOpen.expiry || alerts.length > 0 || pending.length > 0 || expiryStatusMessage);
         wrap.addEventListener("toggle", () => { panelSectionOpen.expiry = wrap.open; });
 
-        const sum = node("summary");
-        const titleLeft = node("span");
-        titleLeft.style.cssText = "display:inline-flex;align-items:center;";
-        titleLeft.append(
-            document.createTextNode(tr("exp_section_title") + " (" + entries.length + ")" + (alerts.length ? " ⚠" : "")),
-            infoTipBadge("tip_exp_section")
-        );
-        const caret = node("span", "▾");
-        caret.style.cssText = "font-size:11px;color:var(--rmg-muted,#64748b);";
-        sum.append(titleLeft, caret);
+        const sum = buildAccordionSummary(tr("exp_section_title"), "tip_exp_section", entries.length, alerts.length > 0);
         const body = node("div");
         body.className = "rmg-accordion-body";
         wrap.append(sum, body);
@@ -12727,7 +12852,9 @@
                     renderPanel();
                 });
                 delBtn.dataset.guidedExpDelBtn = al.entry.entryId;
-                delBtn.style.cssText = "padding:3px 7px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:5px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:11px;";
+                delBtn.setAttribute("aria-label", tr("exp_delete_btn"));
+                delBtn.title = tr("exp_delete_btn");
+                delBtn.className += " rmg-btn-sm rmg-btn-tint-danger";
                 rBtns.append(updBtn, gotoBtn, doneBtn, delBtn);
                 row.append(line, rBtns);
                 alertBox.append(row);
@@ -12867,17 +12994,25 @@
         const root = pane.querySelector("#"+ID+"-root");
         if (!root) return;
         syncGuidedTheme(root);
-        const header = node("h3", "Restriction Manager " + VERSION);
-        header.style.cssText = "margin:0 0 6px;";
-        root.replaceChildren(header);
+        const headWrap = node("div");
+        headWrap.className = "rmg-panel-head";
+        const header = node("h3", "Restriction Manager ");
+        header.className = "rmg-panel-title";
+        const verBadge = node("span", VERSION);
+        verBadge.className = "rmg-ver-badge";
+        header.append(verBadge);
+        headWrap.append(header);
+        root.replaceChildren(headWrap);
         const updateBanner = renderUpdateNoticeBanner();
         if (updateBanner) root.append(updateBanner);
         if (!context) { root.append(node("p",tr("select")),renderClipboardSection(),renderPresetSection(),renderCalendarSection(),renderBackupSection(),renderExpirySection()); return; }
         if (context.overSafe12Selection) {
             const box=node("div");
             box.setAttribute("role","alert");
+            box.className="rmg-alert";
+            box.dataset.tone="warn";
             box.dataset.guidedOverSafe12="true";
-            box.style.cssText="margin:10px 0;padding:10px 12px;border:2px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-weight:600;";
+            box.style.fontWeight="600";
             box.append(
                 node("p",tr("multi_selected")+": "+context.selectedCount+" (max "+MAX_DRAFT_TIME_FRAMES+")"),
                 node("p",tr("multi_over_safe12"))
@@ -12890,19 +13025,24 @@
             const notice=inspectMultiExistingRestrictionNotice(segs);
             const totalExisting=notice.unknown?tr("unknown"):notice.totalCount;
             const countryText=context.multiCountryMismatch?tr("unknown"):(context.country?.name||tr("unknown"));
-            root.append(node("p",tr("multi_selected")+": "+context.selectedCount+
-                " · "+tr("country")+": "+countryText+" · "+tr("observed")+": "+totalExisting));
+            const multiCtx=node("p",tr("multi_selected")+": "+context.selectedCount+
+                " · "+tr("country")+": "+countryText+" · "+tr("observed")+": "+totalExisting);
+            multiCtx.className="rmg-context-bar";
+            root.append(multiCtx);
             if (context.multiCountryMismatch) {
                 const warn=node("p",tr("multi_country_mismatch"));
-                warn.style.cssText="margin:6px 0;padding:8px 10px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;";
+                warn.className="rmg-alert";
+                warn.dataset.tone="warn";
                 root.append(warn);
             }
             const commonDirs=availableDirectionsForSegments(segs);
             if (!commonDirs.length) {
                 const dirWarn=node("p",tr("multi_no_common_direction"));
                 dirWarn.setAttribute("role","alert");
+                dirWarn.className="rmg-alert";
+                dirWarn.dataset.tone="danger";
                 dirWarn.dataset.guidedNoCommonDir="true";
-                dirWarn.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-sm-radius,6px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:600;font-size:12px;";
+                dirWarn.style.fontWeight="600";
                 root.append(dirWarn);
             }
             const existingAlert=renderMultiExistingAlert(segs);
@@ -12911,7 +13051,7 @@
             const permAlert=renderPermissionAlert(perm,true);
             if(permAlert)root.append(permAlert);
             const ctaRow=node("div");
-            ctaRow.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;";
+            ctaRow.className="rmg-cta-row";
             const multiLaunchKey=launchButtonLabelKeyForSegments(segs);
             const launch=attachTooltip(button(tr(multiLaunchKey)+" ("+context.selectedCount+" "+tr("multi_launch_suffix")+")",openWizard,"primary"),"tip_launch");
             launch.dataset.guidedMultiLaunch="true";
@@ -12942,7 +13082,7 @@
         const count=Array.isArray(context.segment.restrictions)?context.segment.restrictions.length:tr("unknown");
         const sideWhere=typeof context.segments?.[0]?.streetCity==="string"?context.segments[0].streetCity:"";
         const sideCtx=node("p",(sideWhere?"📍 "+sideWhere+" · ":"")+tr("country")+": "+(context.country?.name || tr("unknown"))+" · "+tr("observed")+": "+count);
-        sideCtx.className="rmg-context-line";
+        sideCtx.className="rmg-context-bar";
         root.append(sideCtx);
         const existingAlert=renderExistingAlert(context.segment);
         if(existingAlert)root.append(existingAlert);
@@ -12952,6 +13092,7 @@
         const launch=attachTooltip(button(tr(launchButtonLabelKey(context.segment)),openWizard,"primary"),"tip_launch");
         launch.disabled=!availableDirections(context.segment).length||!perm.allowed;
         if(!perm.allowed)launch.title=formatSelectionPermissionMessage(perm,false);
+        launch.style.margin="6px 6px 2px 0";
         root.append(launch);
         const singleEditableCount=Array.isArray(context.segment?.restrictions)?
             context.segment.restrictions.filter(canDeleteExistingRestrictionInWizard).length:0;
@@ -12960,7 +13101,7 @@
             delSingleBtn.dataset.guidedSingleDeleteBtn="true";
             delSingleBtn.disabled=!perm.allowed;
             if(!perm.allowed)delSingleBtn.title=formatSelectionPermissionMessage(perm,false);
-            delSingleBtn.style.margin="6px 0 0 6px";
+            delSingleBtn.style.margin="6px 0 2px 0";
             delSingleBtn.style.fontSize="12.5px";
             root.append(delSingleBtn);
         }
@@ -12994,7 +13135,7 @@
         }
         finally { refreshing=false; }
     }
-    function renderControlledApplyBox(container,{plan,segment,access,isTollSegment=null,roadTollFlags=null,baselineSnapshot,buttonLabelKey,checkFresh,calendarName="",onAppliedPending=null}) {
+    function renderControlledApplyBox(container,{plan,segment,access,isTollSegment=null,roadTollFlags=null,baselineSnapshot,buttonLabelKey,buttonVariant="success",checkFresh,calendarName="",onAppliedPending=null}) {
         container.replaceChildren();
         container.dataset.guidedApplyBox="true";
         const gate=evaluateControlledWriteGate(plan,segment,access,{pageWindow:page,isTollSegment,roadTollFlags});
@@ -13079,10 +13220,9 @@
             errBox.append(node("p",tr(outcome.status==="ROLLED_BACK"?"write_rolled_back":"write_manual_undo")));
             statusBox.replaceChildren(errBox);
             refresh().catch(()=>{});
-        });
+        },buttonVariant);
         applyBtn.dataset.guidedApplyBtn="true";
         applyBtn.disabled=true;
-        applyBtn.style.cssText="padding:9px 14px;border:1px solid #166534;border-radius:var(--rmg-btn-radius,6px);background:#15803d;color:#fff;cursor:pointer;font-weight:700;";
         confirm.addEventListener("change",()=>{
             if(!applied)applyBtn.disabled=!confirm.checked;
         });
@@ -13202,16 +13342,7 @@
         try { current=await readContext(sdk,page); } catch (_) {return;}
         if (!current || current.overSafe12Selection) return;
         if (!guardSelectionEditable(current)) return;
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog=node("dialog"); dialog.id=ID+"-dialog";
-        dialog.className="rmg-dialog";
-        dialog.style.cssText="width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        for(const eventType of ["keydown","keyup","keypress"]){
-            dialog.addEventListener(eventType,event=>event.stopPropagation());
-        }
-        document.body.append(dialog);
+        dialog=createGuidedDialog({width:"min(480px,90vw)",maxHeight:"85vh"});
         const baselineSnapshot=restrictionSnapshot(current.segment,true);
         const checkDeleteContext=async()=>{
             let fresh;
@@ -13225,11 +13356,9 @@
         };
         const targetRow=current.segment?.restrictions?.[targetIndex-1];
         if(!canDeleteExistingRestrictionInWizard(targetRow)){
-            dialog.replaceChildren(
-                node("h2",tr("delete_preview_title")),
-                node("p",tr("edit_target_not_editable")),
-                button(tr("close"),()=>dialog.close())
-            );
+            const errTitle=setDialogTitle(dialog,"h2",tr("delete_preview_title"),ID+"-dialog-title");
+            const foot=node("div");foot.className="rmg-dialog-footer";foot.append(button(tr("close"),()=>dialog.close()));
+            dialog.replaceChildren(errTitle,node("p",tr("edit_target_not_editable")),foot);
             dialog.showModal();
             return;
         }
@@ -13271,18 +13400,19 @@
             renderControlledApplyBox(applyBox,{
                 plan,segment:current.segment,access:current.access,
                 isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags,
-                baselineSnapshot,buttonLabelKey:"write_apply_delete_btn",checkFresh:checkDeleteContext
+                baselineSnapshot,buttonLabelKey:"write_apply_delete_btn",buttonVariant:"danger",checkFresh:checkDeleteContext
             });
         };
         const removing=node("p",tr("delete_preview_removing")+": "+tr("existing_rule")+" "+targetIndex);
-        removing.style.cssText="padding:8px 10px;border:2px solid var(--rmg-err-border,#dc2626);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);font-weight:700;";
+        removing.className="rmg-alert";
+        removing.dataset.tone="danger";
+        removing.style.fontWeight="700";
         const otherIndices=(current.segment.restrictions||[]).map((_,i)=>i+1).filter(i=>i!==targetIndex);
         const remainingNote=node("p",otherIndices.length?
             tr("delete_preview_remaining")+": "+otherIndices.map(i=>tr("existing_rule")+" "+i).join(", "):
             tr("delete_preview_none_left"));
         const footer=node("div");
         footer.className="rmg-dialog-footer";
-        footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
         footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
         if(options?.fromHub){
             const backBtn=button(tr("edit_hub_back_btn"),()=>openWizard({forceHub:true}),"secondary");
@@ -13297,9 +13427,7 @@
             footer.append(hint);
         }
         renderDeletePlan();
-        const delTitle=node("h2",tr("delete_preview_title"));
-        delTitle.id=ID+"-dialog-title";
-        dialog.setAttribute("aria-labelledby",delTitle.id);
+        const delTitle=setDialogTitle(dialog,"h2",tr("delete_preview_title"),ID+"-dialog-title");
         dialog.replaceChildren(
             delTitle,
             node("p",tr("country")+": "+(current.country?.name||tr("unknown"))),
@@ -13330,18 +13458,8 @@
             .filter(r=>r&&entryById.has(String(r.segmentId))&&Number.isSafeInteger(r.targetIndex)&&r.targetIndex>=1)
             .map(r=>({segmentId:entryById.get(String(r.segmentId)).segment.id,targetIndex:r.targetIndex}));
         if(!validRefs.length)return;
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog=node("dialog"); dialog.id=ID+"-dialog";
-        dialog.className="rmg-dialog";
+        dialog=createGuidedDialog({width:"min(520px,92vw)",maxHeight:"85vh"});
         dialog.dataset.guidedTargetedDeleteDialog="true";
-        dialog.style.cssText="width:min(520px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close",hideFloatingTooltip);
-        for(const eventType of ["keydown","keyup","keypress"]){
-            dialog.addEventListener(eventType,event=>event.stopPropagation());
-        }
-        document.body.append(dialog);
         const expectedSelectedIds=current.isMultiSegment?current.selectedIds.map(String):[String(current.segment.id)];
         const engineChecksBySegment=new Map();
         for(const ref of validRefs){
@@ -13375,9 +13493,7 @@
             }
             return {fresh};
         };
-        const titleEl=node("h2",tr("delete_multi_single_title").replace("{n}",String(validRefs.length)));
-        titleEl.id=ID+"-dialog-title";
-        dialog.setAttribute("aria-labelledby",titleEl.id);
+        const titleEl=setDialogTitle(dialog,"h2",tr("delete_multi_single_title").replace("{n}",String(validRefs.length)),ID+"-dialog-title");
         const introEl=node("p",tr("delete_multi_single_intro"));
         const list=node("ul");
         list.style.cssText="margin:8px 0;padding-left:20px;font-size:13px;";
@@ -13400,6 +13516,7 @@
                 roadTollFlags:affectedEntries[0].roadTollFlags,
                 baselineSnapshot:baselineSnapshots[0],
                 buttonLabelKey:"write_apply_delete_btn",
+                buttonVariant:"danger",
                 checkFresh
             });
         }else{
@@ -13434,20 +13551,10 @@
             segment:current.segment,access:current.access,
             isTollSegment:current.isTollSegment,roadTollFlags:current.roadTollFlags
         }];
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog=node("dialog"); dialog.id=ID+"-dialog";
-        dialog.className="rmg-dialog";
+        dialog=createGuidedDialog({width:"min(520px,92vw)",maxHeight:"85vh"});
         dialog.dataset.guidedMultiDeleteDialog="true";
         dialog.dataset.guidedQuickDeleteDialog="true";
         dialog.setAttribute("aria-labelledby",ID+"-quick-del-title");
-        dialog.style.cssText="width:min(520px,92vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close",hideFloatingTooltip);
-        for(const eventType of ["keydown","keyup","keypress"]){
-            dialog.addEventListener(eventType,event=>event.stopPropagation());
-        }
-        document.body.append(dialog);
         const expectedIds=segmentEntries.map(e=>String(e.segment.id));
         const allBaselines=segmentEntries.map(e=>restrictionSnapshot(e.segment,true));
         const checkFresh=async()=>{
@@ -13483,13 +13590,13 @@
             (hasEditableRev&&hasOtherRow)
         );
         let activeScope=QUICK_DELETE_SCOPES.includes(initialScope)?initialScope:"ALL";
-        const titleEl=node("h2",tr(isMulti?"multi_delete_title":"quick_delete_title"));
-        titleEl.id=ID+"-quick-del-title";
+        const titleEl=setDialogTitle(dialog,"h2",tr(isMulti?"multi_delete_title":"quick_delete_title"),ID+"-quick-del-title");
         const introEl=node("p",tr(isMulti?"multi_delete_intro":"quick_delete_intro_single"));
         const scopeField=node("div");
         const summaryBox=node("div");
         summaryBox.dataset.guidedMultiDeleteSummary="true";
-        summaryBox.style.cssText="margin:10px 0;padding:10px 12px;border:1px solid var(--rmg-err-border,#fca5a5);border-radius:var(--rmg-panel-radius,8px);background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);";
+        summaryBox.className="rmg-alert";
+        summaryBox.dataset.tone="danger";
         const list=node("ul");
         list.style.cssText="margin:8px 0;padding-left:20px;font-size:13px;";
         const applyBox=node("section");
@@ -13521,6 +13628,7 @@
                         roadTollFlags:affectedEntries[0].roadTollFlags,
                         baselineSnapshot:baselineSnapshots[0],
                         buttonLabelKey:"write_apply_delete_btn",
+                        buttonVariant:"danger",
                         checkFresh
                     });
                 }else{
@@ -13609,19 +13717,7 @@
             (entries.length===1?availableDirections(entries[0].segment):[]);
         const initialDirs=activeDirsFor(allEntries);
         if (!initialDirs.length) return;
-        if (dialog?.open) dialog.close();
-        dialog?.remove();
-        dialog=node("dialog"); dialog.id=ID+"-dialog";
-        dialog.className="rmg-dialog";
-        dialog.style.cssText="width:min(580px,94vw);max-height:85vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rmg-border,#9ca3af);border-radius:14px;padding:20px;background:var(--rmg-bg,#fff);color:var(--rmg-text,#202938);font:14px/1.5 system-ui;";
-        syncGuidedTheme(dialog);
-        dialog.addEventListener("close",hideFloatingTooltip);
-        for(const eventType of ["keydown","keyup","keypress"]){
-            // Keep keyboard input (including numpad digits/arrows) inside the
-            // modal wizard so WME map panning/shortcuts cannot hijack typing.
-            dialog.addEventListener(eventType,event=>event.stopPropagation());
-        }
-        document.body.append(dialog);
+        dialog=createGuidedDialog({width:"min(580px,94vw)",maxHeight:"85vh"});
         const hasExplicitMode=opts.mode==="EDIT"||opts.mode==="DELETE_AND_RECREATE"||opts.mode==="CREATE";
         let resolvedMode=hasExplicitMode?opts.mode:null;
         let resolvedTargetRefs=[];
@@ -13855,10 +13951,9 @@
                 const entry=entryBySegId.get(String(ref.segmentId));
                 const targetRow=entry?.segment?.restrictions?.[ref.targetIndex-1];
                 if(!canDeleteExistingRestrictionInWizard(targetRow)){
-                    dialog.replaceChildren(
-                        node("p",tr("edit_target_not_editable")),
-                        button(tr("close"),()=>dialog.close())
-                    );
+                    const errTitle=setDialogTitle(dialog,"h2",tr("launch_existing"),ID+"-dialog-title");
+                    const foot=node("div");foot.className="rmg-dialog-footer";foot.append(button(tr("close"),()=>dialog.close()));
+                    dialog.replaceChildren(errTitle,node("p",tr("edit_target_not_editable")),foot);
                     dialog.showModal();
                     return;
                 }
@@ -13887,10 +13982,9 @@
                 }
                 if(combinedBlockers.length||!firstPre){
                     const uniq=[...new Set(combinedBlockers)];
-                    dialog.replaceChildren(
-                        node("p",tr("edit_guided_unavailable")+": "+uniq.map(tr).join("; ")),
-                        button(tr("close"),()=>dialog.close())
-                    );
+                    const errTitle=setDialogTitle(dialog,"h2",tr("launch_existing"),ID+"-dialog-title");
+                    const foot=node("div");foot.className="rmg-dialog-footer";foot.append(button(tr("close"),()=>dialog.close()));
+                    dialog.replaceChildren(errTitle,node("p",tr("edit_guided_unavailable")+": "+uniq.map(tr).join("; ")),foot);
                     dialog.showModal();
                     return;
                 }
@@ -14672,9 +14766,6 @@
                     dialog.append(headingWithTip("h3",tr("step_where"),"tip_step_direction"));
                     const dirHead=node("h4",tr("direction"));dirHead.style.cssText="margin:8px 0 4px;font-size:13px;";
                     dialog.append(dirHead,options(activeDirs(),draft.direction,setDirection,"direction"));
-                    if(actionMode!=="CREATE"){
-                        dialog.append(renderExistingRestrictionList(primaryEntry.segment,false,{allowGuidedActions:false}));
-                    }
                 }
                 // Scope (Whole segment / Left / Middle / Right lane) — Whole segment preselected
                 const scopeHead=headingWithTip("h4",tr("scope"),"tip_step_scope");
@@ -14687,8 +14778,9 @@
                     dialog.append(warning);
                 }else if(draft.scope==="segment"){
                     const segWarn=node("p",tr("scope_whole_segment_warn"));
+                    segWarn.className="rmg-alert";
+                    segWarn.dataset.tone="warn";
                     segWarn.dataset.guidedWholeSegmentWarn="true";
-                    segWarn.style.cssText="margin-top:8px;padding:7px 9px;border:1px solid var(--rmg-warn-border,#d97706);border-radius:6px;background:var(--rmg-warn-bg,#fffbeb);color:var(--rmg-warn-text,#78350f);font-size:12px;font-weight:600;";
                     dialog.append(segWarn);
                 }
                 // Lane type (Regular / HOV / HOT / Express / Public transport / Fast) — Regular preselected
@@ -14697,9 +14789,12 @@
                 dialog.append(laneHead,options(LANES,draft.lane,v=>draft.lane=v,"lane"));
                 if(draft.lane==="carpool_toll_free"){
                     const hotNote=node("p",tr("lane_hot_toll_note"));
+                    hotNote.className="rmg-alert";
                     hotNote.dataset.guidedHotTollNote="true";
-                    hotNote.style.cssText="margin-top:8px;padding:7px 9px;border-left:3px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:12px;font-weight:600;";
                     dialog.append(hotNote);
+                }
+                if(!isMultiTarget&&actionMode!=="CREATE"){
+                    dialog.append(renderExistingRestrictionList(primaryEntry.segment,false,{allowGuidedActions:false}));
                 }
         }
         function renderStepKind(){
@@ -14734,6 +14829,7 @@
                     all.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;";
                     for (const type of VEHICLE_TYPES) {
                         const label=node("label"),input=node("input");
+                        label.className="rmg-check-card";
                         input.type="checkbox";input.value=type;input.checked=draft.vehicleTypes.includes(type);
                         input.addEventListener("change",()=>{
                             draft.vehicleTypes=input.checked?
@@ -14744,11 +14840,15 @@
                             }
                             render();
                         });
-                        label.style.cssText="display:flex;align-items:start;gap:6px;font-size:12px;padding:5px 0;";
                         label.append(input,document.createTextNode(vehicleLabels[type]?.[LANGS.indexOf(lang)]||type));
                         all.append(label);
                     }
-                    dialog.append(all);
+                    const redLive=node("p",tr(draft.vehicleTypes.length?"blocked_only_selected":"blocked_everyone"));
+                    redLive.className="rmg-alert";
+                    redLive.dataset.guidedRedLiveStatus="true";
+                    redLive.dataset.tone=draft.vehicleTypes.length?"warn":"danger";
+                    redLive.setAttribute("role","status");
+                    dialog.append(all,redLive);
                     return;
                 }
                 const isToll=draft.restrictionType==="TOLL";
@@ -14832,6 +14932,7 @@
                         vGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin:8px 0;";
                         for(const type of VEHICLE_TYPES){
                             const label=node("label"),input=node("input");
+                            label.className="rmg-check-card";
                             input.type="checkbox";input.value=type;
                             input.checked=row.vehicleTypes.includes(type);
                             input.dataset.guidedRuleVehicle=rowIdx+":"+type;
@@ -14842,7 +14943,6 @@
                                 syncDraftVehicleTypesFromRows();
                                 render();
                             });
-                            label.style.cssText="display:flex;align-items:start;gap:6px;font-size:12px;padding:4px 0;cursor:pointer;";
                             label.append(input,document.createTextNode(vehicleLabels[type]?.[LANGS.indexOf(lang)]||type));
                             vGrid.append(label);
                         }
@@ -15583,7 +15683,7 @@
                 titleEl,
                 wizardContextLine(isMultiTarget?current:{...current,isMultiSegment:false,segments:[primaryEntry],country:primaryEntry.country??current.country})
             );
-            // Visual progress bar (steps already visited are clickable to jump back directly)
+            // Visual progress bar (steps already visited are clickable; in EDIT mode every step is directly jumpable here).
             const seq=wizardStepSequence(draft.restrictionType,draft.vehicleTypes);
             const curSeqIdx=Math.max(0,seq.indexOf(step));
             const step4LabelKey=draft.restrictionType==="BLOCKED"?"edit_nav_vehicles":"edit_nav_rules";
@@ -15591,20 +15691,31 @@
             const progressBar=node("div");
             progressBar.className="rmg-progress";
             progressBar.dataset.guidedProgressBar="true";
+            if(actionMode==="EDIT")progressBar.dataset.guidedEditNav="true";
             const progLbl=node("span",tr("step_progress")+" "+(curSeqIdx+1)+" "+tr("step_of")+" "+seq.length);
             progLbl.className="rmg-progress-label";
             progLbl.dataset.guidedProgressText="true";
             progressBar.style?.setProperty?.("--rm-step-fill",Math.round((curSeqIdx+1)/seq.length*100)+"%");
             progressBar.append(progLbl);
+            if(actionMode==="EDIT"){
+                const editHint=node("span",tr("edit_nav_hint"));
+                editHint.className="rmg-progress-hint";
+                progressBar.append(editHint);
+            }
             for(let idx=0;idx<seq.length;idx++){
                 const sId=seq[idx];
-                const pill=node("button",(idx+1)+". "+tr(stepLabelKey[sId]||"step_where"));
+                const pill=node("button",actionMode==="EDIT"?tr(stepLabelKey[sId]||"step_where"):((idx+1)+". "+tr(stepLabelKey[sId]||"step_where")));
                 pill.type="button";
                 pill.className="rmg-step-pill";
                 pill.dataset.guidedProgressStep=String(sId);
+                if(actionMode==="EDIT")pill.dataset.guidedEditStep=String(sId);
                 if(idx===curSeqIdx){
                     pill.dataset.state="active";
                     pill.setAttribute("aria-current","step");
+                }else if(actionMode==="EDIT"){
+                    pill.dataset.state="done";
+                    if(sId===6)pill.disabled=!isDraftReadyForSummary();
+                    pill.addEventListener("click",()=>jumpToEditStep(sId));
                 }else if(idx<curSeqIdx){
                     pill.dataset.state="done";
                     pill.addEventListener("click",()=>{step=sId;render();dialog.scrollTop=0;});
@@ -15620,14 +15731,14 @@
                 backWrap.style.cssText="margin:6px 0;";
                 const backHub=button(tr("edit_hub_back_btn"),()=>openWizard(opts.fromHub?{forceHub:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}:{zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
                 backHub.dataset.guidedBackToHub="true";
-                backHub.style.cssText="padding:4px 9px;font-size:12px;font-weight:600;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);cursor:pointer;";
+                backHub.className+=" rmg-btn-sm rmg-btn-tint-info";
                 backWrap.append(backHub);
                 dialog.append(backWrap);
             }
             if(actionMode==="CREATE"&&isMulti){
                 const multiBanner=node("div");
+                multiBanner.className="rmg-alert";
                 multiBanner.dataset.guidedMultiBanner="true";
-                multiBanner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid var(--rmg-info-border,#2563eb);border-radius:8px;background:var(--rmg-info-bg,#eff6ff);color:var(--rmg-info-text,#1e3a8a);font-size:13px;";
                 const mLabel=node("strong",tr("multi_mode_banner")+" · "+current.selectedCount+" "+tr("multi_launch_suffix"));
                 mLabel.style.display="block";
                 multiBanner.append(mLabel);
@@ -15637,12 +15748,10 @@
                 dialog.append(multiBanner);
             }else if(actionMode!=="CREATE"&&targetRefs.length){
                 const banner=node("div");
+                banner.className="rmg-alert";
+                if(actionMode!=="EDIT")banner.dataset.tone="warn";
                 banner.dataset.guidedActionBanner=actionMode;
                 if(isMultiTarget)banner.dataset.guidedMultiBanner="true";
-                banner.style.cssText="margin:8px 0;padding:8px 10px;border:2px solid "+
-                    (actionMode==="EDIT"?"var(--rmg-info-border,#2563eb)":"var(--rmg-warn-border,#d97706)")+";border-radius:8px;background:"+
-                    (actionMode==="EDIT"?"var(--rmg-info-bg,#eff6ff)":"var(--rmg-warn-bg,#fffbeb)")+";color:"+
-                    (actionMode==="EDIT"?"var(--rmg-info-text,#1e3a8a)":"var(--rmg-warn-text,#78350f)")+";font-size:13px;";
                 const bannerTitleText=isMultiTarget?
                     tr(actionMode==="EDIT"?"edit_multi_mode_banner":"recreate_multi_mode_banner").replace("{n}",String(activeEntries.length)):
                     (tr(actionMode==="EDIT"?"mode_edit_banner":"mode_recreate_banner")+" "+tr("existing_rule")+" "+singleTargetIndex+
@@ -15660,43 +15769,17 @@
                 if(opts.fromHub){
                     const backBtn=button(tr("edit_hub_back_btn"),()=>openWizard({forceHub:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
                     backBtn.dataset.guidedBackToHub="true";
-                    backBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);cursor:pointer;font-size:12px;font-weight:600;";
+                    backBtn.className+=" rmg-btn-sm rmg-btn-tint-info";
                     quickStrip.append(backBtn);
                 }
                 const delThisBtn=button(tr("edit_hub_delete_this_btn"),()=>openTargetedDeletePreview(targetRefs,{fromHub:Boolean(opts.fromHub)}),"danger");
                 delThisBtn.dataset.guidedEditDeleteBtn="true";
-                delThisBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-err-border,#dc2626);border-radius:6px;background:var(--rmg-err-bg,#fef2f2);color:var(--rmg-err-text,#991b1b);cursor:pointer;font-size:12px;font-weight:600;";
+                delThisBtn.className+=" rmg-btn-sm rmg-btn-tint-danger";
                 const addNewBtn=button(tr("edit_hub_add_new_btn"),()=>openWizard({mode:"CREATE",forceCreate:true,fromHub:Boolean(opts.fromHub),fromExisting:true,zoneLabel:opts.zoneLabel,nextZoneLabel:opts.nextZoneLabel,onNextZone:opts.onNextZone}),"secondary");
                 addNewBtn.dataset.guidedAddNewBtn="true";
-                addNewBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-ok-border,#15803d);border-radius:6px;background:var(--rmg-ok-bg,#f0fdf4);color:var(--rmg-ok-text,#166534);cursor:pointer;font-size:12px;font-weight:600;";
+                addNewBtn.className+=" rmg-btn-sm rmg-btn-tint-ok";
                 quickStrip.append(delThisBtn,addNewBtn);
                 banner.append(quickStrip);
-                if(actionMode==="EDIT"){
-                    const navHint=node("p",tr("edit_nav_hint"));
-                    navHint.style.cssText="margin:8px 0 5px;font-weight:600;font-size:12px;";
-                    const navBar=node("div");
-                    navBar.dataset.guidedEditNav="true";
-                    navBar.style.cssText="display:flex;flex-wrap:wrap;gap:5px;";
-                    const hasStep5=draft.restrictionType==="BLOCKED"&&draft.vehicleTypes.includes("MOTORCYCLE");
-                    const items=[
-                        [0,"edit_nav_where"],
-                        [3,"edit_nav_kind"],
-                        [4,step4LabelKey],
-                        ...(hasStep5?[[5,"edit_nav_conditions"]]:[]),
-                        [7,"edit_nav_schedule"],
-                        [6,"edit_nav_summary"]
-                    ];
-                    for(const [targetStep,key] of items){
-                        const active=step===targetStep;
-                        const jumpBtn=button(tr(key),()=>jumpToEditStep(targetStep));
-                        jumpBtn.dataset.guidedEditStep=String(targetStep);
-                        if(targetStep===6)jumpBtn.disabled=!isDraftReadyForSummary();
-                        jumpBtn.style.cssText="padding:4px 8px;border:1px solid var(--rmg-info-border,#2563eb);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"+
-                            (active?"background:var(--rmg-accent,#2563eb);color:var(--rmg-on-accent,#fff);":"background:var(--rmg-bg,#fff);color:var(--rmg-link,#1d4ed8);");
-                        navBar.append(jumpBtn);
-                    }
-                    banner.append(navHint,navBar);
-                }
                 dialog.append(banner);
             }
             if(step===0) { renderStepWhere(); }
@@ -15705,12 +15788,12 @@
             if(step===5) { renderStepConditions(); }
             if(step===7&&RESTRICTION_TYPES.includes(draft.restrictionType)) { renderStepSchedule(); }
             if(step===6) { renderStepSummary(); }
-            const footer=node("div");footer.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
+            const footer=node("div");
             footer.className="rmg-dialog-footer";
             footer.append(button(tr("close"),()=>dialog.close(),"secondary"));
             if(step>0)footer.append(button(tr("back"),()=>{
                 const previous=previousWizardStep(step,draft.restrictionType,draft.vehicleTypes);
-                if(previous!==null){step=previous;render();}
+                if(previous!==null){step=previous;render();dialog.scrollTop=0;}
             },"secondary"));
             if(step!==6){
                 const next=button(tr("next"),advance,"primary");

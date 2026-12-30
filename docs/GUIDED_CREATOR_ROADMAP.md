@@ -1411,6 +1411,34 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
   1. Select 3+ segments with existing restrictions and verify *«Modifica restrizione guidata (3 segmenti)»* expands cleanly to two balanced lines inside the WME native panel with clear vertical spacing above *Copia / Svuota…*.
   2. Check sidebar launch/delete buttons and Light / Dark / Full Black / WME Studio themes.
 
+## `4.0.19-alpha.1` — Design System (`DESIGN.md`) & General UI/UX/A11y Polish (2026-12-30, branch `develop/v4-guided-restrictions`)
+
+- **Goal:** complete general review and polish of interface hierarchy, usability, accessibility, keyboard ergonomics, and visual consistency across Light, Dark, Full Black, and WME Studio themes, while evaluating and adopting `google-labs-code/design.md`. Stable `dist/Restriction_Manager.user.js` (`4.0.8`) and `main` untouched.
+- **Evaluation & adoption of `google-labs-code/design.md`:**
+  - Worth adopting at repo root as **`DESIGN.md`** (zero build/npm overhead added to the autonomous userscript). It codifies Restriction Manager's 109 colors across `primary`, `light`, `dark`, `black`, and `action`, 5 typography scales, 5 rounding levels, 6 spacing tokens, 3 motion tokens, 10 components, and WCAG AA / WME Studio rules in a machine-checkable spec linted via `npx -y @google/design.md lint DESIGN.md` (`errors: 0`; warnings are `orphaned-tokens` only for dark/black/semantic palette entries not individually attached to one component).
+- **UI/UX & functional improvements:**
+  - Unified `EDIT` mode navigation into a single progress + quick-jump bar (`.rmg-progress[data-guided-edit-nav="true"]` + `.rmg-progress-hint`, removing the duplicate jump bar from the `EDIT` banner; pill labels stay concise without redundant step numbers in `EDIT`).
+  - Upgraded existing restriction cards to `.rmg-card[data-rmg-kind="red|green|blue|warn"]` with compact pill metadata rows (`.rmg-meta-row` + `<p class="rmg-meta-chip">`, preserving `summary,p` compatibility and all `existing_*` labels, highlighting read-only and expired states).
+  - Upgraded Step 4 vehicle selectors on Red and Green/Blue to `.rmg-check-card` full-row cards and added a live Red status pill (`data-guided-red-live-status="true"`, `role="status"`).
+  - Reordered the collapsed read-only existing-restrictions reference box below Lane Type on Step 0 when editing/recreating a single restriction.
+  - Polished sidebar header (`.rmg-panel-head`, `.rmg-panel-title`, `.rmg-ver-badge`), context bar (`.rmg-context-bar`), alerts (`.rmg-alert[data-tone="warn|danger|ok"]`), compact tinted buttons (`.rmg-btn-sm` + `.rmg-btn-tint-*`), accordion count badges (`.rmg-count-badge[data-warn]`), `scrollbar-gutter: stable`, sticky `.rmg-dialog-footer` across all modals (primary *Next* right-aligned via `margin-inline-start: auto`), `Back` resetting `dialog.scrollTop = 0`, progressive `details.rmg-accordion::details-content` transitions respecting `prefers-reduced-motion` / WME Studio reduced-motion, and **danger red** confirmation buttons (`rmg-btn-danger`) on single-segment `openDeletePreview` / `openQuickDeletePreview` / `openTargetedDeletePreview`.
+  - Maintained direct `root.append(launch);` in single-segment `renderPanel` and exact `keydown`/`keyup`/`keypress` `stopPropagation` formatting in `createGuidedDialog` to preserve established test contracts.
+- **Accessibility & keyboard UX:**
+  - Shared `createGuidedDialog` + `setDialogTitle` wire matching `aria-labelledby` headings, theme sync, tooltip cleanup, and keyboard isolation across all modals (`openWizard`, `openDeletePreview`, `openQuickDeletePreview`, `openTargetedDeletePreview`, `openPresetApplyPreview`, `openClipboardPastePreview`, `openCalendarOnlyApplyPreview`, `openCalendarEditor`, `openExpirySheetSetupDialog`).
+  - Added `aria-label` on selects, preset inputs, and icon-only buttons (`🗑️` Expiry, `—` and `✕` Notification Center).
+  - Made `?` tooltip badges (`infoTipBadge`) clickable and keyboard-activatable (`Enter`/`Space`) with `preventDefault()` + `stopPropagation()` so clicking `?` inside `<summary>` opens the tooltip without toggling the section.
+  - Added `aria-expanded`, focus-on-open, and IME-safe `Enter` submit (`!ev.isComposing`) on inline Save-as-preset forms.
+- **Non-negotiable invariants preserved:** sole `Segments.updateSegment` call site, mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, `editable: false` untouched, no `hasToll` mutation, manual WME Save only, 7 languages (`it/en/fr/es/de/pt/pt-BR`), zero orphan labels, privacy-safe inspector, and `UPDATE_HIGHLIGHTS_VERSION = "4.0.19"` (`update_highlights` ≤ 260 chars).
+- **Evidence distinction & pending live check:**
+  - *SDK/model facts:* unchanged from `4.0.0–4.0.8` (no new SDK write paths introduced).
+  - *Simulated tests (Node, NOT live WME):* `DESIGN.md` lint (`errors: 0`), `tests/validate.cjs`, `scripts/promote-alpha.cjs --check`, and `tests/guided-alpha.cjs` including the new `4.0.19-alpha.1` regression block (semantic cards/chips, single EDIT nav bar, `Back` scroll reset, Step 4 Red live pill, red danger confirm button on single-segment Delete, `aria-labelledby` + `.rmg-dialog-footer` across dialogs, icon `aria-label`s, `?` click isolation, IME-safe `Enter` submit, zero `Editing.save` calls, zero warnings).
+  - *Pending live checklist (WME Standard & Beta, no real Save, finish with `Ctrl+Z`):*
+    1. Sidebar visual hierarchy (title + version pill, context bar, CTA buttons without overlap, accordion count badges, smooth open/close).
+    2. Single/multi-segment existing restriction cards (`red`/`green`/`blue` accent border + compact metadata chips) and clicking `?` inside `<summary>` opens tooltip without toggling.
+    3. Guided Edit mode: single unified quick-jump bar (no duplicate buttons), `Back` scrolls dialog to top, Step 4 Red live status pill updates when toggling vehicles.
+    4. Single-segment Delete & Quick Delete confirm buttons appear **red** (`rmg-btn-danger`); sticky modal footers stay anchored across wizard, preset preview, calendar editor/apply, and expiry setup.
+    5. Inline Save-as-preset (`Enter` submits, focus moves into input), icon buttons (`🗑️`, `—`, `✕`), and readability across Light, Dark, Full Black, and WME Studio themes (plus reduced motion if enabled).
+
 ## Acceptance criteria before real editing
 
 - Read country from the selected segment address, independently of UI language and editor location.

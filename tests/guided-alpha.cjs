@@ -7859,7 +7859,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.18-alpha.2');
+  assert.equal(a.VERSION,'4.0.19-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -10861,6 +10861,284 @@ assert.equal(a.labels.launch_existing.length,7);
   for(const tok of ['height:auto!important','block-size:auto!important','max-height:none!important','white-space:normal!important']){
    assert.ok(miniBtnCss.includes(tok),`#rm-guided-alpha-native-cp .rmg-cp-mini-btn must include ${tok}`);
   }
+ }
+ // 4.0.19-alpha.1: DESIGN.md + general UI/UX/a11y polish
+ {
+  const designPath=path.join(__dirname,'..','DESIGN.md');
+  assert.ok(fs.existsSync(designPath),'DESIGN.md must exist at repository root');
+  const designText=fs.readFileSync(designPath,'utf8');
+  for(const tok of ['colors:','components:','light:','dark:','black:']){
+   assert.ok(designText.includes(tok),`DESIGN.md must contain ${tok}`);
+  }
+  for(const tok of ['.rmg-panel-head','.rmg-ver-badge','.rmg-context-bar','.rmg-card[data-rmg-kind="red"]','.rmg-meta-row','.rmg-meta-chip','.rmg-alert[data-tone="danger"]','.rmg-check-card','.rmg-btn-tint-info','.rmg-count-badge','scrollbar-gutter:stable','prefers-reduced-motion:reduce','::details-content']){
+   assert.ok(src.includes(tok),`ensureGuidedStyles must include ${tok}`);
+  }
+  await (async()=>{
+   const matchesSel=(el,sel)=>{
+    const s=sel.trim();if(!s)return false;
+    if(s.startsWith('#'))return el.id===s.slice(1);
+    if(s.startsWith('.'))return String(el.className||'').split(/\s+/).includes(s.slice(1));
+    const dm=/^([a-z0-9-]+)?\[data-([a-z0-9-]+)(?:="([^"]*)")?\]$/i.exec(s);
+    if(dm){
+     if(dm[1]&&el.tagName!==dm[1].toUpperCase())return false;
+     const ck=dm[2].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+     return dm[3]!==undefined?String(el.dataset?.[ck])===dm[3]:Object.hasOwn(el.dataset||{},ck);
+    }
+    return el.tagName===s.toUpperCase();
+   };
+   const mkEl=tag=>{
+    const el={
+     tagName:String(tag).toUpperCase(),id:'',className:'',type:'',value:'',checked:false,disabled:false,open:false,hidden:false,scrollTop:0,
+     _text:'',style:{setProperty(k,v){this[k]=String(v);}},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get textContent(){return this.children.length?this._text+this.children.map(c=>c.textContent).join(''):this._text;},
+     set textContent(v){this._text=String(v??'');this.children=[];},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+     get isConnected(){let p=this;while(p){if(p===fDoc.body||p===fDoc.head)return true;p=p.parentElement;}return false;},
+     append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     contains(other){let c=other;while(c){if(c===this)return true;c=c.parentElement;}return false;},
+     setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')this.id=String(v);},
+     getAttribute(k){return Object.hasOwn(this.attrs,k)?this.attrs[k]:null;},
+     removeAttribute(k){delete this.attrs[k];},
+     getBoundingClientRect(){return {top:40,bottom:60,left:40,right:60,width:20,height:20};},
+     getClientRects(){return this.tagName==='WZ-BUTTON'?[{width:100,height:30}]:[];},
+     closest(sel){let c=this;while(c){if(sel.split(',').some(p=>matchesSel(c,p)))return c;c=c.parentElement;}return null;},
+     focus(){},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     dispatch(e,ev={}){const payload={target:this,defaultPrevented:false,propagationStopped:false,preventDefault(){this.defaultPrevented=true;if(ev&&ev!==this)ev.defaultPrevented=true;},stopPropagation(){this.propagationStopped=true;if(ev&&ev!==this)ev.propagationStopped=true;},...ev};for(const fn of (this.listeners[e]||[]))fn(payload);return payload;},
+     click(){if(this.disabled)return;return this.dispatch('click');},
+     showModal(){this.open=true;},close(){this.open=false;this.dispatch('close');},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){if(c.tagName==='TEXT')continue;if(sel.split(',').some(p=>matchesSel(c,p)))out.push(c);walk(c);}};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const fDoc={
+    hidden:false,head:null,body:null,
+    createElement(t){return mkEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(){},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fDoc.head=mkEl('head');fDoc.body=mkEl('body');
+   const paneEl=mkEl('div');
+   const nativePanel=mkEl('div');
+   const wzAnchor=mkEl('wz-button');
+   wzAnchor.textContent='Modifica restrizioni';
+   nativePanel.append(wzAnchor);
+   fDoc.body.append(nativePanel,paneEl);
+
+   const storeData=new Map();
+   const fakeStorage={
+    get length(){return storeData.size;},
+    key(i){return [...storeData.keys()][i]??null;},
+    getItem(k){return storeData.has(k)?storeData.get(k):null;},
+    setItem(k,v){storeData.set(String(k),String(v));},
+    removeItem(k){storeData.delete(k);}
+   };
+   const redRule={defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,isExpired:false,description:'Red Rule',timeFrames:[{startDate:'2026-12-01',endDate:'2026-12-31',fromTime:'08:00',toTime:'12:00',weekdays:['MONDAY'],timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],vehicleRules:{}};
+   const greenRule={defaultType:'BLOCKED',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,isExpired:false,description:'Green Rule',timeFrames:[{startDate:'2026-12-01',endDate:'2026-12-31',fromTime:'13:00',toTime:'16:00',weekdays:['TUESDAY'],timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],vehicleRules:{FREE:[{vehicleTypes:['PRIVATE'],subscriptions:[],minPassengers:2,licensePlateRule:null}]}};
+   const blueRule={defaultType:'TOLL',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,editable:true,isExpired:false,description:'Blue Toll',timeFrames:[{startDate:'2026-12-01',endDate:'2026-12-31',fromTime:'17:00',toTime:'20:00',weekdays:['WEDNESDAY'],timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],vehicleRules:{FREE:[{vehicleTypes:['EV'],subscriptions:[],minPassengers:0,licensePlateRule:null}]}};
+   const db=new Map([
+    [951,{id:951,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(redRule)),JSON.parse(JSON.stringify(greenRule)),JSON.parse(JSON.stringify(blueRule))]}],
+    [952,{id:952,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[JSON.parse(JSON.stringify(redRule))]}],
+    [953,{id:953,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]}]
+   ]);
+   a.writeLocalPreset(fakeStorage,'Test Preset',a.buildPresetFromSegment(db.get(952),null));
+   a.writeLocalCalendar(fakeStorage,{name:'Test Calendar',timeZone:'Europe/Rome',startDate:'2026-12-01',endDate:'2026-12-31',repeatYearly:false,slots:[{weekdays:['MONDAY'],allDay:false,fromTime:'08:00',toTime:'12:00'}]});
+   a.upsertExpiryEntry(fakeStorage,{entryId:'exp-952',segmentId:'952',streetCity:'Via Test, Roma',country:'Italy',summary:'BLOCKED',expirationDate:'2026-12-25',status:'ACTIVE',updatedAt:new Date().toISOString()});
+
+   let selIds=[951],saves=0,refreshFn=null;
+   const warns=[];
+   const fakeSdk={
+    Sidebar:{registerScriptTab:async()=>({tabLabel:mkEl('span'),tabPane:paneEl})},
+    Settings:{getLocale:async()=>({localeCode:'it'})},
+    Editing:{getSelection:async()=>({objectType:'segment',ids:selIds}),save:()=>{saves++;},undo:async()=>{}},
+    DataModel:{
+     Segments:{
+      getById:async({segmentId})=>db.has(segmentId)?JSON.parse(JSON.stringify(db.get(segmentId))):null,
+      getAddress:async()=>({country:{id:1,name:'Italy',abbr:'IT'},street:{name:'Via Test'}}),
+      hasPermissions:async()=>true,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+      updateSegment:async({segmentId,restrictions})=>{db.get(segmentId).restrictions=JSON.parse(JSON.stringify(restrictions)).map(r=>({...r,editable:true}));}
+     },
+     Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+    }
+   };
+   const sb={
+    window:{},document:fDoc,localStorage:fakeStorage,
+    unsafeWindow:{getWmeSdk:()=>fakeSdk,localStorage:fakeStorage,innerWidth:1280,innerHeight:800,W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}},
+    console:{warn:(...args)=>warns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{refreshFn=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   sb.window=sb.unsafeWindow;
+   vm.runInNewContext(src,sb,{filename:file});
+   await new Promise(r=>setTimeout(r,35));
+
+   const assertDialogA11y=(dlg,label)=>{
+    assert.ok(dlg&&dlg.open,`${label} dialog must be open`);
+    const titleId=dlg.getAttribute('aria-labelledby');
+    assert.ok(titleId,`${label} dialog must have aria-labelledby`);
+    const heading=dlg.querySelector('#'+titleId);
+    assert.ok(heading&&heading.tagName==='H2',`${label} aria-labelledby must match an <h2> id`);
+    assert.ok(dlg.querySelector('.rmg-dialog-footer'),`${label} dialog must have .rmg-dialog-footer`);
+   };
+
+   // 1. Existing restriction cards: semantic data-rmg-kind & compact .rmg-meta-row/.rmg-meta-chip <p>
+   const rootEl=fDoc.getElementById('rm-guided-alpha-root');
+   const cards=rootEl.querySelectorAll('.rmg-card');
+   assert.equal(cards.length,3,'Segment #951 must render 3 .rmg-card items');
+   assert.deepEqual(cards.map(c=>c.dataset.rmgKind),['red','green','blue'],'Cards must expose semantic red/green/blue data-rmg-kind');
+   for(const c of cards){
+    const metaRow=c.querySelector('.rmg-meta-row');
+    assert.ok(metaRow,'Each card must render .rmg-meta-row');
+    const chips=metaRow.querySelectorAll('p');
+    assert.ok(chips.length>=4&&chips.every(p=>p.className==='rmg-meta-chip'),'Metadata chips must be <p class="rmg-meta-chip">');
+   }
+
+   // 2. Icon-only button aria-labels (Expiry delete + Notification Center minimize/dismiss)
+   const expDel=rootEl.querySelector('[data-guided-exp-del-btn]');
+   assert.ok(expDel&&expDel.getAttribute('aria-label'),'Expiry delete icon button must have aria-label');
+   const notifMin=fDoc.querySelector('[data-guided-notif-min="true"]');
+   const notifClose=fDoc.querySelector('[data-guided-notif-dismiss="true"]');
+   assert.ok(notifMin&&notifMin.getAttribute('aria-label'),'Notification minimize button must have aria-label');
+   assert.ok(notifClose&&notifClose.getAttribute('aria-label'),'Notification dismiss button must have aria-label');
+
+   // 3. Tooltip ? badge click isolation (calls preventDefault + stopPropagation & shows tooltip)
+   const helpBadge=rootEl.querySelector('.rmg-help');
+   assert.ok(helpBadge,'Sidebar must include .rmg-help tooltip badge');
+   const tipEv=helpBadge.dispatch('click');
+   assert.equal(tipEv.defaultPrevented,true,'? badge click must call preventDefault()');
+   assert.equal(tipEv.propagationStopped,true,'? badge click must call stopPropagation()');
+   const floatTip=fDoc.getElementById('rm-guided-alpha-tooltip');
+   assert.ok(floatTip&&floatTip.dataset.visible==='true','? badge click must show floating tooltip');
+
+   // 4. Unified single EDIT nav bar & Back scrollTop reset on segment #952
+   selIds=[952];
+   await refreshFn();
+   await new Promise(r=>setTimeout(r,20));
+   rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch_existing[0]).click();
+   await new Promise(r=>setTimeout(r,25));
+   let dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assertDialogA11y(dlg,'openWizard EDIT');
+   assert.equal(dlg.querySelectorAll('[data-guided-edit-nav="true"]').length,1,'EDIT mode must render exactly 1 unified nav bar');
+   assert.ok(dlg.querySelector('[data-guided-progress-bar="true"]'),'EDIT nav bar must reuse progress bar');
+   assert.equal(dlg.querySelectorAll('.rmg-progress-hint').length,1,'EDIT nav bar must show 1 .rmg-progress-hint');
+   assert.equal(dlg.querySelectorAll('[data-guided-edit-step="7"]').length,1,'Step 7 quick-jump pill must appear only once');
+   dlg.querySelector('[data-guided-edit-step="7"]').click();
+   await new Promise(r=>setTimeout(r,20));
+   dlg.scrollTop=180;
+   dlg.querySelectorAll('button').find(b=>b.textContent===a.labels.back[0]).click();
+   await new Promise(r=>setTimeout(r,20));
+   assert.equal(dlg.scrollTop,0,'Wizard Back button must reset dialog.scrollTop to 0');
+   dlg.close();
+
+   // 5. Single-segment openDeletePreview & openQuickDeletePreview use danger red button + a11y + footer
+   const cardDelBtn=rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.delete_preview_btn[0]);
+   assert.ok(cardDelBtn,'Card delete button must exist on #952');
+   cardDelBtn.click();
+   await new Promise(r=>setTimeout(r,25));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assertDialogA11y(dlg,'openDeletePreview');
+   let applyBtn=dlg.querySelector('[data-guided-apply-btn="true"]');
+   assert.ok(applyBtn&&applyBtn.className.includes('rmg-btn-danger')&&!applyBtn.className.includes('rmg-btn-success'),'Single-segment openDeletePreview apply button must use rmg-btn-danger');
+   dlg.close();
+
+   const quickDelBtn=rootEl.querySelector('[data-guided-single-delete-btn="true"]');
+   assert.ok(quickDelBtn,'Sidebar quick delete button must exist on #952');
+   quickDelBtn.click();
+   await new Promise(r=>setTimeout(r,25));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assertDialogA11y(dlg,'openQuickDeletePreview');
+   applyBtn=dlg.querySelector('[data-guided-apply-btn="true"]');
+   assert.ok(applyBtn&&applyBtn.className.includes('rmg-btn-danger')&&!applyBtn.className.includes('rmg-btn-success'),'Single-segment openQuickDeletePreview apply button must use rmg-btn-danger');
+   dlg.close();
+
+   // 6. IME-safe Enter submit on inline Save-as-preset input
+   const spToggle=rootEl.querySelector('[data-guided-save-single-preset="1"]');
+   assert.ok(spToggle,'Single-row save-as-preset toggle must exist');
+   assert.equal(spToggle.getAttribute('aria-expanded'),'false','Preset toggle must start aria-expanded=false');
+   spToggle.click();
+   assert.equal(spToggle.getAttribute('aria-expanded'),'true','Preset toggle must flip aria-expanded=true when opened');
+   const spInp=rootEl.querySelector('[data-guided-single-preset-name="1"]');
+   assert.ok(spInp&&spInp.getAttribute('aria-label'),'Inline preset input must have aria-label');
+   spInp.value='IME Test Preset';
+   spInp.dispatch('keydown',{key:'Enter',isComposing:true});
+   await new Promise(r=>setTimeout(r,15));
+   assert.equal(a.listLocalPresets(fakeStorage).includes('IME Test Preset'),false,'Enter during IME composition must NOT save preset');
+   spInp.dispatch('keydown',{key:'Enter',isComposing:false});
+   await new Promise(r=>setTimeout(r,15));
+   assert.equal(a.listLocalPresets(fakeStorage).includes('IME Test Preset'),true,'Enter outside IME composition must save preset');
+
+   // 7. Remaining dialog a11y + sticky footer checks
+   const presetSel=rootEl.querySelector('[data-guided-preset-select="true"]');
+   presetSel.value='Test Preset';presetSel.dispatch('change');
+   await new Promise(r=>setTimeout(r,15));
+   rootEl.querySelector('[data-guided-preset-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,25));
+   assertDialogA11y(fDoc.getElementById('rm-guided-alpha-dialog'),'openPresetApplyPreview');
+   fDoc.getElementById('rm-guided-alpha-dialog').close();
+
+   const calList=a.listLocalCalendars(fakeStorage);
+   const calSel=rootEl.querySelector('[data-guided-calendar-select="true"]');
+   calSel.value=calList[0].id;calSel.dispatch('change');
+   await new Promise(r=>setTimeout(r,15));
+   rootEl.querySelector('[data-guided-calendar-apply-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,25));
+   assertDialogA11y(fDoc.getElementById('rm-guided-alpha-dialog'),'openCalendarOnlyApplyPreview');
+   fDoc.getElementById('rm-guided-alpha-dialog').close();
+
+   rootEl.querySelector('[data-guided-calendar-new-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,25));
+   assertDialogA11y(fDoc.getElementById('rm-guided-alpha-dialog'),'openCalendarEditor');
+   fDoc.getElementById('rm-guided-alpha-dialog').close();
+
+   rootEl.querySelector('[data-guided-exp-setup-btn="true"]').click();
+   await new Promise(r=>setTimeout(r,25));
+   assertDialogA11y(fDoc.getElementById('rm-guided-alpha-dialog'),'openExpirySheetSetupDialog');
+   fDoc.getElementById('rm-guided-alpha-dialog').close();
+
+   // 8. Step 4 Red live status pill updates when vehicle checkbox toggles
+   selIds=[953];
+   await refreshFn();
+   await new Promise(r=>setTimeout(r,20));
+   rootEl.querySelectorAll('button').find(b=>b.textContent===a.labels.launch[0]).click();
+   await new Promise(r=>setTimeout(r,25));
+   dlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   const fwdRadio=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='FWD');
+   fwdRadio.checked=true;fwdRadio.dispatch('change');
+   const segRadio=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='segment');
+   segRadio.checked=true;segRadio.dispatch('change');
+   dlg.querySelector('[data-guided-next="true"]').click();
+   await new Promise(r=>setTimeout(r,20));
+   const redRadio=dlg.querySelectorAll('input').find(i=>i.type==='radio'&&i.value==='BLOCKED');
+   redRadio.checked=true;redRadio.dispatch('change');
+   dlg.querySelector('[data-guided-next="true"]').click();
+   await new Promise(r=>setTimeout(r,20));
+   const redLive=dlg.querySelector('[data-guided-red-live-status="true"]');
+   assert.ok(redLive&&redLive.getAttribute('role')==='status','Step 4 Red must render live status pill with role=status');
+   const beforeLive=redLive.textContent;
+   const firstVehCb=dlg.querySelectorAll('input').find(i=>i.type==='checkbox'&&i.closest('.rmg-check-card'));
+   assert.ok(firstVehCb,'Step 4 Red vehicle checkboxes must be wrapped in .rmg-check-card');
+   firstVehCb.checked=true;firstVehCb.dispatch('change');
+   await new Promise(r=>setTimeout(r,15));
+   const redLiveAfter=dlg.querySelector('[data-guided-red-live-status="true"]');
+   assert.ok(redLiveAfter&&redLiveAfter.dataset.tone==='warn','Step 4 Red live status pill must switch tone to warn when a vehicle is selected');
+   assert.notEqual(redLiveAfter.textContent,beforeLive,'Step 4 Red live status pill must update when toggling vehicle');
+   dlg.close();
+
+   assert.equal(saves,0,'4.0.19 tests must NEVER call Editing.save');
+   assert.equal(warns.length,0,'Zero warnings allowed in 4.0.19-alpha.1 fake-DOM tests: '+warns.join(' | '));
+  })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

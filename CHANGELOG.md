@@ -2,6 +2,26 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.19-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Design system codification (`DESIGN.md`) and general UI/UX, accessibility, and keyboard polish across sidebar, wizard, existing restriction cards, and all modals (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending live check in WME Standard and Beta.**
+### Added & Improved
+- **Adopted `DESIGN.md` (`google-labs-code/design.md`):** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography scales, radii, spacing, motion rules, and 10 components at repo root; linted cleanly with `npx -y @google/design.md lint DESIGN.md` (`errors: 0`). Zero build or npm overhead added to the userscript.
+- **UI/UX polish & visual hierarchy:**
+  - Unified single progress + quick-jump navigation bar in `EDIT` mode (`data-guided-edit-nav="true"` reusing `.rmg-progress` + `.rmg-progress-hint`, removing the duplicate step bar inside the banner).
+  - Compact semantic existing-restriction cards (`.rmg-card[data-rmg-kind="red|green|blue|warn"]` with left color stripe) and pill metadata rows (`.rmg-meta-row` / `<p class="rmg-meta-chip">`, warning/danger tones for read-only and expired rows) preserving all localized `existing_*` fields.
+  - Step 4 vehicle selectors upgraded to `.rmg-check-card` full-row cards on both Red and Green/Blue paths, with a live Red status pill (`data-guided-red-live-status="true"`, `role="status"`).
+  - Reordered collapsed read-only existing-restrictions reference box below Lane Type in Step 0 (`EDIT`/`DELETE_AND_RECREATE` single-segment modes).
+  - Clean sidebar header (`.rmg-panel-head`, `.rmg-panel-title`, `.rmg-ver-badge`), structured context bar (`.rmg-context-bar`), unified alert boxes (`.rmg-alert[data-tone="warn|danger|ok"]`), tinted compact action buttons (`.rmg-btn-sm` + `.rmg-btn-tint-*`), accordion count badges (`.rmg-count-badge[data-warn]`), and progressive `details.rmg-accordion::details-content` smooth slide respecting `prefers-reduced-motion` and WME Studio reduced-motion flags.
+  - Consistent sticky `.rmg-dialog-footer` across all dialogs (with right-aligned primary *Next* button via `margin-inline-start: auto`), `scrollbar-gutter: stable`, `Back` button resets `dialog.scrollTop = 0`, and danger red confirmation buttons (`rmg-btn-danger`) on single-segment `openDeletePreview` / `openQuickDeletePreview` / `openTargetedDeletePreview`.
+- **Accessibility & keyboard UX:**
+  - Shared `createGuidedDialog` and `setDialogTitle` helpers wire matching `aria-labelledby` headings, theme sync, tooltip cleanup, and keyboard isolation across `openWizard`, `openDeletePreview`, `openQuickDeletePreview`, `openTargetedDeletePreview`, `openPresetApplyPreview`, `openClipboardPastePreview`, `openCalendarOnlyApplyPreview`, `openCalendarEditor`, and `openExpirySheetSetupDialog`.
+  - Added `aria-label` on selects, preset name inputs, and icon-only buttons (`🗑️` in Expiry, `—` and `✕` in Notification Center).
+  - Made `?` tooltip badges (`infoTipBadge`) clickable and keyboard-activatable (`Enter`/`Space`) calling `preventDefault()` + `stopPropagation()` so clicking `?` inside `<summary>` shows the tooltip without toggling the accordion.
+  - Added `aria-expanded`, focus-on-open, and IME-safe `Enter` submit (`!ev.isComposing`) on inline Save-as-preset forms (single restriction row, clipboard, wizard draft, and local presets section).
+### Compatibility & Safety
+- All write-safety invariants unchanged: sole `Segments.updateSegment` call site, mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, `editable: false` untouched, no `hasToll` mutation, **manual WME Save only**, 7 languages preserved, and privacy-safe inspector unchanged.
+- **Verification status:** `DESIGN.md` lint (`errors: 0`), syntax, `validate.cjs`, `promote-alpha.cjs --check`, and expanded `tests/guided-alpha.cjs` (incl. `4.0.19-alpha.1` fake-DOM checks) pending final CI run; **live visual & UX check in WME Standard & Beta pending**.
+
 ## [4.0.18-alpha.2] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
 Native segment panel and sidebar button text overflow/overlap fix for multi-line labels (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending quick live visual check in WME Standard and Beta.**
 ### Fixed
