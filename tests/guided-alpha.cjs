@@ -5703,7 +5703,7 @@ assert.equal(a.labels.launch_existing.length,7);
   assert.ok(fakeDoc.getElementById('rm-guided-alpha-styles'),'Tooltip & accordion <style> must be injected');
   const rootEl=fakeDoc.getElementById('rm-guided-alpha-root');
   const accordions=rootEl.querySelectorAll('details').filter(d=>d.className==='rmg-accordion');
-  assert.equal(accordions.length,4,'Sidebar must render 4 collapsible accordions (Preset, Calendari, Backup, Scadenze)');
+  assert.equal(accordions.length,5,'Sidebar must render 5 collapsible accordions (Copia/Incolla, Preset, Calendari, Backup, Scadenze)');
   assert.ok(rootEl.querySelectorAll('button,span').some(el=>el.getAttribute('data-rm-tip')),
    'Sidebar controls must expose data-rm-tip hover tooltips');
 
@@ -7844,7 +7844,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.16-alpha.3');
+  assert.equal(a.VERSION,'4.0.17-alpha.1');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -9884,6 +9884,514 @@ assert.equal(a.labels.launch_existing.length,7);
    const calPage={W:{model:{segments:{getObjectById:()=>({attributes:{restrictions:[{toJSON:()=>oneInternal}]}})}}}};
    const calCmp=a.inspectInternalCalendarPreservation(calPage,{...hwy404Seg,restrictions:[oneSdk]});
    assert.equal(calCmp[0].status,'MATCH');
+  })();
+
+  // 4.0.17-alpha.1: Quick Copy/Paste, directional re-targeting, WME-style privacy-safe inspector, shortcuts & directional Quick Delete
+  await(async()=>{
+   const accessOk={hasPermissions:true,isRoadTypeDrivable:true};
+   const accessDenied={hasPermissions:false,isRoadTypeDrivable:true};
+   const allDays=[...a.WEEKDAYS];
+   const mf=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'];
+   const ss=['SATURDAY','SUNDAY'];
+   const mkRule=(overrides={})=>({
+    defaultType:'BLOCKED',description:'Regola test',direction:'FWD',laneScope:'WHOLE_SEGMENT',laneType:null,
+    editable:true,isExpired:false,
+    timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'18:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],
+    vehicleRules:{},
+    ...overrides
+   });
+   const mkMotoRaw=(dir='REV',threshold=125)=>({
+    defaultType:'FREE',description:'Moto limit',direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,
+    timeFrames:[{startDate:null,endDate:null,fromTime:'07:00',toTime:'20:00',weekdays:allDays,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],
+    driveProfiles:{BLOCKED:[{vehicleTypes:['MOTORCYCLE'],minPassengers:0,subscriptions:[],licensePlateRule:null,
+     engineCapacities:[{vehicleType:'MOTORCYCLE',engineType:'GAS',operator:'LESS_THAN_OR_EQUAL',capacityThreshold:threshold}]}]}
+   });
+   const mkMotoSdk=(dir='REV',editable=true)=>({
+    defaultType:'FREE',description:'Moto limit',direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,
+    editable,isExpired:false,
+    timeFrames:[{startDate:null,endDate:null,fromTime:'07:00',toTime:'20:00',weekdays:allDays,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],
+    vehicleRules:{BLOCKED:[{vehicleTypes:['MOTORCYCLE'],minPassengers:0,subscriptions:[],licensePlateRule:null}]}
+   });
+   const mkPlainRaw=(dir='FWD',desc='Regola test')=>({
+    defaultType:'BLOCKED',description:desc,direction:dir,laneScope:'WHOLE_SEGMENT',laneType:null,
+    timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'18:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}],
+    driveProfiles:{}
+   });
+   const mkMotoPage=rows=>({
+    W:{
+     model:{
+      segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false,restrictions:rows.map(r=>({
+       getDriveProfileList(group){
+        const list=Array.isArray(r.driveProfiles?.[group])?r.driveProfiles[group]:[];
+        return {getDriveProfiles:()=>list.map(p=>({getEngineCapacities:()=>(p.engineCapacities||[]).map(c=>({attributes:{...c}}))}))};
+       },
+       toJSON:()=>JSON.parse(JSON.stringify(r)),
+       with:patch=>({...r,...patch})
+      }))}})},
+      actionManager:{getActions:()=>[],add(){}}
+     }
+    }
+   });
+   const twoWayEmpty={id:501,isAtoB:true,isBtoA:true,isTwoWay:true,isDrivable:true,roadType:3,restrictions:[]};
+   const oneWayFwd={id:502,isAtoB:true,isBtoA:false,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+   const oneWayRev={id:503,isAtoB:false,isBtoA:true,isTwoWay:false,isDrivable:true,roadType:3,restrictions:[]};
+
+   // 1. Clipboard capture: normal, read-only (editable:false), H:MM normalization, motorcycle engines, empty & legacy TRUCK rejection
+   const normalSrc={...twoWayEmpty,id:510,restrictions:[mkRule({timeFrames:[{startDate:null,endDate:null,fromTime:'6:00',toTime:'9:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]})]};
+   const clipNormal=a.buildClipboardFromSegment(normalSrc,null,{streetCity:'Via Roma, Milano'});
+   assert.equal(clipNormal.sourceSegmentId,510);
+   assert.equal(clipNormal.sourceStreetCity,'Via Roma, Milano');
+   assert.equal(clipNormal.sourceIndex,null);
+   assert.equal(clipNormal.preset.restrictions[0].timeFrames[0].fromTime,'06:00','Clipboard copy must normalize H:MM to HH:MM');
+   assert.equal(clipNormal.preset.restrictions[0].timeFrames[0].toTime,'09:00');
+
+   const roSrc={...twoWayEmpty,id:511,restrictions:[mkRule({editable:false,direction:'REV'})]};
+   const clipRo=a.buildClipboardFromSegment(roSrc,null);
+   assert.equal(clipRo.preset.restrictions.length,1,'Read-only editable:false segment must remain copyable');
+   const clipRoSingle=a.buildClipboardFromSingleRestriction(roSrc,1,null);
+   assert.equal(clipRoSingle.sourceIndex,1);
+   assert.equal(clipRoSingle.preset.restrictions[0].direction,'REV');
+
+   const motoSrc={...twoWayEmpty,id:512,restrictions:[mkMotoSdk('REV',true)]};
+   const clipMoto=a.buildClipboardFromSegment(motoSrc,mkMotoPage([mkMotoRaw('REV',125)]));
+   assert.equal(clipMoto.preset.motorcycleDataCaptured,true);
+   assert.equal(clipMoto.preset.motorcycleConditions[0].length,1);
+   assert.equal(clipMoto.preset.motorcycleConditions[0][0].capacityThreshold,125);
+
+   assert.throws(()=>a.buildClipboardFromSegment({...twoWayEmpty,restrictions:[]},null),/preset_empty_segment/);
+   assert.throws(()=>a.buildClipboardFromSegment({...twoWayEmpty,restrictions:[
+    mkRule({vehicleRules:{FREE:[{vehicleTypes:['TRUCK'],minPassengers:0,subscriptions:[],licensePlateRule:null}]}})
+   ]},null),/preservation_field_shape/);
+
+   // 2. Retargeting: FWD->REV, REV->FWD, BOTH->FWD, exact-clone dedup, non-overlapping mixed merge, overlapping mixed block
+   const rtFwdToRev=a.retargetClipboardItems(clipNormal.preset,'REV');
+   assert.equal(rtFwdToRev.items[0].row.direction,'REV');
+   assert.equal(rtFwdToRev.selfOverlap,false);
+   const rtRevToFwd=a.retargetClipboardItems(clipMoto.preset,'FWD');
+   assert.equal(rtRevToFwd.items[0].row.direction,'FWD');
+   assert.equal(rtRevToFwd.items[0].motorSpec.rawJson.direction,'FWD','Retarget must update rawJson.direction for moto rules');
+   const bothClip=a.buildClipboardFromSegment({...twoWayEmpty,id:513,restrictions:[mkRule({direction:'BOTH'})]},null);
+   assert.equal(a.retargetClipboardItems(bothClip.preset,'FWD').items[0].row.direction,'FWD');
+
+   const symSrc={...twoWayEmpty,id:514,restrictions:[mkRule({direction:'FWD'}),mkRule({direction:'REV'})]};
+   const symClip=a.buildClipboardFromSegment(symSrc,null);
+   const rtSym=a.retargetClipboardItems(symClip.preset,'FWD');
+   assert.equal(rtSym.deduplicatedCount,1,'Symmetric FWD+REV exact clones must deduplicate');
+   assert.equal(rtSym.items.length,1);
+   assert.equal(rtSym.selfOverlap,false);
+
+   const mixOkSrc={...twoWayEmpty,id:515,restrictions:[
+    mkRule({direction:'FWD',timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'10:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]}),
+    mkRule({direction:'REV',timeFrames:[{startDate:null,endDate:null,fromTime:'14:00',toTime:'16:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]})
+   ]};
+   const rtMixOk=a.retargetClipboardItems(a.buildClipboardFromSegment(mixOkSrc,null).preset,'FWD');
+   assert.equal(rtMixOk.mixedSourceDirections,true);
+   assert.equal(rtMixOk.items.length,2);
+   assert.equal(rtMixOk.selfOverlap,false);
+
+   const mixBadSrc={...twoWayEmpty,id:516,restrictions:[
+    mkRule({direction:'FWD',timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'12:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]}),
+    mkRule({direction:'REV',timeFrames:[{startDate:null,endDate:null,fromTime:'10:00',toTime:'14:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]})
+   ]};
+   const mixBadClip=a.buildClipboardFromSegment(mixBadSrc,null);
+   const rtMixBad=a.retargetClipboardItems(mixBadClip.preset,'FWD');
+   assert.equal(rtMixBad.selfOverlap,true);
+   const mixBadPlan=a.buildClipboardPastePlan(mixBadClip,[{segment:twoWayEmpty,access:accessOk}],'REPLACE_FWD');
+   assert.equal(mixBadPlan.status,'BLOCKED');
+   assert.ok(mixBadPlan.blockers.includes('cp_retarget_self_overlap'));
+
+   // 3. buildClipboardPastePlan across all 4 modes + safety blockers + controlled write execution
+   const targetWithFwdAndRevMoto={
+    ...twoWayEmpty,id:520,
+    restrictions:[
+     mkRule({direction:'FWD',description:'Old FWD'}),
+     mkMotoSdk('REV',true)
+    ]
+   };
+   const motoChecks=a.captureInternalMotorPreservation(mkMotoPage([mkPlainRaw('FWD','Old FWD'),mkMotoRaw('REV',250)]),targetWithFwdAndRevMoto);
+   const repFwdPlan=a.buildClipboardPastePlan(clipNormal,[{segment:targetWithFwdAndRevMoto,access:accessOk,engineChecks:motoChecks}],'REPLACE_FWD');
+   assert.equal(repFwdPlan.status,'CANDIDATE_COMPLETE');
+   assert.equal(repFwdPlan.totalReplaced,1);
+   assert.equal(repFwdPlan.totalRetained,1);
+   assert.equal(repFwdPlan.totalAdded,1);
+   assert.equal(repFwdPlan.usesInternalMotorPreservation,true);
+   assert.equal(repFwdPlan.segmentPlans[0].plan.candidateRestrictions[0].direction,'REV');
+   assert.equal(repFwdPlan.segmentPlans[0].plan.candidateRestrictions[1].direction,'FWD');
+   assert.equal(repFwdPlan.segmentPlans[0].plan.internalMotorSpecs[0].rawJson.driveProfiles.BLOCKED[0].engineCapacities[0].capacityThreshold,250,
+    'REPLACE_FWD must preserve REV motorcycle engineCapacities');
+
+   // BOTH retained during REPLACE_FWD blocks on conflict
+   const targetWithBoth={...twoWayEmpty,id:521,restrictions:[mkRule({direction:'BOTH'})]};
+   const bothConflict=a.buildClipboardPastePlan(clipNormal,[{segment:targetWithBoth,access:accessOk}],'REPLACE_FWD');
+   assert.equal(bothConflict.status,'BLOCKED');
+   assert.ok(bothConflict.blockers.includes('preset_conflict_blocked'));
+
+   // editable:false target row fails closed on REPLACE_FWD and REPLACE_EXACT
+   const targetLocked={...twoWayEmpty,id:522,restrictions:[mkRule({direction:'FWD',editable:false})]};
+   const lockedFwdPlan=a.buildClipboardPastePlan(clipNormal,[{segment:targetLocked,access:accessOk}],'REPLACE_FWD');
+   assert.equal(lockedFwdPlan.status,'BLOCKED');
+   assert.ok(lockedFwdPlan.blockers.includes('preservation_field_permission'));
+   const lockedExactPlan=a.buildClipboardPastePlan(clipNormal,[{segment:targetLocked,access:accessOk}],'REPLACE_EXACT');
+   assert.equal(lockedExactPlan.status,'BLOCKED');
+   assert.ok(lockedExactPlan.blockers.includes('preservation_field_permission'));
+
+   // One-way direction checks
+   assert.ok(a.buildClipboardPastePlan(clipNormal,[{segment:oneWayRev,access:accessOk}],'REPLACE_FWD').blockers.includes('preset_direction_unavailable'));
+   assert.ok(a.buildClipboardPastePlan(clipNormal,[{segment:oneWayFwd,access:accessOk}],'REPLACE_REV').blockers.includes('preset_direction_unavailable'));
+
+   // REPLACE_REV keeps FWD
+   const targetKeepFwd={...twoWayEmpty,id:523,restrictions:[mkRule({direction:'FWD',description:'Keep FWD'}),mkRule({direction:'REV',description:'Old REV'})]};
+   const repRevPlan=a.buildClipboardPastePlan(clipNormal,[{segment:targetKeepFwd,access:accessOk}],'REPLACE_REV');
+   assert.equal(repRevPlan.status,'CANDIDATE_COMPLETE');
+   assert.equal(repRevPlan.segmentPlans[0].plan.candidateRestrictions[0].description,'Keep FWD');
+   assert.equal(repRevPlan.segmentPlans[0].plan.candidateRestrictions[1].direction,'REV');
+
+   // REPLACE_EXACT keeps original clipboard direction
+   const repExactPlan=a.buildClipboardPastePlan(clipRoSingle,[{segment:targetKeepFwd,access:accessOk}],'REPLACE_EXACT');
+   assert.equal(repExactPlan.status,'CANDIDATE_COMPLETE');
+   assert.equal(repExactPlan.totalReplaced,2);
+   assert.equal(repExactPlan.segmentPlans[0].plan.candidateRestrictions.length,1);
+   assert.equal(repExactPlan.segmentPlans[0].plan.candidateRestrictions[0].direction,'REV');
+
+   // APPEND blocks on overlap, succeeds on separate weekend schedule
+   const appendConflict=a.buildClipboardPastePlan(clipNormal,[{segment:targetKeepFwd,access:accessOk}],'APPEND');
+   assert.equal(appendConflict.status,'BLOCKED');
+   assert.ok(appendConflict.blockers.includes('preset_conflict_blocked'));
+   const weekendClip=a.buildClipboardFromSegment({...twoWayEmpty,id:524,restrictions:[
+    mkRule({direction:'FWD',timeFrames:[{startDate:null,endDate:null,fromTime:'08:00',toTime:'18:00',weekdays:ss,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]})
+   ]},null);
+   const appendOk=a.buildClipboardPastePlan(weekendClip,[{segment:targetKeepFwd,access:accessOk}],'APPEND');
+   assert.equal(appendOk.status,'CANDIDATE_COMPLETE');
+   assert.equal(appendOk.totalRetained,2);
+   assert.equal(appendOk.totalAdded,1);
+
+   // TOLL exemption paste blocked on global toll road
+   const tollClip=a.buildClipboardFromSegment({...twoWayEmpty,id:525,restrictions:[
+    mkRule({defaultType:'TOLL',vehicleRules:{FREE:[{vehicleTypes:['EV'],minPassengers:0,subscriptions:[],licensePlateRule:null}]}})
+   ]},null);
+   const tollBlocked=a.buildClipboardPastePlan(tollClip,[{segment:twoWayEmpty,access:accessOk,isTollSegment:true,roadTollFlags:{fwdToll:true,revToll:true}}],'REPLACE_FWD');
+   assert.equal(tollBlocked.status,'BLOCKED');
+   assert.ok(tollBlocked.blockers.includes('toll_road_all_vehicles_blocked'));
+
+   // Missing permissions & SAFE20 per-segment overflow
+   const noPermPlan=a.buildClipboardPastePlan(clipNormal,[{segment:twoWayEmpty,access:accessDenied}],'REPLACE_FWD');
+   assert.equal(noPermPlan.status,'BLOCKED');
+   assert.ok(noPermPlan.blockers.includes('conversion_no_permission'));
+   const full20Seg={...twoWayEmpty,id:526,restrictions:Array.from({length:20},(_,i)=>mkRule({
+    direction:'REV',laneScope:'WHOLE_SEGMENT',
+    timeFrames:[{startDate:`2027-01-${String(i+1).padStart(2,'0')}`,endDate:`2027-01-${String(i+1).padStart(2,'0')}`,fromTime:'08:00',toTime:'09:00',weekdays:allDays,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}]
+   }))};
+   const over20Plan=a.buildClipboardPastePlan(clipNormal,[{segment:full20Seg,access:accessOk}],'REPLACE_FWD');
+   assert.equal(over20Plan.status,'BLOCKED');
+   assert.ok(over20Plan.blockers.includes('conversion_overbudget'));
+
+   // End-to-end executeControlledSegmentWrite & executeControlledBatchWrite (zero Editing.save!)
+   let saveCalls=0;
+   const singleStore=new Map([[530,{...twoWayEmpty,id:530,restrictions:[mkRule({direction:'FWD',description:'Old'})]}]]);
+   const execSdk={
+    Editing:{save:()=>{saveCalls++;},undo:async()=>{}},
+    DataModel:{Segments:{
+     getById:async({segmentId})=>singleStore.get(segmentId),
+     isTollSegment:async()=>false,
+     updateSegment:async({segmentId,restrictions})=>{
+      const cur=singleStore.get(segmentId);
+      singleStore.set(segmentId,{...cur,restrictions:restrictions.map(r=>({...r,editable:true}))});
+     }
+    }}
+   };
+   const sPlan=a.buildClipboardPastePlan(clipNormal,[{segment:singleStore.get(530),access:accessOk,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}],'REPLACE_FWD');
+   assert.equal(sPlan.status,'CANDIDATE_COMPLETE');
+   const sOut=await a.executeControlledSegmentWrite(execSdk,null,530,sPlan.segmentPlans[0].plan.candidateRestrictions,a.restrictionSnapshot(singleStore.get(530),true),{plan:sPlan.segmentPlans[0].plan,access:accessOk,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}});
+   assert.equal(sOut.status,'APPLIED_PENDING');
+   assert.equal(sOut.verified,true);
+   assert.equal(singleStore.get(530).restrictions[0].timeFrames[0].fromTime,'06:00');
+   assert.equal(saveCalls,0);
+
+   singleStore.set(531,{...twoWayEmpty,id:531,restrictions:[]});
+   singleStore.set(532,{...twoWayEmpty,id:532,restrictions:[mkRule({direction:'REV',description:'Keep REV'})]});
+   const bEntries=[
+    {segment:singleStore.get(531),access:accessOk,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}},
+    {segment:singleStore.get(532),access:accessOk,isTollSegment:false,roadTollFlags:{fwdToll:false,revToll:false}}
+   ];
+   const bPlan=a.buildClipboardPastePlan(clipNormal,bEntries,'REPLACE_FWD');
+   assert.equal(bPlan.status,'CANDIDATE_COMPLETE');
+   const bOut=await a.executeControlledBatchWrite(execSdk,null,bEntries.map((e,idx)=>({
+    segmentId:e.segment.id,expectedRestrictions:bPlan.segmentPlans[idx].plan.candidateRestrictions,
+    baselineSnapshot:a.restrictionSnapshot(e.segment,true),plan:bPlan.segmentPlans[idx].plan,
+    access:e.access,isTollSegment:false,roadTollFlags:e.roadTollFlags,internalMotorSpecs:bPlan.segmentPlans[idx].plan.internalMotorSpecs
+   })),{batchPlan:bPlan});
+   assert.equal(bOut.status,'APPLIED_PENDING');
+   assert.equal(bOut.appliedCount,2);
+   assert.equal(singleStore.get(532).restrictions.length,2);
+   assert.equal(singleStore.get(532).restrictions[0].description,'Keep REV');
+   assert.equal(saveCalls,0);
+
+   // 4. buildMultiSegmentDeletePlan with directionFilter (ALL/FWD/REV, empty scope, locked row, invalid filter)
+   const delMixSeg={...twoWayEmpty,id:540,restrictions:[mkRule({direction:'FWD'}),mkMotoSdk('REV',true)]};
+   const delChecks=a.captureInternalMotorPreservation(mkMotoPage([mkPlainRaw('FWD','Regola test'),mkMotoRaw('REV',300)]),delMixSeg);
+   const delFwd=a.buildMultiSegmentDeletePlan([{segment:delMixSeg,access:accessOk,engineChecks:delChecks}],{directionFilter:'FWD'});
+   assert.equal(delFwd.status,'CANDIDATE_COMPLETE');
+   assert.equal(delFwd.directionFilter,'FWD');
+   assert.equal(delFwd.totalRemoved,1);
+   assert.equal(delFwd.totalKept,1);
+   assert.equal(delFwd.segmentPlans[0].plan.candidateRestrictions[0].direction,'REV');
+   assert.equal(delFwd.segmentPlans[0].plan.internalMotorSpecs[0].rawJson.driveProfiles.BLOCKED[0].engineCapacities[0].capacityThreshold,300);
+   const delRev=a.buildMultiSegmentDeletePlan([{segment:{...twoWayEmpty,id:541,restrictions:[mkRule({direction:'FWD'}),mkRule({direction:'REV'})]},access:accessOk}],{directionFilter:'REV'});
+   assert.equal(delRev.totalRemoved,1);
+   assert.equal(delRev.segmentPlans[0].plan.candidateRestrictions[0].direction,'FWD');
+   const delAll=a.buildMultiSegmentDeletePlan([{segment:{...twoWayEmpty,id:542,restrictions:[mkRule({direction:'FWD'}),mkRule({direction:'REV'})]},access:accessOk}],{directionFilter:'ALL'});
+   assert.equal(delAll.totalRemoved,2);
+   assert.equal(delAll.totalKept,0);
+   const delEmptyScope=a.buildMultiSegmentDeletePlan([{segment:{...twoWayEmpty,id:543,restrictions:[mkRule({direction:'REV'})]},access:accessOk}],{directionFilter:'FWD'});
+   assert.equal(delEmptyScope.status,'BLOCKED');
+   assert.ok(delEmptyScope.blockers.includes('quick_delete_none_in_scope'));
+   const delLocked=a.buildMultiSegmentDeletePlan([{segment:{...twoWayEmpty,id:544,restrictions:[mkRule({direction:'FWD'}),mkRule({direction:'REV',editable:false})]},access:accessOk}],{directionFilter:'FWD'});
+   assert.equal(delLocked.status,'BLOCKED');
+   assert.ok(delLocked.blockers.includes('preservation_field_permission'));
+   const delBadFilter=a.buildMultiSegmentDeletePlan([{segment:delMixSeg,access:accessOk}],{directionFilter:'SIDEWAYS'});
+   assert.equal(delBadFilter.status,'BLOCKED');
+   assert.ok(delBadFilter.blockers.includes('preservation_unknown'));
+
+   // 5. buildClipboardInspectorGroups: 3 badge kinds, multiple frames, 7 languages, strict privacy check
+   const privSeg={...twoWayEmpty,id:550,restrictions:[
+    mkRule({direction:'FWD',defaultType:'BLOCKED',vehicleRules:{},timeFrames:[
+     {startDate:'2027-01-01',endDate:'2027-06-30',fromTime:'08:00',toTime:'10:00',weekdays:mf,timeZone:'Europe/Rome',repeatYearly:true,dayAlternation:null},
+     {startDate:'2027-07-01',endDate:'2027-12-31',fromTime:'17:00',toTime:'19:00',weekdays:ss,timeZone:'Europe/Rome',repeatYearly:false,dayAlternation:null}
+    ]}),
+    mkRule({direction:'REV',defaultType:'BLOCKED',description:'Ingresso ZTL',vehicleRules:{
+     FREE:[{vehicleTypes:['PRIVATE'],minPassengers:2,subscriptions:['secret-pass-id-999'],licensePlateRule:'ENDS_WITH_EVEN'}]
+    }}),
+    mkRule({direction:'BOTH',defaultType:'TOLL',laneType:'HOT',vehicleRules:{
+     FREE:[{vehicleTypes:['EV'],minPassengers:0,subscriptions:[],licensePlateRule:null}]
+    }})
+   ]};
+   const privClip=a.buildClipboardFromSegment(privSeg,null);
+   for(const lc of a.LANGS){
+    const idx=a.LANGS.indexOf(lc);
+    const groups=a.buildClipboardInspectorGroups(privClip.preset,k=>a.labels[k]?.[idx]||k,lc);
+    assert.deepEqual(groups.map(g=>g.direction),['FWD','REV','BOTH']);
+    assert.equal(groups[0].rows[0].badgeKind,'BLOCKED');
+    assert.equal(groups[1].rows[0].badgeKind,'ALLOWED');
+    assert.equal(groups[2].rows[0].badgeKind,'TOLL');
+    const serialized=JSON.stringify(groups);
+    assert.ok(!serialized.includes('secret-pass-id-999'),'Inspector must NEVER expose pass/subscription IDs');
+    assert.ok(!serialized.includes('ENDS_WITH_EVEN'),'Inspector must NEVER expose raw license plate codes');
+    assert.ok(!serialized.includes('engineCapacities')&&!serialized.includes('capacityThreshold')&&!serialized.includes('"GAS"'),'Inspector must NEVER expose raw engine JSON');
+    assert.ok(groups[1].rows[0].details[0].includes('2+'));
+    assert.ok(groups[1].rows[0].details[0].includes('1'));
+   }
+   // Also verify moto count privacy in inspector
+   const motoGroups=a.buildClipboardInspectorGroups(clipMoto.preset,null,'it');
+   assert.equal(motoGroups[0].rows[0].motorCount,1);
+   const motoText=JSON.stringify(motoGroups);
+   assert.ok(!motoText.includes('125')&&!motoText.includes('GAS')&&!motoText.includes('engineCapacities'));
+
+   // 6. Fake-DOM integration tests: inline bar, read-only copy -> target paste mode switch -> Apply, single copy -> Save as preset, single quick delete -> FWD scope -> Apply, keyboard shortcuts
+   const matchesSel=(el,sel)=>{
+    const s=sel.trim();
+    if(!s)return false;
+    if(s.startsWith('#'))return el.id===s.slice(1);
+    const attrM=/^\[([a-zA-Z0-9-]+)(?:="([^"]*)")?\]$/.exec(s);
+    if(attrM){
+     const v=attrM[1].startsWith('data-')?el.dataset?.[attrM[1].slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]:el.getAttribute?.(attrM[1]);
+     return attrM[2]===undefined?(v!==null&&v!==undefined):(String(v)===attrM[2]);
+    }
+    if(s==='dialog[open]')return el.tagName==='DIALOG'&&Boolean(el.open);
+    return el.tagName===s.toUpperCase();
+   };
+   const mkDomEl=(tag)=>{
+    const el={
+     tagName:tag.toUpperCase(),id:'',className:'',type:'',name:'',value:'',checked:false,disabled:false,open:false,hidden:false,
+     _text:'',style:{},dataset:{},attrs:{},children:[],listeners:{},parentElement:null,
+     get textContent(){return this.children.length?this._text+this.children.map(c=>c.textContent).join(''):this._text;},
+     set textContent(v){this._text=String(v??'');this.children=[];},
+     get innerText(){return this.textContent;},
+     get previousElementSibling(){if(!this.parentElement)return null;const i=this.parentElement.children.indexOf(this);return i>0?this.parentElement.children[i-1]:null;},
+     get isConnected(){let p=this;while(p){if(p===fDoc.body||p===fDoc.head)return true;p=p.parentElement;}return false;},
+     append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);n.parentElement=this;this.children.push(n);}}},
+     replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this.append(...nodes);},
+     insertAdjacentElement(pos,n){if(pos!=='afterend'||!this.parentElement)return;if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);const i=this.parentElement.children.indexOf(this);n.parentElement=this.parentElement;this.parentElement.children.splice(i+1,0,n);},
+     remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null;}},
+     contains(other){let c=other;while(c){if(c===this)return true;c=c.parentElement;}return false;},
+     setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')this.id=String(v);},
+     getAttribute(k){return Object.hasOwn(this.attrs,k)?this.attrs[k]:null;},
+     removeAttribute(k){delete this.attrs[k];},
+     closest(sel){let c=this;while(c){if(sel.split(',').some(p=>matchesSel(c,p)))return c;c=c.parentElement;}return null;},
+     getClientRects(){return this.tagName==='WZ-BUTTON'?[{width:100,height:30}]:[];},
+     addEventListener(e,fn){(this.listeners[e]=this.listeners[e]||[]).push(fn);},
+     dispatch(e,ev={}){const payload={target:this,stopPropagation(){},preventDefault(){ev.defaultPrevented=true;},...ev};for(const fn of (this.listeners[e]||[]))fn(payload);return payload;},
+     click(){if(this.disabled)return;this.dispatch('click');},
+     showModal(){this.open=true;},close(){this.open=false;this.dispatch('close');},
+     querySelectorAll(sel){
+      const out=[];
+      const walk=n=>{for(const c of n.children){if(c.tagName==='TEXT')continue;if(sel.split(',').some(p=>matchesSel(c,p)))out.push(c);walk(c);}};
+      walk(this);return out;
+     },
+     querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+    };
+    return el;
+   };
+   const docListeners={};
+   const fDoc={
+    hidden:false,head:null,body:null,
+    createElement(t){return mkDomEl(t);},
+    createTextNode(t){return {tagName:'TEXT',textContent:String(t),children:[],parentElement:null};},
+    addEventListener(e,fn){(docListeners[e]=docListeners[e]||[]).push(fn);},
+    getElementById(id){return this.head.querySelector('#'+id)||this.body.querySelector('#'+id);},
+    querySelectorAll(s){return [...this.head.querySelectorAll(s),...this.body.querySelectorAll(s)];},
+    querySelector(s){return this.querySelectorAll(s)[0]||null;}
+   };
+   fDoc.head=mkDomEl('head');fDoc.body=mkDomEl('body');
+   const nativePanel=mkDomEl('div');
+   const wzAnchor=mkDomEl('wz-button');
+   wzAnchor.textContent='Edit restrictions';
+   nativePanel.append(wzAnchor);
+   const paneEl=mkDomEl('div');
+   fDoc.body.append(nativePanel,paneEl);
+
+   const cpStoreMap=new Map();
+   const cpStorage={
+    get length(){return cpStoreMap.size;},key:i=>Array.from(cpStoreMap.keys())[i]??null,
+    getItem:k=>cpStoreMap.has(k)?cpStoreMap.get(k):null,setItem:(k,v)=>cpStoreMap.set(k,String(v)),removeItem:k=>cpStoreMap.delete(k)
+   };
+   let activeSeg={...twoWayEmpty,id:601,restrictions:[mkRule({direction:'REV',editable:false,description:'RO source'})]};
+   let activePerm=false;
+   const cpUpdates=[];
+   let cpRefresh=null;
+   let cpSaves=0;
+   const cpSdk={
+    Sidebar:{registerScriptTab:async()=>({tabLabel:mkDomEl('span'),tabPane:paneEl})},
+    Settings:{getLocale:async()=>({localeCode:'it'})},
+    Editing:{getSelection:async()=>({objectType:'segment',ids:[activeSeg.id]}),save:()=>{cpSaves++;},undo:async()=>{}},
+    DataModel:{
+     Segments:{
+      getById:async()=>activeSeg,
+      getAddress:async()=>({country:{id:1,name:'Italy',abbr:'IT'},street:{name:'Via Garibaldi'}}),
+      hasPermissions:async()=>activePerm,isTollSegment:async()=>false,isRoadTypeDrivable:async()=>true,
+      updateSegment:async({segmentId,restrictions})=>{
+       cpUpdates.push({segmentId,restrictions});
+       activeSeg={...activeSeg,restrictions:restrictions.map(r=>({...r,editable:true}))};
+      }
+     },
+     Countries:{getById:async()=>({restrictionSubscriptions:[]})}
+    }
+   };
+   const cpWarns=[];
+   const cpSb={
+    window:{},document:fDoc,
+    unsafeWindow:{
+     getWmeSdk:()=>cpSdk,localStorage:cpStorage,confirm:()=>true,
+     W:{model:{segments:{getObjectById:()=>({attributes:{fwdToll:false,revToll:false}})},actionManager:{getActions:()=>[]}}}
+    },
+    console:{warn:(...args)=>cpWarns.push(args.join(' '))},
+    setTimeout,clearTimeout,setInterval:fn=>{cpRefresh=fn;return 1;},
+    Intl,JSON,Object,Array,Map,Set,String,Number,Boolean,Error,Promise,Date
+   };
+   cpSb.window=cpSb.unsafeWindow;
+   vm.runInNewContext(src,cpSb,{filename:file});
+   await new Promise(r=>setTimeout(r,40));
+
+   // Inline placement invariants
+   const nBtn=fDoc.getElementById('rm-guided-alpha-native');
+   const cpBar=fDoc.getElementById('rm-guided-alpha-native-cp');
+   assert.ok(nBtn&&cpBar,'Both guided native button and inline copy-paste bar must be injected');
+   assert.equal(nBtn.previousElementSibling,wzAnchor,'Guided button must remain immediately after native anchor');
+   assert.equal(cpBar.previousElementSibling,nBtn,'Inline copy-paste bar must appear immediately after guided button');
+   const inCopyBtn=cpBar.querySelectorAll('button').find(b=>b.dataset?.guidedInlineCopy==='true');
+   assert.ok(inCopyBtn&&inCopyBtn.disabled===false,'Inline Copy must stay enabled on read-only segment with restrictions');
+   // Copy from read-only segment via inline bar
+   inCopyBtn.click();
+   await new Promise(r=>setTimeout(r,20));
+   const rootEl=fDoc.getElementById('rm-guided-alpha-root');
+   assert.ok(rootEl.querySelectorAll('table').length===1,'Sidebar clipboard inspector must render semantic <table>');
+   // On read-only segment, Replace A->B in inline bar must be disabled
+   const inPasteFwdRo=cpBar.querySelectorAll('button').find(b=>b.dataset?.guidedInlinePasteFwd==='true');
+   assert.ok(inPasteFwdRo&&inPasteFwdRo.disabled===true,'Inline Replace A->B must stay disabled without edit permissions');
+
+   // Switch to editable target segment -> click inline Replace A->B -> switch modal mode to REPLACE_EXACT -> confirm -> Apply
+   activeSeg={...twoWayEmpty,id:602,restrictions:[mkRule({direction:'FWD',description:'Old FWD'}),mkRule({direction:'REV',description:'Old REV'})]};
+   activePerm=true;
+   await cpRefresh();
+   await new Promise(r=>setTimeout(r,25));
+   const inPasteFwd=cpBar.querySelectorAll('button').find(b=>b.dataset?.guidedInlinePasteFwd==='true');
+   assert.ok(inPasteFwd&&inPasteFwd.disabled===false);
+   inPasteFwd.click();
+   await new Promise(r=>setTimeout(r,30));
+   const pasteDlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.ok(pasteDlg&&pasteDlg.open&&pasteDlg.dataset.guidedClipboardPasteDialog==='true');
+   const exactRadio=pasteDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCpModeRadio==='REPLACE_EXACT');
+   assert.ok(exactRadio);
+   exactRadio.checked=true;exactRadio.dispatch('change');
+   const cb=pasteDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+   cb.checked=true;cb.dispatch('change');
+   const applyBtn=pasteDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true');
+   applyBtn.click();
+   await new Promise(r=>setTimeout(r,40));
+   assert.equal(cpUpdates.length,1,'Confirming paste must call updateSegment exactly once');
+   assert.equal(cpUpdates[0].restrictions.length,1,'REPLACE_EXACT must replace both existing rows with 1 copied rule');
+   assert.equal(cpUpdates[0].restrictions[0].direction,'REV','REPLACE_EXACT must keep original REV direction');
+   pasteDlg.close();
+
+   // Copy single restriction from existing list -> Save clipboard as preset -> verified in rtmgr:
+   activeSeg={...twoWayEmpty,id:603,restrictions:[mkRule({direction:'FWD',description:'Single Rule'}),mkRule({direction:'REV',description:'Keep REV'})]};
+   await cpRefresh();
+   await new Promise(r=>setTimeout(r,25));
+   const copySingleBtn=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCopySingleRestriction==='1');
+   assert.ok(copySingleBtn);
+   copySingleBtn.click();
+   await new Promise(r=>setTimeout(r,20));
+   const savePresetToggle=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCpSavePresetToggle==='true');
+   assert.ok(savePresetToggle);
+   savePresetToggle.click();
+   const presetNameInp=rootEl.querySelectorAll('input').find(i=>i.dataset?.guidedCpPresetName==='true');
+   presetNameInp.value='Clip_Preset_Test';
+   rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedCpPresetConfirm==='true').click();
+   await new Promise(r=>setTimeout(r,20));
+   const savedClipPreset=a.readLocalPreset(cpStorage,'Clip_Preset_Test');
+   assert.ok(savedClipPreset&&savedClipPreset.restrictions.length===1&&savedClipPreset.restrictions[0].description==='Single Rule',
+    'Save clipboard as preset must persist single-row clipboard in rtmgr:');
+
+   // Quick Delete on single segment -> switch scope radio to FWD -> confirm -> Apply (retains REV)
+   const singleDelBtn=rootEl.querySelectorAll('button').find(b=>b.dataset?.guidedSingleDeleteBtn==='true');
+   assert.ok(singleDelBtn&&singleDelBtn.disabled===false);
+   singleDelBtn.click();
+   await new Promise(r=>setTimeout(r,30));
+   const delDlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.ok(delDlg&&delDlg.open&&delDlg.dataset.guidedQuickDeleteDialog==='true');
+   const fwdScopeRadio=delDlg.querySelectorAll('input').find(i=>i.dataset?.guidedQuickDeleteScope==='FWD');
+   assert.ok(fwdScopeRadio);
+   fwdScopeRadio.checked=true;fwdScopeRadio.dispatch('change');
+   const delCb=delDlg.querySelectorAll('input').find(i=>i.dataset?.guidedWriteConfirm==='true');
+   delCb.checked=true;delCb.dispatch('change');
+   delDlg.querySelectorAll('button').find(b=>b.dataset?.guidedApplyBtn==='true').click();
+   await new Promise(r=>setTimeout(r,40));
+   assert.equal(cpUpdates.length,2,'Quick Delete apply must call updateSegment once');
+   assert.equal(cpUpdates[1].restrictions.length,1);
+   assert.equal(cpUpdates[1].restrictions[0].direction,'REV','Quick Delete FWD scope must retain REV');
+
+   // Keyboard shortcuts: ignored inside dialog & inside <input>; active outside
+   const fireKey=(code,target={tagName:'DIV',isContentEditable:false})=>{
+    const ev={altKey:true,shiftKey:true,ctrlKey:false,metaKey:false,code,target,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
+    for(const fn of (docListeners.keydown||[]))fn(ev);
+    return ev;
+   };
+   assert.equal(fireKey('KeyC').defaultPrevented,false,'Shortcuts must be ignored while a dialog is open');
+   delDlg.close();
+   assert.equal(fireKey('KeyC',{tagName:'INPUT',isContentEditable:false}).defaultPrevented,false,'Shortcuts must be ignored inside <input>');
+   assert.equal(fireKey('KeyC').defaultPrevented,true,'Alt+Shift+C must copy outside inputs/dialogs');
+   await new Promise(r=>setTimeout(r,15));
+   assert.equal(fireKey('KeyV').defaultPrevented,true,'Alt+Shift+V must open Replace A->B paste modal');
+   await new Promise(r=>setTimeout(r,25));
+   assert.equal(fDoc.getElementById('rm-guided-alpha-dialog').open,true);
+   fDoc.getElementById('rm-guided-alpha-dialog').close();
+   assert.equal(fireKey('KeyB').defaultPrevented,true,'Alt+Shift+B must open Replace B->A paste modal');
+   await new Promise(r=>setTimeout(r,25));
+   const revDlg=fDoc.getElementById('rm-guided-alpha-dialog');
+   assert.equal(revDlg.open,true);
+   assert.equal(revDlg.querySelectorAll('input').find(i=>i.dataset?.guidedCpModeRadio==='REPLACE_REV').checked,true);
+   revDlg.close();
+   assert.equal(cpSaves,0,'Quick Copy/Paste and Quick Delete must NEVER call Editing.save');
+   assert.equal(cpWarns.length,0,'Zero warnings allowed in 4.0.17-alpha.1 fake-DOM test: '+cpWarns.join(' | '));
   })();
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
