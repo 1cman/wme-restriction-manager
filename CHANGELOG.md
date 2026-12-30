@@ -2,8 +2,19 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.9] — 2026-12-30
+Stable release promoted from Alpha `4.0.19-alpha.1` (identity, version and update highlights aside). It bundles Alphas `4.0.18-alpha.1`, `4.0.18-alpha.2`, and `4.0.19-alpha.1` plus `DESIGN.md`, confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
+### Added & Fixed
+- **Consistent multi-segment edit label, preloaded Guided Edit & accessible Edit Hub (1–20 segments):** keeps *«Modifica restrizione guidata (X segmenti)»* whenever any selected segment has existing or unreadable restrictions, opens directly in preloaded `EDIT` mode for 1 common editable rule, and opens an accessible Edit Hub for 2+/partial/locked/duplicate rules with targeted multi-segment edit, delete & recreate, and delete keeping sibling and `editable: false` rows intact.
+- **Native panel & sidebar multi-line button fix:** defensive intrinsic-sizing CSS prevents two-line multi-segment button labels inside `#edit-panel` from clipping or overlapping the inline *Copy / Clear…* pills below.
+- **`DESIGN.md` & general UI/UX/accessibility polish:** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography, radii, spacing, motion rules, and 10 components (linted via `@google/design.md`, `errors: 0`); unified single `EDIT` progress/quick-jump bar; compact semantic `.rmg-card` + `.rmg-meta-chip` existing-restriction cards; Step 4 `.rmg-check-card` selectors + live Red status pill; danger red confirmation buttons on single-segment Delete; sticky `.rmg-dialog-footer` across all modals + `Back` scroll-to-top; clean sidebar header/context bar/count badges + smooth `::details-content` motion respecting reduced motion; `aria-labelledby` across all modals, `aria-label` on icon buttons/selects/inputs, clickable `?` tooltip badges without toggling `<summary>`, and IME-safe `Enter` submit + `aria-expanded`/focus on inline Save-as-preset forms.
+### Compatibility & Safety
+- Preset (`rtmgr:`), calendar (`rmcal:`), expiry (`rmexp:*`), Google Sheet sync, and JSON backup (`rmBackupVersion: 1`) formats unchanged. Sole `Segments.updateSegment` call site, fail-closed conflict/permission/TOLL/duplicate/SAFE20 gates, post-write verification, `undo()` rollback, no `hasToll` mutation, and manual WME Save only.
+
+## Alpha history included in 4.0.9
+
 ## [4.0.19-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
-Design system codification (`DESIGN.md`) and general UI/UX, accessibility, and keyboard polish across sidebar, wizard, existing restriction cards, and all modals (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending live check in WME Standard and Beta.**
+Design system codification (`DESIGN.md`) and general UI/UX, accessibility, and keyboard polish across sidebar, wizard, existing restriction cards, and all modals (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Confirmed live by the editor on 2026-12-30 in WME Standard and Beta.**
 ### Added & Improved
 - **Adopted `DESIGN.md` (`google-labs-code/design.md`):** codified 109 color tokens (`primary`, `light`, `dark`, `black`, `action`), typography scales, radii, spacing, motion rules, and 10 components at repo root; linted cleanly with `npx -y @google/design.md lint DESIGN.md` (`errors: 0`). Zero build or npm overhead added to the userscript.
 - **UI/UX polish & visual hierarchy:**
@@ -20,15 +31,15 @@ Design system codification (`DESIGN.md`) and general UI/UX, accessibility, and k
   - Added `aria-expanded`, focus-on-open, and IME-safe `Enter` submit (`!ev.isComposing`) on inline Save-as-preset forms (single restriction row, clipboard, wizard draft, and local presets section).
 ### Compatibility & Safety
 - All write-safety invariants unchanged: sole `Segments.updateSegment` call site, mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, `editable: false` untouched, no `hasToll` mutation, **manual WME Save only**, 7 languages preserved, and privacy-safe inspector unchanged.
-- **Verification status:** `DESIGN.md` lint (`errors: 0`), syntax, `validate.cjs`, `promote-alpha.cjs --check`, and expanded `tests/guided-alpha.cjs` (incl. `4.0.19-alpha.1` fake-DOM checks) pending final CI run; **live visual & UX check in WME Standard & Beta pending**.
+- **Verification status:** `DESIGN.md` lint (`errors: 0`), syntax, `validate.cjs`, `promote-alpha.cjs --check`, and expanded `tests/guided-alpha.cjs` (incl. `4.0.19-alpha.1` fake-DOM checks) green; CI green (`52773199196`); **confirmed live by the editor on 2026-12-30** in WME Standard & Beta.
 
 ## [4.0.18-alpha.2] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
-Native segment panel and sidebar button text overflow/overlap fix for multi-line labels (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending quick live visual check in WME Standard and Beta.**
+Native segment panel and sidebar button text overflow/overlap fix for multi-line labels (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Confirmed live by the editor on 2026-12-30 in WME Standard and Beta (bundled in `4.0.9`).**
 ### Fixed
 - **Prevent multi-line button text overflow and overlap (`#rm-guided-alpha-native.rmg-btn`, `#rm-guided-alpha-root .rmg-btn`, `#rm-guided-alpha-native-cp .rmg-cp-mini-btn`):** enforced intrinsic `height: auto` / `block-size: auto`, `max-height: none` / `max-block-size: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, balanced wrapping (`text-wrap: balance`), and `flex: 0 0 auto` (plus `margin: 6px 0 8px` on `.rmg-native-cp-bar`) so WME's fixed-height `<button>` styles inside `#edit-panel` cannot clip or spill two-line multi-segment labels onto the inline *Copy / Clear…* pills below. Theme colors, borders, radii, hover, and disabled states remain untouched.
 ### Compatibility & Safety
 - Pure CSS layout fix; no behavior, write-gate, storage, or preset/calendar format changes.
-- **Verification status:** automated Node/CSS regression and fake-DOM tests passing in `tests/guided-alpha.cjs`; **live visual check in WME Standard & Beta pending**.
+- **Verification status:** automated Node/CSS regression and fake-DOM tests passing in `tests/guided-alpha.cjs`; CI green (`52768873280`); **confirmed live by the editor on 2026-12-30** in WME Standard & Beta.
 
 ## [4.0.18-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
 Multi-segment edit button label consistency, direct preloaded Guided Edit (1–20 segments), and accessible Edit Hub for existing restrictions (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Functional behavior confirmed live by the editor on 2026-12-30** (native panel button overflow reported in screenshot and fixed in `4.0.18-alpha.2`).

@@ -1407,9 +1407,7 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
 - **Goal:** eliminate vertical text clipping and overlap when multi-segment button labels wrap onto two lines in the WME `#edit-panel` (reported via live screenshot on `4.0.18-alpha.1`) and defensively guard sidebar buttons and inline quick-bar pills. Stable `dist/Restriction_Manager.user.js` (`4.0.8`) and `main` untouched.
 - **Root cause & fix:** WME's native segment-panel button rules impose fixed height / line-height values on injected `<button>` elements. Added defensive intrinsic-sizing CSS in `ensureGuidedStyles()` for `.rmg-btn`, `#rm-guided-alpha-root .rmg-btn`, `#rm-guided-alpha-native.rmg-btn`, `.rmg-native-cp-bar`, and `#rm-guided-alpha-native-cp .rmg-cp-mini-btn`: `height: auto`, `block-size: auto`, `max-height: none`, `max-block-size: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, `text-wrap: balance`, and `flex: 0 0 auto` (without overriding theme colors, borders, radii, hover, or disabled rules).
 - **Simulated verification (Node, NOT live WME):** added `4.0.18-alpha.2` CSS regression assertions in `tests/guided-alpha.cjs` checking both the source declarations and the generated `#rm-guided-alpha-styles` element in fake-DOM.
-- **Pending live visual check (WME Standard & Beta):**
-  1. Select 3+ segments with existing restrictions and verify *«Modifica restrizione guidata (3 segmenti)»* expands cleanly to two balanced lines inside the WME native panel with clear vertical spacing above *Copia / Svuota…*.
-  2. Check sidebar launch/delete buttons and Light / Dark / Full Black / WME Studio themes.
+- **Live confirmation (2026-12-30):** editor confirmed live in WME Standard and Beta that multi-line button wrapping no longer overflows or overlaps the inline *Copy / Clear…* pills. Bundled in stable `4.0.9`.
 
 ## `4.0.19-alpha.1` — Design System (`DESIGN.md`) & General UI/UX/A11y Polish (2026-12-30, branch `develop/v4-guided-restrictions`)
 
@@ -1429,15 +1427,14 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
   - Made `?` tooltip badges (`infoTipBadge`) clickable and keyboard-activatable (`Enter`/`Space`) with `preventDefault()` + `stopPropagation()` so clicking `?` inside `<summary>` opens the tooltip without toggling the section.
   - Added `aria-expanded`, focus-on-open, and IME-safe `Enter` submit (`!ev.isComposing`) on inline Save-as-preset forms.
 - **Non-negotiable invariants preserved:** sole `Segments.updateSegment` call site, mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, `editable: false` untouched, no `hasToll` mutation, manual WME Save only, 7 languages (`it/en/fr/es/de/pt/pt-BR`), zero orphan labels, privacy-safe inspector, and `UPDATE_HIGHLIGHTS_VERSION = "4.0.19"` (`update_highlights` ≤ 260 chars).
-- **Evidence distinction & pending live check:**
-  - *SDK/model facts:* unchanged from `4.0.0–4.0.8` (no new SDK write paths introduced).
-  - *Simulated tests (Node, NOT live WME):* `DESIGN.md` lint (`errors: 0`), `tests/validate.cjs`, `scripts/promote-alpha.cjs --check`, and `tests/guided-alpha.cjs` including the new `4.0.19-alpha.1` regression block (semantic cards/chips, single EDIT nav bar, `Back` scroll reset, Step 4 Red live pill, red danger confirm button on single-segment Delete, `aria-labelledby` + `.rmg-dialog-footer` across dialogs, icon `aria-label`s, `?` click isolation, IME-safe `Enter` submit, zero `Editing.save` calls, zero warnings).
-  - *Pending live checklist (WME Standard & Beta, no real Save, finish with `Ctrl+Z`):*
-    1. Sidebar visual hierarchy (title + version pill, context bar, CTA buttons without overlap, accordion count badges, smooth open/close).
-    2. Single/multi-segment existing restriction cards (`red`/`green`/`blue` accent border + compact metadata chips) and clicking `?` inside `<summary>` opens tooltip without toggling.
-    3. Guided Edit mode: single unified quick-jump bar (no duplicate buttons), `Back` scrolls dialog to top, Step 4 Red live status pill updates when toggling vehicles.
-    4. Single-segment Delete & Quick Delete confirm buttons appear **red** (`rmg-btn-danger`); sticky modal footers stay anchored across wizard, preset preview, calendar editor/apply, and expiry setup.
-    5. Inline Save-as-preset (`Enter` submits, focus moves into input), icon buttons (`🗑️`, `—`, `✕`), and readability across Light, Dark, Full Black, and WME Studio themes (plus reduced motion if enabled).
+- **Simulated tests (Node, NOT live WME):** `DESIGN.md` lint (`errors: 0`), `tests/validate.cjs`, `scripts/promote-alpha.cjs --check`, and `tests/guided-alpha.cjs` including the `4.0.19-alpha.1` regression block; CI green (`52773199196`).
+- **Live confirmation (2026-12-30):** editor confirmed all `4.0.19-alpha.1` flows and visual polish live in WME Standard and Beta (*"collaudo effettuato, puoi procedere"*). Promoted to stable `4.0.9`.
+
+## Stable release `4.0.9` (2026-12-30)
+
+- Promoted from Alpha `4.0.19-alpha.1` (bundling `4.0.18-alpha.1`, `4.0.18-alpha.2`, and `4.0.19-alpha.1` plus `DESIGN.md`) via `scripts/promote-alpha.cjs 4.0.9 --highlights-file ... --write`.
+- Only identity (`@name`, `@namespace`, `@version`, `@updateURL`, `@downloadURL`, `ID`), `VERSION`, `UPDATE_HIGHLIGHTS_VERSION`, and 7-language `update_highlights` (≤ 260 chars) differ from `alpha/Restriction_Manager_Guided_Alpha.user.js`.
+- Release notes: `docs/RELEASE_NOTES_4.0.9.md`.
 
 ## Acceptance criteria before real editing
 
