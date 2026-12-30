@@ -7859,7 +7859,7 @@ assert.equal(a.labels.launch_existing.length,7);
 
  // 4.0.1-alpha.1: Dark Mode fix on vanilla WME + official WME Studio integration
  {
-  assert.equal(a.VERSION,'4.0.18-alpha.1');
+  assert.equal(a.VERSION,'4.0.18-alpha.2');
   assert.ok(new RegExp('//\\s*@version\\s+'+a.VERSION.replace(/\./g,'\\.')+'$','m').test(src),'@version must equal VERSION');
   assert.ok(/^data:image\/svg\+xml,/.test(a.STUDIO_ICON_URL),'Studio icon must be a data:image URL');
   assert.ok(/\/\/\s*@icon\s+data:image\/svg\+xml,/m.test(src),'Userscript must declare an @icon');
@@ -10837,9 +10837,30 @@ assert.equal(a.labels.launch_existing.length,7);
    assert.equal(db.get(932).restrictions[1].description,'Evening','#932 Evening sibling must stay untouched');
    assert.equal(db.get(933).restrictions.length,1,'#933 must keep 1 restriction');
    assert.equal(db.get(933).restrictions[0].description,'Locked','Locked segment #933 must stay untouched');
+   const stEl=fDoc.getElementById('rm-guided-alpha-styles');
+   assert.ok(stEl&&stEl.textContent.includes('#rm-guided-alpha-native.rmg-btn'),'Injected style must protect #rm-guided-alpha-native.rmg-btn');
+   assert.ok(stEl.textContent.includes('#rm-guided-alpha-native-cp .rmg-cp-mini-btn'),'Injected style must protect #rm-guided-alpha-native-cp .rmg-cp-mini-btn');
    assert.equal(saves,0,'4.0.18 flows must NEVER call Editing.save');
-   assert.equal(warns.length,0,'Zero warnings allowed in 4.0.18-alpha.1 fake-DOM tests: '+warns.join(' | '));
+   assert.equal(warns.length,0,'Zero warnings allowed in 4.0.18-alpha.2 fake-DOM tests: '+warns.join(' | '));
   })();
+ }
+ // 4.0.18-alpha.2: defensive button intrinsic sizing & wrapping (prevent WME fixed-height overflow/overlap)
+ {
+  const nativeBtnCss=src.match(/#\$\{ID\}-native\.rmg-btn\{[^}]+\}/)?.[0]||'';
+  assert.ok(nativeBtnCss,'#rm-guided-alpha-native.rmg-btn CSS rule must exist');
+  for(const tok of ['height:auto!important','block-size:auto!important','max-height:none!important','line-height:1.3!important','white-space:normal!important','text-wrap:balance','flex:0 0 auto']){
+   assert.ok(nativeBtnCss.includes(tok),`#rm-guided-alpha-native.rmg-btn must include ${tok}`);
+  }
+  const rootBtnCss=src.match(/#\$\{ID\}-root \.rmg-btn\{[^}]+\}/)?.[0]||'';
+  assert.ok(rootBtnCss,'#rm-guided-alpha-root .rmg-btn CSS rule must exist');
+  for(const tok of ['height:auto!important','block-size:auto!important','line-height:1.3!important','white-space:normal!important']){
+   assert.ok(rootBtnCss.includes(tok),`#rm-guided-alpha-root .rmg-btn must include ${tok}`);
+  }
+  const miniBtnCss=src.match(/#\$\{ID\}-native-cp \.rmg-cp-mini-btn\{[^}]+\}/)?.[0]||'';
+  assert.ok(miniBtnCss,'#rm-guided-alpha-native-cp .rmg-cp-mini-btn CSS rule must exist');
+  for(const tok of ['height:auto!important','block-size:auto!important','max-height:none!important','white-space:normal!important']){
+   assert.ok(miniBtnCss.includes(tok),`#rm-guided-alpha-native-cp .rmg-cp-mini-btn must include ${tok}`);
+  }
  }
  // 4.0.1: shared theme checks (also run on the stable by tests/validate.cjs).
  require('./lib/theme-checks.cjs').runThemeChecks(a,src,'alpha');

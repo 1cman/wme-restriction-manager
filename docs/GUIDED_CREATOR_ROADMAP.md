@@ -1400,6 +1400,16 @@ Promoted from `develop/v4-guided-restrictions` with the code of Alpha `4.0.9-alp
     3. 3 segments with 2 identical restrictions (matching screenshot scenario): verify Edit Hub opens listing both restrictions, editing one retains the other, targeted delete removes only the chosen one, and *+ Aggiungi nuova restrizione* works.
     4. Mixed/partial selection including an `editable: false` row: verify partial badge, locked row without edit/delete buttons, and locked segment untouched.
     5. Check Light/Dark/Full Black/WME Studio readability, keyboard isolation inside `<dialog>`, no auto-Save, and `Ctrl+Z` to leave the map unchanged.
+- **Live confirmation (2026-12-30):** editor confirmed all functional flows work live (*"adesso funziona tutto correttamente"*); one visual layout bug was reported via screenshot (`Schermata_del_2026-12-30_15-12-08.png`): the two-line label *«Modifica restrizione guidata (3 segmenti)»* inside the WME native panel overflowed vertically and overlapped the inline *Copia / Svuota…* pills below. Fixed in `4.0.18-alpha.2`.
+
+## `4.0.18-alpha.2` — Fix Native Panel & Sidebar Button Overflow/Overlap (2026-12-30, branch `develop/v4-guided-restrictions`)
+
+- **Goal:** eliminate vertical text clipping and overlap when multi-segment button labels wrap onto two lines in the WME `#edit-panel` (reported via live screenshot on `4.0.18-alpha.1`) and defensively guard sidebar buttons and inline quick-bar pills. Stable `dist/Restriction_Manager.user.js` (`4.0.8`) and `main` untouched.
+- **Root cause & fix:** WME's native segment-panel button rules impose fixed height / line-height values on injected `<button>` elements. Added defensive intrinsic-sizing CSS in `ensureGuidedStyles()` for `.rmg-btn`, `#rm-guided-alpha-root .rmg-btn`, `#rm-guided-alpha-native.rmg-btn`, `.rmg-native-cp-bar`, and `#rm-guided-alpha-native-cp .rmg-cp-mini-btn`: `height: auto`, `block-size: auto`, `max-height: none`, `max-block-size: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, `text-wrap: balance`, and `flex: 0 0 auto` (without overriding theme colors, borders, radii, hover, or disabled rules).
+- **Simulated verification (Node, NOT live WME):** added `4.0.18-alpha.2` CSS regression assertions in `tests/guided-alpha.cjs` checking both the source declarations and the generated `#rm-guided-alpha-styles` element in fake-DOM.
+- **Pending live visual check (WME Standard & Beta):**
+  1. Select 3+ segments with existing restrictions and verify *«Modifica restrizione guidata (3 segmenti)»* expands cleanly to two balanced lines inside the WME native panel with clear vertical spacing above *Copia / Svuota…*.
+  2. Check sidebar launch/delete buttons and Light / Dark / Full Black / WME Studio themes.
 
 ## Acceptance criteria before real editing
 

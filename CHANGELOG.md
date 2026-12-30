@@ -2,8 +2,16 @@
 
 Version numbers follow the MAJOR.MINOR.PATCH convention. Stable builds are distributed via GitHub Releases.
 
+## [4.0.18-alpha.2] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
+Native segment panel and sidebar button text overflow/overlap fix for multi-line labels (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending quick live visual check in WME Standard and Beta.**
+### Fixed
+- **Prevent multi-line button text overflow and overlap (`#rm-guided-alpha-native.rmg-btn`, `#rm-guided-alpha-root .rmg-btn`, `#rm-guided-alpha-native-cp .rmg-cp-mini-btn`):** enforced intrinsic `height: auto` / `block-size: auto`, `max-height: none` / `max-block-size: none`, `line-height: 1.3`, `white-space: normal`, `overflow-wrap: break-word`, balanced wrapping (`text-wrap: balance`), and `flex: 0 0 auto` (plus `margin: 6px 0 8px` on `.rmg-native-cp-bar`) so WME's fixed-height `<button>` styles inside `#edit-panel` cannot clip or spill two-line multi-segment labels onto the inline *Copy / Clear…* pills below. Theme colors, borders, radii, hover, and disabled states remain untouched.
+### Compatibility & Safety
+- Pure CSS layout fix; no behavior, write-gate, storage, or preset/calendar format changes.
+- **Verification status:** automated Node/CSS regression and fake-DOM tests passing in `tests/guided-alpha.cjs`; **live visual check in WME Standard & Beta pending**.
+
 ## [4.0.18-alpha.1] — 2026-12-30 (Alpha, branch `develop/v4-guided-restrictions`)
-Multi-segment edit button label consistency, direct preloaded Guided Edit (1–20 segments), and accessible Edit Hub for existing restrictions (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Pending live verification in WME Standard and Beta.**
+Multi-segment edit button label consistency, direct preloaded Guided Edit (1–20 segments), and accessible Edit Hub for existing restrictions (`dist/Restriction_Manager.user.js` stable `4.0.8` untouched). **Functional behavior confirmed live by the editor on 2026-12-30** (native panel button overflow reported in screenshot and fixed in `4.0.18-alpha.2`).
 ### Fixed & Added
 - **Consistent multi-segment edit button label (`launchButtonLabelKeyForSegments`):** sidebar, WME native panel (`placeNative`), and modal heading (`openWizard`) now keep *«Modifica restrizione guidata (X segmenti)»* whenever any selected segment has existing or unreadable restrictions, instead of switching to *«Crea restrizione guidata (X segmenti)»*.
 - **Direct preloaded Guided Edit (1–20 segments):** clicking *«Modifica restrizione guidata»* when all selected segments share a single common editable, preloadable restriction opens directly in preloaded `EDIT` mode with all active options preserved, quick-jump step buttons, *Elimina questa restrizione*, and *+ Aggiungi nuova restrizione*.
@@ -13,7 +21,7 @@ Multi-segment edit button label consistency, direct preloaded Guided Edit (1–2
 ### Compatibility & Safety
 - All writes remain routed through the sole `Segments.updateSegment` call site (`executeControlledBatchWrite` → `executeControlledSegmentWrite`) with mandatory Before/After confirmation, pre-write freshness recheck, canonical post-write verification, surgical `undo()` rollback, and **manual WME Save only**.
 - `editable: false` rows, missing permissions, mixed-country permits, global `TOLL` road blocks, sibling conflicts, multi-segment duplicates, and SAFE20 overflows remain strictly blocked (*fail-closed*).
-- **Verification status:** automated Node unit and fake-DOM integration tests passing in `tests/guided-alpha.cjs`; **live WME Standard & Beta testing pending**.
+- **Verification status:** automated Node unit and fake-DOM integration tests passing in `tests/guided-alpha.cjs`; CI green (`52766453717`); **functional behavior confirmed live by the editor on 2026-12-30** (visual button overflow screenshot fixed in `4.0.18-alpha.2`).
 
 ## [4.0.8] — 2026-12-30
 Stable release promoted from Alpha `4.0.17-alpha.1` (identity, version and update highlights aside), confirmed live by the editor on 2026-12-30 in WME Standard and Beta (details below).
